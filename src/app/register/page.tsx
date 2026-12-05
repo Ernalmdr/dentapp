@@ -33,7 +33,7 @@ export default function RegisterPage() {
   const [terms, setTerms] = useState(true);
   const [loading, setLoading] = useState(false);
 
-  const handleRegister = (e: React.FormEvent) => {
+  const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) {
       showToast("Lütfen ad ve soyadınızı girin.", "info");
@@ -48,22 +48,31 @@ export default function RegisterPage() {
       return;
     }
 
+    if (password.length < 8) {
+      showToast("Şifre en az 8 karakter olmalıdır.", "info");
+      return;
+    }
+
     setLoading(true);
+    const result = await register({
+      name: name.trim(),
+      title: title.trim(),
+      specialty: specialty.trim(),
+      clinicName: clinicName.trim(),
+      email: email.trim(),
+      phone: phone.trim(),
+      password,
+      role: "Klinik Sahibi & Hekim",
+    });
+    setLoading(false);
+    if (!result.ok) {
+      showToast(result.error, "error");
+      return;
+    }
 
-    setTimeout(() => {
-      register({
-        name: name.trim(),
-        title: title.trim(),
-        specialty: specialty.trim(),
-        clinicName: clinicName.trim(),
-        email: email.trim(),
-        phone: phone.trim(),
-        role: "Klinik Sahibi & Hekim",
-      });
-
-      showToast(`✓ Hoş geldiniz ${name.trim()}! Hesabınız ve kliniğiniz başarıyla oluşturuldu.`, "success");
-      router.push("/");
-    }, 500);
+    showToast(`✓ Hoş geldiniz ${name.trim()}! Hesabınız ve kliniğiniz başarıyla oluşturuldu.`, "success");
+    router.push("/");
+    router.refresh();
   };
 
   return (

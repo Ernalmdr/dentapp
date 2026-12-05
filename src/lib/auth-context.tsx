@@ -1,124 +1,116 @@
 "use client";
 
-import React, { createContext, useContext, useState, useEffect } from "react";
-import {
-  AuthUser,
-  defaultDoctors,
-  getStoredUser,
-  saveStoredUser,
-  getRegisteredUsers,
-  saveRegisteredUser,
-  getInitials,
-} from "./auth-data";
+import React, { createContext, useContext, useEffect, useMemo, useState } from "react";
+import { authClient } from "./auth-client";
+import { api } from "./api-client";
+import { AuthUser, GUEST_USER, UserRecord, toAuthUser } from "./auth-data";
+
+export type { AuthUser } from "./auth-data";
+
+type Result = { ok: true } | { ok: false; error: string };
+
+export interface RegisterInput extends Partial<AuthUser> {
+  email: string;
+  password: string;
+  name: string;
+}
 
 interface AuthContextType {
   user: AuthUser;
+  /** Clinic staff (all accounts), for the profile modal and sidebar. */
   registeredUsers: AuthUser[];
   isAuthenticated: boolean;
+  isPending: boolean;
   isProfileModalOpen: boolean;
   openProfileModal: () => void;
   closeProfileModal: () => void;
-  login: (email: string, password?: string) => boolean;
-  switchUser: (targetUser: AuthUser) => void;
-  register: (userData: Partial<AuthUser>) => boolean;
-  updateDoctorProfile: (updated: Partial<AuthUser>) => void;
-  logout: () => void;
+  login: (email: string, password: string, rememberMe?: boolean) => Promise<Result>;
+  /** Signs out and sends the user to /login with the other doctor's email filled in. */
+  switchUser: (targetUser: AuthUser) => Promise<void>;
+  register: (data: RegisterInput) => Promise<Result>;
+  updateDoctorProfile: (updated: Partial<AuthUser>) => Promise<Result>;
+  logout: () => Promise<void>;
 }
+
+// Better Auth returns English messages; show Turkish ones for the common cases.
+const ERROR_MESSAGES: Record<string, string> = {
+  INVALID_EMAIL_OR_PASSWORD: "E-posta veya şifre hatalı.",
+  USER_ALREADY_EXISTS: "Bu e-posta ile kayıtlı bir hesap zaten var.",
+  USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL: "Bu e-posta ile kayıtlı bir hesap zaten var.",
+  PASSWORD_TOO_SHORT: "Şifre en az 8 karakter olmalıdır.",
+  INVALID_EMAIL: "Geçerli bir e-posta adresi girin.",
+};
+const errorText = (e: { code?: string; message?: string }, fallback: string) =>
+  (e.code && ERROR_MESSAGES[e.code]) || e.message || fallback;
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [user, setUser] = useState<AuthUser>(defaultDoctors[0]);
-  const [registeredUsers, setRegisteredUsers] = useState<AuthUser[]>(defaultDoctors);
+  const { data: session, isPending, refetch } = authClient.useSession();
+  const [registeredUsers, setRegisteredUsers] = useState<AuthUser[]>([]);
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
-  const [isAuthenticated, setIsAuthenticated] = useState(true);
 
-  // Sync with localStorage
+  const user = useMemo(() => (session ? toAuthUser(session.user as UserRecord) : GUEST_USER), [session]);
+  const isAuthenticated = Boolean(session);
+
   useEffect(() => {
-    const load = () => {
-      const stored = getStoredUser();
-      const allUsers = getRegisteredUsers();
-      setUser(stored);
-      setRegisteredUsers(allUsers);
-    };
+    if (!isAuthenticated) return;
+    api<UserRecord[]>("/api/staff")
+      .then((rows) => setRegisteredUsers(rows.map(toAuthUser)))
+      .catch(() => setRegisteredUsers([]));
+  }, [isAuthenticated, user.id]);
 
-    load();
-
-    const handleUpdate = () => load();
-    window.addEventListener("dentapp_auth_updated", handleUpdate);
-    window.addEventListener("storage", handleUpdate);
-    return () => {
-      window.removeEventListener("dentapp_auth_updated", handleUpdate);
-      window.removeEventListener("storage", handleUpdate);
-    };
-  }, []);
-
-  const openProfileModal = () => setIsProfileModalOpen(true);
-  const closeProfileModal = () => setIsProfileModalOpen(false);
-
-  const switchUser = (targetUser: AuthUser) => {
-    setUser(targetUser);
-    saveStoredUser(targetUser);
-    setIsAuthenticated(true);
+  const login: AuthContextType["login"] = async (email, password, rememberMe = true) => {
+    const { error } = await authClient.signIn.email({
+      email: email.trim().toLowerCase(),
+      password,
+      rememberMe,
+    });
+    if (error) return { ok: false, error: errorText(error, "E-posta veya şifre hatalı.") };
+    await refetch();
+    return { ok: true };
   };
 
-  const login = (email: string): boolean => {
-    const cleanEmail = email.trim().toLowerCase();
-    const all = getRegisteredUsers();
-    const found = all.find((u) => u.email.toLowerCase() === cleanEmail);
-
-    if (found) {
-      switchUser(found);
-    } else {
-      // Default to doctor 0 or create session
-      switchUser(defaultDoctors[0]);
-    }
-    setIsAuthenticated(true);
-    return true;
-  };
-
-  const register = (data: Partial<AuthUser>): boolean => {
-    const name = data.name?.trim() || "Dr. Yeni Hekim";
-    const initials = getInitials(name);
-    const newUser: AuthUser = {
-      id: "dr_" + Date.now().toString(36),
-      name,
+  const register: AuthContextType["register"] = async (data) => {
+    const { error } = await authClient.signUp.email({
+      email: data.email.trim().toLowerCase(),
+      password: data.password,
+      name: data.name.trim(),
       title: data.title?.trim() || "Diş Hekimi",
-      role: data.role?.trim() || "Hekim",
-      specialty: data.specialty?.trim() || "Genel Diş Hekimliği",
-      email: data.email?.trim() || `hekim_${Date.now()}@dentasphere.com`,
-      phone: data.phone?.trim() || "+90 (555) 000 00 00",
-      avatarInitials: initials,
-      clinicName: data.clinicName?.trim() || "DentaSphere Ağız ve Diş Sağlığı Polikliniği",
-    };
-
-    saveRegisteredUser(newUser);
-    saveStoredUser(newUser);
-    setUser(newUser);
-    setRegisteredUsers(getRegisteredUsers());
-    setIsAuthenticated(true);
-    return true;
+      clinicRole: data.role?.trim() || "Hekim",
+      specialty: data.specialty?.trim() || undefined,
+      phone: data.phone?.trim() || undefined,
+      clinicName: data.clinicName?.trim() || undefined,
+    });
+    if (error) return { ok: false, error: errorText(error, "Kayıt oluşturulamadı.") };
+    await refetch();
+    return { ok: true };
   };
 
-  const updateDoctorProfile = (updated: Partial<AuthUser>) => {
-    const newName = updated.name ? updated.name.trim() : user.name;
-    const initials = getInitials(newName);
-
-    const merged: AuthUser = {
-      ...user,
-      ...updated,
-      name: newName,
-      avatarInitials: initials,
-    };
-
-    saveStoredUser(merged);
-    saveRegisteredUser(merged);
-    setUser(merged);
-    setRegisteredUsers(getRegisteredUsers());
+  const updateDoctorProfile: AuthContextType["updateDoctorProfile"] = async (updated) => {
+    // Email changes need verification, so only profile fields are editable here.
+    const { error } = await authClient.updateUser({
+      name: updated.name?.trim(),
+      title: updated.title,
+      clinicRole: updated.role,
+      specialty: updated.specialty,
+      phone: updated.phone,
+      clinicName: updated.clinicName,
+    });
+    if (error) return { ok: false, error: errorText(error, "Profil güncellenemedi.") };
+    await refetch();
+    return { ok: true };
   };
 
-  const logout = () => {
-    setIsAuthenticated(false);
+  const logout = async () => {
+    await authClient.signOut();
+    setRegisteredUsers([]);
+  };
+
+  const switchUser = async (target: AuthUser) => {
+    if (target.id === user.id) return;
+    await authClient.signOut();
+    window.location.href = `/login?email=${encodeURIComponent(target.email)}`;
   };
 
   return (
@@ -127,9 +119,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         user,
         registeredUsers,
         isAuthenticated,
+        isPending,
         isProfileModalOpen,
-        openProfileModal,
-        closeProfileModal,
+        openProfileModal: () => setIsProfileModalOpen(true),
+        closeProfileModal: () => setIsProfileModalOpen(false),
         login,
         switchUser,
         register,

@@ -22,14 +22,17 @@ import {
 import { useModal } from "@/components/modals/ModalContext";
 import {
   CalendarAppointment,
-  initialAppointmentsList,
-  getStoredAppointments,
-  saveStoredAppointments,
+  fetchAppointments,
+  createAppointment,
+  updateAppointment,
+  deleteAppointment,
+  onAppointmentsChanged,
 } from "@/lib/appointments-data";
+import { addDays, startOfClinicWeekFor } from "@/lib/calendar-week";
 import {
-  WEEK_DAYS,
   TIME_SLOTS,
-  TODAY_DAY_KEY,
+  buildWeekDays,
+  weekRangeLabel,
   filterAppointments,
   getMonthLabel,
   buildMonthGrid,
@@ -37,17 +40,25 @@ import {
   shiftDay,
   getWeekDay,
 } from "@/lib/calendar";
+import { useClinicToday, type ClinicToday } from "@/lib/use-clinic-today";
 
 export default function RandevularPage() {
+  const today = useClinicToday();
+  // The calendar depends on today's date, which is only known in the browser.
+  if (!today) return <div className="p-6 text-sm text-[#5F665F] dark:text-[#A2B5A8]">Takvim yükleniyor...</div>;
+  return <RandevularCalendar today={today} />;
+}
+
+function RandevularCalendar({ today }: { today: ClinicToday }) {
   const { showToast } = useModal();
   const [appointments, setAppointments] = useState<CalendarAppointment[]>([]);
   const [selectedDentist, setSelectedDentist] = useState("Tüm Hekimler");
   const [selectedStatus, setSelectedStatus] = useState("Tümü");
-  const [currentWeek, setCurrentWeek] = useState("24 – 29 Ekim 2026");
-  const [mobileDay, setMobileDay] = useState("Per");
+  const [weekOffset, setWeekOffset] = useState(0); // 0 = this week
+  const [mobileDay, setMobileDay] = useState<string>(today.calendarDay);
   const [mobileViewMode, setMobileViewMode] = useState<"agenda" | "grid">("agenda");
   const [desktopViewMode, setDesktopViewMode] = useState<"month" | "week" | "day">("week");
-  const [monthOffset, setMonthOffset] = useState(0); // 0 = Ekim 2026
+  const [monthOffset, setMonthOffset] = useState(0); // 0 = this month
 
   // Selected Appointment for Detail / Full Edit / Delete
   const [selectedApt, setSelectedApt] = useState<CalendarAppointment | null>(null);
@@ -71,24 +82,34 @@ export default function RandevularPage() {
   // Delete Confirmation
   const [aptToDelete, setAptToDelete] = useState<CalendarAppointment | null>(null);
 
-  // Load from shared storage & listen to updates
+  // The displayed clinic week (Monday 00:00 Istanbul time)
+  const todayIso = today.iso;
+  const weekStart = React.useMemo(
+    () => addDays(startOfClinicWeekFor(todayIso), weekOffset * 7),
+    [todayIso, weekOffset]
+  );
+
+  // Load the displayed week from the database & reload when any component changes it
+  // showToast is recreated on every render; keep it out of the effect deps.
+  const showToastRef = React.useRef(showToast);
   useEffect(() => {
-    const load = () => {
-      const all = getStoredAppointments();
-      setAppointments(all);
-    };
-    load();
+    showToastRef.current = showToast;
+  });
+  const loadWeek = React.useCallback(() => {
+    return fetchAppointments({ from: weekStart, to: addDays(weekStart, 7) })
+      .then(setAppointments)
+      .catch((err: Error) => showToastRef.current(`Randevular yüklenemedi: ${err.message}`, "error"));
+  }, [weekStart]);
 
-    const handleUpdate = () => load();
-    window.addEventListener("dentapp_appointments_updated", handleUpdate);
-    window.addEventListener("storage", handleUpdate);
-    return () => {
-      window.removeEventListener("dentapp_appointments_updated", handleUpdate);
-      window.removeEventListener("storage", handleUpdate);
-    };
-  }, []);
+  useEffect(() => {
+    loadWeek();
+    return onAppointmentsChanged(loadWeek);
+  }, [loadWeek]);
 
-  const days = WEEK_DAYS;
+  const days = React.useMemo(() => buildWeekDays(weekStart, todayIso), [weekStart, todayIso]);
+  const weekYear = days[0].iso.slice(0, 4);
+  const currentWeek = weekRangeLabel(days);
+
   const timeSlots = TIME_SLOTS;
 
   // Exact Figma Event Colors
@@ -163,48 +184,50 @@ export default function RandevularPage() {
     setEditNotes(apt.notes || "");
   };
 
-  const handleSaveSelected = (e: React.FormEvent) => {
+  const handleSaveSelected = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedApt) return;
-    const updated = appointments.map((a) =>
-      a.id === selectedApt.id
-        ? {
-            ...a,
-            patientName: editPatient.trim(),
-            treatment: editTreatment.trim(),
-            dentist: editDentist.trim(),
-            time: editTime.trim(),
-            day: editDay,
-            phone: editPhone.trim(),
-            notes: editNotes.trim(),
-          }
-        : a
-    );
-    saveStoredAppointments(updated);
-    setAppointments(updated);
-    setSelectedApt(null);
-    showToast(`✓ ${editPatient} randevusu ve detayları güncellendi.`, "success");
-  };
-
-  const handleUpdateStatus = (id: string, newStatus: CalendarAppointment["status"]) => {
-    const updated = appointments.map((a) => (a.id === id ? { ...a, status: newStatus } : a));
-    saveStoredAppointments(updated);
-    setAppointments(updated);
-    if (selectedApt && selectedApt.id === id) {
-      setSelectedApt({ ...selectedApt, status: newStatus });
+    try {
+      await updateAppointment(selectedApt.id, {
+        patientName: editPatient.trim(),
+        treatment: editTreatment.trim(),
+        dentist: editDentist.trim(),
+        // Day + time are resolved within the appointment's own week on the server.
+        day: editDay,
+        time: editTime.trim(),
+        phone: editPhone.trim(),
+        notes: editNotes.trim(),
+      });
+      setSelectedApt(null);
+      showToast(`✓ ${editPatient} randevusu ve detayları güncellendi.`, "success");
+    } catch (err) {
+      showToast(`Randevu güncellenemedi: ${(err as Error).message}`, "error");
     }
-    showToast(`✓ Randevu durumu güncellendi: "${newStatus}"`, "success");
   };
 
-  const confirmDelete = () => {
+  const handleUpdateStatus = async (id: string, newStatus: CalendarAppointment["status"]) => {
+    try {
+      await updateAppointment(id, { status: newStatus });
+      if (selectedApt && selectedApt.id === id) {
+        setSelectedApt({ ...selectedApt, status: newStatus });
+      }
+      showToast(`✓ Randevu durumu güncellendi: "${newStatus}"`, "success");
+    } catch (err) {
+      showToast(`Durum güncellenemedi: ${(err as Error).message}`, "error");
+    }
+  };
+
+  const confirmDelete = async () => {
     if (!aptToDelete) return;
     const targetName = aptToDelete.patientName;
-    const updated = appointments.filter((a) => a.id !== aptToDelete.id);
-    saveStoredAppointments(updated);
-    setAppointments(updated);
-    setAptToDelete(null);
-    setSelectedApt(null);
-    showToast(`✓ ${targetName} randevusu takvimden silindi.`, "info");
+    try {
+      await deleteAppointment(aptToDelete.id);
+      setAptToDelete(null);
+      setSelectedApt(null);
+      showToast(`✓ ${targetName} randevusu takvimden silindi.`, "info");
+    } catch (err) {
+      showToast(`Randevu silinemedi: ${(err as Error).message}`, "error");
+    }
   };
 
   const handleOpenSlotCreate = (dayKey: string, time: string) => {
@@ -217,45 +240,45 @@ export default function RandevularPage() {
     setIsCreateOpen(true);
   };
 
-  const handleCreateAppointment = (e: React.FormEvent) => {
+  const handleCreateAppointment = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!createPatient.trim()) return;
 
-    const newApt: CalendarAppointment = {
-      id: `apt-${Date.now()}`,
-      patientName: createPatient.trim(),
-      dentist: createDentist,
-      treatment: createTreatment,
-      time: createTime,
-      day: createDay,
-      status: "Bekliyor",
-      phone: createPhone,
-    };
-
-    const updated = [...appointments, newApt];
-    saveStoredAppointments(updated);
-    setAppointments(updated);
-    setIsCreateOpen(false);
-    showToast(`✓ Yeni randevu eklendi: ${createPatient} (${createDay} ${createTime}).`, "success");
+    const dayIso = days.find((d) => d.key === createDay)?.iso;
+    try {
+      await createAppointment({
+        patientName: createPatient.trim(),
+        dentist: createDentist,
+        treatment: createTreatment,
+        // Exact instant in the displayed week (clinic time is UTC+3)
+        startsAt: dayIso ? `${dayIso}T${createTime}:00+03:00` : undefined,
+        day: createDay,
+        time: createTime,
+        status: "Bekliyor",
+        phone: createPhone,
+      });
+      setIsCreateOpen(false);
+      showToast(`✓ Yeni randevu eklendi: ${createPatient} (${createDay} ${createTime}).`, "success");
+    } catch (err) {
+      showToast(`Randevu eklenemedi: ${(err as Error).message}`, "error");
+    }
   };
 
-  const handleResetDefaults = () => {
-    saveStoredAppointments(initialAppointmentsList);
-    setAppointments(initialAppointmentsList);
-    showToast("✓ Randevu takvimi varsayılan listeye sıfırlandı.", "info");
+  const handleRefresh = () => {
+    loadWeek().then(() => showToast("✓ Randevu takvimi yenilendi.", "info"));
   };
 
   const filtered = filterAppointments(appointments, selectedDentist, selectedStatus);
-  const activeMonthLabel = getMonthLabel(monthOffset);
-  const activeDayObj = getWeekDay(mobileDay);
+  const activeMonthLabel = getMonthLabel(todayIso, monthOffset);
+  const activeDayObj = getWeekDay(days, mobileDay);
 
   const handlePrevPeriod = () => {
     if (desktopViewMode === "month") {
       setMonthOffset((m) => m - 1);
     } else if (desktopViewMode === "day") {
-      setMobileDay(shiftDay(mobileDay, -1));
+      setMobileDay(shiftDay(days, mobileDay, -1));
     } else {
-      setCurrentWeek("17 – 22 Ekim 2026");
+      setWeekOffset((w) => w - 1);
     }
   };
 
@@ -263,19 +286,22 @@ export default function RandevularPage() {
     if (desktopViewMode === "month") {
       setMonthOffset((m) => m + 1);
     } else if (desktopViewMode === "day") {
-      setMobileDay(shiftDay(mobileDay, 1));
+      setMobileDay(shiftDay(days, mobileDay, 1));
     } else {
-      setCurrentWeek("31 Ekim – 5 Kasım 2026");
+      setWeekOffset((w) => w + 1);
     }
   };
 
   const handleGoToday = () => {
     setMonthOffset(0);
-    setCurrentWeek("24 – 29 Ekim 2026");
-    setMobileDay(TODAY_DAY_KEY);
+    setWeekOffset(0);
+    setMobileDay(today.calendarDay);
   };
 
-  const monthGridCells = React.useMemo(() => buildMonthGrid(monthOffset), [monthOffset]);
+  const monthGridCells = React.useMemo(
+    () => buildMonthGrid(todayIso, monthOffset, days.map((d) => d.iso)),
+    [todayIso, monthOffset, days]
+  );
 
   return (
     <div className="flex flex-col gap-6">
@@ -322,7 +348,7 @@ export default function RandevularPage() {
               {desktopViewMode === "month"
                 ? activeMonthLabel
                 : desktopViewMode === "day"
-                ? `${activeDayObj.date} 2026 · ${activeDayObj.label.replace(" (Bugün)", "")}`
+                ? `${activeDayObj.date} ${weekYear} · ${activeDayObj.label.replace(" (Bugün)", "")}`
                 : currentWeek}
             </span>
             <button
@@ -367,12 +393,12 @@ export default function RandevularPage() {
           </div>
 
           <button
-            onClick={handleResetDefaults}
-            title="Varsayılan Randevu Listesine Sıfırla"
+            onClick={handleRefresh}
+            title="Randevuları veritabanından yenile"
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer bg-[#EEEBE4] border border-[#E6E1D8] text-[#1C211E] hover:bg-[#E6E1D8] dark:bg-[#1A2B21] dark:border-[#243B2F] dark:text-[#ECF3EE] dark:hover:bg-[#243B2F]"
           >
             <RotateCcw className="h-3 w-3" />
-            Sıfırla
+            Yenile
           </button>
         </div>
 
@@ -502,7 +528,7 @@ export default function RandevularPage() {
                   {days.find((d) => d.key === mobileDay)?.label}
                 </span>
                 <span className="text-[#8A8F89] dark:text-[#A2B5A8]">
-                  • {days.find((d) => d.key === mobileDay)?.date} 2026
+                  • {days.find((d) => d.key === mobileDay)?.date} {weekYear}
                 </span>
               </div>
               <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-[#EEEBE4] border border-[#E6E1D8] text-[#5F665F] dark:bg-[#1A2B21] dark:border-[#243B2F] dark:text-[#A2B5A8]">
@@ -941,7 +967,7 @@ export default function RandevularPage() {
               <div className="flex items-center gap-2.5">
                 <CalendarIcon className="h-4 w-4 text-[#1F3327] dark:text-[#4ADE80]" />
                 <h3 className="font-serif text-base font-bold text-[#1C211E] dark:text-[#ECF3EE]">
-                  {activeDayObj.label} — {activeDayObj.date} 2026
+                  {activeDayObj.label} — {activeDayObj.date} {weekYear}
                 </h3>
               </div>
               <span className="text-xs font-semibold px-3 py-1 rounded-full bg-[#EEEBE4] border border-[#E6E1D8] text-[#5F665F] dark:bg-[#1A2B21] dark:border-[#243B2F] dark:text-[#A2B5A8]">

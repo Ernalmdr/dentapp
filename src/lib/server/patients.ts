@@ -1,0 +1,110 @@
+import "server-only";
+import { asc, desc, eq } from "drizzle-orm";
+import { z } from "zod";
+import { db, schema } from "@/db";
+import type { PatientRow } from "@/db/schema";
+import type { Patient } from "@/lib/types";
+
+const optionalText = z.string().trim().max(200).optional().nullable();
+
+export const patientInput = z.object({
+  firstName: z.string().trim().min(1).max(100),
+  lastName: z.string().trim().min(1).max(100),
+  gender: z.enum(["Erkek", "Kadın"]),
+  birthDate: z.iso.date(),
+  tcNo: z.string().trim().regex(/^\d{11}$/, "TC Kimlik No 11 haneli olmalıdır"),
+  phone: z.string().trim().min(5).max(30),
+  email: z.string().trim().email().max(200).optional().nullable().or(z.literal("")),
+  status: z.enum(["Aktif Tedavi", "Takip", "Tamamlandı", "Arşiv"]).optional(),
+  lastTreatment: optionalText,
+  dentist: optionalText,
+  bloodGroup: optionalText,
+  profession: optionalText,
+  address: z.string().trim().max(500).optional().nullable(),
+  city: optionalText,
+  district: optionalText,
+  country: optionalText,
+  postalCode: optionalText,
+});
+export const patientUpdate = patientInput.partial();
+
+function ageFrom(birthDate: string): number {
+  const b = new Date(birthDate);
+  const now = new Date();
+  let age = now.getFullYear() - b.getFullYear();
+  const m = now.getMonth() - b.getMonth();
+  if (m < 0 || (m === 0 && now.getDate() < b.getDate())) age--;
+  return age;
+}
+
+export function toPatient(row: PatientRow): Patient {
+  return {
+    id: row.id,
+    hsNo: row.hsNo,
+    firstName: row.firstName,
+    lastName: row.lastName,
+    gender: row.gender,
+    age: ageFrom(row.birthDate),
+    birthDate: row.birthDate,
+    tcNo: row.tcNo,
+    phone: row.phone,
+    email: row.email ?? undefined,
+    avatar: row.avatar ?? undefined,
+    status: row.status,
+    lastTreatment: row.lastTreatment ?? undefined,
+    registrationDate: row.createdAt.toISOString().slice(0, 10),
+    dentist: row.dentist ?? undefined,
+    bloodGroup: row.bloodGroup ?? undefined,
+    profession: row.profession ?? undefined,
+    address: row.address ?? undefined,
+    city: row.city ?? undefined,
+    district: row.district ?? undefined,
+    country: row.country ?? undefined,
+    postalCode: row.postalCode ?? undefined,
+  };
+}
+
+export async function listPatients(): Promise<Patient[]> {
+  const rows = await db.select().from(schema.patients).orderBy(desc(schema.patients.createdAt), asc(schema.patients.lastName));
+  return rows.map(toPatient);
+}
+
+export async function getPatient(id: string): Promise<Patient | null> {
+  if (!z.uuid().safeParse(id).success) return null;
+  const [row] = await db.select().from(schema.patients).where(eq(schema.patients.id, id));
+  return row ? toPatient(row) : null;
+}
+
+async function nextHsNo(): Promise<string> {
+  const [row] = await db
+    .select({ hsNo: schema.patients.hsNo })
+    .from(schema.patients)
+    .orderBy(desc(schema.patients.hsNo))
+    .limit(1);
+  const last = row ? Number(row.hsNo.replace(/\D/g, "")) : 10247;
+  return `HS-${last + 1}`;
+}
+
+export async function createPatient(input: z.infer<typeof patientInput>, userId: string): Promise<Patient> {
+  const [row] = await db
+    .insert(schema.patients)
+    .values({ ...input, email: input.email || null, hsNo: await nextHsNo(), createdBy: userId })
+    .returning();
+  return toPatient(row);
+}
+
+export async function updatePatient(id: string, input: z.infer<typeof patientUpdate>): Promise<Patient | null> {
+  if (!z.uuid().safeParse(id).success) return null;
+  const [row] = await db
+    .update(schema.patients)
+    .set({ ...input, ...(input.email !== undefined ? { email: input.email || null } : {}), updatedAt: new Date() })
+    .where(eq(schema.patients.id, id))
+    .returning();
+  return row ? toPatient(row) : null;
+}
+
+export async function deletePatient(id: string): Promise<boolean> {
+  if (!z.uuid().safeParse(id).success) return false;
+  const rows = await db.delete(schema.patients).where(eq(schema.patients.id, id)).returning({ id: schema.patients.id });
+  return rows.length > 0;
+}
