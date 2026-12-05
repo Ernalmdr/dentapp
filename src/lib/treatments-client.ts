@@ -34,3 +34,33 @@ export function useTreatments() {
 
   return { treatments, setTreatments, loading, reload };
 }
+
+export interface TariffDto {
+  id: string;
+  name: string;
+  status: "Aktif" | "Pasif";
+}
+
+interface TariffPriceDto {
+  treatmentId: string;
+  price: number;
+}
+
+/** The clinic's tariffs, and the price of each treatment in `tariffId` (list prices when empty). */
+export function useTariffPrices(tariffId: string) {
+  const [tariffs, setTariffs] = useState<TariffDto[]>([]);
+  const [prices, setPrices] = useState<Record<string, number>>({});
+
+  useEffect(() => {
+    api<TariffDto[]>("/api/tariffs").then(setTariffs, () => {});
+  }, []);
+
+  useEffect(() => {
+    const load = tariffId
+      ? api<TariffPriceDto[]>(`/api/tariffs/${tariffId}/prices`)
+      : Promise.resolve<TariffPriceDto[]>([]);
+    load.then((rows) => setPrices(Object.fromEntries(rows.map((r) => [r.treatmentId, r.price]))), () => {});
+  }, [tariffId]);
+
+  return { tariffs, prices };
+}
