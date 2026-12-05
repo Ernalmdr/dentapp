@@ -529,6 +529,19 @@ export const stockMovements = pgTable(
   (t) => [index("stock_movements_item_idx").on(t.itemId, t.createdAt)],
 );
 
+// Clinic-wide settings, one JSON row per Ayarlar tab (validated by src/lib/settings-schema.ts).
+export const clinicSettings = pgTable(
+  "clinic_settings",
+  {
+    clinicId: clinicId(),
+    key: text("key").notNull(),
+    value: jsonb("value").notNull(),
+    updatedBy: text("updated_by").references(() => user.id, { onDelete: "set null" }),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.clinicId, t.key] })],
+);
+
 export type PatientTreatmentRow = typeof patientTreatments.$inferSelect;
 export type PaymentRow = typeof payments.$inferSelect;
 export type SupplierRow = typeof suppliers.$inferSelect;
