@@ -107,7 +107,8 @@ describe("computeAccountSummary", () => {
 describe("payment modal", () => {
   it("pre-fills the open balance", () => {
     expect(defaultPaymentAmount(8700)).toBe("8700");
-    expect(defaultPaymentAmount(99.5)).toBe("99.5");
+    expect(defaultPaymentAmount(99.5)).toBe("99,5");
+    expect(parsePositiveAmount(defaultPaymentAmount(8700.25))).toBe(8700.25);
   });
 
   it("leaves the amount empty when nothing is owed", () => {
@@ -128,12 +129,16 @@ describe("parsePositiveAmount (payments and treatment fees)", () => {
     }
   });
 
-  // Documents current parseFloat behaviour: Turkish decimal commas and trailing text are
-  // truncated rather than rejected, so "1.500,50" is read as 1.5 TL.
-  it("truncates Turkish-formatted input instead of rejecting it", () => {
-    expect(parsePositiveAmount("1500,50")).toBe(1500);
-    expect(parsePositiveAmount("1.500,50")).toBe(1.5);
+  it("reads Turkish-formatted input", () => {
+    expect(parsePositiveAmount("1.500,50")).toBe(1500.5);
+    expect(parsePositiveAmount("1500,50")).toBe(1500.5);
+    expect(parsePositiveAmount("1.500")).toBe(1500);
     expect(parsePositiveAmount("200 TL")).toBe(200);
+  });
+
+  it("rejects text with stray characters instead of truncating it", () => {
+    expect(parsePositiveAmount("12abc")).toBeNull();
+    expect(parsePositiveAmount("1.2.3")).toBeNull();
   });
 });
 
@@ -141,6 +146,7 @@ describe("parseDiscount", () => {
   it("accepts zero (clears the discount) and positive numbers", () => {
     expect(parseDiscount("0")).toBe(0);
     expect(parseDiscount("750")).toBe(750);
+    expect(parseDiscount("1.250,75")).toBe(1250.75);
   });
 
   it("rejects negative and non-numeric input", () => {
