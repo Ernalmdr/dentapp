@@ -18,6 +18,18 @@ const statusConfig: Record<string, { bg: string; text: string; dot: string; bord
     dot: "bg-[#4A78B5]",
     border: "border-[#4A78B5]/40",
   },
+  "Planlandı": {
+    bg: "bg-[#F3EADB]",
+    text: "text-[#7A5320]",
+    dot: "bg-[#B07D47]",
+    border: "border-[#B07D47]/40",
+  },
+  "Onaylandı": {
+    bg: "bg-[#E2EEDD]",
+    text: "text-[#2C6A3B]",
+    dot: "bg-[#3F8F55]",
+    border: "border-[#3F8F55]/40",
+  },
   "Bekliyor": {
     bg: "bg-[#F3EADB]",
     text: "text-[#7A5320]",
