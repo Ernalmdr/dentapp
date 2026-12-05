@@ -1,6 +1,11 @@
 "use client";
 
 import React, { useState } from "react";
+import { useParams } from "next/navigation";
+import { useModal } from "@/components/modals/ModalContext";
+import { useAuth } from "@/lib/auth-context";
+import { toTrDate, usePatientAccount } from "@/lib/account-client";
+import { useTariffPrices, useTreatments } from "@/lib/treatments-client";
 import {
   Stethoscope,
   Users,
@@ -14,7 +19,6 @@ import {
   Check,
   AlertCircle,
 } from "lucide-react";
-import { treatmentRecords as initialRecords, treatmentPrices } from "@/lib/mock-data";
 import { formatCurrency, cn } from "@/lib/utils";
 import { TreatmentRecord } from "@/lib/types";
 import { GeometricOdontogram } from "@/components/oral/GeometricOdontogram";
@@ -316,18 +320,44 @@ export default function OralOdontogramPage() {
   const [diffDiagnosis, setDiffDiagnosis] = useState(false);
   const [chartView, setChartView] = useState("Anatomik");
 
-  // Right Panel Form State
-  const [dentist, setDentist] = useState("Dr. Selin Yılmaz");
-  const [tariff, setTariff] = useState("TDB 2021");
+  const params = useParams();
+  const patientId = params?.id as string | undefined;
+  const { showToast } = useModal();
+  const { user, registeredUsers } = useAuth();
+  const staff = registeredUsers.length > 0 ? registeredUsers : [user];
+  const account = usePatientAccount(patientId);
+  const { treatments: catalog } = useTreatments();
+
+  // Right Panel Form State ("" = the signed-in dentist / the list price)
+  const [dentist, setDentist] = useState("");
+  const [tariff, setTariff] = useState("");
+  const { tariffs, prices: tariffPrices } = useTariffPrices(tariff);
+  const treatmentPrices = catalog.map((t) => ({
+    id: t.id,
+    name: t.name,
+    price: tariffPrices[t.id] ?? t.price,
+    currency: t.currency,
+  }));
   const [diagnosisLang, setDiagnosisLang] = useState("Türkçe");
   const [actionDate, setActionDate] = useState("09.09.2026");
   const [activeActionIcon, setActiveActionIcon] = useState<number>(0);
-  const [treatmentType, setTreatmentType] = useState("Kanal Tedavisi");
+  const [treatmentType, setTreatmentType] = useState(""); // catalog treatment id
   const [isSurgical, setIsSurgical] = useState("Hayır");
   const [findings, setFindings] = useState("");
 
   // Table state
-  const [records, setRecords] = useState<TreatmentRecord[]>(initialRecords);
+  // The patient's treatment plan and history (cancelled ones hidden).
+  const records: TreatmentRecord[] = account.treatments
+    .filter((t) => t.status !== "İptal")
+    .map((t) => ({
+      id: t.id,
+      date: toTrDate(t.createdAt),
+      toothNo: t.toothNo ?? 0,
+      treatment: t.name,
+      dentist: t.dentistName ?? "-",
+      total: t.price,
+      currency: "TRY",
+    }));
   const [selectedRows, setSelectedRows] = useState<string[]>([]);
   const [searchPrice, setSearchPrice] = useState("");
 
@@ -367,25 +397,32 @@ export default function OralOdontogramPage() {
     }
   };
 
-  const handleDeleteRecord = (id: string) => {
-    setRecords((prev) => prev.filter((r) => r.id !== id));
-    setSelectedRows((prev) => prev.filter((r) => r !== id));
+  const handleDeleteRecord = async (id: string) => {
+    try {
+      await account.deleteTreatment(id);
+      setSelectedRows((prev) => prev.filter((r) => r !== id));
+    } catch (e) {
+      showToast((e as Error).message, "error");
+    }
   };
 
-  // Add Treatment handler
-  const handleAddProcedure = () => {
-    const newRecord: TreatmentRecord = {
-      id: String(Date.now()),
-      date: actionDate,
-      toothNo: selectedTooth || 11,
-      treatment: treatmentType,
-      dentist: dentist,
-      total:
-        treatmentPrices.find((p) => p.name === treatmentType)?.price || 1500,
-      currency: "TRY",
-    };
-    setRecords([newRecord, ...records]);
-    setFindings("");
+  // Adds the selected catalog treatment to the plan for the selected tooth.
+  const handleAddProcedure = async () => {
+    const treatmentId = treatmentType || catalog[0]?.id;
+    if (!treatmentId) return;
+    try {
+      await account.addTreatment({
+        treatmentId,
+        tariffId: tariff || undefined,
+        toothNo: selectedTooth,
+        dentistId: dentist || user.id,
+        notes: findings || undefined,
+        status: "Planlandı",
+      });
+      setFindings("");
+    } catch (e) {
+      showToast((e as Error).message, "error");
+    }
   };
 
   // Treatment existence lookup
@@ -768,12 +805,15 @@ export default function OralOdontogramPage() {
               <div className="space-y-1">
                 <label className="font-medium text-[#5F665F] dark:text-[#A2B5A8]">Diş Hekimi</label>
                 <select
-                  value={dentist}
+                  value={dentist || user.id}
                   onChange={(e) => setDentist(e.target.value)}
                   className="h-10 w-full rounded-lg border border-[#E6E1D8] bg-white px-3 text-sm text-[#3F4540] outline-none transition focus:border-[#1F3327] focus:ring-1 focus:ring-[#1F3327] dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE]"
                 >
-                  <option value="Dr. Selin Yılmaz">Dr. Selin Yılmaz</option>
-                  <option value="Dr. Mahir Açıkkalın">Dr. Mahir Açıkkalın</option>
+                  {staff.map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.name}
+                    </option>
+                  ))}
                 </select>
               </div>
 
@@ -785,8 +825,12 @@ export default function OralOdontogramPage() {
                   onChange={(e) => setTariff(e.target.value)}
                   className="h-10 w-full rounded-lg border border-[#E6E1D8] bg-white px-3 text-sm text-[#3F4540] outline-none transition focus:border-[#1F3327] focus:ring-1 focus:ring-[#1F3327] dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE]"
                 >
-                  <option value="TDB 2021">TDB 2021</option>
-                  <option value="TDB 2024">TDB 2024</option>
+                  <option value="">Liste Fiyatı</option>
+                  {tariffs.map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.name}
+                    </option>
+                  ))}
                 </select>
               </div>
 
@@ -855,20 +899,15 @@ export default function OralOdontogramPage() {
                 <div className="space-y-1">
                   <label className="font-medium text-[#5F665F] dark:text-[#A2B5A8]">Tedavi</label>
                   <select
-                    value={treatmentType}
+                    value={treatmentType || catalog[0]?.id || ""}
                     onChange={(e) => setTreatmentType(e.target.value)}
                     className="h-10 w-full rounded-lg border border-[#E6E1D8] bg-white px-2.5 text-xs text-[#3F4540] outline-none transition focus:border-[#1F3327] focus:ring-1 focus:ring-[#1F3327] dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE]"
                   >
-                    <option value="Kanal Tedavisi">Kanal Tedavisi</option>
-                    <option value="Dolgu">Dolgu</option>
-                    <option value="Diş Çekimi">Diş Çekimi</option>
-                    <option value="İmplant">İmplant</option>
-                    <option value="Komplikasyonlu Diş Çekimi">
-                      Komplikasyonlu Diş Çekimi
-                    </option>
-                    <option value="Gömülü Diş Operasyonu">
-                      Gömülü Diş Operasyonu
-                    </option>
+                    {catalog.map((t) => (
+                      <option key={t.id} value={t.id}>
+                        {t.name}
+                      </option>
+                    ))}
                   </select>
                 </div>
 
@@ -940,8 +979,8 @@ export default function OralOdontogramPage() {
                 )
                 .map((priceItem) => (
                   <div
-                    key={priceItem.name}
-                    onClick={() => setTreatmentType(priceItem.name)}
+                    key={priceItem.id}
+                    onClick={() => setTreatmentType(priceItem.id)}
                     className="flex cursor-pointer items-center justify-between py-2.5 px-2 rounded-lg hover:bg-[#F6EEDC] transition-colors group dark:hover:bg-[#1A2C23]"
                   >
                     <span className="text-xs font-medium text-[#3F4540] group-hover:text-[#1C211E] group-hover:font-semibold dark:text-[#ECF3EE] dark:group-hover:text-[#76D28F]">

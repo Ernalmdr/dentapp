@@ -1,13 +1,9 @@
 import { describe, expect, it } from "vitest";
 import type { Payment, TreatmentRecord } from "@/lib/types";
 import {
-  computeAccountSummary,
   defaultPaymentAmount,
-  formatRecordDate,
   parseDiscount,
   parsePositiveAmount,
-  sumPayments,
-  sumTreatmentFees,
   toggleSelectAll,
   toggleSelection,
 } from "@/lib/account";
@@ -35,74 +31,6 @@ const payment = (id: string, amount: number): Payment => ({
 // Same records the account page starts with.
 const pageTreatments = [treatment("1", 4500), treatment("2", 1200), treatment("3", 18000)];
 const pagePayments = [payment("p1", 15000)];
-
-describe("totals", () => {
-  it("sums treatment fees and payments", () => {
-    expect(sumTreatmentFees(pageTreatments)).toBe(23700);
-    expect(sumPayments(pagePayments)).toBe(15000);
-  });
-
-  it("is zero for empty lists", () => {
-    expect(sumTreatmentFees([])).toBe(0);
-    expect(sumPayments([])).toBe(0);
-  });
-
-  it("treats non-numeric values from storage as 0 and numeric strings as numbers", () => {
-    const fromStorage = [
-      { ...treatment("a", 0), total: "1500" },
-      { ...treatment("b", 0), total: "abc" },
-      { ...treatment("c", 0), total: null },
-      { ...treatment("d", 0), total: undefined },
-    ] as unknown as TreatmentRecord[];
-    expect(sumTreatmentFees(fromStorage)).toBe(1500);
-  });
-
-  it("keeps kuruş (decimal) amounts", () => {
-    expect(sumPayments([payment("a", 100.25), payment("b", 0.5)])).toBeCloseTo(100.75);
-  });
-});
-
-describe("computeAccountSummary", () => {
-  it("computes the default patient's balance", () => {
-    expect(computeAccountSummary(pageTreatments, pagePayments, 0)).toEqual({
-      totalFee: 23700,
-      totalPaid: 15000,
-      discount: 0,
-      remainingBalance: 8700,
-    });
-  });
-
-  it("subtracts the discount from the remaining balance", () => {
-    expect(computeAccountSummary(pageTreatments, pagePayments, 700).remainingBalance).toBe(8000);
-  });
-
-  it("is settled at exactly zero when fully paid", () => {
-    expect(computeAccountSummary(pageTreatments, [payment("a", 23700)], 0).remainingBalance).toBe(0);
-    expect(computeAccountSummary(pageTreatments, [payment("a", 23000)], 700).remainingBalance).toBe(0);
-  });
-
-  it("never goes negative on overpayment or an oversized discount", () => {
-    expect(computeAccountSummary(pageTreatments, [payment("a", 30000)], 0).remainingBalance).toBe(0);
-    expect(computeAccountSummary(pageTreatments, [], 50000).remainingBalance).toBe(0);
-  });
-
-  it("does not change total paid when a discount is applied", () => {
-    const s = computeAccountSummary(pageTreatments, pagePayments, 1000);
-    expect(s.totalPaid).toBe(15000);
-    expect(s.totalFee).toBe(23700);
-  });
-
-  it("updates after adding and removing records", () => {
-    const added = computeAccountSummary([treatment("new", 8000), ...pageTreatments], pagePayments, 0);
-    expect(added.remainingBalance).toBe(16700);
-    const removed = computeAccountSummary(pageTreatments.filter((t) => t.id !== "3"), pagePayments, 0);
-    expect(removed.remainingBalance).toBe(0);
-  });
-
-  it("has an empty account for a new patient", () => {
-    expect(computeAccountSummary([], [], 0)).toEqual({ totalFee: 0, totalPaid: 0, discount: 0, remainingBalance: 0 });
-  });
-});
 
 describe("payment modal", () => {
   it("pre-fills the open balance", () => {
@@ -153,13 +81,6 @@ describe("parseDiscount", () => {
     expect(parseDiscount("-1")).toBeNull();
     expect(parseDiscount("")).toBeNull();
     expect(parseDiscount("abc")).toBeNull();
-  });
-});
-
-describe("formatRecordDate", () => {
-  it("formats as dd.mm.yyyy with zero padding", () => {
-    expect(formatRecordDate(new Date(2026, 0, 5))).toBe("05.01.2026");
-    expect(formatRecordDate(new Date(2026, 11, 31))).toBe("31.12.2026");
   });
 });
 

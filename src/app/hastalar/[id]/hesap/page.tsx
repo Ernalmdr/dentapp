@@ -2,7 +2,9 @@
 
 import React, { useState } from "react";
 import { useParams } from "next/navigation";
-import { useLocalStorageState } from "@/lib/use-local-storage";
+import { useAuth } from "@/lib/auth-context";
+import { toTrDate, usePatientAccount } from "@/lib/account-client";
+import { CHARGED_STATUSES } from "@/lib/patient-treatment-status";
 import EmptyState from "@/components/ui/EmptyState";
 import {
   Eye,
@@ -25,66 +27,63 @@ import {
 } from "lucide-react";
 import { formatCurrency } from "@/lib/utils";
 import { TreatmentRecord, Payment } from "@/lib/types";
-import { treatmentRecords as defaultSampleTreatments } from "@/lib/mock-data";
 import { useModal } from "@/components/modals/ModalContext";
 import { amountInputProps } from "@/lib/amount";
 import {
-  computeAccountSummary,
   defaultPaymentAmount,
   parsePositiveAmount,
   parseDiscount as parseDiscountInput,
-  formatRecordDate,
   toggleSelection,
   toggleSelectAll as toggleSelectAllIds,
 } from "@/lib/account";
 
-const initialTreatments: TreatmentRecord[] = [
-  { id: "1", date: "12.09.2026", toothNo: 36, treatment: "Kanal Tedavisi", dentist: "Dr. Selin Yılmaz", total: 4500, currency: "TRY" },
-  { id: "2", date: "26.08.2026", toothNo: 16, treatment: "Kompozit Dolgu", dentist: "Dr. Selin Yılmaz", total: 1200, currency: "TRY" },
-  { id: "3", date: "14.08.2026", toothNo: 25, treatment: "İmplant Cerrahisi", dentist: "Dr. Selin Yılmaz", total: 18000, currency: "TRY" },
-];
-
-const initialPayments: Payment[] = [
-  { id: "p1", date: "26.08.2026", paymentType: "Kredi Kartı", dentist: "Dr. Selin Yılmaz", amount: 15000, currency: "TRY" },
-];
-
-const parseDiscount = (raw: string) => Number(raw) || 0;
-
 export default function PatientHesapPage() {
   const params = useParams();
-  const patientId = (params?.id as string) || "2";
+  const patientId = params?.id as string | undefined;
   const { showToast, openPrintPreview } = useModal();
 
   // Initial fallback data
 
 
-  // States
-  const [treatments, setTreatments] = useLocalStorageState<TreatmentRecord[]>(
-    `dentapp_hesap_treatments_${patientId}`,
-    initialTreatments
-  );
-  const [payments, setPayments] = useLocalStorageState<Payment[]>(
-    `dentapp_hesap_payments_${patientId}`,
-    initialPayments
-  );
-  const [discount, setDiscount] = useLocalStorageState<number>(
-    `dentapp_hesap_discount_${patientId}`,
-    0,
-    parseDiscount
-  );
+  // Account data comes from the API; the page keeps its existing row shapes.
+  const { user, registeredUsers } = useAuth();
+  const account = usePatientAccount(patientId);
+  const treatments: TreatmentRecord[] = account.treatments
+    .filter((t) => CHARGED_STATUSES.includes(t.status))
+    .map((t) => ({
+      id: t.id,
+      date: toTrDate(t.completedAt ?? t.createdAt),
+      toothNo: t.toothNo ?? 0,
+      treatment: t.name,
+      dentist: t.dentistName ?? "-",
+      total: t.price,
+      currency: "TRY",
+    }));
+  const payments: Payment[] = account.payments.map((p) => ({
+    id: p.id,
+    date: toTrDate(p.paidAt),
+    paymentType: p.method,
+    dentist: p.dentistName ?? "-",
+    amount: p.amount,
+    currency: "TRY",
+  }));
+  const discount = account.summary.discount;
+  const staff = registeredUsers.length > 0 ? registeredUsers : [user];
+  const fail = (e: unknown) => showToast((e as Error).message, "error");
+
   const [selectedTreatments, setSelectedTreatments] = useState<string[]>([]);
 
   // Modals state
   const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
   const [payAmount, setPayAmount] = useState("");
   const [payMethod, setPayMethod] = useState<"Nakit" | "Kredi Kartı" | "Havale/EFT">("Nakit");
-  const [payDentist, setPayDentist] = useState("Dr. Selin Yılmaz");
+  const [payDentist, setPayDentist] = useState("");
 
   const [isTreatmentModalOpen, setIsTreatmentModalOpen] = useState(false);
   const [treatmentTooth, setTreatmentTooth] = useState("11");
   const [treatmentName, setTreatmentName] = useState("Zirkonyum Kaplama");
   const [treatmentFee, setTreatmentFee] = useState("8000");
-  const [treatmentDoctor, setTreatmentDoctor] = useState("Dr. Selin Yılmaz");
+  const [treatmentDoctor, setTreatmentDoctor] = useState("");
 
   const [isDiscountModalOpen, setIsDiscountModalOpen] = useState(false);
   const [discountInput, setDiscountInput] = useState("");
@@ -92,7 +91,10 @@ export default function PatientHesapPage() {
 
 
   // Calculations
-  const { totalFee, totalPaid, remainingBalance } = computeAccountSummary(treatments, payments, discount);
+  // From the server; a negative balance means the patient has credit.
+  const totalFee = account.summary.charged;
+  const totalPaid = account.summary.paid;
+  const remainingBalance = account.summary.balance;
 
   // Handlers
   const handleOpenPayment = (method: "Nakit" | "Kredi Kartı" | "Havale/EFT") => {
@@ -101,58 +103,53 @@ export default function PatientHesapPage() {
     setIsPaymentModalOpen(true);
   };
 
-  const handleAddPayment = (e: React.FormEvent) => {
+  const handleAddPayment = async (e: React.FormEvent) => {
     e.preventDefault();
     const amountVal = parsePositiveAmount(payAmount);
     if (amountVal === null) return;
-
-    const formattedDate = formatRecordDate(new Date());
-
-    const newPayment: Payment = {
-      id: String(Date.now()),
-      date: formattedDate,
-      paymentType: payMethod,
-      dentist: payDentist,
-      amount: amountVal,
-      currency: "TRY",
-    };
-
-    setPayments((prev) => [newPayment, ...prev]);
-    setIsPaymentModalOpen(false);
-    setPayAmount("");
-    showToast(`✓ Tahsilat kaydedildi: ${formatCurrency(amountVal)} TL (${payMethod})`, "success");
+    try {
+      await account.addPayment({ amount: amountVal, method: payMethod, dentistId: payDentist || user.id });
+      setIsPaymentModalOpen(false);
+      setPayAmount("");
+      showToast(`✓ Tahsilat kaydedildi: ${formatCurrency(amountVal)} TL (${payMethod})`, "success");
+    } catch (err) {
+      fail(err);
+    }
   };
 
-  const handleAddTreatment = (e: React.FormEvent) => {
+  const handleAddTreatment = async (e: React.FormEvent) => {
     e.preventDefault();
     const feeVal = parsePositiveAmount(treatmentFee);
     if (feeVal === null || !treatmentName) return;
-
-    const formattedDate = formatRecordDate(new Date());
-
-    const newTreatment: TreatmentRecord = {
-      id: String(Date.now()),
-      date: formattedDate,
-      toothNo: Number(treatmentTooth) || 0,
-      treatment: treatmentName,
-      dentist: treatmentDoctor,
-      total: feeVal,
-      currency: "TRY",
-    };
-
-    setTreatments((prev) => [newTreatment, ...prev]);
-    setIsTreatmentModalOpen(false);
-    showToast(`✓ Yeni tedavi eklendi: ${treatmentName} (${formatCurrency(feeVal)} TL)`, "success");
+    const tooth = Number(treatmentTooth);
+    try {
+      // Added from the account page, so it is already agreed and counts toward the balance.
+      await account.addTreatment({
+        name: treatmentName,
+        price: feeVal,
+        toothNo: tooth >= 11 && tooth <= 85 ? tooth : null,
+        status: "Onaylandı",
+        dentistId: treatmentDoctor || user.id,
+      });
+      setIsTreatmentModalOpen(false);
+      showToast(`✓ Yeni tedavi eklendi: ${treatmentName} (${formatCurrency(feeVal)} TL)`, "success");
+    } catch (err) {
+      fail(err);
+    }
   };
 
-  const handleApplyDiscount = (e: React.FormEvent) => {
+  const handleApplyDiscount = async (e: React.FormEvent) => {
     e.preventDefault();
     const discVal = parseDiscountInput(discountInput);
     if (discVal === null) return;
-    setDiscount(discVal);
-    setIsDiscountModalOpen(false);
-    setDiscountInput("");
-    showToast(`✓ İndirim uygulandı: ${formatCurrency(discVal)} TL`, "info");
+    try {
+      await account.setDiscount(discVal);
+      setIsDiscountModalOpen(false);
+      setDiscountInput("");
+      showToast(`✓ İndirim uygulandı: ${formatCurrency(discVal)} TL`, "info");
+    } catch (err) {
+      fail(err);
+    }
   };
 
   const toggleSelectTreatment = (id: string) => {
@@ -163,20 +160,28 @@ export default function PatientHesapPage() {
     setSelectedTreatments(toggleSelectAllIds(selectedTreatments, treatments.map((t) => t.id)));
   };
 
-  const removeTreatment = (id: string) => {
-    setTreatments((prev) => prev.filter((t) => t.id !== id));
-    setSelectedTreatments((prev) => prev.filter((item) => item !== id));
-    showToast("Tedavi kaydı silindi.", "info");
+  // Charged treatments cannot be deleted (they are part of the account), so they are cancelled.
+  const removeTreatment = async (id: string) => {
+    try {
+      await account.updateTreatment(id, { status: "İptal" });
+      setSelectedTreatments((prev) => prev.filter((item) => item !== id));
+      showToast("Tedavi kaydı iptal edildi.", "info");
+    } catch (err) {
+      fail(err);
+    }
   };
 
-  const removePayment = (id: string) => {
-    setPayments((prev) => prev.filter((p) => p.id !== id));
-    showToast("Tahsilat kaydı silindi.", "info");
+  const removePayment = async (id: string) => {
+    try {
+      await account.deletePayment(id);
+      showToast("Tahsilat kaydı silindi.", "info");
+    } catch (err) {
+      fail(err);
+    }
   };
 
   const reloadSamples = () => {
-    setTreatments(defaultSampleTreatments);
-    showToast("✓ Kayıtlı tedaviler yüklendi.", "info");
+    account.reload().then(() => showToast("✓ Kayıtlı tedaviler yüklendi.", "info"), fail);
   };
 
   return (
@@ -344,9 +349,8 @@ export default function PatientHesapPage() {
                   type="button"
                   title="Tabloyu Temizle"
                   onClick={() => {
-                    setTreatments([]);
-                    setSelectedTreatments([]);
-                    showToast("Tedavi listesi temizlendi.", "info");
+                    // Account records are not bulk-deleted; each one is cancelled from its row.
+                    showToast("Toplu silme kapalı. Kayıtları satırdan tek tek iptal edebilirsiniz.", "info");
                   }}
                   className="rounded-lg border border-[#E6E1D8] bg-white p-2 text-[#B3261E] shadow-2xs hover:bg-[#FBE9E7] transition-colors cursor-pointer dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#FF8B8B] dark:hover:bg-[#2C1919]"
                 >
@@ -497,8 +501,7 @@ export default function PatientHesapPage() {
                   type="button"
                   title="Tahsilat Listesini Temizle"
                   onClick={() => {
-                    setPayments([]);
-                    showToast("Tahsilat listesi temizlendi.", "info");
+                    showToast("Toplu silme kapalı. Tahsilatları satırdan tek tek silebilirsiniz.", "info");
                   }}
                   className="rounded-lg border border-[#E6E1D8] bg-white p-2 text-[#B3261E] shadow-2xs hover:bg-[#FBE9E7] transition-colors cursor-pointer dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#FF8B8B] dark:hover:bg-[#2C1919]"
                 >
@@ -679,13 +682,15 @@ export default function PatientHesapPage() {
               <div>
                 <label className="block font-semibold mb-1.5 text-[#5F665F] dark:text-[#A2B5A8]">Tahsilatı Alan Hekim</label>
                 <select
-                  value={payDentist}
+                  value={payDentist || user.id}
                   onChange={(e) => setPayDentist(e.target.value)}
                   className="w-full h-11 rounded-xl border border-[#E6E1D8] bg-white px-3 text-[#3F4540] outline-none focus:border-[#1F3327] dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE]"
                 >
-                  <option value="Dr. Selin Yılmaz">Dr. Selin Yılmaz</option>
-                  <option value="Dr. Mahir Açıkalın">Dr. Mahir Açıkalın</option>
-                  <option value="Dr. Ahmet Kaya">Dr. Ahmet Kaya</option>
+                  {staff.map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.name}
+                    </option>
+                  ))}
                 </select>
               </div>
 
@@ -764,13 +769,15 @@ export default function PatientHesapPage() {
               <div>
                 <label className="block font-semibold mb-1.5 text-[#5F665F] dark:text-[#A2B5A8]">Uygulayan Dişhekimi</label>
                 <select
-                  value={treatmentDoctor}
+                  value={treatmentDoctor || user.id}
                   onChange={(e) => setTreatmentDoctor(e.target.value)}
                   className="w-full h-11 rounded-xl border border-[#E6E1D8] bg-white px-3 text-[#3F4540] outline-none focus:border-[#1F3327] dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE]"
                 >
-                  <option value="Dr. Selin Yılmaz">Dr. Selin Yılmaz</option>
-                  <option value="Dr. Mahir Açıkalın">Dr. Mahir Açıkalın</option>
-                  <option value="Dr. Ahmet Kaya">Dr. Ahmet Kaya</option>
+                  {staff.map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.name}
+                    </option>
+                  ))}
                 </select>
               </div>
 
