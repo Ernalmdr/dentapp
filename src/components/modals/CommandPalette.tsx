@@ -5,13 +5,14 @@ import { useRouter } from "next/navigation";
 import { useDepsChanged } from "@/lib/use-deps-changed";
 import { Search, User, Calendar, FileText, Stethoscope, Image, DollarSign, ArrowRight, CornerDownLeft } from "lucide-react";
 import { useModal } from "./ModalContext";
-import { patients } from "@/lib/mock-data";
+import { usePatients } from "@/lib/patients-client";
 
 export function CommandPalette() {
   const { isCommandPaletteOpen, closeCommandPalette, openAppointmentModal } = useModal();
   const [query, setQuery] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
   const router = useRouter();
+  const { patients } = usePatients(isCommandPaletteOpen);
 
   // Clear the search each time the palette opens
   if (useDepsChanged([isCommandPaletteOpen]) && isCommandPaletteOpen) {

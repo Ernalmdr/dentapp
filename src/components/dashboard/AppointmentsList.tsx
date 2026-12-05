@@ -13,15 +13,13 @@ import {
   Trash2,
 } from "lucide-react";
 import { useModal } from "@/components/modals/ModalContext";
-import {
-  CalendarAppointment,
-  getStoredAppointments,
-  saveStoredAppointments,
-} from "@/lib/appointments-data";
+import { CalendarAppointment, updateAppointment, deleteAppointment } from "@/lib/appointments-data";
+import { useWeekAppointments } from "@/lib/use-appointments";
+import { useClinicToday } from "@/lib/use-clinic-today";
 
 export default function AppointmentsList() {
   const { showToast } = useModal();
-  const [appointments, setAppointments] = useState<CalendarAppointment[]>([]);
+  const { appointments } = useWeekAppointments();
   const [activeMenuId, setActiveMenuId] = useState<string | null>(null);
 
   // Detail / Edit modal on homepage
@@ -33,23 +31,6 @@ export default function AppointmentsList() {
   const [editNotes, setEditNotes] = useState("");
 
   const popoverRef = useRef<HTMLDivElement>(null);
-
-  // Load and listen for updates
-  useEffect(() => {
-    const load = () => {
-      const all = getStoredAppointments();
-      setAppointments(all);
-    };
-    load();
-
-    const handleUpdate = () => load();
-    window.addEventListener("dentapp_appointments_updated", handleUpdate);
-    window.addEventListener("storage", handleUpdate);
-    return () => {
-      window.removeEventListener("dentapp_appointments_updated", handleUpdate);
-      window.removeEventListener("storage", handleUpdate);
-    };
-  }, []);
 
   // Close status popover when clicking outside
   useEffect(() => {
@@ -64,8 +45,9 @@ export default function AppointmentsList() {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, [activeMenuId]);
 
-  // Today's appointments (Perşembe)
-  const todayList = appointments.filter((a) => a.day === "Per");
+  // Today's appointments (clinic time)
+  const today = useClinicToday();
+  const todayList = appointments.filter((a) => a.date === today?.iso);
 
   const handleQuickStatusChange = (
     e: React.MouseEvent,
@@ -73,11 +55,10 @@ export default function AppointmentsList() {
     newStatus: CalendarAppointment["status"]
   ) => {
     e.stopPropagation();
-    const updated = appointments.map((a) => (a.id === id ? { ...a, status: newStatus } : a));
-    saveStoredAppointments(updated);
-    setAppointments(updated);
     setActiveMenuId(null);
-    showToast(`✓ Randevu durumu güncellendi: "${newStatus}"`, "success");
+    updateAppointment(id, { status: newStatus })
+      .then(() => showToast(`✓ Randevu durumu güncellendi: "${newStatus}"`, "success"))
+      .catch((err: Error) => showToast(`Durum güncellenemedi: ${err.message}`, "error"));
   };
 
   const handleOpenEdit = (apt: CalendarAppointment) => {
@@ -92,31 +73,28 @@ export default function AppointmentsList() {
   const handleSaveEdit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingApt) return;
-    const updated = appointments.map((a) =>
-      a.id === editingApt.id
-        ? {
-            ...a,
-            patientName: editPatient.trim(),
-            treatment: editTreatment.trim(),
-            time: editTime.trim(),
-            dentist: editDentist.trim(),
-            notes: editNotes.trim(),
-          }
-        : a
-    );
-    saveStoredAppointments(updated);
-    setAppointments(updated);
-    setEditingApt(null);
-    showToast(`✓ ${editPatient} randevusu başarıyla güncellendi.`, "success");
+    updateAppointment(editingApt.id, {
+      patientName: editPatient.trim(),
+      treatment: editTreatment.trim(),
+      time: editTime.trim(),
+      dentist: editDentist.trim(),
+      notes: editNotes.trim(),
+    })
+      .then(() => {
+        setEditingApt(null);
+        showToast(`✓ ${editPatient} randevusu başarıyla güncellendi.`, "success");
+      })
+      .catch((err: Error) => showToast(`Randevu güncellenemedi: ${err.message}`, "error"));
   };
 
   const handleDelete = (id: string) => {
     const target = appointments.find((a) => a.id === id);
-    const updated = appointments.filter((a) => a.id !== id);
-    saveStoredAppointments(updated);
-    setAppointments(updated);
-    setEditingApt(null);
-    showToast(`✓ ${target?.patientName} randevusu silindi.`, "info");
+    deleteAppointment(id)
+      .then(() => {
+        setEditingApt(null);
+        showToast(`✓ ${target?.patientName} randevusu silindi.`, "info");
+      })
+      .catch((err: Error) => showToast(`Randevu silinemedi: ${err.message}`, "error"));
   };
 
   return (

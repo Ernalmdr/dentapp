@@ -20,14 +20,72 @@ import {
   Phone,
   Info,
 } from "lucide-react";
-import { patients } from "@/lib/mock-data";
+import { PatientGate, useCurrentPatient } from "@/lib/current-patient";
+import { deletePatient, updatePatient, usePatients } from "@/lib/patients-client";
+import type { Patient } from "@/lib/types";
+
+const isoToTr = (iso?: string) => (iso ? iso.split("-").reverse().join(".") : "");
+const trToIso = (tr: string) => {
+  const m = tr.trim().match(/^(\d{2})\.(\d{2})\.(\d{4})$/);
+  return m ? `${m[3]}-${m[2]}-${m[1]}` : undefined;
+};
+
+// Fields not stored in the database yet keep their demo defaults.
+function formFromPatient(p: Patient) {
+  return {
+    firstName: p.firstName,
+    lastName: p.lastName,
+    gender: p.gender as string,
+    birthDate: isoToTr(p.birthDate),
+    nationality: "TÜRKİYE",
+    tcNo: p.tcNo,
+    registrationDate: isoToTr(p.registrationDate),
+    dentist: p.dentist ?? "",
+    mobilePhone: p.phone,
+    phone2: "",
+    landline: "",
+    email: p.email ?? "",
+    country: (p.country ?? "").toLocaleUpperCase("tr-TR"),
+    city: (p.city ?? "").toLocaleUpperCase("tr-TR"),
+    postalCode: p.postalCode ?? "",
+    district: p.district ?? "",
+    address: p.address ?? "",
+    currency: "Türk Lirası (TRY)",
+    nextAppointmentDate: "",
+    tariff: "TDB 2021",
+    lastTreatmentDate: "",
+    institution: "Özel",
+    lastPaymentDate: "",
+    family: "Seçiniz",
+    profession: p.profession ?? "",
+    group: "Seçiniz",
+    bloodGroup: p.bloodGroup ?? "",
+    relativeName: "",
+    controlPeriod: "6 Ay",
+    relativePhone: "",
+    specialCode1: "",
+    referenceName: "Seçiniz",
+    specialCode2: "",
+  };
+}
 import { useModal } from "@/components/modals/ModalContext";
 import { useRouter, useParams } from "next/navigation";
 
 export default function PatientInfoPage() {
+  return (
+    <PatientGate>
+      <PatientInfoPageContent />
+    </PatientGate>
+  );
+}
+
+function PatientInfoPageContent() {
   const router = useRouter();
   const params = useParams();
-  const currentId = Number(params?.id) || 2;
+  const patient = useCurrentPatient();
+  const currentId = params?.id as string;
+  const { patients: allPatients } = usePatients();
+  const currentIndex = allPatients.findIndex((p) => p.id === currentId);
   const {
     openAppointmentModal,
     openSmsModal,
@@ -38,44 +96,47 @@ export default function PatientInfoPage() {
   } = useModal();
 
   const [isEditing, setIsEditing] = useState(false);
-  const [gender, setGender] = useState<"Erkek" | "Kadın">("Kadın");
 
-  // Form State initialized with Tuğçe Üngör data
-  const [formData, setFormData] = useState({
-    firstName: "Tuğçe",
-    lastName: "Üngör",
-    gender: "Kadın",
-    birthDate: "01.01.1998",
-    nationality: "TÜRKİYE",
-    tcNo: "23456789012",
-    registrationDate: "09.09.2026",
-    dentist: "Dr. Selin Yılmaz",
-    mobilePhone: "+90 505 321 45 67",
-    phone2: "+90 212 321 45 67",
-    landline: "",
-    email: "tugce.ungor@mail.com",
-    country: "TÜRKİYE",
-    city: "İSTANBUL",
-    postalCode: "34000",
-    district: "Kadıköy",
-    address: "Kadıköy, İstanbul",
-    currency: "Türk Lirası (TRY)",
-    nextAppointmentDate: "",
-    tariff: "TDB 2021",
-    lastTreatmentDate: "26.08.2026",
-    institution: "Özel",
-    lastPaymentDate: "26.08.2026",
-    family: "Seçiniz",
-    profession: "Mimar",
-    group: "Seçiniz",
-    bloodGroup: "A Rh(+)",
-    relativeName: "Ayşe Üngör",
-    controlPeriod: "6 Ay",
-    relativePhone: "+90 532 456 78 90",
-    specialCode1: "",
-    referenceName: "Seçiniz",
-    specialCode2: "",
-  });
+  const [formData, setFormData] = useState(() => formFromPatient(patient));
+  const [gender, setGender] = useState<"Erkek" | "Kadın">(patient.gender);
+
+  const handleSave = async () => {
+    const birthDate = trToIso(formData.birthDate);
+    try {
+      await updatePatient(patient.id, {
+        firstName: formData.firstName.trim(),
+        lastName: formData.lastName.trim(),
+        gender,
+        ...(birthDate ? { birthDate } : {}),
+        tcNo: formData.tcNo.trim(),
+        phone: formData.mobilePhone.trim(),
+        email: formData.email.trim() || undefined,
+        dentist: formData.dentist,
+        country: formData.country,
+        city: formData.city,
+        postalCode: formData.postalCode,
+        district: formData.district,
+        address: formData.address,
+        profession: formData.profession,
+        bloodGroup: formData.bloodGroup,
+      });
+      setIsEditing(false);
+      showToast("✓ Hasta bilgileri başarıyla güncellendi.", "success");
+    } catch (err) {
+      showToast(`Kaydedilemedi: ${(err as Error).message}`, "error");
+    }
+  };
+
+  const handleDelete = async () => {
+    if (!confirm(`${patient.firstName} ${patient.lastName} kaydını silmek istediğinize emin misiniz?`)) return;
+    try {
+      await deletePatient(patient.id);
+      showToast("Hasta kaydı silindi.", "info");
+      router.push("/hastalar");
+    } catch (err) {
+      showToast(`Silinemedi: ${(err as Error).message}`, "error");
+    }
+  };
 
   const handleChange = (field: string, value: string) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
@@ -102,41 +163,8 @@ export default function PatientInfoPage() {
             type="button"
             title="Geri Al"
             onClick={() => {
-              setFormData({
-                firstName: "Tuğçe",
-                lastName: "Üngör",
-                gender: "Kadın",
-                birthDate: "01.01.1998",
-                nationality: "TÜRKİYE",
-                tcNo: "23456789012",
-                registrationDate: "09.09.2026",
-                dentist: "Dr. Selin Yılmaz",
-                mobilePhone: "+90 505 321 45 67",
-                phone2: "+90 212 321 45 67",
-                landline: "",
-                email: "tugce.ungor@mail.com",
-                country: "TÜRKİYE",
-                city: "İSTANBUL",
-                postalCode: "34000",
-                district: "Kadıköy",
-                address: "Kadıköy, İstanbul",
-                currency: "Türk Lirası (TRY)",
-                nextAppointmentDate: "",
-                tariff: "TDB 2021",
-                lastTreatmentDate: "26.08.2026",
-                institution: "Özel",
-                lastPaymentDate: "26.08.2026",
-                family: "Seçiniz",
-                profession: "Mimar",
-                group: "Seçiniz",
-                bloodGroup: "A Rh(+)",
-                relativeName: "Ayşe Üngör",
-                controlPeriod: "6 Ay",
-                relativePhone: "+90 532 456 78 90",
-                specialCode1: "",
-                referenceName: "Seçiniz",
-                specialCode2: "",
-              });
+              setFormData(formFromPatient(patient));
+              setGender(patient.gender);
               showToast("Form orijinal değerlere sıfırlandı.", "info");
             }}
             className="flex h-9 w-9 items-center justify-center rounded-lg text-[#5F665F] transition-colors hover:bg-[#EEEBE4] hover:text-[#1C211E] cursor-pointer dark:text-[#A2B5A8] dark:hover:bg-[#1A2C23] dark:hover:text-[#ECF3EE]"
@@ -155,7 +183,7 @@ export default function PatientInfoPage() {
           <button
             type="button"
             title="Sil"
-            onClick={() => showToast("Hasta kartı silme işlemi için yetki onaylandı.", "error")}
+            onClick={handleDelete}
             className="flex h-9 w-9 items-center justify-center rounded-lg text-[#B3261E] transition-colors hover:bg-[#FBE9E7] cursor-pointer dark:text-[#FF8B8B] dark:hover:bg-[#2C1919]"
           >
             <Trash2 className="h-4 w-4" />
@@ -175,7 +203,7 @@ export default function PatientInfoPage() {
           <button
             type="button"
             title="Kaydet"
-            onClick={() => showToast("✓ Hasta bilgileri başarıyla güncellendi.", "success")}
+            onClick={handleSave}
             className="flex items-center gap-1.5 rounded-lg bg-[#1F3327] px-3.5 py-1.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#2D3A32] cursor-pointer"
           >
             <Save className="h-3.5 w-3.5" />
@@ -185,14 +213,15 @@ export default function PatientInfoPage() {
 
         {/* Right Navigation Arrows */}
         <div className="flex items-center gap-2">
-          <span className="text-xs font-medium text-[#5F665F] dark:text-[#A2B5A8]">Hasta {currentId} / 5</span>
+          <span className="text-xs font-medium text-[#5F665F] dark:text-[#A2B5A8]">Hasta {currentIndex + 1} / {allPatients.length}</span>
           <div className="flex items-center gap-1">
             <button
               type="button"
               title="Önceki Hasta"
               onClick={() => {
-                const prev = currentId > 1 ? currentId - 1 : 5;
-                router.push(`/hastalar/${prev}`);
+                if (allPatients.length === 0) return;
+                const prev = allPatients[(currentIndex - 1 + allPatients.length) % allPatients.length];
+                router.push(`/hastalar/${prev.id}`);
               }}
               className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#E6E1D8] text-[#3F4540] transition-colors hover:bg-[#EEEBE4] hover:text-[#1C211E] cursor-pointer dark:border-[#243B2F] dark:text-[#ECF3EE] dark:hover:bg-[#1A2C23]"
             >
@@ -202,8 +231,9 @@ export default function PatientInfoPage() {
               type="button"
               title="Sonraki Hasta"
               onClick={() => {
-                const next = currentId < 5 ? currentId + 1 : 1;
-                router.push(`/hastalar/${next}`);
+                if (allPatients.length === 0) return;
+                const next = allPatients[(currentIndex + 1) % allPatients.length];
+                router.push(`/hastalar/${next.id}`);
               }}
               className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#E6E1D8] text-[#3F4540] transition-colors hover:bg-[#EEEBE4] hover:text-[#1C211E] cursor-pointer dark:border-[#243B2F] dark:text-[#ECF3EE] dark:hover:bg-[#1A2C23]"
             >
@@ -872,7 +902,7 @@ export default function PatientInfoPage() {
                       } else if (btn.action === "sms") {
                         openSmsModal(`${formData.firstName} ${formData.lastName}`, formData.mobilePhone);
                       } else if (btn.action === "anamnesis") {
-                        openAnamnesisModal(`${formData.firstName} ${formData.lastName}`, currentId.toString());
+                        openAnamnesisModal(`${formData.firstName} ${formData.lastName}`, currentId);
                       } else if (btn.action === "report") {
                         openReportModal(`${formData.firstName} ${formData.lastName}`, formData.dentist, formData.tcNo);
                       }

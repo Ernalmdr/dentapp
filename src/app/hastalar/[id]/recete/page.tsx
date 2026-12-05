@@ -17,7 +17,8 @@ import {
   Pill,
   Check,
 } from "lucide-react";
-import { patients, medicines } from "@/lib/mock-data";
+import { medicines } from "@/lib/mock-data";
+import { PatientGate, useCurrentPatient } from "@/lib/current-patient";
 import { PrescriptionItem } from "@/lib/types";
 import { useModal } from "@/components/modals/ModalContext";
 
@@ -46,14 +47,19 @@ const defaultItems: PrescriptionItem[] = [
 ];
 
 export default function PatientRecetePage() {
+  return (
+    <PatientGate>
+      <PatientRecetePageContent />
+    </PatientGate>
+  );
+}
+
+function PatientRecetePageContent() {
   const { showToast, openPrintPreview } = useModal();
   const params = useParams();
-  const patientId = (params?.id as string) || "2";
+  const patientId = params?.id as string;
 
-  const patient =
-    patients.find((p) => p.id === patientId) ||
-    patients.find((p) => p.id === "2") ||
-    patients[0];
+  const patient = useCurrentPatient();
 
   const fullNameUpper = `${patient.firstName} ${patient.lastName}`.toLocaleUpperCase("tr-TR");
 

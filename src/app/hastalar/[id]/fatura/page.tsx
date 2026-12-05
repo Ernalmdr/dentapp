@@ -17,20 +17,25 @@ import {
   ChevronDown,
   Mail,
 } from "lucide-react";
-import { patients } from "@/lib/mock-data";
+import { PatientGate, useCurrentPatient } from "@/lib/current-patient";
 import { formatCurrency } from "@/lib/utils";
 import { InvoiceItem } from "@/lib/types";
 import { useModal } from "@/components/modals/ModalContext";
 
 export default function PatientFaturaPage() {
+  return (
+    <PatientGate>
+      <PatientFaturaPageContent />
+    </PatientGate>
+  );
+}
+
+function PatientFaturaPageContent() {
   const { showToast, openPrintPreview } = useModal();
   const params = useParams();
-  const patientId = (params?.id as string) || "2";
+  const patientId = params?.id as string;
 
-  const patient =
-    patients.find((p) => p.id === patientId) ||
-    patients.find((p) => p.id === "2") ||
-    patients[0];
+  const patient = useCurrentPatient();
 
   const fullName = `${patient.firstName} ${patient.lastName}`;
 

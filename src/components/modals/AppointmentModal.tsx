@@ -4,7 +4,9 @@ import React, { useState } from "react";
 import { useDepsChanged } from "@/lib/use-deps-changed";
 import { X, Calendar, Clock, User, Stethoscope, FileText, CheckCircle2 } from "lucide-react";
 import { useModal } from "./ModalContext";
-import { patients } from "@/lib/mock-data";
+import { usePatients } from "@/lib/patients-client";
+import { createAppointment } from "@/lib/appointments-data";
+import { useClinicToday } from "@/lib/use-clinic-today";
 
 export function AppointmentModal() {
   const { isAppointmentModalOpen, closeAppointmentModal, appointmentPatientName, showToast } = useModal();
@@ -12,7 +14,10 @@ export function AppointmentModal() {
   const [patientQuery, setPatientQuery] = useState("");
   const [selectedDentist, setSelectedDentist] = useState("Dr. Selin Yılmaz");
   const [treatment, setTreatment] = useState("Kontrol");
-  const [date, setDate] = useState("2026-11-22");
+  const today = useClinicToday();
+  const [pickedDate, setDate] = useState<string | null>(null);
+  const date = pickedDate ?? today?.iso ?? "";
+  const { patients } = usePatients(isAppointmentModalOpen);
   const [time, setTime] = useState("10:30");
   const [note, setNote] = useState("");
   const [sendSms, setSendSms] = useState(true);
@@ -24,6 +29,7 @@ export function AppointmentModal() {
     } else {
       setPatientQuery("");
     }
+    setDate(null);
   }
 
   if (!isAppointmentModalOpen) return null;
@@ -52,17 +58,33 @@ export function AppointmentModal() {
       )
     : [];
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!patientQuery.trim()) {
       showToast("Lütfen hasta adını belirtin.", "error");
       return;
     }
 
-    showToast(
-      `✓ Randevu oluşturuldu: ${patientQuery} — ${date} ${time} (${treatment})${sendSms ? " • SMS iletildi" : ""}`,
-      "success"
+    const match = patients.find(
+      (p) => `${p.firstName} ${p.lastName}`.toLocaleLowerCase("tr-TR") === patientQuery.trim().toLocaleLowerCase("tr-TR")
     );
+    try {
+      await createAppointment({
+        patientId: match?.id,
+        patientName: patientQuery.trim(),
+        phone: match?.phone,
+        dentist: selectedDentist,
+        treatment,
+        startsAt: `${date}T${time}:00+03:00`,
+        notes: note.trim() || undefined,
+        status: "Bekliyor",
+      });
+    } catch (err) {
+      showToast(`Randevu oluşturulamadı: ${(err as Error).message}`, "error");
+      return;
+    }
+    // SMS sending is not wired to a provider yet.
+    showToast(`✓ Randevu oluşturuldu: ${patientQuery} — ${date} ${time} (${treatment})`, "success");
     closeAppointmentModal();
   };
 

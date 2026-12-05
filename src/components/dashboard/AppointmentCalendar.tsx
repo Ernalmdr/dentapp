@@ -20,10 +20,24 @@ import {
 import { useModal } from "@/components/modals/ModalContext";
 import {
   CalendarAppointment,
-  initialAppointmentsList,
-  getStoredAppointments,
-  saveStoredAppointments,
+  createAppointment,
+  fetchAppointments,
+  onAppointmentsChanged,
+  updateAppointment,
 } from "@/lib/appointments-data";
+import { DAY_KEYS, addDays, startOfClinicWeekFor, toDayAndTime } from "@/lib/calendar-week";
+import { useClinicToday } from "@/lib/use-clinic-today";
+
+const MONTH_NAMES = [
+  "Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran",
+  "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık",
+];
+const DAY_LABELS = ["Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi"];
+const shortDateLabel = (iso: string) => {
+  const [, m, d] = iso.split("-").map(Number);
+  return `${d} ${MONTH_NAMES[m - 1]}`;
+};
+
 import { green, neutral, eventColors, status as statusTokens } from "@/lib/figma-tokens";
 
 interface AppointmentCalendarProps {
@@ -31,15 +45,22 @@ interface AppointmentCalendarProps {
   showFullControls?: boolean;
 }
 
-export default function AppointmentCalendar({
-  initialDay = "Per",
+export default function AppointmentCalendar(props: AppointmentCalendarProps) {
+  const today = useClinicToday();
+  if (!today) return null;
+  return <AppointmentCalendarInner {...props} todayIso={today.iso} initialDay={props.initialDay ?? today.calendarDay} />;
+}
+
+function AppointmentCalendarInner({
+  initialDay = "Pzt",
   showFullControls = true,
-}: AppointmentCalendarProps) {
+  todayIso,
+}: AppointmentCalendarProps & { todayIso: string }) {
   const { showToast } = useModal();
   const [appointments, setAppointments] = useState<CalendarAppointment[]>([]);
   const [selectedDentist, setSelectedDentist] = useState("Tüm Hekimler");
   const [selectedStatus, setSelectedStatus] = useState("Tümü");
-  const [currentWeek, setCurrentWeek] = useState("24 – 29 Ekim 2026");
+  const [weekOffset, setWeekOffset] = useState(0);
   const [mobileDay, setMobileDay] = useState(initialDay);
   const [mobileViewMode, setMobileViewMode] = useState<"agenda" | "grid">("agenda");
 
@@ -62,31 +83,28 @@ export default function AppointmentCalendar({
   const [createDay, setCreateDay] = useState("Per");
   const [createPhone, setCreatePhone] = useState("+90 ");
 
-  // Load from shared storage & listen to updates
+  const weekStart = React.useMemo(
+    () => addDays(startOfClinicWeekFor(todayIso), weekOffset * 7),
+    [todayIso, weekOffset]
+  );
+
+  // Load the displayed week from the database & reload on changes
   useEffect(() => {
-    const load = () => {
-      const all = getStoredAppointments();
-      setAppointments(all);
-    };
+    const load = () =>
+      fetchAppointments({ from: weekStart, to: addDays(weekStart, 7) })
+        .then(setAppointments)
+        .catch(() => setAppointments([]));
     load();
+    return onAppointmentsChanged(load);
+  }, [weekStart]);
 
-    const handleUpdate = () => load();
-    window.addEventListener("dentapp_appointments_updated", handleUpdate);
-    window.addEventListener("storage", handleUpdate);
-    return () => {
-      window.removeEventListener("dentapp_appointments_updated", handleUpdate);
-      window.removeEventListener("storage", handleUpdate);
-    };
-  }, []);
-
-  const days = [
-    { key: "Pzt", label: "Pazartesi", date: "24 Ekim" },
-    { key: "Sal", label: "Salı", date: "25 Ekim" },
-    { key: "Çar", label: "Çarşamba", date: "26 Ekim" },
-    { key: "Per", label: "Perşembe (Bugün)", date: "27 Ekim", isToday: true },
-    { key: "Cum", label: "Cuma", date: "28 Ekim" },
-    { key: "Cmt", label: "Cumartesi", date: "29 Ekim" },
-  ];
+  const days = DAY_LABELS.map((label, i) => {
+    const iso = toDayAndTime(addDays(weekStart, i)).date;
+    const isToday = iso === todayIso;
+    return { key: DAY_KEYS[i] as string, label: isToday ? `${label} (Bugün)` : label, date: shortDateLabel(iso), iso, isToday };
+  });
+  const weekYear = days[0].iso.slice(0, 4);
+  const currentWeek = `${days[0].date} – ${days[5].date} ${days[5].iso.slice(0, 4)}`;
 
   const timeSlots = ["09:00", "09:45", "10:30", "11:15", "12:00", "13:30", "14:15", "15:00", "15:45", "16:30"];
 
@@ -123,13 +141,14 @@ export default function AppointmentCalendar({
   };
 
   const handleUpdateStatus = (id: string, newStatus: CalendarAppointment["status"]) => {
-    const updated = appointments.map((a) => (a.id === id ? { ...a, status: newStatus } : a));
-    saveStoredAppointments(updated);
-    setAppointments(updated);
-    if (selectedApt && selectedApt.id === id) {
-      setSelectedApt({ ...selectedApt, status: newStatus });
-    }
-    showToast(`✓ Randevu durumu güncellendi: "${newStatus}"`, "success");
+    updateAppointment(id, { status: newStatus })
+      .then(() => {
+        if (selectedApt && selectedApt.id === id) {
+          setSelectedApt({ ...selectedApt, status: newStatus });
+        }
+        showToast(`✓ Randevu durumu güncellendi: "${newStatus}"`, "success");
+      })
+      .catch((err: Error) => showToast(`Durum güncellenemedi: ${err.message}`, "error"));
   };
 
   const handleOpenSlotCreate = (dayKey: string, time: string) => {
@@ -146,22 +165,22 @@ export default function AppointmentCalendar({
     e.preventDefault();
     if (!createPatient.trim()) return;
 
-    const newApt: CalendarAppointment = {
-      id: `apt-${Date.now()}`,
+    const dayIso = days.find((d) => d.key === createDay)?.iso;
+    createAppointment({
       patientName: createPatient.trim(),
       dentist: createDentist,
       treatment: createTreatment,
-      time: createTime,
+      startsAt: dayIso ? `${dayIso}T${createTime}:00+03:00` : undefined,
       day: createDay,
+      time: createTime,
       status: "Bekliyor",
       phone: createPhone,
-    };
-
-    const updated = [...appointments, newApt];
-    saveStoredAppointments(updated);
-    setAppointments(updated);
-    setIsCreateOpen(false);
-    showToast(`✓ Yeni randevu eklendi: ${createPatient} (${createDay} ${createTime}).`, "success");
+    })
+      .then(() => {
+        setIsCreateOpen(false);
+        showToast(`✓ Yeni randevu eklendi: ${createPatient} (${createDay} ${createTime}).`, "success");
+      })
+      .catch((err: Error) => showToast(`Randevu eklenemedi: ${err.message}`, "error"));
   };
 
   const filtered = appointments.filter((a) => {
@@ -183,7 +202,7 @@ export default function AppointmentCalendar({
           >
             <button
               type="button"
-              onClick={() => setCurrentWeek("17 – 22 Ekim 2026")}
+              onClick={() => setWeekOffset((w) => w - 1)}
               className="p-2 transition-colors cursor-pointer hover:bg-[#EEEBE4] dark:hover:bg-[#243B2F] text-[#1C211E] dark:text-[#ECF3EE]"
             >
               <ChevronLeft className="h-4 w-4" />
@@ -195,7 +214,7 @@ export default function AppointmentCalendar({
             </span>
             <button
               type="button"
-              onClick={() => setCurrentWeek("31 Ekim – 5 Kasım 2026")}
+              onClick={() => setWeekOffset((w) => w + 1)}
               className="p-2 transition-colors cursor-pointer hover:bg-[#EEEBE4] dark:hover:bg-[#243B2F] text-[#1C211E] dark:text-[#ECF3EE]"
             >
               <ChevronRight className="h-4 w-4" />
@@ -349,7 +368,7 @@ export default function AppointmentCalendar({
                   {days.find((d) => d.key === mobileDay)?.label}
                 </span>
                 <span className="text-[#8A8F89] dark:text-[#A2B5A8]">
-                  • {days.find((d) => d.key === mobileDay)?.date} 2026
+                  • {days.find((d) => d.key === mobileDay)?.date} {weekYear}
                 </span>
               </div>
               <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-[#EEEBE4] border border-[#E6E1D8] text-[#5F665F] dark:bg-[#1A2B21] dark:border-[#243B2F] dark:text-[#A2B5A8]">

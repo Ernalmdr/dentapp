@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import Image from "next/image";
 import {
   Lock,
@@ -15,37 +15,44 @@ import {
   Sparkles,
   Stethoscope,
   Building2,
-  UserCheck,
 } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import { useModal } from "@/components/modals/ModalContext";
 
 export default function LoginPage() {
+  return (
+    <React.Suspense fallback={null}>
+      <LoginForm />
+    </React.Suspense>
+  );
+}
+
+function LoginForm() {
   const router = useRouter();
-  const { login, switchUser, registeredUsers } = useAuth();
+  const searchParams = useSearchParams();
+  const { login } = useAuth();
   const { showToast } = useModal();
 
-  const [email, setEmail] = useState("selin.yilmaz@dentasphere.com");
-  const [password, setPassword] = useState("••••••••");
+  const [email, setEmail] = useState(searchParams.get("email") ?? "");
+  const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
   const [loading, setLoading] = useState(false);
 
-  const handleLogin = (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
-
-    setTimeout(() => {
-      login(email);
-      showToast("✓ Giriş başarılı. DentaSphere Paneline hoş geldiniz!", "success");
-      router.push("/");
-    }, 450);
-  };
-
-  const handleQuickDoctorLogin = (doc: (typeof registeredUsers)[0]) => {
-    switchUser(doc);
-    showToast(`✓ ${doc.name} olarak hızlı giriş yapıldı.`, "success");
-    router.push("/");
+    const result = await login(email, password, rememberMe);
+    setLoading(false);
+    if (!result.ok) {
+      showToast(result.error, "error");
+      return;
+    }
+    showToast("✓ Giriş başarılı. DentaSphere Paneline hoş geldiniz!", "success");
+    const next = searchParams.get("next");
+    // Only same-site paths, never a full URL.
+    router.push(next && next.startsWith("/") && !next.startsWith("//") ? next : "/");
+    router.refresh();
   };
 
   return (
@@ -139,38 +146,6 @@ export default function LoginPage() {
             <p className="text-xs sm:text-sm text-stone-500 dark:text-[#90A199] mt-1.5">
               Hekim veya yönetici hesabınızla panelinize erişin.
             </p>
-          </div>
-
-          {/* Quick Doctor Profiles (1-Click Login for Demo) */}
-          <div className="rounded-2xl border border-stone-200/80 dark:border-[#1E332A] bg-white dark:bg-[#122019] p-3.5 shadow-xs space-y-2.5">
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-stone-400 dark:text-[#7A8E83] flex items-center gap-1.5">
-                <UserCheck className="h-3.5 w-3.5 text-[#2D4A3E] dark:text-[#7CC9A6]" />
-                Hızlı Hekim Girişi (Demo):
-              </span>
-              <span className="text-[10px] text-stone-400">Tek tıkla giriş</span>
-            </div>
-
-            <div className="grid grid-cols-2 gap-2">
-              {registeredUsers.slice(0, 4).map((doc) => (
-                <button
-                  key={doc.id}
-                  type="button"
-                  onClick={() => handleQuickDoctorLogin(doc)}
-                  className="flex items-center gap-2 p-2 rounded-xl border border-stone-100 dark:border-[#1E332A] bg-stone-50/70 dark:bg-[#16261F] hover:border-[#2D4A3E] dark:hover:border-[#7CC9A6] hover:bg-stone-100 dark:hover:bg-[#1B2F26] text-left transition-all group cursor-pointer"
-                >
-                  <div className="flex h-7 w-7 items-center justify-center rounded-full bg-[#2D4A3E] text-white text-[10px] font-bold shrink-0">
-                    {doc.avatarInitials}
-                  </div>
-                  <div className="min-w-0">
-                    <p className="text-xs font-bold text-stone-900 dark:text-white truncate group-hover:text-[#2D4A3E] dark:group-hover:text-[#7CC9A6]">
-                      {doc.name}
-                    </p>
-                    <p className="text-[10px] text-stone-400 truncate">{doc.title}</p>
-                  </div>
-                </button>
-              ))}
-            </div>
           </div>
 
           {/* Traditional Login Form */}

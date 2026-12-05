@@ -1,0 +1,16 @@
+// Small fetch wrapper for the app's own JSON API routes (browser only).
+export async function api<T>(url: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(url, {
+    ...init,
+    headers: { "Content-Type": "application/json", ...init?.headers },
+  });
+  if (res.status === 401) {
+    if (!["/login", "/register"].includes(window.location.pathname)) window.location.href = "/login";
+    throw new Error("Oturum açmanız gerekiyor.");
+  }
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}));
+    throw new Error(body.error ?? `İstek başarısız (${res.status})`);
+  }
+  return (res.status === 204 ? undefined : await res.json()) as T;
+}
