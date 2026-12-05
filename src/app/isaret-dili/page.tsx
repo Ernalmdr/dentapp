@@ -409,7 +409,7 @@ export default function IsaretDiliPage() {
                 {/* Clear Instruction for Patient */}
                 <div className="rounded-2xl border border-[#E6E1D8] dark:border-[#23352A] bg-white dark:bg-[#0F1713] p-4 max-w-lg shadow-xs">
                   <p className="text-sm sm:text-base font-semibold text-[#2C6A3B] dark:text-[#7CC9A6]">
-                    "{activeFlashcard.term}"
+                    &quot;{activeFlashcard.term}&quot;
                   </p>
                   <p className="text-xs text-[#5F665F] dark:text-[#90A199] mt-1">
                     {activeFlashcard.handGestureDesc}
@@ -485,7 +485,7 @@ export default function IsaretDiliPage() {
                 <div>
                   <h4 className="font-semibold text-[#1C211E] dark:text-[#F3F0EA] mb-1">Hastaya Gösterilecek Cümle</h4>
                   <div className="rounded-xl bg-[#E2EEDD]/50 dark:bg-[#1B3624]/40 p-3 text-xs font-bold text-[#2C6A3B] dark:text-[#7CC9A6]">
-                    "{detailTerm.patientDisplayPhrase}"
+                    &quot;{detailTerm.patientDisplayPhrase}&quot;
                   </div>
                 </div>
 

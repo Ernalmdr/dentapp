@@ -694,7 +694,7 @@ export default function HastaEgitimiPage() {
                 <div className="rounded-xl bg-[#EEEBE4]/60 dark:bg-[#121A15] p-3 text-xs text-[#5F665F] dark:text-[#90A199]">
                   <p className="font-semibold text-[#1C211E] dark:text-[#F3F0EA] mb-1">Mesaj Önizleme:</p>
                   <p className="italic">
-                    "Sayın {sharePatientName || "Hasta Adı"}, DentaSphere hekiminiz tarafından sizin için hazırlanan '{sharingGuide.title}' bakım rehberini ekte iletiyoruz..."
+                    &quot;Sayın {sharePatientName || "Hasta Adı"}, DentaSphere hekiminiz tarafından sizin için hazırlanan &apos;{sharingGuide.title}&apos; bakım rehberini ekte iletiyoruz...&quot;
                   </p>
                 </div>
 

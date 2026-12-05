@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
+import { useDepsChanged } from "@/lib/use-deps-changed";
 import Image from "next/image";
 import {
   X,
@@ -70,7 +71,8 @@ export function ImageUploadModal({
     "Diğer (Özel Giriniz)",
   ];
 
-  useEffect(() => {
+  // Reset the form whenever the modal opens or its input changes
+  if (useDepsChanged([initialData, isOpen]) && isOpen) {
     if (initialData) {
       setPatientName(initialData.patientName);
       setType(initialData.type);
@@ -95,7 +97,7 @@ export function ImageUploadModal({
       setCustomImageSrc(null);
     }
     setError(null);
-  }, [initialData, isOpen]);
+  }
 
   if (!isOpen) return null;
 

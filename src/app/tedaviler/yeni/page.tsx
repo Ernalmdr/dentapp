@@ -24,7 +24,8 @@ export default function YeniTedaviEklePage() {
 
   const [name, setName] = useState("");
   const [category, setCategory] = useState<TreatmentItem["category"]>("Restoratif");
-  const [tdbCode, setTdbCode] = useState("TDB-7001");
+  // Left empty, a random TDB code is assigned on save
+  const [tdbCode, setTdbCode] = useState("");
   const [price, setPrice] = useState<string>("1500");
   const [currency, setCurrency] = useState("TRY");
   const [durationMinutes, setDurationMinutes] = useState<number>(30);
@@ -32,9 +33,6 @@ export default function YeniTedaviEklePage() {
   const [description, setDescription] = useState("");
   const [error, setError] = useState<string | null>(null);
 
-  React.useEffect(() => {
-    setTdbCode(`TDB-${Math.floor(1000 + Math.random() * 8999)}`);
-  }, []);
 
   const categories: TreatmentItem["category"][] = [
     "Cerrahi",
@@ -181,6 +179,7 @@ export default function YeniTedaviEklePage() {
                     type="text"
                     value={tdbCode}
                     onChange={(e) => setTdbCode(e.target.value)}
+                    placeholder="Boş bırakılırsa otomatik atanır"
                     className="w-full h-10 rounded-xl border border-[#E6E1D8] bg-[#FBFAF7] pl-9 pr-3 text-xs text-[#1C211E] font-mono outline-none focus:border-[#1F3327] focus:ring-1 focus:ring-[#1F3327]"
                   />
                 </div>

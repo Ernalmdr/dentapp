@@ -1,6 +1,7 @@
 "use client";
 
-import React, { createContext, useContext, useEffect, useState } from "react";
+import React, { createContext, useContext, useEffect, useSyncExternalStore } from "react";
+import { useLocalStorageState } from "@/lib/use-local-storage";
 
 type Theme = "light" | "dark";
 
@@ -16,48 +17,59 @@ const ThemeContext = createContext<ThemeContextType>({
   toggleTheme: () => {},
 });
 
+const THEME_STORAGE_KEY = "dentapp-theme";
+const DARK_QUERY = "(prefers-color-scheme: dark)";
+
+// Older versions stored the bare string (dark), the storage hook stores JSON ("dark").
+function parseTheme(raw: string): Theme | null {
+  const value = raw.replace(/"/g, "");
+  return value === "light" || value === "dark" ? value : null;
+}
+
+function subscribeToSystemTheme(onChange: () => void) {
+  const mql = window.matchMedia(DARK_QUERY);
+  mql.addEventListener("change", onChange);
+  return () => mql.removeEventListener("change", onChange);
+}
+
+function applyTheme(t: Theme) {
+  const root = document.documentElement;
+  if (t === "dark") {
+    root.classList.add("dark");
+    root.classList.remove("light");
+    root.style.colorScheme = "dark";
+  } else {
+    root.classList.remove("dark");
+    root.classList.add("light");
+    root.style.colorScheme = "light";
+  }
+}
+
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [theme, setThemeState] = useState<Theme>("light");
-  const [mounted, setMounted] = useState(false);
+  // 1. An explicit choice saved in localStorage wins
+  const [savedTheme, setSavedTheme] = useLocalStorageState<Theme | null>(
+    THEME_STORAGE_KEY,
+    null,
+    parseTheme
+  );
+  // 2. Otherwise follow the system preference
+  const prefersDark = useSyncExternalStore(
+    subscribeToSystemTheme,
+    () => window.matchMedia(DARK_QUERY).matches,
+    () => false
+  );
+  const theme: Theme = savedTheme ?? (prefersDark ? "dark" : "light");
 
   useEffect(() => {
-    // 1. Check localStorage first
-    const saved = localStorage.getItem("dentapp-theme") as Theme | null;
-    if (saved === "light" || saved === "dark") {
-      setThemeState(saved);
-      applyTheme(saved);
-    } else {
-      // 2. Check system preference
-      const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-      const initial = prefersDark ? "dark" : "light";
-      setThemeState(initial);
-      applyTheme(initial);
-    }
-    setMounted(true);
-  }, []);
-
-  const applyTheme = (t: Theme) => {
-    const root = document.documentElement;
-    if (t === "dark") {
-      root.classList.add("dark");
-      root.classList.remove("light");
-      root.style.colorScheme = "dark";
-    } else {
-      root.classList.remove("dark");
-      root.classList.add("light");
-      root.style.colorScheme = "light";
-    }
-  };
+    applyTheme(theme);
+  }, [theme]);
 
   const setTheme = (newTheme: Theme) => {
-    setThemeState(newTheme);
-    localStorage.setItem("dentapp-theme", newTheme);
-    applyTheme(newTheme);
+    setSavedTheme(newTheme);
   };
 
   const toggleTheme = () => {
-    const next = theme === "dark" ? "light" : "dark";
-    setTheme(next);
+    setTheme(theme === "dark" ? "light" : "dark");
   };
 
   return (

@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
+import { useDepsChanged } from "@/lib/use-deps-changed";
 import { X, User, Check, Building2, Stethoscope, Mail, Phone, Users, Sparkles } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import { useModal } from "@/components/modals/ModalContext";
@@ -20,7 +21,8 @@ export function DoctorProfileModal() {
   // Active tab: 'edit' or 'switch'
   const [activeTab, setActiveTab] = useState<"edit" | "switch">("edit");
 
-  useEffect(() => {
+  // Reset the form whenever the modal opens or its input changes
+  if (useDepsChanged([isProfileModalOpen, user])) {
     if (isProfileModalOpen) {
       setName(user.name);
       setTitle(user.title);
@@ -30,7 +32,7 @@ export function DoctorProfileModal() {
       setEmail(user.email);
       setPhone(user.phone || "");
     }
-  }, [isProfileModalOpen, user]);
+  }
 
   if (!isProfileModalOpen) return null;
 
