@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { useParams } from "next/navigation";
+import { useLocalStorageState } from "@/lib/use-local-storage";
 import {
   Sparkles,
   Plus,
@@ -28,44 +29,47 @@ import { Note } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { useModal } from "@/components/modals/ModalContext";
 
+const defaultNotes: Note[] = [
+  {
+    id: "note-1",
+    date: "21.11.2026",
+    content: "5 üye kaplama toplam 40.000TL olarak anlaşıldı. 15.000TL peşinat alındı, kalan bakiye teslimde ödenecek.",
+  },
+  {
+    id: "note-2",
+    date: "09.11.2026",
+    content: "11 NOLU DİŞ KANALA GİDEBİLİR. Perküsyon hassasiyeti mevcut, 1 hafta sonra kontrol edilecek.",
+  },
+  {
+    id: "note-3",
+    date: "26.08.2026",
+    content: "16 nolu dişe kompozit dolgu yapıldı. Anestezi komplikasyonsuz tamamlandı.",
+  },
+  {
+    id: "note-4",
+    date: "14.08.2026",
+    content: "25 nolu diş çekimi ve aynı seansta cerrahi implant uygulaması gerçekleştirildi.",
+  },
+];
+
 export default function NotGoruntuPage() {
   const { openLightbox, showToast } = useModal();
   const params = useParams();
   const patientId = (params?.id as string) || "2";
 
   // Initial Sample Notes matching Figma requirements
-  const defaultNotes: Note[] = [
-    {
-      id: "note-1",
-      date: "21.11.2026",
-      content: "5 üye kaplama toplam 40.000TL olarak anlaşıldı. 15.000TL peşinat alındı, kalan bakiye teslimde ödenecek.",
-    },
-    {
-      id: "note-2",
-      date: "09.11.2026",
-      content: "11 NOLU DİŞ KANALA GİDEBİLİR. Perküsyon hassasiyeti mevcut, 1 hafta sonra kontrol edilecek.",
-    },
-    {
-      id: "note-3",
-      date: "26.08.2026",
-      content: "16 nolu dişe kompozit dolgu yapıldı. Anestezi komplikasyonsuz tamamlandı.",
-    },
-    {
-      id: "note-4",
-      date: "14.08.2026",
-      content: "25 nolu diş çekimi ve aynı seansta cerrahi implant uygulaması gerçekleştirildi.",
-    },
-  ];
 
   // Notes state
-  const [notes, setNotes] = useState<Note[]>(defaultNotes);
+  const [notes, setNotes] = useLocalStorageState<Note[]>(
+    `dentapp_patient_notes_${patientId}`,
+    defaultNotes
+  );
   const [selectedNoteId, setSelectedNoteId] = useState<string | null>("note-1");
   const [searchQuery, setSearchQuery] = useState("");
   const [isAddingNote, setIsAddingNote] = useState(false);
   const [newNoteContent, setNewNoteContent] = useState("");
   const [isEditingNote, setIsEditingNote] = useState(false);
   const [editNoteContent, setEditNoteContent] = useState("");
-  const [isLoaded, setIsLoaded] = useState(false);
 
   // Images state
   const defaultImages = [
@@ -80,29 +84,7 @@ export default function NotGoruntuPage() {
   const [showAiBoxes, setShowAiBoxes] = useState(true);
   const [zoomLevel, setZoomLevel] = useState(1);
 
-  // Load from localStorage
-  useEffect(() => {
-    try {
-      const stored = localStorage.getItem(`dentapp_patient_notes_${patientId}`);
-      if (stored) {
-        setNotes(JSON.parse(stored));
-      }
-    } catch {
-      // ignore
-    } finally {
-      setIsLoaded(true);
-    }
-  }, [patientId]);
 
-  // Save to localStorage
-  useEffect(() => {
-    if (!isLoaded) return;
-    try {
-      localStorage.setItem(`dentapp_patient_notes_${patientId}`, JSON.stringify(notes));
-    } catch {
-      // ignore
-    }
-  }, [notes, patientId, isLoaded]);
 
   // Handlers
   const handleAddNote = () => {

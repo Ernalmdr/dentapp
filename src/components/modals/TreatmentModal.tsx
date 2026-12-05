@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { X, Stethoscope, CheckCircle2, AlertCircle, DollarSign, Clock, Hash, FileText } from "lucide-react";
 
 export type { TreatmentItem } from "@/lib/treatment-catalog";
@@ -13,48 +13,34 @@ interface TreatmentModalProps {
   initialData?: TreatmentItem | null;
 }
 
-export function TreatmentModal({
-  isOpen,
+export function TreatmentModal(props: TreatmentModalProps) {
+  if (!props.isOpen) return null;
+  // Mounting the form fresh on each open (and per edited item) resets its fields.
+  return <TreatmentModalForm key={props.initialData?.id ?? "new"} {...props} />;
+}
+
+function TreatmentModalForm({
   onClose,
   onSave,
   initialData,
 }: TreatmentModalProps) {
   const isEditing = !!initialData;
 
-  const [name, setName] = useState("");
-  const [category, setCategory] = useState<TreatmentItem["category"]>("Restoratif");
-  const [tdbCode, setTdbCode] = useState("");
-  const [price, setPrice] = useState<number | string>("");
-  const [currency, setCurrency] = useState("TRY");
-  const [durationMinutes, setDurationMinutes] = useState<number>(30);
-  const [vatPercent, setVatPercent] = useState<number>(10);
-  const [description, setDescription] = useState("");
+  const [name, setName] = useState(initialData?.name ?? "");
+  const [category, setCategory] = useState<TreatmentItem["category"]>(
+    initialData?.category ?? "Restoratif"
+  );
+  const [tdbCode, setTdbCode] = useState(
+    () => initialData?.tdbCode ?? `TDB-${Math.floor(1000 + Math.random() * 8999)}`
+  );
+  const [price, setPrice] = useState<number | string>(initialData?.price ?? "");
+  const [currency, setCurrency] = useState(initialData?.currency || "TRY");
+  const [durationMinutes, setDurationMinutes] = useState<number>(
+    initialData?.durationMinutes || 30
+  );
+  const [vatPercent, setVatPercent] = useState<number>(initialData?.vatPercent ?? 10);
+  const [description, setDescription] = useState(initialData?.description || "");
   const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (initialData) {
-      setName(initialData.name);
-      setCategory(initialData.category);
-      setTdbCode(initialData.tdbCode);
-      setPrice(initialData.price);
-      setCurrency(initialData.currency || "TRY");
-      setDurationMinutes(initialData.durationMinutes || 30);
-      setVatPercent(initialData.vatPercent ?? 10);
-      setDescription(initialData.description || "");
-    } else {
-      setName("");
-      setCategory("Restoratif");
-      setTdbCode(`TDB-${Math.floor(1000 + Math.random() * 8999)}`);
-      setPrice("");
-      setCurrency("TRY");
-      setDurationMinutes(30);
-      setVatPercent(10);
-      setDescription("");
-    }
-    setError(null);
-  }, [initialData, isOpen]);
-
-  if (!isOpen) return null;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();

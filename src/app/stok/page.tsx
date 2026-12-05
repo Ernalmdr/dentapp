@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
+import { useLocalStorageState, parseNonEmptyArray } from "@/lib/use-local-storage";
 import BannerHeader from "@/components/layout/BannerHeader";
 import {
   Package,
@@ -280,7 +281,11 @@ const defaultStock: StockItem[] = [
 export default function StokPage() {
   const { showToast, openStockOrderModal, openPrintPreview } = useModal();
   const [activeTab, setActiveTab] = useState<"stok-karti" | "liste">("stok-karti");
-  const [items, setItems] = useState<StockItem[]>(defaultStock);
+  const [items, setItems] = useLocalStorageState<StockItem[]>(
+    "dentapp_stock_catalog",
+    defaultStock,
+    parseNonEmptyArray
+  );
 
   // Tab 2 Filters
   const [search, setSearch] = useState("");
@@ -324,28 +329,9 @@ export default function StokPage() {
   // Delete State
   const [itemToDelete, setItemToDelete] = useState<StockItem | null>(null);
 
-  // Load from LocalStorage
-  useEffect(() => {
-    try {
-      const stored = localStorage.getItem("dentapp_stock_catalog");
-      if (stored) {
-        const parsed = JSON.parse(stored);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          setItems(parsed);
-        }
-      }
-    } catch {
-      // fallback
-    }
-  }, []);
 
   const saveToStorage = (updated: StockItem[]) => {
     setItems(updated);
-    try {
-      localStorage.setItem("dentapp_stock_catalog", JSON.stringify(updated));
-    } catch {
-      // ignore
-    }
   };
 
   // Reset form to blank
@@ -773,7 +759,7 @@ export default function StokPage() {
                 </label>
                 <select
                   value={category}
-                  onChange={(e) => setCategory(e.target.value as any)}
+                  onChange={(e) => setCategory(e.target.value as typeof category)}
                   className="h-10 w-full rounded-xl border border-[#E6E1D8] bg-white px-3.5 text-sm text-[#1C211E] outline-none transition-colors hover:border-[#CFCAC0] focus:border-[#1F3327] focus:ring-1 focus:ring-[#1F3327] dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE] dark:hover:border-[#285A3B]"
                 >
                   <option value="Restoratif">Restoratif</option>
@@ -806,7 +792,7 @@ export default function StokPage() {
                 </label>
                 <select
                   value={trackingType}
-                  onChange={(e) => setTrackingType(e.target.value as any)}
+                  onChange={(e) => setTrackingType(e.target.value as typeof trackingType)}
                   className="h-10 w-full rounded-xl border border-[#E6E1D8] bg-white px-3.5 text-sm text-[#1C211E] outline-none transition-colors hover:border-[#CFCAC0] focus:border-[#1F3327] focus:ring-1 focus:ring-[#1F3327] dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE] dark:hover:border-[#285A3B]"
                 >
                   <option value="Normal">Normal Adet Takibi</option>
@@ -822,7 +808,7 @@ export default function StokPage() {
                 </label>
                 <select
                   value={itemType}
-                  onChange={(e) => setItemType(e.target.value as any)}
+                  onChange={(e) => setItemType(e.target.value as typeof itemType)}
                   className="h-10 w-full rounded-xl border border-[#E6E1D8] bg-white px-3.5 text-sm text-[#1C211E] outline-none transition-colors hover:border-[#CFCAC0] focus:border-[#1F3327] dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE] dark:hover:border-[#285A3B]"
                 >
                   <option value="Sarf Malzeme">Sarf Malzeme</option>
@@ -840,7 +826,7 @@ export default function StokPage() {
                 </label>
                 <select
                   value={consumptionType}
-                  onChange={(e) => setConsumptionType(e.target.value as any)}
+                  onChange={(e) => setConsumptionType(e.target.value as typeof consumptionType)}
                   className="h-10 w-full rounded-xl border border-[#E6E1D8] bg-white px-3.5 text-sm text-[#1C211E] outline-none transition-colors hover:border-[#CFCAC0] focus:border-[#1F3327] dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE] dark:hover:border-[#285A3B]"
                 >
                   <option value="Normal">Normal Tüketim</option>
@@ -1292,7 +1278,7 @@ export default function StokPage() {
                 <Filter className="h-3.5 w-3.5 text-[#5F665F] dark:text-[#A2B5A8]" />
                 <select
                   value={statusFilter}
-                  onChange={(e) => setStatusFilter(e.target.value as any)}
+                  onChange={(e) => setStatusFilter(e.target.value as typeof statusFilter)}
                   className="rounded-xl border border-[#E6E1D8] bg-white px-2.5 py-1.5 text-xs text-[#1C211E] outline-none focus:border-[#1F3327] dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE]"
                 >
                   <option value="Tümü">Tüm Durumlar</option>

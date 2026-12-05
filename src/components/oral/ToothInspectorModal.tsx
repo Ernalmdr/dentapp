@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import { useDepsChanged } from "@/lib/use-deps-changed";
 import {
   X,
   Sparkles,
@@ -26,6 +27,7 @@ import {
   getToothGroup,
   parseToothStatus,
   ToothStatusData,
+  ToothStatusInput,
 } from "./RealisticTooth3D";
 
 export interface ToothInspectorModalProps {
@@ -33,7 +35,7 @@ export interface ToothInspectorModalProps {
   onClose: () => void;
   toothNumber: number | null;
   isUpper?: boolean;
-  status?: any;
+  status?: ToothStatusInput;
   onApplyTreatment?: (toothNumber: number, treatmentType: string) => void;
   onPrintPatientForm?: (toothNumber: number) => void;
 }
@@ -120,14 +122,14 @@ export function ToothInspectorModal({
   }, [isOpen, onClose]);
 
   // Reset state on open/tooth change
-  useEffect(() => {
+  if (useDepsChanged([isOpen, toothNumber])) {
     if (isOpen) {
       setMode("before");
       setRotX(0);
       setRotY(0);
       setIsConfirmed(false);
     }
-  }, [isOpen, toothNumber]);
+  }
 
   if (!isOpen || toothNumber === null) return null;
 

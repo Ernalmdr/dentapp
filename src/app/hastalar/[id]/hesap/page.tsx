@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { useParams } from "next/navigation";
+import { useLocalStorageState } from "@/lib/use-local-storage";
 import EmptyState from "@/components/ui/EmptyState";
 import {
   Eye,
@@ -27,28 +28,41 @@ import { TreatmentRecord, Payment } from "@/lib/types";
 import { treatmentRecords as defaultSampleTreatments } from "@/lib/mock-data";
 import { useModal } from "@/components/modals/ModalContext";
 
+const initialTreatments: TreatmentRecord[] = [
+  { id: "1", date: "12.09.2026", toothNo: 36, treatment: "Kanal Tedavisi", dentist: "Dr. Selin Yılmaz", total: 4500, currency: "TRY" },
+  { id: "2", date: "26.08.2026", toothNo: 16, treatment: "Kompozit Dolgu", dentist: "Dr. Selin Yılmaz", total: 1200, currency: "TRY" },
+  { id: "3", date: "14.08.2026", toothNo: 25, treatment: "İmplant Cerrahisi", dentist: "Dr. Selin Yılmaz", total: 18000, currency: "TRY" },
+];
+
+const initialPayments: Payment[] = [
+  { id: "p1", date: "26.08.2026", paymentType: "Kredi Kartı", dentist: "Dr. Selin Yılmaz", amount: 15000, currency: "TRY" },
+];
+
+const parseDiscount = (raw: string) => Number(raw) || 0;
+
 export default function PatientHesapPage() {
   const params = useParams();
   const patientId = (params?.id as string) || "2";
   const { showToast, openPrintPreview } = useModal();
 
   // Initial fallback data
-  const initialTreatments: TreatmentRecord[] = [
-    { id: "1", date: "12.09.2026", toothNo: 36, treatment: "Kanal Tedavisi", dentist: "Dr. Selin Yılmaz", total: 4500, currency: "TRY" },
-    { id: "2", date: "26.08.2026", toothNo: 16, treatment: "Kompozit Dolgu", dentist: "Dr. Selin Yılmaz", total: 1200, currency: "TRY" },
-    { id: "3", date: "14.08.2026", toothNo: 25, treatment: "İmplant Cerrahisi", dentist: "Dr. Selin Yılmaz", total: 18000, currency: "TRY" },
-  ];
 
-  const initialPayments: Payment[] = [
-    { id: "p1", date: "26.08.2026", paymentType: "Kredi Kartı", dentist: "Dr. Selin Yılmaz", amount: 15000, currency: "TRY" },
-  ];
 
   // States
-  const [treatments, setTreatments] = useState<TreatmentRecord[]>(initialTreatments);
-  const [payments, setPayments] = useState<Payment[]>(initialPayments);
-  const [discount, setDiscount] = useState<number>(0);
+  const [treatments, setTreatments] = useLocalStorageState<TreatmentRecord[]>(
+    `dentapp_hesap_treatments_${patientId}`,
+    initialTreatments
+  );
+  const [payments, setPayments] = useLocalStorageState<Payment[]>(
+    `dentapp_hesap_payments_${patientId}`,
+    initialPayments
+  );
+  const [discount, setDiscount] = useLocalStorageState<number>(
+    `dentapp_hesap_discount_${patientId}`,
+    0,
+    parseDiscount
+  );
   const [selectedTreatments, setSelectedTreatments] = useState<string[]>([]);
-  const [isLoaded, setIsLoaded] = useState(false);
 
   // Modals state
   const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
@@ -65,39 +79,7 @@ export default function PatientHesapPage() {
   const [isDiscountModalOpen, setIsDiscountModalOpen] = useState(false);
   const [discountInput, setDiscountInput] = useState("");
 
-  // Load from localStorage on mount
-  useEffect(() => {
-    try {
-      const storedTreatments = localStorage.getItem(`dentapp_hesap_treatments_${patientId}`);
-      if (storedTreatments) {
-        setTreatments(JSON.parse(storedTreatments));
-      }
-      const storedPayments = localStorage.getItem(`dentapp_hesap_payments_${patientId}`);
-      if (storedPayments) {
-        setPayments(JSON.parse(storedPayments));
-      }
-      const storedDiscount = localStorage.getItem(`dentapp_hesap_discount_${patientId}`);
-      if (storedDiscount) {
-        setDiscount(Number(storedDiscount) || 0);
-      }
-    } catch {
-      // Ignore localStorage read errors
-    } finally {
-      setIsLoaded(true);
-    }
-  }, [patientId]);
 
-  // Save to localStorage when changed
-  useEffect(() => {
-    if (!isLoaded) return;
-    try {
-      localStorage.setItem(`dentapp_hesap_treatments_${patientId}`, JSON.stringify(treatments));
-      localStorage.setItem(`dentapp_hesap_payments_${patientId}`, JSON.stringify(payments));
-      localStorage.setItem(`dentapp_hesap_discount_${patientId}`, String(discount));
-    } catch {
-      // Ignore localStorage write errors
-    }
-  }, [treatments, payments, discount, patientId, isLoaded]);
 
   // Calculations
   const totalFee = treatments.reduce((sum, t) => sum + (Number(t.total) || 0), 0);
@@ -693,7 +675,7 @@ export default function PatientHesapPage() {
                 <label className="block font-semibold mb-1.5 text-[#5F665F] dark:text-[#A2B5A8]">Ödeme Yöntemi</label>
                 <select
                   value={payMethod}
-                  onChange={(e) => setPayMethod(e.target.value as any)}
+                  onChange={(e) => setPayMethod(e.target.value as typeof payMethod)}
                   className="w-full h-11 rounded-xl border border-[#E6E1D8] bg-white px-3 text-[#3F4540] outline-none focus:border-[#1F3327] dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE]"
                 >
                   <option value="Nakit">Nakit</option>

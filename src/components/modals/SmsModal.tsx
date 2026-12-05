@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
+import { useDepsChanged } from "@/lib/use-deps-changed";
 import { MessageSquare, X, Send, Sparkles, CheckCircle2 } from "lucide-react";
 import { useModal } from "./ModalContext";
 
@@ -18,13 +19,14 @@ export function SmsModal() {
     custom: "",
   };
 
-  useEffect(() => {
+  // Reset the form whenever the modal opens or its input changes
+  if (useDepsChanged([smsData.isOpen, smsData.patientName, smsData.phone])) {
     if (smsData.isOpen) {
       setPhone(smsData.phone || "+90 505 321 45 67");
       setMessageText(templates.appointment);
       setTemplate("appointment");
     }
-  }, [smsData.isOpen, smsData.patientName, smsData.phone]);
+  }
 
   if (!smsData.isOpen) return null;
 
@@ -149,7 +151,7 @@ export function SmsModal() {
               className="flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-[#2D4A3E] hover:bg-[#3A5F50] text-white font-bold transition-colors shadow-sm"
             >
               <Send className="h-4 w-4" />
-              SMS'i Şimdi Gönder
+              SMS&apos;i Şimdi Gönder
             </button>
           </div>
         </form>
