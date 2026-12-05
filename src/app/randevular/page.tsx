@@ -26,6 +26,17 @@ import {
   getStoredAppointments,
   saveStoredAppointments,
 } from "@/lib/appointments-data";
+import {
+  WEEK_DAYS,
+  TIME_SLOTS,
+  TODAY_DAY_KEY,
+  filterAppointments,
+  getMonthLabel,
+  buildMonthGrid,
+  getMonthCellAppointments,
+  shiftDay,
+  getWeekDay,
+} from "@/lib/calendar";
 
 export default function RandevularPage() {
   const { showToast } = useModal();
@@ -77,16 +88,8 @@ export default function RandevularPage() {
     };
   }, []);
 
-  const days = [
-    { key: "Pzt", label: "Pazartesi", date: "24 Ekim" },
-    { key: "Sal", label: "Salı", date: "25 Ekim" },
-    { key: "Çar", label: "Çarşamba", date: "26 Ekim" },
-    { key: "Per", label: "Perşembe (Bugün)", date: "27 Ekim", isToday: true },
-    { key: "Cum", label: "Cuma", date: "28 Ekim" },
-    { key: "Cmt", label: "Cumartesi", date: "29 Ekim" },
-  ];
-
-  const timeSlots = ["09:00", "09:45", "10:30", "11:15", "12:00", "13:30", "14:15", "15:00", "15:45", "16:30"];
+  const days = WEEK_DAYS;
+  const timeSlots = TIME_SLOTS;
 
   // Exact Figma Event Colors
   const getAppointmentCardClasses = (status: string) => {
@@ -242,26 +245,15 @@ export default function RandevularPage() {
     showToast("✓ Randevu takvimi varsayılan listeye sıfırlandı.", "info");
   };
 
-  const filtered = appointments.filter((a) => {
-    const matchDentist = selectedDentist === "Tüm Hekimler" || a.dentist === selectedDentist;
-    const matchStatus = selectedStatus === "Tümü" || a.status === selectedStatus;
-    return matchDentist && matchStatus;
-  });
-
-  const monthNames = [
-    "Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran",
-    "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık",
-  ];
-  const baseDate = new Date(2026, 9 + monthOffset, 1); // 9 = Ekim 2026
-  const activeMonthLabel = `${monthNames[baseDate.getMonth()]} ${baseDate.getFullYear()}`;
-  const activeDayObj = days.find((d) => d.key === mobileDay) ?? days[3];
+  const filtered = filterAppointments(appointments, selectedDentist, selectedStatus);
+  const activeMonthLabel = getMonthLabel(monthOffset);
+  const activeDayObj = getWeekDay(mobileDay);
 
   const handlePrevPeriod = () => {
     if (desktopViewMode === "month") {
       setMonthOffset((m) => m - 1);
     } else if (desktopViewMode === "day") {
-      const idx = days.findIndex((d) => d.key === mobileDay);
-      setMobileDay(days[(idx - 1 + days.length) % days.length].key);
+      setMobileDay(shiftDay(mobileDay, -1));
     } else {
       setCurrentWeek("17 – 22 Ekim 2026");
     }
@@ -271,8 +263,7 @@ export default function RandevularPage() {
     if (desktopViewMode === "month") {
       setMonthOffset((m) => m + 1);
     } else if (desktopViewMode === "day") {
-      const idx = days.findIndex((d) => d.key === mobileDay);
-      setMobileDay(days[(idx + 1) % days.length].key);
+      setMobileDay(shiftDay(mobileDay, 1));
     } else {
       setCurrentWeek("31 Ekim – 5 Kasım 2026");
     }
@@ -281,59 +272,10 @@ export default function RandevularPage() {
   const handleGoToday = () => {
     setMonthOffset(0);
     setCurrentWeek("24 – 29 Ekim 2026");
-    setMobileDay("Per");
+    setMobileDay(TODAY_DAY_KEY);
   };
 
-  // Month grid cells (5 weeks x 7 days = 35 cells; for Ekim 2026, week 4 aligns Pzt 24..Cmt 29)
-  const monthGridCells = React.useMemo(() => {
-    const weekHeaders = ["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"];
-    if (monthOffset === 0) {
-      const cells: Array<{
-        dayNum: number;
-        inMonth: boolean;
-        dayKey: string;
-        isToday: boolean;
-        hasActiveWeekApts: boolean;
-      }> = [];
-      for (let i = 0; i < 35; i++) {
-        const rawDay = 3 + i;
-        const inMonth = rawDay <= 31;
-        const dayNum = inMonth ? rawDay : rawDay - 31;
-        const dayKey = weekHeaders[i % 7];
-        const isToday = inMonth && dayNum === 27;
-        const hasActiveWeekApts = inMonth && dayNum >= 24 && dayNum <= 29;
-        cells.push({ dayNum, inMonth, dayKey, isToday, hasActiveWeekApts });
-      }
-      return cells;
-    }
-
-    const year = baseDate.getFullYear();
-    const month = baseDate.getMonth();
-    const firstWeekday = (new Date(year, month, 1).getDay() + 6) % 7;
-    const daysInMonth = new Date(year, month + 1, 0).getDate();
-    const prevMonthDays = new Date(year, month, 0).getDate();
-    const cells: Array<{
-      dayNum: number;
-      inMonth: boolean;
-      dayKey: string;
-      isToday: boolean;
-      hasActiveWeekApts: boolean;
-    }> = [];
-    for (let i = 0; i < 35; i++) {
-      const offset = i - firstWeekday + 1;
-      const inMonth = offset >= 1 && offset <= daysInMonth;
-      const dayNum =
-        offset < 1 ? prevMonthDays + offset : offset > daysInMonth ? offset - daysInMonth : offset;
-      cells.push({
-        dayNum,
-        inMonth,
-        dayKey: weekHeaders[i % 7],
-        isToday: false,
-        hasActiveWeekApts: false,
-      });
-    }
-    return cells;
-  }, [monthOffset, baseDate]);
+  const monthGridCells = React.useMemo(() => buildMonthGrid(monthOffset), [monthOffset]);
 
   return (
     <div className="flex flex-col gap-6">
@@ -873,11 +815,7 @@ export default function RandevularPage() {
 
           <div className="grid grid-cols-7">
             {monthGridCells.map((cell, idx) => {
-              const cellApts = cell.hasActiveWeekApts
-                ? filtered
-                    .filter((a) => a.day === cell.dayKey)
-                    .sort((a, b) => a.time.localeCompare(b.time))
-                : [];
+              const cellApts = getMonthCellAppointments(cell, filtered);
               const canCreate = cell.dayKey !== "Paz";
 
               return (

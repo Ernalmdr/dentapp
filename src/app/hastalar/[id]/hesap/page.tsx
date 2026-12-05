@@ -26,6 +26,15 @@ import { formatCurrency } from "@/lib/utils";
 import { TreatmentRecord, Payment } from "@/lib/types";
 import { treatmentRecords as defaultSampleTreatments } from "@/lib/mock-data";
 import { useModal } from "@/components/modals/ModalContext";
+import {
+  computeAccountSummary,
+  defaultPaymentAmount,
+  parsePositiveAmount,
+  parseDiscount,
+  formatRecordDate,
+  toggleSelection,
+  toggleSelectAll as toggleSelectAllIds,
+} from "@/lib/account";
 
 export default function PatientHesapPage() {
   const params = useParams();
@@ -100,27 +109,21 @@ export default function PatientHesapPage() {
   }, [treatments, payments, discount, patientId, isLoaded]);
 
   // Calculations
-  const totalFee = treatments.reduce((sum, t) => sum + (Number(t.total) || 0), 0);
-  const totalPaid = payments.reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
-  const remainingBalance = Math.max(0, totalFee - totalPaid - discount);
+  const { totalFee, totalPaid, remainingBalance } = computeAccountSummary(treatments, payments, discount);
 
   // Handlers
   const handleOpenPayment = (method: "Nakit" | "Kredi Kartı" | "Havale/EFT") => {
     setPayMethod(method);
-    setPayAmount(remainingBalance > 0 ? String(remainingBalance) : "");
+    setPayAmount(defaultPaymentAmount(remainingBalance));
     setIsPaymentModalOpen(true);
   };
 
   const handleAddPayment = (e: React.FormEvent) => {
     e.preventDefault();
-    const amountVal = parseFloat(payAmount);
-    if (!amountVal || amountVal <= 0) return;
+    const amountVal = parsePositiveAmount(payAmount);
+    if (amountVal === null) return;
 
-    const today = new Date();
-    const day = String(today.getDate()).padStart(2, "0");
-    const month = String(today.getMonth() + 1).padStart(2, "0");
-    const year = today.getFullYear();
-    const formattedDate = `${day}.${month}.${year}`;
+    const formattedDate = formatRecordDate(new Date());
 
     const newPayment: Payment = {
       id: String(Date.now()),
@@ -139,14 +142,10 @@ export default function PatientHesapPage() {
 
   const handleAddTreatment = (e: React.FormEvent) => {
     e.preventDefault();
-    const feeVal = parseFloat(treatmentFee);
-    if (!feeVal || feeVal <= 0 || !treatmentName) return;
+    const feeVal = parsePositiveAmount(treatmentFee);
+    if (feeVal === null || !treatmentName) return;
 
-    const today = new Date();
-    const day = String(today.getDate()).padStart(2, "0");
-    const month = String(today.getMonth() + 1).padStart(2, "0");
-    const year = today.getFullYear();
-    const formattedDate = `${day}.${month}.${year}`;
+    const formattedDate = formatRecordDate(new Date());
 
     const newTreatment: TreatmentRecord = {
       id: String(Date.now()),
@@ -165,8 +164,8 @@ export default function PatientHesapPage() {
 
   const handleApplyDiscount = (e: React.FormEvent) => {
     e.preventDefault();
-    const discVal = parseFloat(discountInput);
-    if (isNaN(discVal) || discVal < 0) return;
+    const discVal = parseDiscount(discountInput);
+    if (discVal === null) return;
     setDiscount(discVal);
     setIsDiscountModalOpen(false);
     setDiscountInput("");
@@ -174,17 +173,11 @@ export default function PatientHesapPage() {
   };
 
   const toggleSelectTreatment = (id: string) => {
-    setSelectedTreatments((prev) =>
-      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
-    );
+    setSelectedTreatments((prev) => toggleSelection(prev, id));
   };
 
   const toggleSelectAll = () => {
-    if (selectedTreatments.length === treatments.length && treatments.length > 0) {
-      setSelectedTreatments([]);
-    } else {
-      setSelectedTreatments(treatments.map((t) => t.id));
-    }
+    setSelectedTreatments(toggleSelectAllIds(selectedTreatments, treatments.map((t) => t.id)));
   };
 
   const removeTreatment = (id: string) => {
