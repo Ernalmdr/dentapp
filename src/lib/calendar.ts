@@ -41,6 +41,7 @@ export const ALL_STATUSES = "Tümü";
 const BASE_YEAR = 2026;
 const BASE_MONTH = 9;
 
+/** Cells in the fixed demo month grid (5 weeks). Real months use 5 or 6 weeks as needed. */
 export const MONTH_GRID_CELLS = 35;
 
 export interface MonthCell {
@@ -73,9 +74,9 @@ export function getMonthLabel(monthOffset: number): string {
 }
 
 /**
- * Builds the 5x7 month grid. The demo month (offset 0) uses a fixed layout so that
- * the demo week (24–29 Ekim) lines up Pzt..Cmt with "today" on Perşembe 27.
- * Other months use the real calendar, Monday first.
+ * Builds the month grid, Monday first. The demo month (offset 0) uses a fixed 5x7 layout
+ * so that the demo week (24–29 Ekim) lines up Pzt..Cmt with "today" on Perşembe 27.
+ * Other months use the real calendar with as many full weeks (5 or 6) as they need.
  */
 export function buildMonthGrid(monthOffset: number): MonthCell[] {
   const cells: MonthCell[] = [];
@@ -102,8 +103,9 @@ export function buildMonthGrid(monthOffset: number): MonthCell[] {
   const firstWeekday = (new Date(year, month, 1).getDay() + 6) % 7;
   const daysInMonth = new Date(year, month + 1, 0).getDate();
   const prevMonthDays = new Date(year, month, 0).getDate();
+  const cellCount = Math.max(MONTH_GRID_CELLS, Math.ceil((firstWeekday + daysInMonth) / 7) * 7);
 
-  for (let i = 0; i < MONTH_GRID_CELLS; i++) {
+  for (let i = 0; i < cellCount; i++) {
     const offset = i - firstWeekday + 1;
     const inMonth = offset >= 1 && offset <= daysInMonth;
     const dayNum =

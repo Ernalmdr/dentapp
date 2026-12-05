@@ -4,7 +4,6 @@ import { initialAppointmentsList } from "@/lib/appointments-data";
 import {
   ALL_DENTISTS,
   ALL_STATUSES,
-  MONTH_GRID_CELLS,
   TIME_SLOTS,
   WEEK_DAYS,
   WEEK_HEADERS,
@@ -12,6 +11,7 @@ import {
   filterAppointments,
   getDayAppointments,
   getMonthCellAppointments,
+  getMonthDate,
   getMonthLabel,
   getSlotAppointment,
   getSlotAppointments,
@@ -73,10 +73,10 @@ describe("month view", () => {
     expect(getMonthLabel(-10)).toBe("Aralık 2025");
   });
 
-  it("always builds a 5x7 grid with Monday-first column keys", () => {
-    for (const offset of [-13, -1, 0, 1, 2, 12]) {
+  it("builds whole weeks (5 or 6) with Monday-first column keys", () => {
+    for (const offset of [-13, -2, -1, 0, 1, 2, 12]) {
       const grid = buildMonthGrid(offset);
-      expect(grid).toHaveLength(MONTH_GRID_CELLS);
+      expect([35, 42]).toContain(grid.length);
       grid.forEach((cell, i) => expect(cell.dayKey).toBe(WEEK_HEADERS[i % 7]));
     }
   });
@@ -131,15 +131,33 @@ describe("month view", () => {
       }
     });
 
-    // Known bug: the grid is fixed at 35 cells, so a 30/31-day month that starts late in
-    // the week needs a 6th row and its last day(s) are cut off. Kasım 2026 starts on a
-    // Sunday, so 30 Kasım is missing. Flip `it.fails` to `it` once the grid grows to 6 rows.
-    it.fails("shows every day of Kasım 2026 (needs 6 rows)", () => {
+    // Regression: the grid used to be fixed at 35 cells, which cut off the last days of
+    // months that need a 6th row.
+    it("shows every day of Kasım 2026, which starts on a Sunday and needs 6 rows", () => {
+      const grid = buildMonthGrid(1);
+      expect(grid).toHaveLength(42);
+      expect(grid[6]).toMatchObject({ dayNum: 1, inMonth: true, dayKey: "Paz" });
       expect(inMonthDays(1)).toEqual(Array.from({ length: 30 }, (_, i) => i + 1));
+      expect(grid[41]).toMatchObject({ dayNum: 6, inMonth: false });
     });
 
-    it.fails("shows every day of Ağustos 2026 (needs 6 rows)", () => {
+    it("shows every day of Ağustos 2026, which starts on a Saturday and needs 6 rows", () => {
+      expect(buildMonthGrid(-2)).toHaveLength(42);
       expect(inMonthDays(-2)).toEqual(Array.from({ length: 31 }, (_, i) => i + 1));
+    });
+
+    it("keeps 5 rows when a month fits in them", () => {
+      expect(buildMonthGrid(-1)).toHaveLength(35); // Eylül 2026
+      expect(buildMonthGrid(4)).toHaveLength(35); // Şubat 2027
+    });
+
+    it("shows every day of every month across several years", () => {
+      for (let offset = -24; offset <= 24; offset++) {
+        if (offset === 0) continue; // fixed demo layout
+        const d = getMonthDate(offset);
+        const daysInMonth = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+        expect(inMonthDays(offset)).toEqual(Array.from({ length: daysInMonth }, (_, i) => i + 1));
+      }
     });
   });
 
