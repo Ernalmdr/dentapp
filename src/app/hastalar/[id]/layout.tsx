@@ -18,7 +18,8 @@ import {
   AlertTriangle,
   BarChart3,
 } from "lucide-react";
-import { patients } from "@/lib/mock-data";
+import { usePatient } from "@/lib/patients-client";
+import { CurrentPatientContext } from "@/lib/current-patient";
 import { cn, formatPhone } from "@/lib/utils";
 import { useModal } from "@/components/modals/ModalContext";
 
@@ -53,16 +54,40 @@ function PatientLayoutContent({
 }: {
   children: React.ReactNode;
 }) {
-  const pathname = usePathname();
   const params = useParams();
-  const patientId = (params?.id as string) || "2";
+  const patientId = params?.id as string;
+  const { patient, loading, notFound } = usePatient(patientId);
 
-  // Use patient id "2" (Tuğçe Üngör) as primary/fallback from mock data
-  const patient =
-    patients.find((p) => p.id === patientId) ||
-    patients.find((p) => p.id === "2") ||
-    patients[0];
+  if (!patient) {
+    // Children still render (pages show their own loading state via PatientGate),
+    // so the segment is never dropped from the tree.
+    return (
+      <CurrentPatientContext.Provider value={null}>
+        <div className="p-6 text-sm text-[#5F665F] dark:text-[#A2B5A8]">
+          {loading && !notFound ? "Hasta kaydı yükleniyor..." : (
+            <>
+              Hasta kaydı bulunamadı.{" "}
+              <Link href="/hastalar" className="underline">Hasta listesine dön</Link>
+            </>
+          )}
+        </div>
+        <div hidden>{children}</div>
+      </CurrentPatientContext.Provider>
+    );
+  }
+  return <PatientLayoutLoaded patientId={patientId} patient={patient}>{children}</PatientLayoutLoaded>;
+}
 
+function PatientLayoutLoaded({
+  children,
+  patientId,
+  patient,
+}: {
+  children: React.ReactNode;
+  patientId: string;
+  patient: NonNullable<ReturnType<typeof usePatient>["patient"]>;
+}) {
+  const pathname = usePathname();
   const { openAppointmentModal, showToast } = useModal();
 
   // --- Anamnesis risk data (hardcoded demo) ---
@@ -284,7 +309,9 @@ function PatientLayoutContent({
       {/* ============================================================ */}
       {/* Tab Content */}
       {/* ============================================================ */}
-      <div>{children}</div>
+      <CurrentPatientContext.Provider value={patient}>
+        <div>{children}</div>
+      </CurrentPatientContext.Provider>
     </div>
   );
 }
