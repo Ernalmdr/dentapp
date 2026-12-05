@@ -2,18 +2,11 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { api } from "./api-client";
-import { authClient } from "./auth-client";
+import { authClient, unwrap } from "./auth-client";
 import type { ClinicRole } from "./permissions";
 import type { Team } from "./team";
 
 const EMPTY: Team = { members: [], invitations: [] };
-
-/** Throws the Better Auth error so pages can show it. */
-async function unwrap<T>(request: Promise<{ data: T | null; error: { message?: string } | null }>): Promise<T> {
-  const { data, error } = await request;
-  if (error) throw new Error(error.message || "İşlem başarısız.");
-  return data as T;
-}
 
 /**
  * Ayarlar > Kullanıcılar: members and pending invitations of the active clinic.
