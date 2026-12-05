@@ -1,5 +1,5 @@
 import "server-only";
-import { asc, desc, eq } from "drizzle-orm";
+import { and, asc, desc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { db, schema } from "@/db";
 import type { PatientRow } from "@/db/schema";
@@ -64,47 +64,59 @@ export function toPatient(row: PatientRow): Patient {
   };
 }
 
-export async function listPatients(): Promise<Patient[]> {
-  const rows = await db.select().from(schema.patients).orderBy(desc(schema.patients.createdAt), asc(schema.patients.lastName));
+const inClinic = (clinicId: string, id: string) =>
+  and(eq(schema.patients.clinicId, clinicId), eq(schema.patients.id, id));
+
+export async function listPatients(clinicId: string): Promise<Patient[]> {
+  const rows = await db
+    .select()
+    .from(schema.patients)
+    .where(eq(schema.patients.clinicId, clinicId))
+    .orderBy(desc(schema.patients.createdAt), asc(schema.patients.lastName));
   return rows.map(toPatient);
 }
 
-export async function getPatient(id: string): Promise<Patient | null> {
+export async function getPatient(clinicId: string, id: string): Promise<Patient | null> {
   if (!z.uuid().safeParse(id).success) return null;
-  const [row] = await db.select().from(schema.patients).where(eq(schema.patients.id, id));
+  const [row] = await db.select().from(schema.patients).where(inClinic(clinicId, id));
   return row ? toPatient(row) : null;
 }
 
-async function nextHsNo(): Promise<string> {
+async function nextHsNo(clinicId: string): Promise<string> {
   const [row] = await db
     .select({ hsNo: schema.patients.hsNo })
     .from(schema.patients)
+    .where(eq(schema.patients.clinicId, clinicId))
     .orderBy(desc(schema.patients.hsNo))
     .limit(1);
   const last = row ? Number(row.hsNo.replace(/\D/g, "")) : 10247;
   return `HS-${last + 1}`;
 }
 
-export async function createPatient(input: z.infer<typeof patientInput>, userId: string): Promise<Patient> {
+export async function createPatient(
+  clinicId: string,
+  input: z.infer<typeof patientInput>,
+  userId: string,
+): Promise<Patient> {
   const [row] = await db
     .insert(schema.patients)
-    .values({ ...input, email: input.email || null, hsNo: await nextHsNo(), createdBy: userId })
+    .values({ ...input, email: input.email || null, clinicId, hsNo: await nextHsNo(clinicId), createdBy: userId })
     .returning();
   return toPatient(row);
 }
 
-export async function updatePatient(id: string, input: z.infer<typeof patientUpdate>): Promise<Patient | null> {
+export async function updatePatient(clinicId: string, id: string, input: z.infer<typeof patientUpdate>): Promise<Patient | null> {
   if (!z.uuid().safeParse(id).success) return null;
   const [row] = await db
     .update(schema.patients)
     .set({ ...input, ...(input.email !== undefined ? { email: input.email || null } : {}), updatedAt: new Date() })
-    .where(eq(schema.patients.id, id))
+    .where(inClinic(clinicId, id))
     .returning();
   return row ? toPatient(row) : null;
 }
 
-export async function deletePatient(id: string): Promise<boolean> {
+export async function deletePatient(clinicId: string, id: string): Promise<boolean> {
   if (!z.uuid().safeParse(id).success) return false;
-  const rows = await db.delete(schema.patients).where(eq(schema.patients.id, id)).returning({ id: schema.patients.id });
+  const rows = await db.delete(schema.patients).where(inClinic(clinicId, id)).returning({ id: schema.patients.id });
   return rows.length > 0;
 }

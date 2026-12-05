@@ -8,6 +8,7 @@ import {
   date,
   integer,
   index,
+  uniqueIndex,
 } from "drizzle-orm/pg-core";
 
 // ============================================================
@@ -21,13 +22,10 @@ export const user = pgTable("user", {
   emailVerified: boolean("email_verified").notNull().default(false),
   image: text("image"),
   // DentaSphere profile fields (exposed via Better Auth additionalFields)
+  // Role and clinic name live on member / organization (a user can work in several clinics).
   title: text("title").notNull().default("Diş Hekimi"),
-  clinicRole: text("clinic_role").notNull().default("Hekim"),
   specialty: text("specialty"),
   phone: text("phone"),
-  clinicName: text("clinic_name")
-    .notNull()
-    .default("DentaSphere Ağız ve Diş Sağlığı Polikliniği"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
@@ -40,6 +38,7 @@ export const session = pgTable(
     token: text("token").notNull().unique(),
     ipAddress: text("ip_address"),
     userAgent: text("user_agent"),
+    activeOrganizationId: text("active_organization_id"),
     userId: text("user_id")
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
@@ -81,6 +80,61 @@ export const verification = pgTable("verification", {
 });
 
 // ============================================================
+// Clinics, staff and invitations (shape required by the Better Auth
+// organization plugin; an "organization" is a clinic)
+// ============================================================
+
+export const organization = pgTable("organization", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  slug: text("slug").notNull().unique(),
+  logo: text("logo"),
+  metadata: text("metadata"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const member = pgTable(
+  "member",
+  {
+    id: text("id").primaryKey(),
+    organizationId: text("organization_id")
+      .notNull()
+      .references(() => organization.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    role: text("role").notNull().default("hekim"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("member_org_user_idx").on(t.organizationId, t.userId), index("member_user_id_idx").on(t.userId)],
+);
+
+export const invitation = pgTable(
+  "invitation",
+  {
+    id: text("id").primaryKey(),
+    organizationId: text("organization_id")
+      .notNull()
+      .references(() => organization.id, { onDelete: "cascade" }),
+    email: text("email").notNull(),
+    role: text("role"),
+    status: text("status").notNull().default("pending"),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    inviterId: text("inviter_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("invitation_org_idx").on(t.organizationId), index("invitation_email_idx").on(t.email)],
+);
+
+/** Every clinic-owned table carries this column; services always filter by it. */
+const clinicId = () =>
+  text("clinic_id")
+    .notNull()
+    .references(() => organization.id, { onDelete: "cascade" });
+
+// ============================================================
 // Clinic data
 // ============================================================
 
@@ -102,12 +156,13 @@ export const patients = pgTable(
   "patients",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    hsNo: text("hs_no").notNull().unique(),
+    clinicId: clinicId(),
+    hsNo: text("hs_no").notNull(),
     firstName: text("first_name").notNull(),
     lastName: text("last_name").notNull(),
     gender: genderEnum("gender").notNull(),
     birthDate: date("birth_date").notNull(),
-    tcNo: text("tc_no").notNull().unique(),
+    tcNo: text("tc_no").notNull(),
     phone: text("phone").notNull(),
     email: text("email"),
     avatar: text("avatar"),
@@ -125,13 +180,18 @@ export const patients = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [index("patients_last_name_idx").on(t.lastName)],
+  (t) => [
+    uniqueIndex("patients_clinic_hs_no_idx").on(t.clinicId, t.hsNo),
+    uniqueIndex("patients_clinic_tc_no_idx").on(t.clinicId, t.tcNo),
+    index("patients_clinic_last_name_idx").on(t.clinicId, t.lastName),
+  ],
 );
 
 export const appointments = pgTable(
   "appointments",
   {
     id: uuid("id").primaryKey().defaultRandom(),
+    clinicId: clinicId(),
     // Optional link to a patient record; the calendar also allows walk-in names.
     patientId: uuid("patient_id").references(() => patients.id, { onDelete: "set null" }),
     patientName: text("patient_name").notNull(),
@@ -147,7 +207,7 @@ export const appointments = pgTable(
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
-    index("appointments_starts_at_idx").on(t.startsAt),
+    index("appointments_clinic_starts_at_idx").on(t.clinicId, t.startsAt),
     index("appointments_patient_id_idx").on(t.patientId),
   ],
 );
