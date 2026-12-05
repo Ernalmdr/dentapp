@@ -1,12 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { api } from "./api-client";
+import { api, json } from "./api-client";
 import type { TreatmentItem } from "./treatment-catalog";
 
 export type TreatmentDraft = Omit<TreatmentItem, "id">;
 
-const json = (method: string, body?: unknown): RequestInit => ({ method, body: body ? JSON.stringify(body) : undefined });
 
 export const fetchTreatments = () => api<TreatmentItem[]>("/api/treatments");
 export const createTreatment = (draft: TreatmentDraft) => api<TreatmentItem>("/api/treatments", json("POST", draft));

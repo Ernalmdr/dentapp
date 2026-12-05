@@ -36,6 +36,13 @@
       "when": 1796511859741,
       "tag": "0004_invoice_buyer",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796513165573,
+      "tag": "0005_expenses",
+      "breakpoints": true
     }
   ]
 }

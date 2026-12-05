@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { api } from "./api-client";
+import { api, json } from "./api-client";
 import { toDayAndTime } from "./calendar-week";
 import type { PatientTreatmentStatus } from "./patient-treatment-status";
 
@@ -40,10 +40,6 @@ export interface AccountSummaryDto {
 
 const EMPTY_SUMMARY: AccountSummaryDto = { charged: 0, discount: 0, paid: 0, balance: 0 };
 
-const json = (method: string, body?: unknown): RequestInit => ({
-  method,
-  body: body === undefined ? undefined : JSON.stringify(body),
-});
 
 /** "2026-12-06" or an ISO timestamp (read in clinic time) -> "06.12.2026", the format the pages show. */
 export function toTrDate(value: string): string {

@@ -14,3 +14,9 @@ export async function api<T>(url: string, init?: RequestInit): Promise<T> {
   }
   return (res.status === 204 ? undefined : await res.json()) as T;
 }
+
+/** RequestInit for a JSON request: `api(url, json("POST", body))`. */
+export const json = (method: string, body?: unknown): RequestInit => ({
+  method,
+  body: body === undefined ? undefined : JSON.stringify(body),
+});
