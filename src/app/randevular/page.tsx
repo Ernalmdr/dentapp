@@ -28,20 +28,19 @@ import {
   deleteAppointment,
   onAppointmentsChanged,
 } from "@/lib/appointments-data";
-import { DAY_KEYS, addDays, startOfClinicWeekFor, toDayAndTime } from "@/lib/calendar-week";
+import { addDays, startOfClinicWeekFor } from "@/lib/calendar-week";
+import {
+  TIME_SLOTS,
+  buildWeekDays,
+  weekRangeLabel,
+  filterAppointments,
+  getMonthLabel,
+  buildMonthGrid,
+  getMonthCellAppointments,
+  shiftDay,
+  getWeekDay,
+} from "@/lib/calendar";
 import { useClinicToday, type ClinicToday } from "@/lib/use-clinic-today";
-
-const MONTH_NAMES = [
-  "Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran",
-  "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık",
-];
-const DAY_LABELS = ["Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi"];
-
-/** "27 Ekim" for a YYYY-MM-DD string. */
-function shortDateLabel(iso: string) {
-  const [, m, d] = iso.split("-").map(Number);
-  return `${d} ${MONTH_NAMES[m - 1]}`;
-}
 
 export default function RandevularPage() {
   const today = useClinicToday();
@@ -107,21 +106,11 @@ function RandevularCalendar({ today }: { today: ClinicToday }) {
     return onAppointmentsChanged(loadWeek);
   }, [loadWeek]);
 
-  const days = DAY_LABELS.map((label, i) => {
-    const iso = toDayAndTime(addDays(weekStart, i)).date;
-    const isToday = iso === todayIso;
-    return {
-      key: DAY_KEYS[i] as string,
-      label: isToday ? `${label} (Bugün)` : label,
-      date: shortDateLabel(iso),
-      iso,
-      isToday,
-    };
-  });
+  const days = React.useMemo(() => buildWeekDays(weekStart, todayIso), [weekStart, todayIso]);
   const weekYear = days[0].iso.slice(0, 4);
-  const currentWeek = `${days[0].date} – ${days[5].date} ${days[5].iso.slice(0, 4)}`;
+  const currentWeek = weekRangeLabel(days);
 
-  const timeSlots = ["09:00", "09:45", "10:30", "11:15", "12:00", "13:30", "14:15", "15:00", "15:45", "16:30"];
+  const timeSlots = TIME_SLOTS;
 
   // Exact Figma Event Colors
   const getAppointmentCardClasses = (status: string) => {
@@ -279,26 +268,15 @@ function RandevularCalendar({ today }: { today: ClinicToday }) {
     loadWeek().then(() => showToast("✓ Randevu takvimi yenilendi.", "info"));
   };
 
-  const filtered = appointments.filter((a) => {
-    const matchDentist = selectedDentist === "Tüm Hekimler" || a.dentist === selectedDentist;
-    const matchStatus = selectedStatus === "Tümü" || a.status === selectedStatus;
-    return matchDentist && matchStatus;
-  });
-
-  const [todayYear, todayMonth] = todayIso.split("-").map(Number);
-  const baseDate = React.useMemo(
-    () => new Date(todayYear, todayMonth - 1 + monthOffset, 1),
-    [todayYear, todayMonth, monthOffset]
-  );
-  const activeMonthLabel = `${MONTH_NAMES[baseDate.getMonth()]} ${baseDate.getFullYear()}`;
-  const activeDayObj = days.find((d) => d.key === mobileDay) ?? days[3];
+  const filtered = filterAppointments(appointments, selectedDentist, selectedStatus);
+  const activeMonthLabel = getMonthLabel(todayIso, monthOffset);
+  const activeDayObj = getWeekDay(days, mobileDay);
 
   const handlePrevPeriod = () => {
     if (desktopViewMode === "month") {
       setMonthOffset((m) => m - 1);
     } else if (desktopViewMode === "day") {
-      const idx = days.findIndex((d) => d.key === mobileDay);
-      setMobileDay(days[(idx - 1 + days.length) % days.length].key);
+      setMobileDay(shiftDay(days, mobileDay, -1));
     } else {
       setWeekOffset((w) => w - 1);
     }
@@ -308,8 +286,7 @@ function RandevularCalendar({ today }: { today: ClinicToday }) {
     if (desktopViewMode === "month") {
       setMonthOffset((m) => m + 1);
     } else if (desktopViewMode === "day") {
-      const idx = days.findIndex((d) => d.key === mobileDay);
-      setMobileDay(days[(idx + 1) % days.length].key);
+      setMobileDay(shiftDay(days, mobileDay, 1));
     } else {
       setWeekOffset((w) => w + 1);
     }
@@ -321,40 +298,10 @@ function RandevularCalendar({ today }: { today: ClinicToday }) {
     setMobileDay(today.calendarDay);
   };
 
-  // Month grid cells (5 weeks x 7 days = 35 cells)
-  const monthGridCells = React.useMemo(() => {
-    const weekHeaders = ["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"];
-    const year = baseDate.getFullYear();
-    const month = baseDate.getMonth();
-    const firstWeekday = (new Date(year, month, 1).getDay() + 6) % 7;
-    const daysInMonth = new Date(year, month + 1, 0).getDate();
-    const prevMonthDays = new Date(year, month, 0).getDate();
-    const cells: Array<{
-      dayNum: number;
-      inMonth: boolean;
-      dayKey: string;
-      isToday: boolean;
-      hasActiveWeekApts: boolean;
-    }> = [];
-    for (let i = 0; i < 35; i++) {
-      const offset = i - firstWeekday + 1;
-      const inMonth = offset >= 1 && offset <= daysInMonth;
-      const dayNum =
-        offset < 1 ? prevMonthDays + offset : offset > daysInMonth ? offset - daysInMonth : offset;
-      const cellDate = new Date(year, month, offset);
-      const cellIso = `${cellDate.getFullYear()}-${String(cellDate.getMonth() + 1).padStart(2, "0")}-${String(cellDate.getDate()).padStart(2, "0")}`;
-      cells.push({
-        dayNum,
-        inMonth,
-        dayKey: weekHeaders[i % 7],
-        isToday: inMonth && cellIso === todayIso,
-        // Appointments are loaded one week at a time; only that week shows them.
-        hasActiveWeekApts: inMonth && days.some((d) => d.iso === cellIso),
-      });
-    }
-    return cells;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [baseDate, todayIso, weekStart]);
+  const monthGridCells = React.useMemo(
+    () => buildMonthGrid(todayIso, monthOffset, days.map((d) => d.iso)),
+    [todayIso, monthOffset, days]
+  );
 
   return (
     <div className="flex flex-col gap-6">
@@ -894,11 +841,7 @@ function RandevularCalendar({ today }: { today: ClinicToday }) {
 
           <div className="grid grid-cols-7">
             {monthGridCells.map((cell, idx) => {
-              const cellApts = cell.hasActiveWeekApts
-                ? filtered
-                    .filter((a) => a.day === cell.dayKey)
-                    .sort((a, b) => a.time.localeCompare(b.time))
-                : [];
+              const cellApts = getMonthCellAppointments(cell, filtered);
               const canCreate = cell.dayKey !== "Paz";
 
               return (

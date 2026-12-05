@@ -28,6 +28,13 @@ import {
 import { formatCurrency } from "@/lib/utils";
 import { TreatmentRecord, Payment } from "@/lib/types";
 import { useModal } from "@/components/modals/ModalContext";
+import {
+  defaultPaymentAmount,
+  parsePositiveAmount,
+  parseDiscount as parseDiscountInput,
+  toggleSelection,
+  toggleSelectAll as toggleSelectAllIds,
+} from "@/lib/account";
 
 export default function PatientHesapPage() {
   const params = useParams();
@@ -91,14 +98,14 @@ export default function PatientHesapPage() {
   // Handlers
   const handleOpenPayment = (method: "Nakit" | "Kredi Kartı" | "Havale/EFT") => {
     setPayMethod(method);
-    setPayAmount(remainingBalance > 0 ? String(remainingBalance) : "");
+    setPayAmount(defaultPaymentAmount(remainingBalance));
     setIsPaymentModalOpen(true);
   };
 
   const handleAddPayment = async (e: React.FormEvent) => {
     e.preventDefault();
-    const amountVal = parseFloat(payAmount);
-    if (!amountVal || amountVal <= 0) return;
+    const amountVal = parsePositiveAmount(payAmount);
+    if (amountVal === null) return;
     try {
       await account.addPayment({ amount: amountVal, method: payMethod, dentistId: payDentist || user.id });
       setIsPaymentModalOpen(false);
@@ -111,8 +118,8 @@ export default function PatientHesapPage() {
 
   const handleAddTreatment = async (e: React.FormEvent) => {
     e.preventDefault();
-    const feeVal = parseFloat(treatmentFee);
-    if (!feeVal || feeVal <= 0 || !treatmentName) return;
+    const feeVal = parsePositiveAmount(treatmentFee);
+    if (feeVal === null || !treatmentName) return;
     const tooth = Number(treatmentTooth);
     try {
       // Added from the account page, so it is already agreed and counts toward the balance.
@@ -132,8 +139,8 @@ export default function PatientHesapPage() {
 
   const handleApplyDiscount = async (e: React.FormEvent) => {
     e.preventDefault();
-    const discVal = parseFloat(discountInput);
-    if (isNaN(discVal) || discVal < 0) return;
+    const discVal = parseDiscountInput(discountInput);
+    if (discVal === null) return;
     try {
       await account.setDiscount(discVal);
       setIsDiscountModalOpen(false);
@@ -145,17 +152,11 @@ export default function PatientHesapPage() {
   };
 
   const toggleSelectTreatment = (id: string) => {
-    setSelectedTreatments((prev) =>
-      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
-    );
+    setSelectedTreatments((prev) => toggleSelection(prev, id));
   };
 
   const toggleSelectAll = () => {
-    if (selectedTreatments.length === treatments.length && treatments.length > 0) {
-      setSelectedTreatments([]);
-    } else {
-      setSelectedTreatments(treatments.map((t) => t.id));
-    }
+    setSelectedTreatments(toggleSelectAllIds(selectedTreatments, treatments.map((t) => t.id)));
   };
 
   // Charged treatments cannot be deleted (they are part of the account), so they are cancelled.
