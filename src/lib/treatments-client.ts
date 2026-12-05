@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { api, json } from "./api-client";
 import type { TreatmentItem } from "./treatment-catalog";
 
@@ -62,4 +62,61 @@ export function useTariffPrices(tariffId: string) {
   }, [tariffId]);
 
   return { tariffs, prices };
+}
+
+/** A treatment's price in one tariff (see listTariffPrices in src/lib/server/tariffs.ts). */
+export interface TariffPriceRow {
+  treatmentId: string;
+  price: number;
+  isOverride: boolean;
+}
+
+export const createTariff = (draft: { name: string; status: TariffDto["status"] }) =>
+  api<TariffDto>("/api/tariffs", json("POST", draft));
+export const updateTariff = (id: string, patch: Partial<Omit<TariffDto, "id">>) =>
+  api<TariffDto>(`/api/tariffs/${id}`, json("PATCH", patch));
+/** price null clears the override (back to the list price). */
+export const setTariffPrice = (tariffId: string, treatmentId: string, price: number | null) =>
+  api<TariffPriceRow[]>(`/api/tariffs/${tariffId}/prices`, json("PUT", [{ treatmentId, price }]));
+
+/**
+ * Ayarlar > Tedavi ve Fiyat Listesi: the catalog with its prices in the selected tariff
+ * ("" = list prices), and the clinic's tariffs.
+ */
+export function useTreatmentPricing(tariffId: string) {
+  const { treatments, reload: reloadTreatments } = useTreatments();
+  const [tariffs, setTariffs] = useState<TariffDto[]>([]);
+  const [overrides, setOverrides] = useState<TariffPriceRow[]>([]);
+
+  const reloadTariffs = useCallback(() => api<TariffDto[]>("/api/tariffs").then(setTariffs), []);
+  const reloadPrices = useCallback(
+    () =>
+      (tariffId ? api<TariffPriceRow[]>(`/api/tariffs/${tariffId}/prices`) : Promise.resolve<TariffPriceRow[]>([])).then(
+        setOverrides,
+      ),
+    [tariffId],
+  );
+
+  useEffect(() => {
+    reloadTariffs().catch(() => {});
+  }, [reloadTariffs]);
+  useEffect(() => {
+    reloadPrices().catch(() => {});
+  }, [reloadPrices]);
+
+  const rows = useMemo(() => {
+    const byTreatment = new Map(overrides.map((o) => [o.treatmentId, o]));
+    return treatments.map((t) => {
+      const o = byTreatment.get(t.id);
+      return { ...t, price: o ? o.price : t.price, isOverride: o?.isOverride ?? false };
+    });
+  }, [treatments, overrides]);
+
+  return {
+    rows,
+    tariffs,
+    reloadTreatments,
+    reloadTariffs,
+    reloadPrices,
+  };
 }

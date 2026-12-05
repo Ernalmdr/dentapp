@@ -1,12 +1,19 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import { Pencil, Plus, Search, Trash2, Check, X } from "lucide-react";
-import type {
-  TariffItem,
-  TreatmentPriceItem,
-  TreatmentPricingSettings,
-} from "@/lib/settings-types";
+import type { TariffItem, TreatmentPriceItem } from "@/lib/settings-types";
+import { useModal } from "@/components/modals/ModalContext";
+import { amountInputProps, formatAmountInput, parseAmount } from "@/lib/amount";
+import {
+  createTariff,
+  deleteTreatment,
+  setTariffPrice,
+  updateTariff,
+  updateTreatment,
+  useTreatmentPricing,
+} from "@/lib/treatments-client";
 import {
   SettingsCard,
   SettingsField,
@@ -15,10 +22,8 @@ import {
 } from "@/components/settings/SettingsUI";
 import { cn } from "@/lib/utils";
 
-interface TedaviFiyatTabProps {
-  value: TreatmentPricingSettings;
-  onChange: (val: TreatmentPricingSettings) => void;
-}
+/** The list prices (treatments.price) shown as the default tariff; real tariffs override them. */
+const LIST_TARIFF_ID = "";
 
 interface TreatmentFormState {
   name: string;
@@ -57,10 +62,35 @@ function getBadgeClass(badge: TariffItem["badge"]): string {
   }
 }
 
-export default function TedaviFiyatTab({
-  value,
-  onChange,
-}: TedaviFiyatTabProps) {
+export default function TedaviFiyatTab() {
+  const router = useRouter();
+  const { showToast } = useModal();
+  const [activeTariffId, setActiveTariffId] = useState(LIST_TARIFF_ID);
+  const pricing = useTreatmentPricing(activeTariffId);
+  const isListTariff = activeTariffId === LIST_TARIFF_ID;
+
+  // The UI below works on these shapes; they are derived from the catalog and tariffs API.
+  const value = useMemo(
+    () => ({
+      activeTariffId,
+      tariffs: [
+        { id: LIST_TARIFF_ID, name: "Liste Fiyatı", badge: "Varsayılan" as const },
+        ...pricing.tariffs.map((t) => ({ id: t.id, name: t.name, badge: t.status })),
+      ] satisfies TariffItem[],
+      treatments: pricing.rows.map((t) => ({
+        id: t.id,
+        name: t.name,
+        category: t.category,
+        tariffId: activeTariffId,
+        price: t.price,
+        currency: t.currency,
+        vat: t.vatPercent ?? 10,
+        isOverride: t.isOverride,
+      })),
+    }),
+    [activeTariffId, pricing.tariffs, pricing.rows],
+  );
+  const fail = (err: unknown) => showToast(err instanceof Error ? err.message : "İşlem başarısız.", "error");
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("ALL");
 
@@ -108,18 +138,15 @@ export default function TedaviFiyatTab({
     });
   }, [value.treatments, value.activeTariffId, selectedCategory, searchQuery]);
 
-  const openNewTreatmentForm = () => {
-    setEditingTreatmentId(null);
-    setTreatmentForm(emptyTreatmentForm);
-    setIsTreatmentFormOpen(true);
-  };
+  // New treatments need the full catalog form (code, duration, description).
+  const openNewTreatmentForm = () => router.push("/tedaviler/yeni");
 
   const openEditTreatmentForm = (item: TreatmentPriceItem) => {
     setEditingTreatmentId(item.id);
     setTreatmentForm({
       name: item.name,
       category: item.category,
-      price: String(item.price),
+      price: formatAmountInput(item.price),
       currency: item.currency,
       vat: String(item.vat),
     });
@@ -132,85 +159,63 @@ export default function TedaviFiyatTab({
     setTreatmentForm(emptyTreatmentForm);
   };
 
-  const handleSaveTreatment = (e: React.FormEvent) => {
+  const handleSaveTreatment = async (e: React.FormEvent) => {
     e.preventDefault();
     const trimmedName = treatmentForm.name.trim();
-    const trimmedCategory = treatmentForm.category.trim() || "Genel";
-    const parsedPrice = Number(treatmentForm.price.replace(",", "."));
-    const parsedVat = Number(treatmentForm.vat);
+    const parsedPrice = parseAmount(treatmentForm.price);
+    if (!editingTreatmentId || !trimmedName || parsedPrice === null || parsedPrice <= 0) return;
 
-    if (!trimmedName || Number.isNaN(parsedPrice) || parsedPrice < 0) {
-      return;
-    }
-
-    if (editingTreatmentId) {
-      const updated = value.treatments.map((item) =>
-        item.id === editingTreatmentId
-          ? {
-              ...item,
-              name: trimmedName,
-              category: trimmedCategory,
-              price: parsedPrice,
-              currency: treatmentForm.currency,
-              vat: Number.isNaN(parsedVat) ? 10 : parsedVat,
-            }
-          : item
-      );
-      onChange({ ...value, treatments: updated });
-    } else {
-      const newItem: TreatmentPriceItem = {
-        id: `tr-${Date.now()}`,
-        name: trimmedName,
-        category: trimmedCategory,
-        tariffId: value.activeTariffId,
-        price: parsedPrice,
-        currency: treatmentForm.currency,
-        vat: Number.isNaN(parsedVat) ? 10 : parsedVat,
-      };
-      onChange({
-        ...value,
-        treatments: [newItem, ...value.treatments],
-      });
-    }
-
-    closeTreatmentForm();
-  };
-
-  const handleDeleteTreatment = (id: string) => {
-    onChange({
-      ...value,
-      treatments: value.treatments.filter((item) => item.id !== id),
-    });
-    if (editingTreatmentId === id) {
+    try {
+      if (isListTariff) {
+        await updateTreatment(editingTreatmentId, {
+          name: trimmedName,
+          price: parsedPrice,
+          currency: treatmentForm.currency as never,
+          vatPercent: Number(treatmentForm.vat),
+        });
+        await pricing.reloadTreatments();
+      } else {
+        await setTariffPrice(activeTariffId, editingTreatmentId, parsedPrice);
+      }
+      await pricing.reloadPrices();
+      showToast("✓ Fiyat güncellendi.", "success");
       closeTreatmentForm();
+    } catch (err) {
+      fail(err);
     }
   };
 
-  const handleAddTariff = (e: React.FormEvent) => {
+  // In the list it deletes the treatment; in a tariff it removes the override (back to the list price).
+  const handleDeleteTreatment = async (id: string) => {
+    try {
+      if (isListTariff) {
+        await deleteTreatment(id);
+        await pricing.reloadTreatments();
+        showToast("Tedavi katalogdan silindi.", "info");
+      } else {
+        await setTariffPrice(activeTariffId, id, null);
+        showToast("Tarife fiyatı kaldırıldı, liste fiyatı geçerli.", "info");
+      }
+      await pricing.reloadPrices();
+      if (editingTreatmentId === id) closeTreatmentForm();
+    } catch (err) {
+      fail(err);
+    }
+  };
+
+  const handleAddTariff = async (e: React.FormEvent) => {
     e.preventDefault();
     const trimmed = newTariffName.trim();
     if (!trimmed) return;
-
-    const id = `tariff-${Date.now()}`;
-    const nextTariffs: TariffItem[] = value.tariffs.map((t) =>
-      newTariffBadge === "Varsayılan" && t.badge === "Varsayılan"
-        ? { ...t, badge: "Aktif" }
-        : t
-    );
-
-    nextTariffs.push({
-      id,
-      name: trimmed,
-      badge: newTariffBadge,
-    });
-
-    onChange({
-      ...value,
-      tariffs: nextTariffs,
-    });
-    setNewTariffName("");
-    setNewTariffBadge("Aktif");
-    setIsAddingTariff(false);
+    try {
+      await createTariff({ name: trimmed, status: newTariffBadge === "Pasif" ? "Pasif" : "Aktif" });
+      await pricing.reloadTariffs();
+      setNewTariffName("");
+      setNewTariffBadge("Aktif");
+      setIsAddingTariff(false);
+    } catch (err) {
+      fail(err);
+    }
   };
 
   const startEditTariff = (tariff: TariffItem) => {
@@ -219,34 +224,26 @@ export default function TedaviFiyatTab({
     setEditingTariffBadge(tariff.badge);
   };
 
-  const saveEditTariff = (id: string) => {
+  const saveEditTariff = async (id: string) => {
     const trimmed = editingTariffName.trim();
     if (!trimmed) return;
-
-    const nextTariffs = value.tariffs.map((t) => {
-      if (t.id === id) {
-        return { ...t, name: trimmed, badge: editingTariffBadge };
-      }
-      if (editingTariffBadge === "Varsayılan" && t.badge === "Varsayılan") {
-        return { ...t, badge: "Aktif" as const };
-      }
-      return t;
-    });
-
-    onChange({ ...value, tariffs: nextTariffs });
-    setEditingTariffId(null);
+    try {
+      await updateTariff(id, { name: trimmed, status: editingTariffBadge === "Pasif" ? "Pasif" : "Aktif" });
+      await pricing.reloadTariffs();
+      setEditingTariffId(null);
+    } catch (err) {
+      fail(err);
+    }
   };
 
-  const toggleTariffStatus = (tariff: TariffItem) => {
+  const toggleTariffStatus = async (tariff: TariffItem) => {
     if (tariff.badge === "Varsayılan") return;
-    const nextBadge: TariffItem["badge"] =
-      tariff.badge === "Aktif" ? "Pasif" : "Aktif";
-    onChange({
-      ...value,
-      tariffs: value.tariffs.map((t) =>
-        t.id === tariff.id ? { ...t, badge: nextBadge } : t
-      ),
-    });
+    try {
+      await updateTariff(tariff.id, { status: tariff.badge === "Aktif" ? "Pasif" : "Aktif" });
+      await pricing.reloadTariffs();
+    } catch (err) {
+      fail(err);
+    }
   };
 
   return (
@@ -281,9 +278,10 @@ export default function TedaviFiyatTab({
           <div className="sm:col-span-4">
             <select
               value={value.activeTariffId}
-              onChange={(e) =>
-                onChange({ ...value, activeTariffId: e.target.value })
-              }
+              onChange={(e) => {
+                setActiveTariffId(e.target.value);
+                closeTreatmentForm();
+              }}
               aria-label="Tarife seçimi"
               className={settingsSelectClass}
             >
@@ -320,7 +318,7 @@ export default function TedaviFiyatTab({
           >
             <div className="flex items-center justify-between">
               <h3 className="text-xs font-semibold text-[#1C211E] dark:text-[#ECF3EE]">
-                {editingTreatmentId ? "Tedaviyi Düzenle" : "Yeni Tedavi Ekle"}
+                {isListTariff ? "Liste Fiyatını Düzenle" : "Tarife Fiyatını Düzenle"}
               </h3>
               <button
                 type="button"
@@ -337,6 +335,7 @@ export default function TedaviFiyatTab({
                 <input
                   type="text"
                   required
+                  readOnly={!isListTariff}
                   value={treatmentForm.name}
                   onChange={(e) =>
                     setTreatmentForm((prev) => ({
@@ -352,6 +351,7 @@ export default function TedaviFiyatTab({
               <SettingsField label="Kategori" className="sm:col-span-3">
                 <input
                   type="text"
+                  readOnly
                   value={treatmentForm.category}
                   onChange={(e) =>
                     setTreatmentForm((prev) => ({
@@ -366,9 +366,7 @@ export default function TedaviFiyatTab({
 
               <SettingsField label="Fiyat" className="sm:col-span-2">
                 <input
-                  type="number"
-                  min="0"
-                  step="0.01"
+                  {...amountInputProps}
                   required
                   value={treatmentForm.price}
                   onChange={(e) =>
@@ -384,6 +382,7 @@ export default function TedaviFiyatTab({
 
               <SettingsField label="P.Br." className="sm:col-span-1">
                 <select
+                  disabled={!isListTariff}
                   value={treatmentForm.currency}
                   onChange={(e) =>
                     setTreatmentForm((prev) => ({
@@ -403,6 +402,7 @@ export default function TedaviFiyatTab({
 
               <SettingsField label="KDV" className="sm:col-span-2">
                 <select
+                  disabled={!isListTariff}
                   value={treatmentForm.vat}
                   onChange={(e) =>
                     setTreatmentForm((prev) => ({
@@ -433,7 +433,7 @@ export default function TedaviFiyatTab({
                 type="submit"
                 className="h-8 px-3.5 rounded-lg bg-[#1F3327] hover:bg-[#294233] dark:bg-[#3F8F55] dark:hover:bg-[#357B48] text-white text-xs font-medium transition-colors cursor-pointer"
               >
-                {editingTreatmentId ? "Güncelle" : "Kaydet"}
+                Güncelle
               </button>
             </div>
           </form>
@@ -477,6 +477,9 @@ export default function TedaviFiyatTab({
                     </td>
                     <td className="py-3 px-3.5 text-right font-medium tabular-nums text-[#1C211E] dark:text-[#ECF3EE]">
                       {formatTurkishPrice(item.price)}
+                      {!isListTariff && !item.isOverride && (
+                        <div className="text-[11px] font-normal text-[#5F665F] dark:text-[#A2B5A8]">Liste fiyatı</div>
+                      )}
                     </td>
                     <td className="py-3 px-3.5 text-[#5F665F] dark:text-[#A2B5A8]">
                       {item.currency}
@@ -494,14 +497,17 @@ export default function TedaviFiyatTab({
                         >
                           <Pencil className="h-3.5 w-3.5" />
                         </button>
+                        {(isListTariff || item.isOverride) && (
                         <button
                           type="button"
                           onClick={() => handleDeleteTreatment(item.id)}
-                          aria-label={`${item.name} sil`}
+                          title={isListTariff ? "Tedaviyi Sil" : "Liste Fiyatına Dön"}
+                          aria-label={isListTariff ? `${item.name} sil` : `${item.name} liste fiyatına dön`}
                           className="p-1.5 rounded-lg text-[#5F665F] hover:text-[#B3261E] hover:bg-[#B3261E]/10 dark:text-[#A2B5A8] dark:hover:text-[#F28B82] dark:hover:bg-[#B3261E]/20 transition-colors cursor-pointer"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>
+                        )}
                       </div>
                     </td>
                   </tr>
@@ -552,7 +558,6 @@ export default function TedaviFiyatTab({
               >
                 <option value="Aktif">Aktif</option>
                 <option value="Pasif">Pasif</option>
-                <option value="Varsayılan">Varsayılan</option>
               </select>
             </SettingsField>
 
@@ -603,7 +608,6 @@ export default function TedaviFiyatTab({
                       }
                       className={cn(settingsSelectClass, "sm:w-36")}
                     >
-                      <option value="Varsayılan">Varsayılan</option>
                       <option value="Aktif">Aktif</option>
                       <option value="Pasif">Pasif</option>
                     </select>
@@ -653,6 +657,7 @@ export default function TedaviFiyatTab({
                           {tariff.badge === "Aktif" ? "Pasife Al" : "Aktif Et"}
                         </button>
                       )}
+                      {tariff.badge !== "Varsayılan" && (
                       <button
                         type="button"
                         onClick={() => startEditTariff(tariff)}
@@ -660,6 +665,7 @@ export default function TedaviFiyatTab({
                       >
                         Düzenle
                       </button>
+                      )}
                     </div>
                   </>
                 )}

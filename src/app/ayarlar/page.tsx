@@ -260,10 +260,7 @@ function AyarlarContent() {
             />
           )}
           {activeTab === "tedavi" && (
-            <TedaviFiyatTab
-              value={settings.treatments}
-              onChange={(val) => updateSettings("treatments", val)}
-            />
+            <TedaviFiyatTab />
           )}
           {activeTab === "ai" && (
             <AiDestekTab
