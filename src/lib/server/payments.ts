@@ -4,7 +4,7 @@ import { z } from "zod";
 import { db, schema } from "@/db";
 import type { PaymentRow } from "@/db/schema";
 import { fromKurus, toKurus } from "@/lib/money";
-import { ForbiddenError } from "./dal";
+import { ForbiddenError } from "./errors";
 import { memberInClinic, todayInClinic } from "./scope";
 
 export const PAYMENT_METHODS = ["Nakit", "Kredi Kartı", "Havale/EFT"] as const;
