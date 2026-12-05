@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
 
 function AppShellInner({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const isAuthPage = pathname === "/login" || pathname === "/register";
+  const isAuthPage = pathname === "/login" || pathname === "/register" || pathname.startsWith("/davet/");
   const { isCollapsed, isMobileOpen, toggleMobile } = useSidebar();
 
   if (isAuthPage) {

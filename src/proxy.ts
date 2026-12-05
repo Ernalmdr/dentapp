@@ -12,6 +12,9 @@ export function proxy(request: NextRequest) {
   const hasSession = Boolean(getSessionCookie(request));
   const isPublic = PUBLIC_PATHS.includes(pathname);
 
+  // Invitation links work both signed in (accept) and signed out (sign up or sign in first).
+  if (pathname.startsWith("/davet/")) return NextResponse.next();
+
   if (!hasSession && !isPublic) {
     const url = new URL("/login", request.url);
     if (pathname !== "/") url.searchParams.set("next", pathname);

@@ -5,7 +5,8 @@ export async function api<T>(url: string, init?: RequestInit): Promise<T> {
     headers: { "Content-Type": "application/json", ...init?.headers },
   });
   if (res.status === 401) {
-    if (!["/login", "/register"].includes(window.location.pathname)) window.location.href = "/login";
+    const path = window.location.pathname;
+    if (!["/login", "/register"].includes(path) && !path.startsWith("/davet/")) window.location.href = "/login";
     throw new Error("Oturum açmanız gerekiyor.");
   }
   if (!res.ok) {

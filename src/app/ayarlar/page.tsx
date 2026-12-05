@@ -239,10 +239,7 @@ function AyarlarContent() {
             />
           )}
           {activeTab === "kullanicilar" && (
-            <KullanicilarTab
-              value={settings.usersAndRoles}
-              onChange={(val) => updateSettings("usersAndRoles", val)}
-            />
+            <KullanicilarTab />
           )}
           {activeTab === "bildirimler" && (
             <BildirimlerTab
