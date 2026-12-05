@@ -4,7 +4,8 @@ import React, { useState } from "react";
 import { useParams } from "next/navigation";
 import { useAuth } from "@/lib/auth-context";
 import { toTrDate, usePatientAccount } from "@/lib/account-client";
-import { CHARGED_STATUSES } from "@/lib/patient-treatment-status";
+import { CHARGED_STATUSES, nextStatuses, type PatientTreatmentStatus } from "@/lib/patient-treatment-status";
+import StatusBadge from "@/components/ui/StatusBadge";
 import EmptyState from "@/components/ui/EmptyState";
 import {
   Eye,
@@ -37,6 +38,15 @@ import {
   toggleSelectAll as toggleSelectAllIds,
 } from "@/lib/account";
 
+/** Button label for moving a treatment to each status (İptal is the row's delete button). */
+const STATUS_ACTIONS: Record<PatientTreatmentStatus, string> = {
+  Planlandı: "Plana Al",
+  Onaylandı: "Onayla",
+  "Devam Ediyor": "Başlat",
+  Tamamlandı: "Tamamla",
+  İptal: "İptal Et",
+};
+
 export default function PatientHesapPage() {
   const params = useParams();
   const patientId = params?.id as string | undefined;
@@ -48,9 +58,11 @@ export default function PatientHesapPage() {
   // Account data comes from the API; the page keeps its existing row shapes.
   const { user, registeredUsers } = useAuth();
   const account = usePatientAccount(patientId);
-  const treatments: TreatmentRecord[] = account.treatments
-    .filter((t) => CHARGED_STATUSES.includes(t.status))
+  // Every treatment except cancelled ones; only charged ones count toward the totals (server summary).
+  const treatments: (TreatmentRecord & { status: PatientTreatmentStatus })[] = account.treatments
+    .filter((t) => t.status !== "İptal")
     .map((t) => ({
+      status: t.status,
       id: t.id,
       date: toTrDate(t.completedAt ?? t.createdAt),
       toothNo: t.toothNo ?? 0,
@@ -160,6 +172,15 @@ export default function PatientHesapPage() {
     setSelectedTreatments(toggleSelectAllIds(selectedTreatments, treatments.map((t) => t.id)));
   };
 
+  const changeStatus = async (id: string, status: PatientTreatmentStatus) => {
+    try {
+      await account.updateTreatment(id, { status });
+      showToast(`Tedavi durumu güncellendi: ${status}.`, "success");
+    } catch (err) {
+      fail(err);
+    }
+  };
+
   // Charged treatments cannot be deleted (they are part of the account), so they are cancelled.
   const removeTreatment = async (id: string) => {
     try {
@@ -195,7 +216,7 @@ export default function PatientHesapPage() {
           <div className="flex items-center justify-between text-xs font-medium text-[#5F665F] dark:text-[#A2B5A8]">
             <span>Toplam Ücret</span>
             <span className="rounded-full bg-[#EEEBE4] px-2.5 py-0.5 text-[11px] font-semibold text-[#3F4540] dark:bg-[#1A2C23] dark:text-[#ECF3EE]">
-              {treatments.length} Tedavi
+              {treatments.filter((t) => CHARGED_STATUSES.includes(t.status)).length} Tedavi
             </span>
           </div>
           <div className="mt-3">
@@ -386,6 +407,7 @@ export default function PatientHesapPage() {
                     <th className="py-2.5 px-3 font-semibold">Tarih</th>
                     <th className="py-2.5 px-2 font-semibold">Diş</th>
                     <th className="py-2.5 px-3 font-semibold">Tedavi</th>
+                    <th className="py-2.5 px-3 font-semibold">Durum</th>
                     <th className="py-2.5 px-3 font-semibold">Dişhekimi</th>
                     <th className="py-2.5 px-3 font-semibold text-right">Toplam</th>
                     <th className="py-2.5 px-2 font-semibold">P.Br.</th>
@@ -410,6 +432,23 @@ export default function PatientHesapPage() {
                         <td className="py-2.5 px-3 text-[#5F665F] whitespace-nowrap dark:text-[#A2B5A8]">{t.date}</td>
                         <td className="py-2.5 px-2 font-semibold text-[#1C211E] dark:text-[#ECF3EE]">{t.toothNo || "-"}</td>
                         <td className="py-2.5 px-3 font-medium text-[#1C211E] dark:text-[#ECF3EE]">{t.treatment}</td>
+                        <td className="py-2.5 px-3">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <StatusBadge status={t.status} />
+                            {nextStatuses(t.status)
+                              .filter((next) => next !== "İptal")
+                              .map((next) => (
+                                <button
+                                  key={next}
+                                  type="button"
+                                  onClick={() => changeStatus(t.id, next)}
+                                  className="rounded-lg px-2 py-0.5 text-xs font-semibold text-[#2F5A3D] hover:bg-[#EEEBE4] transition-colors cursor-pointer dark:text-[#7CC9A6] dark:hover:bg-[#1A2C23]"
+                                >
+                                  {t.status === "Tamamlandı" ? "Yeniden Aç" : STATUS_ACTIONS[next]}
+                                </button>
+                              ))}
+                          </div>
+                        </td>
                         <td className="py-2.5 px-3 text-[#5F665F] dark:text-[#A2B5A8]">{t.dentist}</td>
                         <td className="py-2.5 px-3 font-bold text-[#1C211E] text-right whitespace-nowrap dark:text-[#ECF3EE]">
                           {formatCurrency(t.total)}

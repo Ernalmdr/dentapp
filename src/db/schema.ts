@@ -10,7 +10,10 @@ import {
   index,
   uniqueIndex,
   primaryKey,
+  numeric,
+  jsonb,
 } from "drizzle-orm/pg-core";
+import type { UnitConversion } from "../lib/stock";
 
 // ============================================================
 // Auth tables (shape required by Better Auth)
@@ -472,7 +475,62 @@ export const expenses = pgTable(
   (t) => [index("expenses_clinic_date_idx").on(t.clinicId, t.expenseDate)],
 );
 
+// Stok kartı. quantity is a cache of the movements below, updated in the same transaction.
+export const stockItems = pgTable(
+  "stock_items",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    clinicId: clinicId(),
+    name: text("name").notNull(),
+    category: text("category").notNull(),
+    barcode: text("barcode"),
+    brand: text("brand"),
+    trackingType: text("tracking_type").notNull().default("Normal"),
+    itemType: text("item_type").notNull().default("Sarf Malzeme"),
+    consumptionType: text("consumption_type").notNull().default("Normal"),
+    quantity: numeric("quantity", { precision: 12, scale: 2, mode: "number" }).notNull().default(0),
+    unit: text("unit").notNull(),
+    minThreshold: numeric("min_threshold", { precision: 12, scale: 2, mode: "number" }).notNull().default(0),
+    purchasePriceKurus: integer("purchase_price_kurus").notNull().default(0),
+    vatPercent: integer("vat_percent").notNull().default(10),
+    currency: text("currency").notNull().default("TRY"),
+    usageUnit: text("usage_unit"),
+    usagePriceKurus: integer("usage_price_kurus"),
+    supplierId: uuid("supplier_id").references(() => suppliers.id, { onDelete: "set null" }),
+    shelfLocation: text("shelf_location"),
+    expiryDate: date("expiry_date"),
+    altBarcode: text("alt_barcode"),
+    notes: text("notes"),
+    unitConversions: jsonb("unit_conversions").$type<UnitConversion[]>(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("stock_items_clinic_idx").on(t.clinicId), uniqueIndex("stock_items_clinic_barcode_idx").on(t.clinicId, t.barcode)],
+);
+
+export const stockMovementTypeEnum = pgEnum("stock_movement_type", ["Giriş", "Çıkış", "Düzeltme"]);
+
+// Every change to a stock item's quantity, for history and audit.
+export const stockMovements = pgTable(
+  "stock_movements",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    clinicId: clinicId(),
+    itemId: uuid("item_id")
+      .notNull()
+      .references(() => stockItems.id, { onDelete: "cascade" }),
+    type: stockMovementTypeEnum("type").notNull(),
+    delta: numeric("delta", { precision: 12, scale: 2, mode: "number" }).notNull(),
+    quantityAfter: numeric("quantity_after", { precision: 12, scale: 2, mode: "number" }).notNull(),
+    note: text("note"),
+    createdBy: text("created_by").references(() => user.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("stock_movements_item_idx").on(t.itemId, t.createdAt)],
+);
+
 export type PatientTreatmentRow = typeof patientTreatments.$inferSelect;
 export type PaymentRow = typeof payments.$inferSelect;
 export type SupplierRow = typeof suppliers.$inferSelect;
 export type ExpenseRow = typeof expenses.$inferSelect;
+export type StockItemRow = typeof stockItems.$inferSelect;

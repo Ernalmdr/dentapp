@@ -11,42 +11,10 @@ import {
   type Expense,
   type FinanceMovement,
   type FinanceOverview,
-  type Supplier,
 } from "@/lib/finance";
 import { getReceivables } from "./account";
 import { PAYMENT_METHODS } from "./payments";
-
-// Empty form fields are stored as null.
-const text = (max = 200) =>
-  z
-    .string()
-    .trim()
-    .max(max)
-    .optional()
-    .nullable()
-    .transform((v) => v || null);
-
-export const supplierInput = z.object({
-  name: z.string().trim().min(1).max(200),
-  taxOffice: text(),
-  taxNumber: text(20),
-  contactPerson: text(),
-  phone: text(30),
-  landlinePhone: text(30),
-  email: text(),
-  country: text(),
-  city: text(),
-  district: text(),
-  postalCode: text(10),
-  address: text(500),
-  workingConditions: text(),
-  salesRep: text(),
-  salesRepPhone: text(30),
-  salesRepEmail: text(),
-  technician: text(),
-  technicianPhone: text(30),
-  technicianEmail: text(),
-});
+import { optionalText as text, supplierInput, toSupplier, upsertSupplier } from "./suppliers";
 
 /** The Gider Kartı form: the firm's details travel with the expense and update the firm's record. */
 export const expenseInput = z.object({
@@ -67,17 +35,6 @@ type ExpenseInput = z.infer<typeof expenseInput>;
 const s = schema.suppliers;
 const e = schema.expenses;
 
-const clean = <T extends object>(row: T) =>
-  Object.fromEntries(Object.entries(row).filter(([, v]) => v !== null && v !== undefined)) as {
-    [K in keyof T]: Exclude<T[K], null>;
-  };
-
-function toSupplier(row: SupplierRow): Supplier {
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const { clinicId, createdAt, updatedAt, ...rest } = row;
-  return clean(rest) as Supplier;
-}
-
 function toExpense(row: ExpenseRow, supplier: SupplierRow): Expense {
   return {
     id: row.id,
@@ -95,11 +52,6 @@ function toExpense(row: ExpenseRow, supplier: SupplierRow): Expense {
   };
 }
 
-export async function listSuppliers(clinicId: string): Promise<Supplier[]> {
-  const rows = await db.select().from(s).where(eq(s.clinicId, clinicId)).orderBy(s.name);
-  return rows.map(toSupplier);
-}
-
 export async function listExpenses(clinicId: string): Promise<Expense[]> {
   const rows = await db
     .select({ expense: e, supplier: s })
@@ -108,19 +60,6 @@ export async function listExpenses(clinicId: string): Promise<Expense[]> {
     .where(eq(e.clinicId, clinicId))
     .orderBy(desc(e.expenseDate), desc(e.createdAt));
   return rows.map((r) => toExpense(r.expense, r.supplier));
-}
-
-type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
-
-/** Finds the firm by name in this clinic (creating it if new) and saves the details given. */
-async function upsertSupplier(tx: Tx, clinicId: string, input: z.infer<typeof supplierInput>): Promise<SupplierRow> {
-  const { name, ...details } = input;
-  const [row] = await tx
-    .insert(s)
-    .values({ ...details, name, clinicId })
-    .onConflictDoUpdate({ target: [s.clinicId, s.name], set: { ...details, updatedAt: new Date() } })
-    .returning();
-  return row;
 }
 
 // eslint-disable-next-line @typescript-eslint/no-unused-vars

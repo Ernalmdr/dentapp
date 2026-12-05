@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useState } from "react";
-import { useLocalStorageState, parseNonEmptyArray } from "@/lib/use-local-storage";
 import BannerHeader from "@/components/layout/BannerHeader";
 import {
   Package,
@@ -32,261 +31,13 @@ import {
 import { useModal } from "@/components/modals/ModalContext";
 import { formatCurrency, cn } from "@/lib/utils";
 import { amountInputProps, formatAmountInput, parseAmount } from "@/lib/amount";
-
-export interface UnitConversion {
-  purchaseUnit: string;
-  usageUnit: string;
-  multiplier: number;
-}
-
-export interface StockItem {
-  id: string;
-  // 1. Ürün / Malzeme Bilgileri
-  name: string;
-  category: "Restoratif" | "Anestezi" | "Endodonti" | "Sarf Malzeme" | "Protez" | "Cerrahi";
-  barcode: string;
-  brand: string;
-  trackingType: "Normal" | "Seri No Takibi" | "Parti / Lot Takibi";
-  itemType: "Sarf Malzeme" | "Tıbbi Cihaz" | "İlaç & Anestezi" | "El Aleti & Cerrahi" | "Laboratuvar Malzemesi";
-  consumptionType: "Normal" | "Hızlı Tüketim" | "Tedavi Başına";
-
-  // 2. Stok & Fiyatlama
-  quantity: number;
-  unit: string;
-  minThreshold: number;
-  status: "Normal" | "Kritik";
-  purchasePrice: number;
-  taxRate: number;
-  currency: string;
-  usageUnit: string;
-  usagePrice: number;
-
-  // 3. Tedarikçi & Depo
-  supplier: string;
-  shelfLocation: string;
-  expiryDate?: string;
-  altBarcode?: string;
-  notes?: string;
-  unitConversions?: UnitConversion[];
-}
-
-const defaultStock: StockItem[] = [
-  {
-    id: "1",
-    name: "Aeratör Sterilizasyon Başlığı",
-    category: "Cerrahi",
-    barcode: "DNTS-309",
-    brand: "W&H Dental",
-    trackingType: "Normal",
-    itemType: "El Aleti & Cerrahi",
-    consumptionType: "Normal",
-    quantity: 12,
-    unit: "Adet",
-    minThreshold: 5,
-    status: "Normal",
-    purchasePrice: 1450,
-    taxRate: 20,
-    currency: "TRY",
-    usageUnit: "Adet",
-    usagePrice: 1450,
-    supplier: "Meda Dental Deposu",
-    shelfLocation: "Dolap A-1 (Steril Oda)",
-    expiryDate: "2028-12-31",
-    altBarcode: "869012398412",
-    notes: "Otomatik otoklav sterilizasyonu için uygun titanyum başlık.",
-    unitConversions: [
-      { purchaseUnit: "Kutu", usageUnit: "Adet", multiplier: 1 },
-      { purchaseUnit: "Adet", usageUnit: "Adet", multiplier: 1 },
-    ],
-  },
-  {
-    id: "2",
-    name: "3M Filtek Z250 Kompozit Dolgu (A2)",
-    category: "Restoratif",
-    barcode: "3M-FLT-Z250",
-    brand: "3M ESPE",
-    trackingType: "Parti / Lot Takibi",
-    itemType: "Sarf Malzeme",
-    consumptionType: "Normal",
-    quantity: 2,
-    unit: "Tüp",
-    minThreshold: 5,
-    status: "Kritik",
-    purchasePrice: 650,
-    taxRate: 10,
-    currency: "TRY",
-    usageUnit: "gr",
-    usagePrice: 162.5,
-    supplier: "Meda Dental Deposu",
-    shelfLocation: "Dolap A-2",
-    expiryDate: "2027-06-30",
-    notes: "Universal hibrit kompozit dolgu maddesi, A2 rengi.",
-    unitConversions: [
-      { purchaseUnit: "Tüp", usageUnit: "gr", multiplier: 4 },
-      { purchaseUnit: "Kutu", usageUnit: "Tüp", multiplier: 5 },
-    ],
-  },
-  {
-    id: "3",
-    name: "Septanest %4 Adrenalinli Anestezi (1/100.000)",
-    category: "Anestezi",
-    barcode: "SPT-4AD-100",
-    brand: "Septodont",
-    trackingType: "Parti / Lot Takibi",
-    itemType: "İlaç & Anestezi",
-    consumptionType: "Hızlı Tüketim",
-    quantity: 14,
-    unit: "Kutu",
-    minThreshold: 10,
-    status: "Normal",
-    purchasePrice: 920,
-    taxRate: 10,
-    currency: "TRY",
-    usageUnit: "Karpül",
-    usagePrice: 18.4,
-    supplier: "Dentasya Ecza",
-    shelfLocation: "Soğuk Dolap 1",
-    expiryDate: "2027-10-15",
-    notes: "Artikain hidroklorür + epinefrin içeren dental anestezi karpülü.",
-    unitConversions: [
-      { purchaseUnit: "Kutu", usageUnit: "Karpül", multiplier: 50 },
-    ],
-  },
-  {
-    id: "4",
-    name: "ProTaper Next Kanal Eğesi (X1-X3 25mm)",
-    category: "Endodonti",
-    barcode: "PTN-X13-25",
-    brand: "Dentsply Sirona",
-    trackingType: "Normal",
-    itemType: "Sarf Malzeme",
-    consumptionType: "Normal",
-    quantity: 3,
-    unit: "Set",
-    minThreshold: 6,
-    status: "Kritik",
-    purchasePrice: 1350,
-    taxRate: 10,
-    currency: "TRY",
-    usageUnit: "Set",
-    usagePrice: 1350,
-    supplier: "DentLab Dental",
-    shelfLocation: "Dolap B-4",
-    expiryDate: "2029-01-01",
-    notes: "Döner alet sistemi M-Wire nikel titanyum kanal eğesi seti.",
-    unitConversions: [
-      { purchaseUnit: "Paket", usageUnit: "Set", multiplier: 3 },
-    ],
-  },
-  {
-    id: "5",
-    name: "Nitril Muayene Eldiveni (M - Pudrasız)",
-    category: "Sarf Malzeme",
-    barcode: "GLV-NIT-M100",
-    brand: "Beybi Medical",
-    trackingType: "Normal",
-    itemType: "Sarf Malzeme",
-    consumptionType: "Hızlı Tüketim",
-    quantity: 45,
-    unit: "Kutu",
-    minThreshold: 20,
-    status: "Normal",
-    purchasePrice: 195,
-    taxRate: 10,
-    currency: "TRY",
-    usageUnit: "Adet",
-    usagePrice: 1.95,
-    supplier: "Güler Medikal",
-    shelfLocation: "Depo Raf 3",
-    expiryDate: "2028-05-20",
-    notes: "Mavi renkli pudrasız medikal nitril muayene eldiveni 100'lük.",
-    unitConversions: [
-      { purchaseUnit: "Kutu", usageUnit: "Adet", multiplier: 100 },
-      { purchaseUnit: "Koli", usageUnit: "Kutu", multiplier: 10 },
-    ],
-  },
-  {
-    id: "6",
-    name: "C-Silikon Ölçü Maddesi (Zetaplus)",
-    category: "Protez",
-    barcode: "ZTP-SIL-900",
-    brand: "Zhermack",
-    trackingType: "Normal",
-    itemType: "Sarf Malzeme",
-    consumptionType: "Normal",
-    quantity: 8,
-    unit: "Kutu",
-    minThreshold: 5,
-    status: "Normal",
-    purchasePrice: 880,
-    taxRate: 10,
-    currency: "TRY",
-    usageUnit: "Kutu",
-    usagePrice: 880,
-    supplier: "OMS Dental",
-    shelfLocation: "Dolap C-1",
-    expiryDate: "2027-09-01",
-    notes: "Kondansasyon esaslı hassas silikon ölçü malzemesi başlangıç kiti.",
-  },
-  {
-    id: "7",
-    name: "Cerrahi Dikiş İpi (4-0 İpek Keskin İğne)",
-    category: "Cerrahi",
-    barcode: "ST-SLK-40",
-    brand: "Doğsan",
-    trackingType: "Parti / Lot Takibi",
-    itemType: "Sarf Malzeme",
-    consumptionType: "Normal",
-    quantity: 4,
-    unit: "Kutu",
-    minThreshold: 10,
-    status: "Kritik",
-    purchasePrice: 340,
-    taxRate: 10,
-    currency: "TRY",
-    usageUnit: "Adet",
-    usagePrice: 28.3,
-    supplier: "Güler Medikal",
-    shelfLocation: "Cerrahi Seti Rafı",
-    expiryDate: "2028-04-10",
-    notes: "Ağız içi cerrahi dikiş için 12'lik steril tek kullanımlık paket.",
-    unitConversions: [
-      { purchaseUnit: "Kutu", usageUnit: "Adet", multiplier: 12 },
-    ],
-  },
-  {
-    id: "8",
-    name: "Kavron Geçici Dolgu Simanı (Kavur)",
-    category: "Restoratif",
-    barcode: "KVR-SMP-30",
-    brand: "GC Dental",
-    trackingType: "Normal",
-    itemType: "Sarf Malzeme",
-    consumptionType: "Normal",
-    quantity: 6,
-    unit: "Kavanoz",
-    minThreshold: 4,
-    status: "Normal",
-    purchasePrice: 290,
-    taxRate: 10,
-    currency: "TRY",
-    usageUnit: "Kavanoz",
-    usagePrice: 290,
-    supplier: "Meda Dental Deposu",
-    shelfLocation: "Dolap A-1",
-    expiryDate: "2027-11-20",
-    notes: "Nem ile sertleşen hazır pembe geçici dolgu materyali.",
-  },
-];
+import { stockStatus, type StockItem, type UnitConversion } from "@/lib/stock";
+import { useStock } from "@/lib/stock-client";
 
 export default function StokPage() {
   const { showToast, openStockOrderModal, openPrintPreview } = useModal();
   const [activeTab, setActiveTab] = useState<"stok-karti" | "liste">("stok-karti");
-  const [items, setItems] = useLocalStorageState<StockItem[]>(
-    "dentapp_stock_catalog",
-    defaultStock,
-    parseNonEmptyArray
-  );
+  const { items, suppliers, saveItem, adjustQuantity, deleteItem } = useStock();
 
   // Tab 2 Filters
   const [search, setSearch] = useState("");
@@ -297,30 +48,30 @@ export default function StokPage() {
   const [editingId, setEditingId] = useState<string | null>(null);
 
   // 1. Ürün / Malzeme Bilgileri
-  const [name, setName] = useState("Aeratör Sterilizasyon Başlığı");
-  const [barcode, setBarcode] = useState("DNTS-309");
+  const [name, setName] = useState("");
+  const [barcode, setBarcode] = useState("");
   const [category, setCategory] = useState<StockItem["category"]>("Cerrahi");
-  const [brand, setBrand] = useState("W&H Dental");
+  const [brand, setBrand] = useState("");
   const [trackingType, setTrackingType] = useState<StockItem["trackingType"]>("Normal");
   const [itemType, setItemType] = useState<StockItem["itemType"]>("El Aleti & Cerrahi");
   const [consumptionType, setConsumptionType] = useState<StockItem["consumptionType"]>("Normal");
 
   // 2. Stok & Fiyatlama
-  const [quantity, setQuantity] = useState<string>("12");
+  const [quantity, setQuantity] = useState<string>("0");
   const [unit, setUnit] = useState("Adet");
   const [minThreshold, setMinThreshold] = useState<string>("5");
-  const [purchasePrice, setPurchasePrice] = useState<string>("1450");
+  const [purchasePrice, setPurchasePrice] = useState<string>("");
   const [taxRate, setTaxRate] = useState<number>(20);
   const [currency, setCurrency] = useState("TRY");
   const [usageUnit, setUsageUnit] = useState("Adet");
-  const [usagePrice, setUsagePrice] = useState<string>("1450");
+  const [usagePrice, setUsagePrice] = useState<string>("");
 
   // 3. Tedarikçi & Depo
-  const [supplier, setSupplier] = useState("Meda Dental Deposu");
-  const [shelfLocation, setShelfLocation] = useState("Dolap A-1 (Steril Oda)");
-  const [expiryDate, setExpiryDate] = useState("2028-12-31");
-  const [altBarcode, setAltBarcode] = useState("869012398412");
-  const [notes, setNotes] = useState("Otomatik otoklav sterilizasyonu için uygun titanyum başlık.");
+  const [supplier, setSupplier] = useState("");
+  const [shelfLocation, setShelfLocation] = useState("");
+  const [expiryDate, setExpiryDate] = useState("");
+  const [altBarcode, setAltBarcode] = useState("");
+  const [notes, setNotes] = useState("");
   const [unitConversions, setUnitConversions] = useState<UnitConversion[]>([
     { purchaseUnit: "Kutu", usageUnit: "Adet", multiplier: 100 },
     { purchaseUnit: "Paket", usageUnit: "Adet", multiplier: 10 },
@@ -330,10 +81,6 @@ export default function StokPage() {
   // Delete State
   const [itemToDelete, setItemToDelete] = useState<StockItem | null>(null);
 
-
-  const saveToStorage = (updated: StockItem[]) => {
-    setItems(updated);
-  };
 
   // Reset form to blank
   const handleResetForm = () => {
@@ -353,9 +100,9 @@ export default function StokPage() {
     setCurrency("TRY");
     setUsageUnit("Adet");
     setUsagePrice("15");
-    setSupplier("Meda Dental Deposu");
+    setSupplier("");
     setShelfLocation("Dolap A-1");
-    setExpiryDate(new Date(Date.now() + 365 * 24 * 3600 * 1000).toISOString().split("T")[0]);
+    setExpiryDate("");
     setAltBarcode("");
     setNotes("");
     showToast("Stok kartı formu yeni ürün girişi için hazırlandı.", "info");
@@ -379,7 +126,7 @@ export default function StokPage() {
     setCurrency(item.currency || "TRY");
     setUsageUnit(item.usageUnit || item.unit);
     setUsagePrice(formatAmountInput(item.usagePrice || item.purchasePrice || 0));
-    setSupplier(item.supplier || "Meda Dental Deposu");
+    setSupplier(item.supplier);
     setShelfLocation(item.shelfLocation || "Dolap A-1");
     setExpiryDate(item.expiryDate || "");
     setAltBarcode(item.altBarcode || "");
@@ -394,107 +141,61 @@ export default function StokPage() {
   };
 
   // Submit / Save Stok Kartı
-  const handleSaveStokKarti = (e: React.FormEvent) => {
+  const handleSaveStokKarti = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) {
       showToast("Lütfen malzeme adını giriniz.", "error");
       return;
     }
 
-    const numQty = parseFloat(quantity) || 0;
-    const numMin = parseFloat(minThreshold) || 1;
+    const numQty = parseAmount(quantity) ?? 0;
+    const numMin = parseAmount(minThreshold) ?? 0;
     const numPrice = parseAmount(purchasePrice) ?? 0;
     const numUsagePrice = parseAmount(usagePrice) || numPrice;
-    const computedStatus: "Normal" | "Kritik" = numQty <= numMin ? "Kritik" : "Normal";
 
-    if (editingId) {
-      // Update
-      const updated = items.map((it) =>
-        it.id === editingId
-          ? {
-              ...it,
-              name: name.trim(),
-              barcode,
-              category,
-              brand,
-              trackingType,
-              itemType,
-              consumptionType,
-              quantity: numQty,
-              unit,
-              minThreshold: numMin,
-              status: computedStatus,
-              purchasePrice: numPrice,
-              taxRate,
-              currency,
-              usageUnit,
-              usagePrice: numUsagePrice,
-              supplier,
-              shelfLocation,
-              expiryDate,
-              altBarcode,
-              notes,
-              unitConversions,
-            }
-          : it
-      );
-      saveToStorage(updated);
-      showToast(`✓ "${name}" stok kartı başarıyla güncellendi.`, "success");
-    } else {
-      // Create new
-      const newItem: StockItem = {
-        id: String(Date.now()),
+    try {
+      const saved = await saveItem(editingId, {
         name: name.trim(),
-        barcode: barcode || `DNTS-${Date.now().toString().slice(-4)}`,
+        barcode,
         category,
-        brand: brand || "Genel",
+        brand,
         trackingType,
         itemType,
         consumptionType,
         quantity: numQty,
         unit,
         minThreshold: numMin,
-        status: computedStatus,
         purchasePrice: numPrice,
         taxRate,
         currency,
         usageUnit,
         usagePrice: numUsagePrice,
-        supplier,
+        supplier: supplier.trim(),
         shelfLocation,
         expiryDate,
         altBarcode,
         notes,
         unitConversions,
-      };
-      saveToStorage([newItem, ...items]);
-      setEditingId(newItem.id);
-      showToast(`✓ "${name}" yeni stok kartı olarak kaydedildi.`, "success");
+      });
+      setEditingId(saved.id);
+      showToast(
+        editingId ? `✓ "${saved.name}" stok kartı başarıyla güncellendi.` : `✓ "${saved.name}" yeni stok kartı olarak kaydedildi.`,
+        "success",
+      );
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Stok kartı kaydedilemedi.", "error");
     }
   };
 
-  // Quick Inline Quantity Change (+ / -)
-  const handleQuickAdjustQuantity = (id: string, delta: number, e: React.MouseEvent) => {
+  // Quick Inline Quantity Change (+ / -), saved as a stock movement
+  const handleQuickAdjustQuantity = async (id: string, delta: number, e: React.MouseEvent) => {
     e.stopPropagation();
-    const updated = items.map((it) => {
-      if (it.id === id) {
-        const newQty = Math.max(0, it.quantity + delta);
-        const newStatus: "Normal" | "Kritik" = newQty <= it.minThreshold ? "Kritik" : "Normal";
-        return {
-          ...it,
-          quantity: newQty,
-          status: newStatus,
-        };
-      }
-      return it;
-    });
-    saveToStorage(updated);
-    const target = updated.find((it) => it.id === id);
-    if (target) {
-      showToast(
-        `✓ "${target.name}" miktarı: ${target.quantity} ${target.unit}`,
-        target.status === "Kritik" ? "error" : "success"
-      );
+    try {
+      const target = await adjustQuantity(id, delta);
+      showToast(`✓ "${target.name}" miktarı: ${target.quantity} ${target.unit}`, target.status === "Kritik" ? "error" : "success");
+      if (editingId === id) setQuantity(String(target.quantity));
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Miktar güncellenemedi.", "error");
     }
   };
 
@@ -528,21 +229,18 @@ export default function StokPage() {
     });
   };
 
-  const confirmDelete = () => {
+  const confirmDelete = async () => {
     if (!itemToDelete) return;
     const target = itemToDelete;
-    const updated = items.filter((it) => it.id !== itemToDelete.id);
-    saveToStorage(updated);
-    if (editingId === target.id) {
-      handleResetForm();
+    try {
+      await deleteItem(target.id);
+      if (editingId === target.id) handleResetForm();
+      showToast(`✓ "${target.name}" stok listesinden kaldırıldı.`, "info");
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Stok kartı silinemedi.", "error");
+    } finally {
+      setItemToDelete(null);
     }
-    setItemToDelete(null);
-    showToast(`✓ "${target.name}" stok listesinden kaldırıldı.`, "info");
-  };
-
-  const handleResetDefaults = () => {
-    saveToStorage(defaultStock);
-    showToast("✓ Stok veritabanı varsayılanlara sıfırlandı.", "info");
   };
 
   // Calculations for Tab 2
@@ -568,7 +266,7 @@ export default function StokPage() {
     0
   );
 
-  const isCurrentStatusCritical = (parseFloat(quantity) || 0) <= (parseFloat(minThreshold) || 1);
+  const isCurrentStatusCritical = stockStatus(parseAmount(quantity) ?? 0, parseAmount(minThreshold) ?? 0) === "Kritik";
 
   return (
     <div className="flex flex-col gap-6">
@@ -1033,18 +731,19 @@ export default function StokPage() {
                 <label className="text-xs font-semibold text-[#5F665F] dark:text-[#A2B5A8]">
                   Tedarikçi Firma
                 </label>
-                <select
+                <input
+                  type="text"
+                  list="stok-firmalar"
                   value={supplier}
                   onChange={(e) => setSupplier(e.target.value)}
-                  className="h-10 w-full rounded-xl border border-[#E6E1D8] bg-white px-3.5 text-sm text-[#1C211E] outline-none transition-colors hover:border-[#CFCAC0] focus:border-[#1F3327] focus:ring-1 focus:ring-[#1F3327] dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE] dark:hover:border-[#285A3B]"
-                >
-                  <option value="Meda Dental Deposu">Meda Dental Deposu</option>
-                  <option value="Dentasya Ecza">Dentasya Ecza</option>
-                  <option value="DentLab Dental">DentLab Dental</option>
-                  <option value="Güler Medikal">Güler Medikal</option>
-                  <option value="OMS Dental">OMS Dental</option>
-                  <option value="Diğer Tedarikçi">Diğer Tedarikçi</option>
-                </select>
+                  placeholder="Örn: Meda Dental Depo"
+                  className="h-10 w-full rounded-xl border border-[#E6E1D8] bg-white px-3.5 text-sm text-[#1C211E] outline-none transition-colors hover:border-[#CFCAC0] focus:border-[#1F3327] focus:ring-1 focus:ring-[#1F3327] dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE] dark:hover:border-[#285A3B] dark:placeholder-[#5F665F]"
+                />
+                <datalist id="stok-firmalar">
+                  {suppliers.map((f) => (
+                    <option key={f.id} value={f.name} />
+                  ))}
+                </datalist>
               </div>
 
               {/* Raf / Dolap No */}
@@ -1296,16 +995,6 @@ export default function StokPage() {
                 />
               </div>
 
-              {/* Reset to defaults */}
-              <button
-                type="button"
-                onClick={handleResetDefaults}
-                className="flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs text-[#5F665F] hover:bg-[#EEEBE4] hover:text-[#1C211E] transition-colors cursor-pointer dark:text-[#A2B5A8] dark:hover:bg-[#1E3026] dark:hover:text-[#ECF3EE]"
-                title="Varsayılan Verileri Geri Yükle"
-              >
-                <RotateCcw className="h-3 w-3" />
-                <span className="hidden sm:inline">Sıfırla</span>
-              </button>
             </div>
           </div>
 
