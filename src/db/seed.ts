@@ -1,34 +1,141 @@
 /**
- * Seeds demo patients and this week's appointments into the oldest clinic
- * (register in the app first so a clinic exists).
- * Run with: npm run db:seed
- * Idempotent for patients (matched by TC Kimlik No); appointments are only
- * inserted when the table is empty.
+ * Demo clinic seed: one clinic, one doctor account (src/lib/demo.ts) and the old mock data
+ * (patients, this week's appointments, treatment catalog, patient treatments, payments, an invoice).
+ *
+ * Run with: npm run db:seed. Vercel builds run it too (scripts in package.json), unless DEMO_SEED=false.
+ * Idempotent: each part is only created when it is missing, so it never touches real clinics or
+ * data someone added to the demo clinic later.
  */
 import { existsSync } from "node:fs";
 for (const file of [".env.local", ".env"]) if (existsSync(file)) process.loadEnvFile(file);
 
+type PatientTreatmentSeed = {
+  /** Catalog name, or free text when price is given. */
+  name: string;
+  price?: number;
+  toothNo?: number;
+  status: "Planlandı" | "Onaylandı" | "Devam Ediyor" | "Tamamlandı";
+  invoice?: boolean;
+};
+
+type AccountSeed = {
+  hsNo: string;
+  treatments: PatientTreatmentSeed[];
+  payments: { amount: number; method: "Nakit" | "Kredi Kartı" | "Havale/EFT"; daysAgo: number }[];
+};
+
+const ACCOUNTS: AccountSeed[] = [
+  {
+    hsNo: "HS-10248",
+    treatments: [
+      { name: "Kanal Tedavisi (İki Kanal)", toothNo: 36, status: "Tamamlandı", invoice: true },
+      { name: "Kompozit Dolgu (Tek Yüzlü)", toothNo: 16, status: "Tamamlandı", invoice: true },
+      { name: "İmplant", price: 18000, toothNo: 25, status: "Devam Ediyor" },
+    ],
+    payments: [
+      { amount: 5000, method: "Kredi Kartı", daysAgo: 40 },
+      { amount: 10000, method: "Havale/EFT", daysAgo: 12 },
+    ],
+  },
+  {
+    hsNo: "HS-10249",
+    treatments: [
+      { name: "Diş Taşı Temizliği (Detertraj)", status: "Tamamlandı" },
+      { name: "Ofis Tipi Diş Beyazlatma (Bleaching)", status: "Planlandı" },
+    ],
+    payments: [{ amount: 1200, method: "Nakit", daysAgo: 20 }],
+  },
+  {
+    hsNo: "HS-10250",
+    treatments: [
+      { name: "Kanal Tedavisi (Tek Kanal)", toothNo: 46, status: "Tamamlandı" },
+      { name: "Zirkonyum Kron Kaplama (Üye Başı)", toothNo: 46, status: "Onaylandı" },
+    ],
+    payments: [{ amount: 3000, method: "Kredi Kartı", daysAgo: 7 }],
+  },
+  {
+    hsNo: "HS-10251",
+    treatments: [{ name: "Kompozit Dolgu (İki Yüzlü)", toothNo: 24, status: "Tamamlandı" }],
+    payments: [{ amount: 1500, method: "Nakit", daysAgo: 30 }],
+  },
+  {
+    hsNo: "HS-10252",
+    treatments: [
+      { name: "Komplikasyonlu Diş Çekimi", toothNo: 38, status: "Tamamlandı" },
+      { name: "Kemik Grefti ve Membran Uygulaması", toothNo: 38, status: "Planlandı" },
+    ],
+    payments: [],
+  },
+];
+
 async function main() {
-  // Imported after env is loaded.
-  const { drizzle } = await import("drizzle-orm/postgres-js");
-  const postgres = (await import("postgres")).default;
-  const { asc, count, eq } = await import("drizzle-orm");
-  const schema = await import("./schema");
+  if (process.env.DEMO_SEED === "false") {
+    console.log("[seed] DEMO_SEED=false, demo seed skipped.");
+    return;
+  }
+  // Like scripts/migrate.mjs: builds without a database (CI, some previews) skip quietly.
+  if (!process.env.DATABASE_URL) {
+    console.log("[seed] DATABASE_URL not set, demo seed skipped.");
+    return;
+  }
+
+  // Imported after env is loaded. Services need the react-server condition (see db:seed script).
+  const { randomUUID } = await import("node:crypto");
+  const { hashPassword } = await import("better-auth/crypto");
+  const { and, count, eq } = await import("drizzle-orm");
+  const { db, schema } = await import("./index");
+  const demo = await import("../lib/demo");
   const { patients: mockPatients } = await import("../lib/mock-data");
   const { initialAppointmentsList } = await import("../lib/appointments-data");
   const { fromDayAndTime } = await import("../lib/calendar-week");
+  const { listTreatments, resetTreatments } = await import("../lib/server/treatments");
+  const { createPatientTreatment } = await import("../lib/server/patient-treatments");
+  const { createPayment } = await import("../lib/server/payments");
+  const { createInvoice } = await import("../lib/server/invoices");
+  const { todayInClinic } = await import("../lib/server/scope");
 
-  const client = postgres(process.env.DATABASE_URL!, { max: 1 });
-  const db = drizzle(client, { schema });
-
-  const [clinic] = await db.select().from(schema.organization).orderBy(asc(schema.organization.createdAt)).limit(1);
-  if (!clinic) {
-    console.error("No clinic yet. Register in the app first, then run the seed again.");
-    process.exit(1);
+  // 1. Doctor account and clinic.
+  let [doctor] = await db.select().from(schema.user).where(eq(schema.user.email, demo.DEMO_EMAIL));
+  if (!doctor) {
+    [doctor] = await db
+      .insert(schema.user)
+      .values({
+        id: randomUUID(),
+        name: demo.DEMO_DOCTOR_NAME,
+        email: demo.DEMO_EMAIL,
+        emailVerified: true,
+        title: "Uzm. Dt.",
+        specialty: "Endodonti",
+        phone: "+905321112233",
+      })
+      .returning();
+    await db.insert(schema.account).values({
+      id: randomUUID(),
+      accountId: doctor.id,
+      providerId: "credential",
+      userId: doctor.id,
+      password: await hashPassword(demo.DEMO_PASSWORD),
+    });
+    console.log(`Demo doctor created: ${demo.DEMO_EMAIL}`);
   }
-  const clinicId = clinic.id;
-  console.log(`Seeding clinic "${clinic.name}".`);
 
+  let [membership] = await db.select().from(schema.member).where(eq(schema.member.userId, doctor.id)).limit(1);
+  if (!membership) {
+    const clinicId = randomUUID();
+    await db.insert(schema.organization).values({ id: clinicId, name: demo.DEMO_CLINIC_NAME, slug: `demo-${clinicId.slice(0, 8)}` });
+    [membership] = await db
+      .insert(schema.member)
+      .values({ id: randomUUID(), organizationId: clinicId, userId: doctor.id, role: "owner" })
+      .returning();
+    console.log("Demo clinic created.");
+  }
+  const clinicId = membership.organizationId;
+
+  // 2. Treatment catalog.
+  let catalog = await listTreatments(clinicId);
+  if (catalog.length === 0) catalog = await resetTreatments(clinicId);
+
+  // 3. Patients (matched by TC Kimlik No).
   for (const p of mockPatients) {
     await db
       .insert(schema.patients)
@@ -56,49 +163,78 @@ async function main() {
       })
       .onConflictDoNothing({ target: [schema.patients.clinicId, schema.patients.tcNo] });
   }
-  console.log(`Patients: ${mockPatients.length} ensured.`);
+  const patients = await db.select().from(schema.patients).where(eq(schema.patients.clinicId, clinicId));
 
+  // 4. Appointments in the current week, only into an empty calendar.
   const [{ value: aptCount }] = await db.select({ value: count() }).from(schema.appointments).where(eq(schema.appointments.clinicId, clinicId));
   if (aptCount === 0) {
-    const all = await db.select().from(schema.patients).where(eq(schema.patients.clinicId, clinicId));
-    for (const a of initialAppointmentsList) {
-      const match = all.find((p) => `${p.firstName} ${p.lastName}` === a.patientName);
-      await db.insert(schema.appointments).values({
+    await db.insert(schema.appointments).values(
+      initialAppointmentsList.map((a) => ({
         clinicId,
-        patientId: match?.id,
+        patientId: patients.find((p) => `${p.firstName} ${p.lastName}` === a.patientName)?.id,
         patientName: a.patientName,
         phone: a.phone,
-        dentist: a.dentist,
+        dentist: demo.DEMO_DOCTOR_NAME,
         treatment: a.treatment,
         startsAt: fromDayAndTime(a.day, a.time),
         status: a.status,
         notes: a.notes,
-      });
+      })),
+    );
+  }
+
+  // 5. Patient accounts: treatments, payments and one invoice, for patients with no treatments yet.
+  const today = todayInClinic();
+  const daysAgo = (n: number) => new Date(Date.parse(today) - n * 86_400_000).toISOString().slice(0, 10);
+  for (const seed of ACCOUNTS) {
+    const patient = patients.find((p) => p.hsNo === seed.hsNo);
+    if (!patient) continue;
+    const pt = schema.patientTreatments;
+    const [{ value: existing }] = await db
+      .select({ value: count() })
+      .from(pt)
+      .where(and(eq(pt.clinicId, clinicId), eq(pt.patientId, patient.id)));
+    if (existing > 0) continue;
+
+    const toInvoice: string[] = [];
+    for (const t of seed.treatments) {
+      const fromCatalog = t.price === undefined ? catalog.find((c) => c.name === t.name) : undefined;
+      if (t.price === undefined && !fromCatalog) throw new Error(`Treatment "${t.name}" is not in the catalog.`);
+      const created = await createPatientTreatment(
+        clinicId,
+        patient.id,
+        fromCatalog
+          ? { treatmentId: fromCatalog.id, toothNo: t.toothNo, status: t.status }
+          : { name: t.name, price: t.price, toothNo: t.toothNo, status: t.status },
+        doctor.id,
+      );
+      if (t.invoice && created) toInvoice.push(created.id);
     }
-    console.log(`Appointments: ${initialAppointmentsList.length} inserted into the current week.`);
-  } else {
-    console.log("Appointments: table not empty, skipped.");
+    for (const p of seed.payments) {
+      await createPayment(clinicId, patient.id, { amount: p.amount, method: p.method, dentistId: doctor.id, paidAt: daysAgo(p.daysAgo) }, doctor.id);
+    }
+    if (toInvoice.length) {
+      await createInvoice(
+        clinicId,
+        patient.id,
+        {
+          buyerName: `${patient.firstName} ${patient.lastName}`,
+          buyerCity: patient.city ?? undefined,
+          buyerDistrict: patient.district ?? undefined,
+          buyerCountry: patient.country ?? undefined,
+          items: toInvoice.map((patientTreatmentId) => ({ patientTreatmentId })),
+        },
+        doctor.id,
+      );
+    }
   }
 
-  const [{ value: treatmentCount }] = await db
-    .select({ value: count() })
-    .from(schema.treatments)
-    .where(eq(schema.treatments.clinicId, clinicId));
-  if (treatmentCount === 0) {
-    const { DEFAULT_TREATMENTS } = await import("../lib/treatment-catalog");
-    const { toKurus } = await import("../lib/money");
-    await db
-      .insert(schema.treatments)
-      .values(DEFAULT_TREATMENTS.map(({ price, ...t }) => ({ ...t, clinicId, priceKurus: toKurus(price) })));
-    console.log(`Treatments: ${DEFAULT_TREATMENTS.length} inserted.`);
-  } else {
-    console.log("Treatments: catalog not empty, skipped.");
-  }
-
-  await client.end();
+  console.log(`Demo clinic ready. Sign in with ${demo.DEMO_EMAIL} / ${demo.DEMO_PASSWORD}`);
 }
 
-main().catch((err) => {
-  console.error(err);
-  process.exit(1);
-});
+main()
+  .then(() => process.exit(0))
+  .catch((err) => {
+    console.error(err);
+    process.exit(1);
+  });

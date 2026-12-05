@@ -9,7 +9,7 @@ import {
   canTransition,
   type PatientTreatmentStatus,
 } from "@/lib/patient-treatment-status";
-import { ConflictError, ForbiddenError } from "./dal";
+import { ConflictError, ForbiddenError } from "./errors";
 import { memberInClinic, tariffInClinic } from "./scope";
 
 export interface PatientTreatment {

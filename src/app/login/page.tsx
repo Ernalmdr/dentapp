@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import { useModal } from "@/components/modals/ModalContext";
+import { DEMO_EMAIL, DEMO_PASSWORD } from "@/lib/demo";
 
 export default function LoginPage() {
   return (
@@ -39,10 +40,9 @@ function LoginForm() {
   const [rememberMe, setRememberMe] = useState(true);
   const [loading, setLoading] = useState(false);
 
-  const handleLogin = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const signIn = async (loginEmail: string, loginPassword: string) => {
     setLoading(true);
-    const result = await login(email, password, rememberMe);
+    const result = await login(loginEmail, loginPassword, rememberMe);
     setLoading(false);
     if (!result.ok) {
       showToast(result.error, "error");
@@ -53,6 +53,11 @@ function LoginForm() {
     // Only same-site paths, never a full URL.
     router.push(next && next.startsWith("/") && !next.startsWith("//") ? next : "/");
     router.refresh();
+  };
+
+  const handleLogin = (e: React.FormEvent) => {
+    e.preventDefault();
+    signIn(email, password);
   };
 
   return (
@@ -120,7 +125,7 @@ function LoginForm() {
 
       {/* Right Column: Sign In Form */}
       <div className="w-full lg:w-1/2 flex flex-col justify-between p-6 sm:p-12 lg:p-16 bg-[#F5F0EB] dark:bg-[#0B130F] overflow-y-auto">
-        {/* Top Header bar with quick link to home */}
+        {/* Top Header bar (logo on small screens) */}
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2 lg:hidden">
             <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#2D4A3E] text-white">
@@ -129,12 +134,6 @@ function LoginForm() {
             <span className="font-serif font-bold text-stone-900 dark:text-white">DentaSphere</span>
           </div>
 
-          <Link
-            href="/"
-            className="text-xs font-semibold text-[#2D4A3E] dark:text-[#7CC9A6] hover:underline ml-auto flex items-center gap-1"
-          >
-            Giriş yapmadan panele dön →
-          </Link>
         </div>
 
         {/* Form Container */}
@@ -231,6 +230,15 @@ function LoginForm() {
                   <ArrowRight className="h-4 w-4" />
                 </>
               )}
+            </button>
+            <button
+              type="button"
+              disabled={loading}
+              onClick={() => signIn(DEMO_EMAIL, DEMO_PASSWORD)}
+              className="w-full flex items-center justify-center gap-2 rounded-xl bg-[#EEEBE4] px-4 py-2.5 text-sm font-medium text-[#1C211E] transition-colors hover:bg-[#E6E1D8] dark:bg-[#1A2C23] dark:text-[#ECF3EE] dark:hover:bg-[#243B2F] disabled:opacity-60 cursor-pointer"
+            >
+              <Stethoscope className="h-4 w-4" />
+              <span>Demo Hesabıyla Giriş Yap</span>
             </button>
           </form>
 

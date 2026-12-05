@@ -5,7 +5,7 @@ import { db, schema } from "@/db";
 import { lineTotals } from "@/lib/invoice-math";
 import { fromKurus, toKurus } from "@/lib/money";
 import { CHARGED_STATUSES } from "@/lib/patient-treatment-status";
-import { ConflictError } from "./dal";
+import { ConflictError } from "./errors";
 import { todayInClinic } from "./scope";
 
 export interface InvoiceLine {

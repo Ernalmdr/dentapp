@@ -4,6 +4,9 @@ import { and, eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { canAccess, type ClinicArea } from "@/lib/permissions";
 import { auth } from "./auth";
+import { ForbiddenError, UnauthorizedError } from "./errors";
+
+export { ConflictError, ForbiddenError, UnauthorizedError } from "./errors";
 
 /**
  * Data Access Layer: every server read/write of clinic data goes through
@@ -14,21 +17,6 @@ import { auth } from "./auth";
 export async function getCurrentSession(requestHeaders?: Headers) {
   return auth.api.getSession({ headers: requestHeaders ?? (await headers()) });
 }
-
-export class UnauthorizedError extends Error {
-  constructor() {
-    super("Unauthorized");
-  }
-}
-
-export class ForbiddenError extends Error {
-  constructor(message = "Bu işlem için yetkiniz yok.") {
-    super(message);
-  }
-}
-
-/** A request that conflicts with the record's current state (shown to the user as is). */
-export class ConflictError extends Error {}
 
 export async function requireUser(requestHeaders?: Headers) {
   const session = await getCurrentSession(requestHeaders);

@@ -13,8 +13,8 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "node scripts/migrate.mjs",
     "db:studio": "drizzle-kit studio",
-    "db:seed": "tsx src/db/seed.ts",
-    "vercel-build": "node scripts/migrate.mjs && next build"
+    "db:seed": "tsx --conditions=react-server src/db/seed.ts",
+    "vercel-build": "node scripts/migrate.mjs && npm run db:seed && next build"
   },
   "dependencies": {
     "better-auth": "^1.7.29",
