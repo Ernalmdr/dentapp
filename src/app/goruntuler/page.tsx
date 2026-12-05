@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
+import { useLocalStorageState, parseNonEmptyArray } from "@/lib/use-local-storage";
 import NextLink from "next/link";
 import Image from "next/image";
 import BannerHeader from "@/components/layout/BannerHeader";
@@ -89,7 +90,11 @@ const defaultArchiveImages: ArchiveImageItem[] = [
 export default function GoruntulerPage() {
   const { openLightbox, showToast } = useModal();
 
-  const [images, setImages] = useState<ArchiveImageItem[]>(defaultArchiveImages);
+  const [images, setImages] = useLocalStorageState<ArchiveImageItem[]>(
+    "dentapp_images_catalog",
+    defaultArchiveImages,
+    parseNonEmptyArray
+  );
   const [filterType, setFilterType] = useState("Tümü");
   const [searchQuery, setSearchQuery] = useState("");
   const [sortBy, setSortBy] = useState<"newest" | "oldest" | "patient">("newest");
@@ -101,28 +106,9 @@ export default function GoruntulerPage() {
   // Delete Confirmation State
   const [imageToDelete, setImageToDelete] = useState<ArchiveImageItem | null>(null);
 
-  // Load from LocalStorage
-  useEffect(() => {
-    try {
-      const stored = localStorage.getItem("dentapp_images_catalog");
-      if (stored) {
-        const parsed = JSON.parse(stored);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          setImages(parsed);
-        }
-      }
-    } catch {
-      // fallback to default
-    }
-  }, []);
 
   const saveImagesToStorage = (updated: ArchiveImageItem[]) => {
     setImages(updated);
-    try {
-      localStorage.setItem("dentapp_images_catalog", JSON.stringify(updated));
-    } catch {
-      // ignore
-    }
   };
 
   const handleOpenCreate = () => {
@@ -267,7 +253,7 @@ export default function GoruntulerPage() {
             </span>
             <select
               value={sortBy}
-              onChange={(e) => setSortBy(e.target.value as any)}
+              onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
               className="h-9 rounded-xl border border-[#E6E1D8] bg-[#FBFAF7] px-3 text-xs text-[#1C211E] outline-none focus:border-[#1F3327]"
             >
               <option value="newest">En Yeni Çekimler</option>

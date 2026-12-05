@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
+import { useHydrated } from "@/lib/use-local-storage";
 import Image from "next/image";
 import BannerHeader from "@/components/layout/BannerHeader";
 import {
@@ -25,7 +26,10 @@ export default function YeniGoruntuYuklePage() {
 
   const [patientName, setPatientName] = useState("Tuğçe Üngör");
   const [type, setType] = useState("Panoramik");
-  const [date, setDate] = useState("2026-11-21");
+  // Empty until the user picks a date; shows today once running in the browser
+  const [pickedDate, setDate] = useState("");
+  const hydrated = useHydrated();
+  const date = pickedDate || (hydrated ? new Date().toISOString().split("T")[0] : "");
   const [doctor, setDoctor] = useState("Dr. Selin Yılmaz");
   const [region, setRegion] = useState("Tüm Çene");
   const [notes, setNotes] = useState("");
@@ -33,9 +37,6 @@ export default function YeniGoruntuYuklePage() {
   const [customImageSrc, setCustomImageSrc] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  React.useEffect(() => {
-    setDate(new Date().toISOString().split("T")[0]);
-  }, []);
 
   const presetImages = [
     { label: "Panoramik Röntgen (Geniş Çene)", src: "/images/dashboard/xray-1.png", defaultType: "Panoramik" },

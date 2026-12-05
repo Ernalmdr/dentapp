@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
+import { useLocalStorageState, parseNonEmptyArray } from "@/lib/use-local-storage";
 import BannerHeader from "@/components/layout/BannerHeader";
 import {
   CreditCard,
@@ -206,7 +207,11 @@ const defaultTransactions: Transaction[] = [
 export default function FinansPage() {
   const { showToast, openPrintPreview } = useModal();
   const [activeTab, setActiveTab] = useState<"gider-karti" | "hareketler">("gider-karti");
-  const [transactions, setTransactions] = useState<Transaction[]>(defaultTransactions);
+  const [transactions, setTransactions] = useLocalStorageState<Transaction[]>(
+    "dentapp_finance_transactions",
+    defaultTransactions,
+    parseNonEmptyArray
+  );
 
   // Tab 2 Filters
   const [filterMethod, setFilterMethod] = useState("Tümü");
@@ -254,28 +259,9 @@ export default function FinansPage() {
   // Delete State
   const [transactionToDelete, setTransactionToDelete] = useState<Transaction | null>(null);
 
-  // Load from LocalStorage
-  useEffect(() => {
-    try {
-      const stored = localStorage.getItem("dentapp_finance_transactions");
-      if (stored) {
-        const parsed = JSON.parse(stored);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          setTransactions(parsed);
-        }
-      }
-    } catch {
-      // ignore
-    }
-  }, []);
 
   const saveToStorage = (updated: Transaction[]) => {
     setTransactions(updated);
-    try {
-      localStorage.setItem("dentapp_finance_transactions", JSON.stringify(updated));
-    } catch {
-      // ignore
-    }
   };
 
   // Reset Form to Blank (or new)
@@ -1051,7 +1037,7 @@ export default function FinansPage() {
                 </label>
                 <select
                   value={paymentMethod}
-                  onChange={(e) => setPaymentMethod(e.target.value as any)}
+                  onChange={(e) => setPaymentMethod(e.target.value as typeof paymentMethod)}
                   className="h-10 w-full rounded-xl border border-[#E6E1D8] bg-white px-3.5 text-sm text-[#1C211E] outline-none transition-colors hover:border-[#CFCAC0] focus:border-[#1F3327] focus:ring-1 focus:ring-[#1F3327] dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE] dark:hover:border-[#285A3B]"
                 >
                   <option value="Havale/EFT">Havale / EFT</option>
@@ -1067,7 +1053,7 @@ export default function FinansPage() {
                 </label>
                 <select
                   value={status}
-                  onChange={(e) => setStatus(e.target.value as any)}
+                  onChange={(e) => setStatus(e.target.value as typeof status)}
                   className="h-10 w-full rounded-xl border border-[#E6E1D8] bg-white px-3.5 text-sm text-[#1C211E] outline-none transition-colors hover:border-[#CFCAC0] focus:border-[#1F3327] focus:ring-1 focus:ring-[#1F3327] dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE] dark:hover:border-[#285A3B]"
                 >
                   <option value="Ödendi">Ödendi (Kapalı)</option>

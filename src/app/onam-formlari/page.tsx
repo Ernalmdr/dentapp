@@ -693,7 +693,7 @@ export default function OnamFormlariPage() {
                   </div>
                   {selectedFormForDetail.notes && (
                     <p className="mt-2 text-xs italic text-[#5F665F] dark:text-[#90A199]">
-                      Hekim Notu: "{selectedFormForDetail.notes}"
+                      Hekim Notu: &quot;{selectedFormForDetail.notes}&quot;
                     </p>
                   )}
                 </div>

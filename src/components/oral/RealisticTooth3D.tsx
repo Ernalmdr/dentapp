@@ -13,8 +13,7 @@ export type ToothCondition =
   | "crown"
   | "missing";
 
-export interface ToothStatusData {
-  condition?: ToothCondition;
+interface ToothStatusFields {
   hasCaries?: boolean;
   cariesSeverity?: "mild" | "moderate" | "deep";
   hasFilling?: boolean;
@@ -29,13 +28,25 @@ export interface ToothStatusData {
   notes?: string;
   depth?: number;
   stage?: string;
-  [key: string]: any;
+  treatmentType?: string;
+  [key: string]: unknown;
 }
+
+export interface ToothStatusData extends ToothStatusFields {
+  condition?: ToothCondition;
+}
+
+/** Tooth status as stored in patient data: a free-text label or a structured record. */
+export type ToothStatusInput =
+  | string
+  | (ToothStatusFields & { condition?: string })
+  | null
+  | undefined;
 
 export interface RealisticTooth3DProps {
   num: number;
   isUpper: boolean;
-  status?: any;
+  status?: ToothStatusInput;
   isSelected?: boolean;
   mode?: "before" | "after";
   onClick?: () => void;
@@ -56,7 +67,7 @@ export function getToothGroup(num: number): ToothGroup {
   return "molar";
 }
 
-export function parseToothStatus(status: any): ToothStatusData {
+export function parseToothStatus(status: ToothStatusInput): ToothStatusData {
   if (!status) return { condition: "healthy" };
   if (typeof status === "string") {
     const s = status.toLowerCase();
@@ -119,7 +130,7 @@ export function parseToothStatus(status: any): ToothStatusData {
       notes: s.notes,
       depth: s.depth ?? (hasCaries ? 60 : hasEndo ? 90 : 0),
       stage: s.stage,
-      ...s,
+      ...(s as ToothStatusData),
     };
   }
   return { condition: "healthy" };

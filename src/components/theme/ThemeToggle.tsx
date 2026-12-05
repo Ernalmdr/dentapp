@@ -1,16 +1,12 @@
 "use client";
 
 import { useTheme } from "@/components/theme/ThemeProvider";
-import { useEffect, useState } from "react";
+import { useHydrated } from "@/lib/use-local-storage";
 import { Sun, Moon } from "lucide-react";
 
 export function ThemeToggle() {
   const { theme, toggleTheme } = useTheme();
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
+  const mounted = useHydrated();
 
   const isDark = mounted && theme === "dark";
 
