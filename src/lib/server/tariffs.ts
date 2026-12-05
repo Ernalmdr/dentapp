@@ -4,6 +4,7 @@ import { z } from "zod";
 import { db, schema } from "@/db";
 import type { TariffRow } from "@/db/schema";
 import { fromKurus, toKurus } from "@/lib/money";
+import { tariffInClinic } from "./scope";
 
 export interface Tariff {
   id: string;
@@ -67,15 +68,9 @@ export async function deleteTariff(clinicId: string, id: string): Promise<boolea
   return rows.length > 0;
 }
 
-async function tariffExists(clinicId: string, id: string) {
-  if (!z.uuid().safeParse(id).success) return false;
-  const [row] = await db.select({ id: schema.tariffs.id }).from(schema.tariffs).where(inClinic(clinicId, id));
-  return Boolean(row);
-}
-
 /** Every treatment of the clinic with its price in this tariff. Null if the tariff is not the clinic's. */
 export async function listTariffPrices(clinicId: string, tariffId: string): Promise<TariffPrice[] | null> {
-  if (!(await tariffExists(clinicId, tariffId))) return null;
+  if (!(await tariffInClinic(clinicId, tariffId))) return null;
   const t = schema.treatments;
   const p = schema.treatmentPrices;
   const rows = await db
@@ -105,7 +100,7 @@ export async function setTariffPrices(
   tariffId: string,
   input: z.infer<typeof tariffPricesInput>,
 ): Promise<TariffPrice[] | null> {
-  if (!(await tariffExists(clinicId, tariffId))) return null;
+  if (!(await tariffInClinic(clinicId, tariffId))) return null;
   const ids = input.map((i) => i.treatmentId);
   const own = ids.length
     ? await db

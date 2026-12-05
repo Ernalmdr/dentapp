@@ -27,6 +27,9 @@ export class ForbiddenError extends Error {
   }
 }
 
+/** A request that conflicts with the record's current state (shown to the user as is). */
+export class ConflictError extends Error {}
+
 export async function requireUser(requestHeaders?: Headers) {
   const session = await getCurrentSession(requestHeaders);
   if (!session) throw new UnauthorizedError();

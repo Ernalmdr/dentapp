@@ -4,6 +4,7 @@ import { z } from "zod";
 import { db, schema } from "@/db";
 import type { AppointmentRow } from "@/db/schema";
 import type { CalendarAppointment } from "@/lib/appointments-data";
+import { patientInClinic } from "./scope";
 import { addDays, fromDayAndTime, startOfClinicWeek, toDayAndTime } from "@/lib/calendar-week";
 
 const status = z.enum(["Bekliyor", "Devam Ediyor", "Tamamlandı", "İptal"]);
@@ -91,20 +92,12 @@ function resolveStart(v: { startsAt?: string; day?: string; time?: string }, cur
 export async function createAppointment(clinicId: string, input: z.infer<typeof appointmentInput>, userId: string) {
   const { day: _d, time: _t, startsAt: _s, ...rest } = input;
   // A patient from another clinic must not be linkable by id.
-  if (rest.patientId && !(await patientExists(clinicId, rest.patientId))) rest.patientId = null;
+  if (rest.patientId && !(await patientInClinic(clinicId, rest.patientId))) rest.patientId = null;
   const [row] = await db
     .insert(schema.appointments)
     .values({ ...rest, clinicId, startsAt: resolveStart(input)!, createdBy: userId })
     .returning();
   return toCalendarAppointment(row);
-}
-
-async function patientExists(clinicId: string, patientId: string) {
-  const [row] = await db
-    .select({ id: schema.patients.id })
-    .from(schema.patients)
-    .where(and(eq(schema.patients.clinicId, clinicId), eq(schema.patients.id, patientId)));
-  return Boolean(row);
 }
 
 export async function updateAppointment(clinicId: string, id: string, input: z.infer<typeof appointmentUpdate>) {

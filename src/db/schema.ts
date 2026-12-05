@@ -273,3 +273,135 @@ export const treatmentPrices = pgTable(
 );
 
 export type TariffRow = typeof tariffs.$inferSelect;
+
+// ============================================================
+// Patient account: treatments, payments, invoices
+// ============================================================
+
+export const patientTreatmentStatusEnum = pgEnum("patient_treatment_status", [
+  "Planlandı",
+  "Onaylandı",
+  "Devam Ediyor",
+  "Tamamlandı",
+  "İptal",
+]);
+
+// A treatment planned or done for a patient. Name and price are snapshots so
+// later catalog changes do not rewrite history.
+export const patientTreatments = pgTable(
+  "patient_treatments",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    clinicId: clinicId(),
+    patientId: uuid("patient_id")
+      .notNull()
+      .references(() => patients.id, { onDelete: "cascade" }),
+    treatmentId: uuid("treatment_id").references(() => treatments.id, { onDelete: "set null" }),
+    tariffId: uuid("tariff_id").references(() => tariffs.id, { onDelete: "set null" }),
+    name: text("name").notNull(),
+    toothNo: integer("tooth_no"),
+    priceKurus: integer("price_kurus").notNull(),
+    vatPercent: integer("vat_percent").notNull().default(10),
+    status: patientTreatmentStatusEnum("status").notNull().default("Planlandı"),
+    dentistId: text("dentist_id").references(() => user.id, { onDelete: "set null" }),
+    notes: text("notes"),
+    completedAt: timestamp("completed_at", { withTimezone: true }),
+    createdBy: text("created_by").references(() => user.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("patient_treatments_patient_idx").on(t.clinicId, t.patientId)],
+);
+
+export const paymentMethodEnum = pgEnum("payment_method", ["Nakit", "Kredi Kartı", "Havale/EFT"]);
+
+export const payments = pgTable(
+  "payments",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    clinicId: clinicId(),
+    patientId: uuid("patient_id")
+      .notNull()
+      .references(() => patients.id, { onDelete: "cascade" }),
+    amountKurus: integer("amount_kurus").notNull(),
+    method: paymentMethodEnum("method").notNull(),
+    dentistId: text("dentist_id").references(() => user.id, { onDelete: "set null" }),
+    paidAt: date("paid_at").notNull(),
+    notes: text("notes"),
+    createdBy: text("created_by").references(() => user.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("payments_patient_idx").on(t.clinicId, t.patientId)],
+);
+
+// Patient-level discount on the account (Hesap > İndirim).
+export const patientAccounts = pgTable("patient_accounts", {
+  patientId: uuid("patient_id")
+    .primaryKey()
+    .references(() => patients.id, { onDelete: "cascade" }),
+  discountKurus: integer("discount_kurus").notNull().default(0),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const invoiceStatusEnum = pgEnum("invoice_status", ["Kesildi", "İptal"]);
+
+// In-clinic invoices numbered FT-<year>-<0001> per clinic. An e-Fatura/e-Arşiv
+// integration can later add its own reference columns here.
+export const invoices = pgTable(
+  "invoices",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    clinicId: clinicId(),
+    patientId: uuid("patient_id")
+      .notNull()
+      .references(() => patients.id, { onDelete: "restrict" }),
+    number: text("number").notNull(),
+    status: invoiceStatusEnum("status").notNull().default("Kesildi"),
+    issuedAt: date("issued_at").notNull(),
+    totalKurus: integer("total_kurus").notNull(),
+    createdBy: text("created_by").references(() => user.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("invoices_clinic_number_idx").on(t.clinicId, t.number),
+    index("invoices_patient_idx").on(t.clinicId, t.patientId),
+  ],
+);
+
+export const invoiceItems = pgTable(
+  "invoice_items",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    invoiceId: uuid("invoice_id")
+      .notNull()
+      .references(() => invoices.id, { onDelete: "cascade" }),
+    patientTreatmentId: uuid("patient_treatment_id").references(() => patientTreatments.id, { onDelete: "set null" }),
+    description: text("description").notNull(),
+    toothNo: integer("tooth_no"),
+    // Gross (KDV dahil) price before discount; see src/lib/invoice-math.ts.
+    grossKurus: integer("gross_kurus").notNull(),
+    discountPercent: integer("discount_percent").notNull().default(0),
+    discountKurus: integer("discount_kurus").notNull(),
+    withholdingPercent: integer("withholding_percent").notNull().default(0),
+    withholdingKurus: integer("withholding_kurus").notNull(),
+    netKurus: integer("net_kurus").notNull(),
+    vatPercent: integer("vat_percent").notNull(),
+    vatKurus: integer("vat_kurus").notNull(),
+    totalKurus: integer("total_kurus").notNull(),
+  },
+  (t) => [index("invoice_items_invoice_idx").on(t.invoiceId), index("invoice_items_treatment_idx").on(t.patientTreatmentId)],
+);
+
+// Gap-free invoice numbers: one row per clinic and year, bumped atomically.
+export const invoiceCounters = pgTable(
+  "invoice_counters",
+  {
+    clinicId: clinicId(),
+    year: integer("year").notNull(),
+    last: integer("last").notNull().default(0),
+  },
+  (t) => [primaryKey({ columns: [t.clinicId, t.year] })],
+);
+
+export type PatientTreatmentRow = typeof patientTreatments.$inferSelect;
+export type PaymentRow = typeof payments.$inferSelect;
