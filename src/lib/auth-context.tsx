@@ -13,7 +13,20 @@ export interface RegisterInput extends Partial<AuthUser> {
   email: string;
   password: string;
   name: string;
+  /** Joins that clinic instead of opening a new one named `clinicName`. */
+  invitationId?: string;
 }
+
+// Unique, URL-safe clinic slug; the name itself stays editable.
+const clinicSlug = (name: string) =>
+  `${name
+    .toLocaleLowerCase("tr")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/ı/g, "i")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "")
+    .slice(0, 40)}-${crypto.randomUUID().slice(0, 6)}`;
 
 interface AuthContextType {
   user: AuthUser;
@@ -50,15 +63,22 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [registeredUsers, setRegisteredUsers] = useState<AuthUser[]>([]);
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
 
-  const user = useMemo(() => (session ? toAuthUser(session.user as UserRecord) : GUEST_USER), [session]);
+  // Role and clinic name come from the staff list (they belong to the clinic membership, not the account).
+  const user = useMemo(() => {
+    if (!session) return GUEST_USER;
+    return registeredUsers.find((u) => u.id === session.user.id) ?? toAuthUser(session.user as UserRecord);
+  }, [session, registeredUsers]);
   const isAuthenticated = Boolean(session);
 
-  useEffect(() => {
-    if (!isAuthenticated) return;
+  const loadStaff = () =>
     api<UserRecord[]>("/api/staff")
       .then((rows) => setRegisteredUsers(rows.map(toAuthUser)))
       .catch(() => setRegisteredUsers([]));
-  }, [isAuthenticated, user.id]);
+
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    loadStaff();
+  }, [isAuthenticated, session?.user.id, session?.session.activeOrganizationId]);
 
   const login: AuthContextType["login"] = async (email, password, rememberMe = true) => {
     const { error } = await authClient.signIn.email({
@@ -77,28 +97,38 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       password: data.password,
       name: data.name.trim(),
       title: data.title?.trim() || "Diş Hekimi",
-      clinicRole: data.role?.trim() || "Hekim",
       specialty: data.specialty?.trim() || undefined,
       phone: data.phone?.trim() || undefined,
-      clinicName: data.clinicName?.trim() || undefined,
     });
     if (error) return { ok: false, error: errorText(error, "Kayıt oluşturulamadı.") };
+
+    const clinicName = data.clinicName?.trim() || "DentaSphere Kliniği";
+    const joined = data.invitationId
+      ? await authClient.organization.acceptInvitation({ invitationId: data.invitationId })
+      : await authClient.organization.create({ name: clinicName, slug: clinicSlug(clinicName) });
+    if (joined.error) return { ok: false, error: errorText(joined.error, "Klinik oluşturulamadı.") };
     await refetch();
     return { ok: true };
   };
 
   const updateDoctorProfile: AuthContextType["updateDoctorProfile"] = async (updated) => {
     // Email changes need verification, so only profile fields are editable here.
+    // Roles are changed by clinic managers (Ayarlar > Kullanıcılar), not from one's own profile.
     const { error } = await authClient.updateUser({
       name: updated.name?.trim(),
       title: updated.title,
-      clinicRole: updated.role,
       specialty: updated.specialty,
       phone: updated.phone,
-      clinicName: updated.clinicName,
     });
     if (error) return { ok: false, error: errorText(error, "Profil güncellenemedi.") };
+
+    const clinicName = updated.clinicName?.trim();
+    if (clinicName && clinicName !== user.clinicName) {
+      const res = await authClient.organization.update({ data: { name: clinicName } });
+      if (res.error) return { ok: false, error: errorText(res.error, "Klinik adı güncellenemedi.") };
+    }
     await refetch();
+    await loadStaff();
     return { ok: true };
   };
 

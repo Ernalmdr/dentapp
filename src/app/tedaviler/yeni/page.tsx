@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { useModal } from "@/components/modals/ModalContext";
 import { TreatmentItem } from "@/components/modals/TreatmentModal";
+import { createTreatment } from "@/lib/treatments-client";
 
 export default function YeniTedaviEklePage() {
   const router = useRouter();
@@ -62,7 +63,7 @@ export default function YeniTedaviEklePage() {
     showToast(`✓ "${p.name}" şablonu forma uygulandı.`, "info");
   };
 
-  const handleSave = (e: React.FormEvent) => {
+  const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) {
       setError("Lütfen tedavi adını doldurunuz.");
@@ -74,25 +75,20 @@ export default function YeniTedaviEklePage() {
       return;
     }
 
-    const newTreatment: TreatmentItem = {
-      id: String(Date.now()),
-      name: name.trim(),
-      category,
-      tdbCode: tdbCode.trim() || `TDB-${Math.floor(1000 + Math.random() * 8999)}`,
-      price: numPrice,
-      currency,
-      durationMinutes,
-      vatPercent,
-      description: description.trim(),
-    };
-
-    // Store in localStorage
     try {
-      const stored = localStorage.getItem("dentapp_treatments_catalog");
-      const currentList: TreatmentItem[] = stored ? JSON.parse(stored) : [];
-      localStorage.setItem("dentapp_treatments_catalog", JSON.stringify([newTreatment, ...currentList]));
-    } catch {
-      // ignore
+      await createTreatment({
+        name: name.trim(),
+        category,
+        tdbCode: tdbCode.trim() || `TDB-${Math.floor(1000 + Math.random() * 8999)}`,
+        price: numPrice,
+        currency,
+        durationMinutes,
+        vatPercent,
+        description: description.trim(),
+      });
+    } catch (err) {
+      setError((err as Error).message);
+      return;
     }
 
     showToast(`✓ "${name}" tedavisi başarıyla eklendi (${numPrice.toLocaleString("tr-TR")} ${currency}).`, "success");

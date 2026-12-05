@@ -8,6 +8,8 @@ import {
   date,
   integer,
   index,
+  uniqueIndex,
+  primaryKey,
 } from "drizzle-orm/pg-core";
 
 // ============================================================
@@ -21,13 +23,10 @@ export const user = pgTable("user", {
   emailVerified: boolean("email_verified").notNull().default(false),
   image: text("image"),
   // DentaSphere profile fields (exposed via Better Auth additionalFields)
+  // Role and clinic name live on member / organization (a user can work in several clinics).
   title: text("title").notNull().default("Diş Hekimi"),
-  clinicRole: text("clinic_role").notNull().default("Hekim"),
   specialty: text("specialty"),
   phone: text("phone"),
-  clinicName: text("clinic_name")
-    .notNull()
-    .default("DentaSphere Ağız ve Diş Sağlığı Polikliniği"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
@@ -40,6 +39,7 @@ export const session = pgTable(
     token: text("token").notNull().unique(),
     ipAddress: text("ip_address"),
     userAgent: text("user_agent"),
+    activeOrganizationId: text("active_organization_id"),
     userId: text("user_id")
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
@@ -81,6 +81,61 @@ export const verification = pgTable("verification", {
 });
 
 // ============================================================
+// Clinics, staff and invitations (shape required by the Better Auth
+// organization plugin; an "organization" is a clinic)
+// ============================================================
+
+export const organization = pgTable("organization", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  slug: text("slug").notNull().unique(),
+  logo: text("logo"),
+  metadata: text("metadata"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const member = pgTable(
+  "member",
+  {
+    id: text("id").primaryKey(),
+    organizationId: text("organization_id")
+      .notNull()
+      .references(() => organization.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    role: text("role").notNull().default("hekim"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("member_org_user_idx").on(t.organizationId, t.userId), index("member_user_id_idx").on(t.userId)],
+);
+
+export const invitation = pgTable(
+  "invitation",
+  {
+    id: text("id").primaryKey(),
+    organizationId: text("organization_id")
+      .notNull()
+      .references(() => organization.id, { onDelete: "cascade" }),
+    email: text("email").notNull(),
+    role: text("role"),
+    status: text("status").notNull().default("pending"),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    inviterId: text("inviter_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("invitation_org_idx").on(t.organizationId), index("invitation_email_idx").on(t.email)],
+);
+
+/** Every clinic-owned table carries this column; services always filter by it. */
+const clinicId = () =>
+  text("clinic_id")
+    .notNull()
+    .references(() => organization.id, { onDelete: "cascade" });
+
+// ============================================================
 // Clinic data
 // ============================================================
 
@@ -102,12 +157,13 @@ export const patients = pgTable(
   "patients",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    hsNo: text("hs_no").notNull().unique(),
+    clinicId: clinicId(),
+    hsNo: text("hs_no").notNull(),
     firstName: text("first_name").notNull(),
     lastName: text("last_name").notNull(),
     gender: genderEnum("gender").notNull(),
     birthDate: date("birth_date").notNull(),
-    tcNo: text("tc_no").notNull().unique(),
+    tcNo: text("tc_no").notNull(),
     phone: text("phone").notNull(),
     email: text("email"),
     avatar: text("avatar"),
@@ -125,13 +181,18 @@ export const patients = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [index("patients_last_name_idx").on(t.lastName)],
+  (t) => [
+    uniqueIndex("patients_clinic_hs_no_idx").on(t.clinicId, t.hsNo),
+    uniqueIndex("patients_clinic_tc_no_idx").on(t.clinicId, t.tcNo),
+    index("patients_clinic_last_name_idx").on(t.clinicId, t.lastName),
+  ],
 );
 
 export const appointments = pgTable(
   "appointments",
   {
     id: uuid("id").primaryKey().defaultRandom(),
+    clinicId: clinicId(),
     // Optional link to a patient record; the calendar also allows walk-in names.
     patientId: uuid("patient_id").references(() => patients.id, { onDelete: "set null" }),
     patientName: text("patient_name").notNull(),
@@ -147,7 +208,7 @@ export const appointments = pgTable(
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
-    index("appointments_starts_at_idx").on(t.startsAt),
+    index("appointments_clinic_starts_at_idx").on(t.clinicId, t.startsAt),
     index("appointments_patient_id_idx").on(t.patientId),
   ],
 );
@@ -156,3 +217,191 @@ export type PatientRow = typeof patients.$inferSelect;
 export type NewPatientRow = typeof patients.$inferInsert;
 export type AppointmentRow = typeof appointments.$inferSelect;
 export type NewAppointmentRow = typeof appointments.$inferInsert;
+
+// Treatment catalog (Tedaviler). Prices are kuruş integers. price_kurus is the
+// list price; a tariff can override it per treatment (treatment_prices).
+export const treatments = pgTable(
+  "treatments",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    clinicId: clinicId(),
+    name: text("name").notNull(),
+    category: text("category").notNull(),
+    tdbCode: text("tdb_code").notNull(),
+    priceKurus: integer("price_kurus").notNull(),
+    currency: text("currency").notNull().default("TRY"),
+    vatPercent: integer("vat_percent").notNull().default(10),
+    durationMinutes: integer("duration_minutes").notNull().default(30),
+    description: text("description"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("treatments_clinic_category_idx").on(t.clinicId, t.category)],
+);
+
+export type TreatmentRow = typeof treatments.$inferSelect;
+
+export const tariffStatusEnum = pgEnum("tariff_status", ["Aktif", "Pasif"]);
+
+// Price lists (anlaşmalı kurum, sigorta...). A treatment without an override
+// in a tariff falls back to its list price.
+export const tariffs = pgTable(
+  "tariffs",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    clinicId: clinicId(),
+    name: text("name").notNull(),
+    status: tariffStatusEnum("status").notNull().default("Aktif"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("tariffs_clinic_name_idx").on(t.clinicId, t.name)],
+);
+
+export const treatmentPrices = pgTable(
+  "treatment_prices",
+  {
+    tariffId: uuid("tariff_id")
+      .notNull()
+      .references(() => tariffs.id, { onDelete: "cascade" }),
+    treatmentId: uuid("treatment_id")
+      .notNull()
+      .references(() => treatments.id, { onDelete: "cascade" }),
+    priceKurus: integer("price_kurus").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.tariffId, t.treatmentId] })],
+);
+
+export type TariffRow = typeof tariffs.$inferSelect;
+
+// ============================================================
+// Patient account: treatments, payments, invoices
+// ============================================================
+
+export const patientTreatmentStatusEnum = pgEnum("patient_treatment_status", [
+  "Planlandı",
+  "Onaylandı",
+  "Devam Ediyor",
+  "Tamamlandı",
+  "İptal",
+]);
+
+// A treatment planned or done for a patient. Name and price are snapshots so
+// later catalog changes do not rewrite history.
+export const patientTreatments = pgTable(
+  "patient_treatments",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    clinicId: clinicId(),
+    patientId: uuid("patient_id")
+      .notNull()
+      .references(() => patients.id, { onDelete: "cascade" }),
+    treatmentId: uuid("treatment_id").references(() => treatments.id, { onDelete: "set null" }),
+    tariffId: uuid("tariff_id").references(() => tariffs.id, { onDelete: "set null" }),
+    name: text("name").notNull(),
+    toothNo: integer("tooth_no"),
+    priceKurus: integer("price_kurus").notNull(),
+    vatPercent: integer("vat_percent").notNull().default(10),
+    status: patientTreatmentStatusEnum("status").notNull().default("Planlandı"),
+    dentistId: text("dentist_id").references(() => user.id, { onDelete: "set null" }),
+    notes: text("notes"),
+    completedAt: timestamp("completed_at", { withTimezone: true }),
+    createdBy: text("created_by").references(() => user.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("patient_treatments_patient_idx").on(t.clinicId, t.patientId)],
+);
+
+export const paymentMethodEnum = pgEnum("payment_method", ["Nakit", "Kredi Kartı", "Havale/EFT"]);
+
+export const payments = pgTable(
+  "payments",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    clinicId: clinicId(),
+    patientId: uuid("patient_id")
+      .notNull()
+      .references(() => patients.id, { onDelete: "cascade" }),
+    amountKurus: integer("amount_kurus").notNull(),
+    method: paymentMethodEnum("method").notNull(),
+    dentistId: text("dentist_id").references(() => user.id, { onDelete: "set null" }),
+    paidAt: date("paid_at").notNull(),
+    notes: text("notes"),
+    createdBy: text("created_by").references(() => user.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("payments_patient_idx").on(t.clinicId, t.patientId)],
+);
+
+// Patient-level discount on the account (Hesap > İndirim).
+export const patientAccounts = pgTable("patient_accounts", {
+  patientId: uuid("patient_id")
+    .primaryKey()
+    .references(() => patients.id, { onDelete: "cascade" }),
+  discountKurus: integer("discount_kurus").notNull().default(0),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const invoiceStatusEnum = pgEnum("invoice_status", ["Kesildi", "İptal"]);
+
+// In-clinic invoices numbered FT-<year>-<0001> per clinic. An e-Fatura/e-Arşiv
+// integration can later add its own reference columns here.
+export const invoices = pgTable(
+  "invoices",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    clinicId: clinicId(),
+    patientId: uuid("patient_id")
+      .notNull()
+      .references(() => patients.id, { onDelete: "restrict" }),
+    number: text("number").notNull(),
+    status: invoiceStatusEnum("status").notNull().default("Kesildi"),
+    issuedAt: date("issued_at").notNull(),
+    totalKurus: integer("total_kurus").notNull(),
+    createdBy: text("created_by").references(() => user.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("invoices_clinic_number_idx").on(t.clinicId, t.number),
+    index("invoices_patient_idx").on(t.clinicId, t.patientId),
+  ],
+);
+
+export const invoiceItems = pgTable(
+  "invoice_items",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    invoiceId: uuid("invoice_id")
+      .notNull()
+      .references(() => invoices.id, { onDelete: "cascade" }),
+    patientTreatmentId: uuid("patient_treatment_id").references(() => patientTreatments.id, { onDelete: "set null" }),
+    description: text("description").notNull(),
+    toothNo: integer("tooth_no"),
+    // Gross (KDV dahil) price before discount; see src/lib/invoice-math.ts.
+    grossKurus: integer("gross_kurus").notNull(),
+    discountPercent: integer("discount_percent").notNull().default(0),
+    discountKurus: integer("discount_kurus").notNull(),
+    withholdingPercent: integer("withholding_percent").notNull().default(0),
+    withholdingKurus: integer("withholding_kurus").notNull(),
+    netKurus: integer("net_kurus").notNull(),
+    vatPercent: integer("vat_percent").notNull(),
+    vatKurus: integer("vat_kurus").notNull(),
+    totalKurus: integer("total_kurus").notNull(),
+  },
+  (t) => [index("invoice_items_invoice_idx").on(t.invoiceId), index("invoice_items_treatment_idx").on(t.patientTreatmentId)],
+);
+
+// Gap-free invoice numbers: one row per clinic and year, bumped atomically.
+export const invoiceCounters = pgTable(
+  "invoice_counters",
+  {
+    clinicId: clinicId(),
+    year: integer("year").notNull(),
+    last: integer("last").notNull().default(0),
+  },
+  (t) => [primaryKey({ columns: [t.clinicId, t.year] })],
+);
+
+export type PatientTreatmentRow = typeof patientTreatments.$inferSelect;
+export type PaymentRow = typeof payments.$inferSelect;

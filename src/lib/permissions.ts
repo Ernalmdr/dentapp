@@ -1,0 +1,61 @@
+import { createAccessControl } from "better-auth/plugins/access";
+import { defaultStatements, adminAc, ownerAc } from "better-auth/plugins/organization/access";
+
+/**
+ * Clinic roles and what each may do. Shared by the server (route guards) and
+ * the client (hiding actions), so both read the same rules.
+ *
+ * Areas mirror the permission matrix in Ayarlar > Kullanıcılar ve Roller.
+ */
+const statement = {
+  ...defaultStatements,
+  patient: ["access"], // Hasta kartı
+  clinical: ["access"], // Oral ve tedavi kaydı
+  appointment: ["access"], // Randevular
+  billing: ["access"], // Fatura ve hesap
+  prescription: ["access"], // Reçete yazma
+  stock: ["access"], // Stok
+  report: ["access"], // Raporlar
+  settings: ["access"], // Ayarlar
+} as const;
+
+export const ac = createAccessControl(statement);
+export type ClinicArea = Exclude<keyof typeof statement, keyof typeof defaultStatements>;
+
+/** Grants "access" to each listed area. */
+function grant<const A extends ClinicArea>(...areas: A[]) {
+  return Object.fromEntries(areas.map((a) => [a, ["access"]])) as { [K in A]: ["access"] };
+}
+const all = grant("patient", "clinical", "appointment", "billing", "prescription", "stock", "report", "settings");
+
+export const roles = {
+  // Clinic owner: everything, including deleting the clinic.
+  owner: ac.newRole({ ...ownerAc.statements, ...all }),
+  // Yönetici: everything except deleting the clinic.
+  admin: ac.newRole({ ...adminAc.statements, ...all }),
+  hekim: ac.newRole(grant("patient", "clinical", "appointment", "billing", "prescription", "report")),
+  asistan: ac.newRole(grant("patient", "clinical", "appointment", "stock")),
+  sekreter: ac.newRole(grant("patient", "appointment", "billing")),
+};
+
+export type ClinicRole = keyof typeof roles;
+
+export const ROLE_LABELS: Record<ClinicRole, string> = {
+  owner: "Klinik Sahibi",
+  admin: "Yönetici",
+  hekim: "Hekim",
+  asistan: "Asistan",
+  sekreter: "Sekreter",
+};
+
+export function isClinicRole(value: string): value is ClinicRole {
+  return value in roles;
+}
+
+/** True if any of the member's roles (Better Auth stores them comma-separated) grants the area. */
+export function canAccess(role: string, area: ClinicArea): boolean {
+  return role
+    .split(",")
+    .map((r) => r.trim())
+    .some((r) => isClinicRole(r) && roles[r].authorize({ [area]: ["access"] }).success);
+}

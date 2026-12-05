@@ -2,34 +2,69 @@ import "server-only";
 import { NextResponse } from "next/server";
 import { unstable_rethrow } from "next/navigation";
 import { ZodError } from "zod";
-import { UnauthorizedError, requireUser } from "./dal";
+import type { ClinicArea } from "@/lib/permissions";
+import { patientInClinic } from "./scope";
+import { ConflictError, ForbiddenError, UnauthorizedError, requireMember, type ClinicContext } from "./dal";
 
-type User = Awaited<ReturnType<typeof requireUser>>;
+function toErrorResponse(err: unknown): Response {
+  // Let Next.js handle its own control-flow errors (e.g. prerender bailout).
+  unstable_rethrow(err);
+  if (err instanceof UnauthorizedError) {
+    return NextResponse.json({ error: "Oturum açmanız gerekiyor." }, { status: 401 });
+  }
+  if (err instanceof ForbiddenError) {
+    return NextResponse.json({ error: err.message }, { status: 403 });
+  }
+  if (err instanceof ConflictError) {
+    return NextResponse.json({ error: err.message }, { status: 409 });
+  }
+  if (err instanceof ZodError) {
+    return NextResponse.json({ error: "Geçersiz veri.", issues: err.issues }, { status: 400 });
+  }
+  // Unique violations (e.g. duplicate TC Kimlik No)
+  const code = (err as { code?: string; cause?: { code?: string } }).cause?.code ?? (err as { code?: string }).code;
+  if (code === "23505") {
+    return NextResponse.json({ error: "Bu kayıt zaten mevcut." }, { status: 409 });
+  }
+  // Foreign key restrict (e.g. deleting a patient who has invoices)
+  if (code === "23503") {
+    return NextResponse.json({ error: "Bu kayda bağlı kayıtlar olduğu için silinemez." }, { status: 409 });
+  }
+  console.error(err);
+  return NextResponse.json({ error: "Sunucu hatası." }, { status: 500 });
+}
 
-/** Wraps a route handler: requires a session and maps errors to JSON responses. */
-export function withUser<Ctx>(handler: (req: Request, user: User, ctx: Ctx) => Promise<Response>) {
+/**
+ * Wraps a route handler: requires a member of the active clinic (with access
+ * to `area` when given) and maps errors to JSON responses.
+ */
+export function withClinic<Ctx>(
+  area: ClinicArea | null,
+  handler: (req: Request, clinic: ClinicContext, ctx: Ctx) => Promise<Response>,
+) {
   return async (req: Request, ctx: Ctx) => {
     try {
-      const user = await requireUser(req.headers);
-      return await handler(req, user, ctx);
+      const clinic = await requireMember(req.headers, area ?? undefined);
+      return await handler(req, clinic, ctx);
     } catch (err) {
-      // Let Next.js handle its own control-flow errors (e.g. prerender bailout).
-      unstable_rethrow(err);
-      if (err instanceof UnauthorizedError) {
-        return NextResponse.json({ error: "Oturum açmanız gerekiyor." }, { status: 401 });
-      }
-      if (err instanceof ZodError) {
-        return NextResponse.json({ error: "Geçersiz veri.", issues: err.issues }, { status: 400 });
-      }
-      // Unique violations (e.g. duplicate TC Kimlik No)
-      const code = (err as { code?: string; cause?: { code?: string } }).cause?.code ?? (err as { code?: string }).code;
-      if (code === "23505") {
-        return NextResponse.json({ error: "Bu kayıt zaten mevcut." }, { status: 409 });
-      }
-      console.error(err);
-      return NextResponse.json({ error: "Sunucu hatası." }, { status: 500 });
+      return toErrorResponse(err);
     }
   };
 }
 
 export const notFound = () => NextResponse.json({ error: "Kayıt bulunamadı." }, { status: 404 });
+
+/**
+ * For routes under /api/patients/[id]/...: also checks that the patient belongs
+ * to the active clinic (404 otherwise) and passes the resolved params on.
+ */
+export function withPatient<P extends { id: string }>(
+  area: ClinicArea,
+  handler: (req: Request, ctx: ClinicContext & { patientId: string }, params: P) => Promise<Response>,
+) {
+  return withClinic<{ params: Promise<P> }>(area, async (req, clinic, { params }) => {
+    const p = await params;
+    if (!(await patientInClinic(clinic.clinicId, p.id))) return notFound();
+    return handler(req, { ...clinic, patientId: p.id }, p);
+  });
+}

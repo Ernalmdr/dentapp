@@ -3,16 +3,41 @@ import { betterAuth } from "better-auth";
 import { APIError } from "better-auth/api";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { nextCookies } from "better-auth/next-js";
-import { count } from "drizzle-orm";
+import { organization } from "better-auth/plugins";
+import { and, asc, count, eq, gt } from "drizzle-orm";
 import { db, schema } from "@/db";
+import { ac, roles } from "@/lib/permissions";
+import { resetTreatments } from "./treatments";
+
+async function hasPendingInvitation(email: string) {
+  const [row] = await db
+    .select({ id: schema.invitation.id })
+    .from(schema.invitation)
+    .where(
+      and(
+        eq(schema.invitation.email, email.toLowerCase()),
+        eq(schema.invitation.status, "pending"),
+        gt(schema.invitation.expiresAt, new Date()),
+      ),
+    )
+    .limit(1);
+  return Boolean(row);
+}
+
+async function membershipCount(userId: string) {
+  const [{ value }] = await db.select({ value: count() }).from(schema.member).where(eq(schema.member.userId, userId));
+  return value;
+}
 
 /**
- * Sign-up is open only for the very first account (the clinic owner) unless
+ * Sign-up is open for the very first account (the first clinic owner), for
+ * people with a pending clinic invitation, and for everyone only when
  * AUTH_ALLOW_SIGNUP=true. Patient data should not be reachable by anyone who
  * finds the /register page.
  */
-async function assertSignupAllowed() {
+async function assertSignupAllowed(email: string) {
   if (process.env.AUTH_ALLOW_SIGNUP === "true") return;
+  if (await hasPendingInvitation(email)) return;
   const [{ value }] = await db.select({ value: count() }).from(schema.user);
   if (value > 0) {
     throw new APIError("FORBIDDEN", {
@@ -29,6 +54,9 @@ export const auth = betterAuth({
       session: schema.session,
       account: schema.account,
       verification: schema.verification,
+      organization: schema.organization,
+      member: schema.member,
+      invitation: schema.invitation,
     },
   }),
   emailAndPassword: {
@@ -42,28 +70,53 @@ export const auth = betterAuth({
   user: {
     additionalFields: {
       title: { type: "string", required: false, defaultValue: "Diş Hekimi" },
-      clinicRole: { type: "string", required: false, defaultValue: "Hekim" },
       specialty: { type: "string", required: false },
       phone: { type: "string", required: false },
-      clinicName: {
-        type: "string",
-        required: false,
-        defaultValue: "DentaSphere Ağız ve Diş Sağlığı Polikliniği",
-      },
     },
   },
   databaseHooks: {
     user: {
       create: {
         before: async (data) => {
-          await assertSignupAllowed();
+          await assertSignupAllowed(data.email);
           return { data };
         },
       },
     },
+    session: {
+      create: {
+        // Open each new session in the user's first clinic, so API calls are scoped from the start.
+        before: async (session) => {
+          const [first] = await db
+            .select({ organizationId: schema.member.organizationId })
+            .from(schema.member)
+            .where(eq(schema.member.userId, session.userId))
+            .orderBy(asc(schema.member.createdAt))
+            .limit(1);
+          return { data: { ...session, activeOrganizationId: first?.organizationId ?? null } };
+        },
+      },
+    },
   },
-  // nextCookies must be the last plugin.
-  plugins: [nextCookies()],
+  plugins: [
+    organization({
+      ac,
+      roles,
+      creatorRole: "owner",
+      // A new account may open its own clinic; staff who joined by invitation may not.
+      allowUserToCreateOrganization: async (user) => (await membershipCount(user.id)) === 0,
+      invitationExpiresIn: 60 * 60 * 24 * 7, // 7 days
+      // No email service yet: the inviter shares the invitation link themselves.
+      organizationHooks: {
+        // New clinics start with the default TDB treatment catalog.
+        afterCreateOrganization: async ({ organization }) => {
+          await resetTreatments(organization.id);
+        },
+      },
+    }),
+    // nextCookies must be the last plugin.
+    nextCookies(),
+  ],
 });
 
 export type Session = typeof auth.$Infer.Session;

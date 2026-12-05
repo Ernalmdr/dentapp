@@ -4,6 +4,7 @@ import { z } from "zod";
 import { db, schema } from "@/db";
 import type { AppointmentRow } from "@/db/schema";
 import type { CalendarAppointment } from "@/lib/appointments-data";
+import { patientInClinic } from "./scope";
 import { addDays, fromDayAndTime, startOfClinicWeek, toDayAndTime } from "@/lib/calendar-week";
 
 const status = z.enum(["Bekliyor", "Devam Ediyor", "Tamamlandı", "İptal"]);
@@ -58,13 +59,22 @@ export function toCalendarAppointment(row: AppointmentRow): CalendarAppointment 
 }
 
 /** Appointments in [from, to). Defaults to the current clinic week. */
-export async function listAppointments(from?: Date, to?: Date): Promise<CalendarAppointment[]> {
+const inClinic = (clinicId: string, id: string) =>
+  and(eq(schema.appointments.clinicId, clinicId), eq(schema.appointments.id, id));
+
+export async function listAppointments(clinicId: string, from?: Date, to?: Date): Promise<CalendarAppointment[]> {
   const start = from ?? startOfClinicWeek();
   const end = to ?? addDays(start, 7);
   const rows = await db
     .select()
     .from(schema.appointments)
-    .where(and(gte(schema.appointments.startsAt, start), lt(schema.appointments.startsAt, end)))
+    .where(
+      and(
+        eq(schema.appointments.clinicId, clinicId),
+        gte(schema.appointments.startsAt, start),
+        lt(schema.appointments.startsAt, end),
+      ),
+    )
     .orderBy(asc(schema.appointments.startsAt));
   return rows.map(toCalendarAppointment);
 }
@@ -79,16 +89,18 @@ function resolveStart(v: { startsAt?: string; day?: string; time?: string }, cur
   return undefined;
 }
 
-export async function createAppointment(input: z.infer<typeof appointmentInput>, userId: string) {
+export async function createAppointment(clinicId: string, input: z.infer<typeof appointmentInput>, userId: string) {
   const { day: _d, time: _t, startsAt: _s, ...rest } = input;
+  // A patient from another clinic must not be linkable by id.
+  if (rest.patientId && !(await patientInClinic(clinicId, rest.patientId))) rest.patientId = null;
   const [row] = await db
     .insert(schema.appointments)
-    .values({ ...rest, startsAt: resolveStart(input)!, createdBy: userId })
+    .values({ ...rest, clinicId, startsAt: resolveStart(input)!, createdBy: userId })
     .returning();
   return toCalendarAppointment(row);
 }
 
-export async function updateAppointment(id: string, input: z.infer<typeof appointmentUpdate>) {
+export async function updateAppointment(clinicId: string, id: string, input: z.infer<typeof appointmentUpdate>) {
   if (!z.uuid().safeParse(id).success) return null;
   const { day: _d, time: _t, startsAt: _s, ...rest } = input;
   let startsAt: Date | undefined;
@@ -96,23 +108,23 @@ export async function updateAppointment(id: string, input: z.infer<typeof appoin
     const [current] = await db
       .select({ startsAt: schema.appointments.startsAt })
       .from(schema.appointments)
-      .where(eq(schema.appointments.id, id));
+      .where(inClinic(clinicId, id));
     if (!current) return null;
     startsAt = resolveStart(input, current.startsAt);
   }
   const [row] = await db
     .update(schema.appointments)
     .set({ ...rest, ...(startsAt ? { startsAt } : {}), updatedAt: new Date() })
-    .where(eq(schema.appointments.id, id))
+    .where(inClinic(clinicId, id))
     .returning();
   return row ? toCalendarAppointment(row) : null;
 }
 
-export async function deleteAppointment(id: string): Promise<boolean> {
+export async function deleteAppointment(clinicId: string, id: string): Promise<boolean> {
   if (!z.uuid().safeParse(id).success) return false;
   const rows = await db
     .delete(schema.appointments)
-    .where(eq(schema.appointments.id, id))
+    .where(inClinic(clinicId, id))
     .returning({ id: schema.appointments.id });
   return rows.length > 0;
 }

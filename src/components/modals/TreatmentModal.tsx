@@ -3,17 +3,8 @@
 import React, { useState } from "react";
 import { X, Stethoscope, CheckCircle2, AlertCircle, DollarSign, Clock, Hash, FileText } from "lucide-react";
 
-export interface TreatmentItem {
-  id: string;
-  name: string;
-  category: "Cerrahi" | "Endodonti" | "Restoratif" | "Protez" | "Periodontoloji" | "Estetik";
-  tdbCode: string;
-  price: number;
-  currency: string;
-  durationMinutes?: number;
-  vatPercent?: number;
-  description?: string;
-}
+export type { TreatmentItem } from "@/lib/treatment-catalog";
+import type { TreatmentItem } from "@/lib/treatment-catalog";
 
 interface TreatmentModalProps {
   isOpen: boolean;

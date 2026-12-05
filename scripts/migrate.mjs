@@ -7,7 +7,8 @@ import postgres from "postgres";
 
 for (const file of [".env.local", ".env"]) if (existsSync(file)) process.loadEnvFile(file);
 
-const url = process.env.DATABASE_URL;
+// Migrations use the direct connection (Neon's DATABASE_URL_UNPOOLED); the app uses the pooled one.
+const url = process.env.DATABASE_URL_UNPOOLED || process.env.DATABASE_URL;
 if (!url) {
   console.log("[migrate] DATABASE_URL not set, skipping migrations.");
   process.exit(0);

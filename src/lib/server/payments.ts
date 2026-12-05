@@ -1,0 +1,82 @@
+import "server-only";
+import { and, desc, eq } from "drizzle-orm";
+import { z } from "zod";
+import { db, schema } from "@/db";
+import type { PaymentRow } from "@/db/schema";
+import { fromKurus, toKurus } from "@/lib/money";
+import { ForbiddenError } from "./dal";
+import { memberInClinic, todayInClinic } from "./scope";
+
+export const PAYMENT_METHODS = ["Nakit", "Kredi Kartı", "Havale/EFT"] as const;
+
+export interface PatientPayment {
+  id: string;
+  amount: number;
+  method: (typeof PAYMENT_METHODS)[number];
+  dentistId?: string;
+  dentistName?: string;
+  paidAt: string;
+  notes?: string;
+}
+
+export const paymentInput = z.object({
+  amount: z.number().positive().max(10_000_000),
+  method: z.enum(PAYMENT_METHODS),
+  dentistId: z.string().optional().nullable(),
+  paidAt: z.iso.date().optional(),
+  notes: z.string().trim().max(1000).optional().nullable(),
+});
+
+const p = schema.payments;
+
+const toPayment = (row: PaymentRow, dentistName?: string | null): PatientPayment => ({
+  id: row.id,
+  amount: fromKurus(row.amountKurus),
+  method: row.method,
+  dentistId: row.dentistId ?? undefined,
+  dentistName: dentistName ?? undefined,
+  paidAt: row.paidAt,
+  notes: row.notes ?? undefined,
+});
+
+export async function listPayments(clinicId: string, patientId: string): Promise<PatientPayment[]> {
+  const rows = await db
+    .select({ row: p, dentistName: schema.user.name })
+    .from(p)
+    .leftJoin(schema.user, eq(schema.user.id, p.dentistId))
+    .where(and(eq(p.clinicId, clinicId), eq(p.patientId, patientId)))
+    .orderBy(desc(p.paidAt), desc(p.createdAt));
+  return rows.map((r) => toPayment(r.row, r.dentistName));
+}
+
+export async function createPayment(
+  clinicId: string,
+  patientId: string,
+  { amount, ...input }: z.infer<typeof paymentInput>,
+  userId: string,
+): Promise<PatientPayment> {
+  if (input.dentistId && !(await memberInClinic(clinicId, input.dentistId))) {
+    throw new ForbiddenError("Seçilen hekim bu kliniğin üyesi değil.");
+  }
+  const [row] = await db
+    .insert(p)
+    .values({
+      ...input,
+      clinicId,
+      patientId,
+      amountKurus: toKurus(amount),
+      paidAt: input.paidAt ?? todayInClinic(),
+      createdBy: userId,
+    })
+    .returning();
+  return toPayment(row);
+}
+
+export async function deletePayment(clinicId: string, patientId: string, id: string): Promise<boolean> {
+  if (!z.uuid().safeParse(id).success) return false;
+  const rows = await db
+    .delete(p)
+    .where(and(eq(p.clinicId, clinicId), eq(p.patientId, patientId), eq(p.id, id)))
+    .returning({ id: p.id });
+  return rows.length > 0;
+}

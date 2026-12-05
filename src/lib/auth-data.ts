@@ -18,7 +18,7 @@ export function getInitials(name: string): string {
   return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
 }
 
-/** Shape of a user row as returned by Better Auth (session.user) or /api/staff. */
+/** Shape of a user row as returned by Better Auth (session.user) or /api/staff (which adds role and clinic). */
 export interface UserRecord {
   id: string;
   name: string;

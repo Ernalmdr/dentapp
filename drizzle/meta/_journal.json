@@ -8,6 +8,27 @@
       "when": 1796506784170,
       "tag": "0000_init",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796509661721,
+      "tag": "0001_clinics_and_roles",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796510102718,
+      "tag": "0002_treatments_and_tariffs",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796510622121,
+      "tag": "0003_patient_account",
+      "breakpoints": true
     }
   ]
 }
