@@ -21,6 +21,7 @@ import {
   HandMetal,
   ScrollText,
   ChevronDown,
+  type LucideIcon,
 } from "lucide-react";
 import { useModal } from "@/components/modals/ModalContext";
 
@@ -38,7 +39,7 @@ interface DocSection {
   title: string;
   count: number;
   href: string;
-  icon: any;
+  icon: LucideIcon;
   items: DocItem[];
 }
 

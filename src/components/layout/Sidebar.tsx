@@ -10,6 +10,7 @@ import {
   LogOut,
   PanelLeftClose,
   PanelLeftOpen,
+  type LucideIcon,
 } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import { useSidebar } from "@/lib/sidebar-context";
@@ -18,7 +19,7 @@ interface NavItem {
   name: string;
   href: string;
   iconSrc?: string;
-  lucideIcon?: any;
+  lucideIcon?: LucideIcon;
 }
 
 const navItems: NavItem[] = [

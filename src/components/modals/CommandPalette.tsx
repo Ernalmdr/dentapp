@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
+import { useDepsChanged } from "@/lib/use-deps-changed";
 import { Search, User, Calendar, FileText, Stethoscope, Image, DollarSign, ArrowRight, CornerDownLeft } from "lucide-react";
 import { useModal } from "./ModalContext";
 import { patients } from "@/lib/mock-data";
@@ -12,9 +13,13 @@ export function CommandPalette() {
   const inputRef = useRef<HTMLInputElement>(null);
   const router = useRouter();
 
+  // Clear the search each time the palette opens
+  if (useDepsChanged([isCommandPaletteOpen]) && isCommandPaletteOpen) {
+    setQuery("");
+  }
+
   useEffect(() => {
     if (isCommandPaletteOpen) {
-      setQuery("");
       setTimeout(() => inputRef.current?.focus(), 50);
     }
   }, [isCommandPaletteOpen]);

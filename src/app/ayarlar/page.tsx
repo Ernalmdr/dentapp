@@ -1,10 +1,11 @@
 "use client";
 
-import React, { useState, useEffect, useCallback, Suspense } from "react";
+import React, { useState, useCallback, Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import BannerHeader from "@/components/layout/BannerHeader";
 import { useModal } from "@/components/modals/ModalContext";
 import { cn } from "@/lib/utils";
+import { useLocalStorageState } from "@/lib/use-local-storage";
 import {
   Building2,
   Users,
@@ -60,6 +61,25 @@ const SETTINGS_TABS: NavTabItem[] = [
   { id: "entegrasyonlar", label: "Entegrasyonlar", icon: Plug },
 ];
 
+function parseStoredSettings(raw: string): AllClinicSettings {
+  const parsed = JSON.parse(raw) as Partial<AllClinicSettings>;
+  return {
+    ...DEFAULT_SETTINGS,
+    ...parsed,
+    clinic: { ...DEFAULT_SETTINGS.clinic, ...parsed.clinic },
+    usersAndRoles: { ...DEFAULT_SETTINGS.usersAndRoles, ...parsed.usersAndRoles },
+    notifications: { ...DEFAULT_SETTINGS.notifications, ...parsed.notifications },
+    appointments: { ...DEFAULT_SETTINGS.appointments, ...parsed.appointments },
+    billing: { ...DEFAULT_SETTINGS.billing, ...parsed.billing },
+    treatments: { ...DEFAULT_SETTINGS.treatments, ...parsed.treatments },
+    ai: { ...DEFAULT_SETTINGS.ai, ...parsed.ai },
+    appearance: { ...DEFAULT_SETTINGS.appearance, ...parsed.appearance },
+    security: { ...DEFAULT_SETTINGS.security, ...parsed.security },
+    backup: { ...DEFAULT_SETTINGS.backup, ...parsed.backup },
+    integrations: parsed.integrations ?? DEFAULT_SETTINGS.integrations,
+  };
+}
+
 function AyarlarContent() {
   const { showToast } = useModal();
   const searchParams = useSearchParams();
@@ -71,45 +91,25 @@ function AyarlarContent() {
     isValidTab && tabParam ? tabParam : "klinik"
   );
 
-  const [settings, setSettings] = useState<AllClinicSettings>(DEFAULT_SETTINGS);
-  const [savedSnapshot, setSavedSnapshot] = useState<AllClinicSettings>(DEFAULT_SETTINGS);
-  const [isDirty, setIsDirty] = useState(false);
+  // Saved settings live in localStorage; unsaved edits are kept as a draft on top.
+  const [savedSnapshot, setSavedSnapshot] = useLocalStorageState<AllClinicSettings>(
+    STORAGE_KEY,
+    DEFAULT_SETTINGS,
+    parseStoredSettings
+  );
+  const [draft, setDraft] = useState<AllClinicSettings | null>(null);
+  const settings = draft ?? savedSnapshot;
+  const isDirty = draft !== null;
 
-  // Sync URL ?tab= changes
-  useEffect(() => {
+  // Sync URL ?tab= changes (adjusting state during render, not in an effect)
+  const [prevTabParam, setPrevTabParam] = useState(tabParam);
+  if (tabParam !== prevTabParam) {
+    setPrevTabParam(tabParam);
     if (tabParam && SETTINGS_TABS.some((t) => t.id === tabParam)) {
       setActiveTab(tabParam);
     }
-  }, [tabParam]);
+  }
 
-  // Load persisted settings from localStorage
-  useEffect(() => {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw) as Partial<AllClinicSettings>;
-        const merged: AllClinicSettings = {
-          ...DEFAULT_SETTINGS,
-          ...parsed,
-          clinic: { ...DEFAULT_SETTINGS.clinic, ...parsed.clinic },
-          usersAndRoles: { ...DEFAULT_SETTINGS.usersAndRoles, ...parsed.usersAndRoles },
-          notifications: { ...DEFAULT_SETTINGS.notifications, ...parsed.notifications },
-          appointments: { ...DEFAULT_SETTINGS.appointments, ...parsed.appointments },
-          billing: { ...DEFAULT_SETTINGS.billing, ...parsed.billing },
-          treatments: { ...DEFAULT_SETTINGS.treatments, ...parsed.treatments },
-          ai: { ...DEFAULT_SETTINGS.ai, ...parsed.ai },
-          appearance: { ...DEFAULT_SETTINGS.appearance, ...parsed.appearance },
-          security: { ...DEFAULT_SETTINGS.security, ...parsed.security },
-          backup: { ...DEFAULT_SETTINGS.backup, ...parsed.backup },
-          integrations: parsed.integrations ?? DEFAULT_SETTINGS.integrations,
-        };
-        setSettings(merged);
-        setSavedSnapshot(merged);
-      }
-    } catch {
-      // ignore malformed storage
-    }
-  }, []);
 
   const handleTabChange = useCallback(
     (tabId: SettingsTabId) => {
@@ -121,26 +121,22 @@ function AyarlarContent() {
 
   const updateSettings = useCallback(
     <K extends keyof AllClinicSettings>(key: K, val: AllClinicSettings[K]) => {
-      setSettings((prev) => ({ ...prev, [key]: val }));
-      setIsDirty(true);
+      setDraft((prev) => ({ ...(prev ?? savedSnapshot), [key]: val }));
     },
-    []
+    [savedSnapshot]
   );
 
   const handleSave = () => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
-      setSavedSnapshot(settings);
-      setIsDirty(false);
+    if (setSavedSnapshot(settings)) {
+      setDraft(null);
       showToast("✓ Ayarlar başarıyla kaydedildi.", "success");
-    } catch {
+    } else {
       showToast("Ayarlar kaydedilirken bir hata oluştu.", "error");
     }
   };
 
   const handleDiscard = () => {
-    setSettings(savedSnapshot);
-    setIsDirty(false);
+    setDraft(null);
     showToast("Kaydedilmemiş değişiklikler geri alındı.", "info");
   };
 

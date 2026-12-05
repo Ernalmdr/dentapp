@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
+import { useLocalStorageState, parseNonEmptyArray } from "@/lib/use-local-storage";
 import Link from "next/link";
 import BannerHeader from "@/components/layout/BannerHeader";
 import {
@@ -64,7 +65,11 @@ const defaultTreatments: TreatmentItem[] = [
 export default function TedavilerPage() {
   const { showToast } = useModal();
 
-  const [treatments, setTreatments] = useState<TreatmentItem[]>(defaultTreatments);
+  const [treatments, setTreatments] = useLocalStorageState<TreatmentItem[]>(
+    "dentapp_treatments_catalog",
+    defaultTreatments,
+    parseNonEmptyArray
+  );
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("Tümü");
   const [sortBy, setSortBy] = useState<"default" | "price-asc" | "price-desc" | "name">("default");
@@ -76,29 +81,10 @@ export default function TedavilerPage() {
   // Delete Confirmation State
   const [treatmentToDelete, setTreatmentToDelete] = useState<TreatmentItem | null>(null);
 
-  // Load from LocalStorage
-  useEffect(() => {
-    try {
-      const stored = localStorage.getItem("dentapp_treatments_catalog");
-      if (stored) {
-        const parsed = JSON.parse(stored);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          setTreatments(parsed);
-        }
-      }
-    } catch {
-      // fallback to default
-    }
-  }, []);
 
   // Sync to LocalStorage
   const saveTreatmentsToStorage = (updated: TreatmentItem[]) => {
     setTreatments(updated);
-    try {
-      localStorage.setItem("dentapp_treatments_catalog", JSON.stringify(updated));
-    } catch {
-      // ignore
-    }
   };
 
   const handleOpenCreateModal = () => {
@@ -270,7 +256,7 @@ export default function TedavilerPage() {
             </span>
             <select
               value={sortBy}
-              onChange={(e) => setSortBy(e.target.value as any)}
+              onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
               className="h-9 rounded-xl border border-[#E6E1D8] bg-[#FBFAF7] px-3 text-xs text-[#1C211E] outline-none focus:border-[#1F3327]"
             >
               <option value="default">Önerilen (Kategoriye Göre)</option>

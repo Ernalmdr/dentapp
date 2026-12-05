@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { useParams } from "next/navigation";
+import { useLocalStorageState } from "@/lib/use-local-storage";
 import EmptyState from "@/components/ui/EmptyState";
 import {
   RotateCcw,
@@ -19,6 +20,30 @@ import {
 import { patients, medicines } from "@/lib/mock-data";
 import { PrescriptionItem } from "@/lib/types";
 import { useModal } from "@/components/modals/ModalContext";
+
+const defaultItems: PrescriptionItem[] = [
+  {
+    id: "med-1",
+    medicine: "Augmentin-BID 1000 mg 14 film tablet",
+    dosage: "1 Kutu",
+    usage: "2x1 Tok",
+    description: "12 saat arayla tok karnına",
+  },
+  {
+    id: "med-2",
+    medicine: "Arveles 25 mg 20 film tablet",
+    dosage: "1 Kutu",
+    usage: "3x1 Tok",
+    description: "Ağrı durumunda tok karnına",
+  },
+  {
+    id: "med-3",
+    medicine: "Kloroben Gargara 200 ml",
+    dosage: "1 Şişe",
+    usage: "3x1",
+    description: "Yemeklerden sonra çalkalanacak",
+  },
+];
 
 export default function PatientRecetePage() {
   const { showToast, openPrintPreview } = useModal();
@@ -39,59 +64,16 @@ export default function PatientRecetePage() {
   const [tarih, setTarih] = useState("2026-11-21");
 
   // Initial Sample Prescription Items
-  const defaultItems: PrescriptionItem[] = [
-    {
-      id: "med-1",
-      medicine: "Augmentin-BID 1000 mg 14 film tablet",
-      dosage: "1 Kutu",
-      usage: "2x1 Tok",
-      description: "12 saat arayla tok karnına",
-    },
-    {
-      id: "med-2",
-      medicine: "Arveles 25 mg 20 film tablet",
-      dosage: "1 Kutu",
-      usage: "3x1 Tok",
-      description: "Ağrı durumunda tok karnına",
-    },
-    {
-      id: "med-3",
-      medicine: "Kloroben Gargara 200 ml",
-      dosage: "1 Şişe",
-      usage: "3x1",
-      description: "Yemeklerden sonra çalkalanacak",
-    },
-  ];
 
   // Prescription items state
-  const [prescriptionItems, setPrescriptionItems] = useState<PrescriptionItem[]>(defaultItems);
+  const [prescriptionItems, setPrescriptionItems] = useLocalStorageState<PrescriptionItem[]>(
+    `dentapp_recete_items_${patientId}`,
+    defaultItems
+  );
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<string>("Tümü");
-  const [isLoaded, setIsLoaded] = useState(false);
 
-  // Load from localStorage
-  useEffect(() => {
-    try {
-      const stored = localStorage.getItem(`dentapp_recete_items_${patientId}`);
-      if (stored) {
-        setPrescriptionItems(JSON.parse(stored));
-      }
-    } catch {
-      // ignore
-    } finally {
-      setIsLoaded(true);
-    }
-  }, [patientId]);
 
-  // Save to localStorage
-  useEffect(() => {
-    if (!isLoaded) return;
-    try {
-      localStorage.setItem(`dentapp_recete_items_${patientId}`, JSON.stringify(prescriptionItems));
-    } catch {
-      // ignore
-    }
-  }, [prescriptionItems, patientId, isLoaded]);
 
   // Categories
   const categories = ["Tümü", "Antibiyotik", "Ağrı Kesici", "Gargara", "Diğer"];

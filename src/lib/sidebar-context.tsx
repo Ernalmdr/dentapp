@@ -1,6 +1,7 @@
 "use client";
 
 import React, { createContext, useContext, useState, useEffect } from "react";
+import { useLocalStorageState } from "./use-local-storage";
 
 interface SidebarContextType {
   isCollapsed: boolean;
@@ -13,32 +14,19 @@ interface SidebarContextType {
 
 const SidebarContext = createContext<SidebarContextType | undefined>(undefined);
 
+const parseBoolean = (raw: string) => raw === "true";
+
 export function SidebarProvider({ children }: { children: React.ReactNode }) {
-  const [isCollapsed, setIsCollapsed] = useState<boolean>(false);
+  // Saved preference is stored as "true"/"false" in localStorage
+  const [isCollapsed, setIsCollapsed] = useLocalStorageState<boolean>(
+    "dentapp_sidebar_collapsed",
+    false,
+    parseBoolean
+  );
   const [isMobileOpen, setIsMobileOpen] = useState<boolean>(false);
 
-  // Load saved preference from localStorage
-  useEffect(() => {
-    try {
-      const saved = localStorage.getItem("dentapp_sidebar_collapsed");
-      if (saved !== null) {
-        setIsCollapsed(saved === "true");
-      }
-    } catch {
-      // ignore
-    }
-  }, []);
-
   const toggleCollapse = () => {
-    setIsCollapsed((prev) => {
-      const next = !prev;
-      try {
-        localStorage.setItem("dentapp_sidebar_collapsed", String(next));
-      } catch {
-        // ignore
-      }
-      return next;
-    });
+    setIsCollapsed((prev) => !prev);
   };
 
   const toggleMobile = () => {
@@ -50,12 +38,12 @@ export function SidebarProvider({ children }: { children: React.ReactNode }) {
     const handleKeyDown = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "b") {
         e.preventDefault();
-        toggleCollapse();
+        setIsCollapsed((prev) => !prev);
       }
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, []);
+  }, [setIsCollapsed]);
 
   return (
     <SidebarContext.Provider

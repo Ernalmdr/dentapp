@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
+import { useDepsChanged } from "@/lib/use-deps-changed";
 import { X, Calendar, Clock, User, Stethoscope, FileText, CheckCircle2 } from "lucide-react";
 import { useModal } from "./ModalContext";
 import { patients } from "@/lib/mock-data";
@@ -16,13 +17,14 @@ export function AppointmentModal() {
   const [note, setNote] = useState("");
   const [sendSms, setSendSms] = useState(true);
 
-  useEffect(() => {
+  // Reset the form whenever the modal opens or its input changes
+  if (useDepsChanged([appointmentPatientName, isAppointmentModalOpen])) {
     if (appointmentPatientName) {
       setPatientQuery(appointmentPatientName);
     } else {
       setPatientQuery("");
     }
-  }, [appointmentPatientName, isAppointmentModalOpen]);
+  }
 
   if (!isAppointmentModalOpen) return null;
 
@@ -218,7 +220,7 @@ export function AppointmentModal() {
               onChange={(e) => setSendSms(e.target.checked)}
               className="rounded accent-[#2D4A3E]"
             />
-            <span>Hastaya otomatik randevu onay SMS'i gönder</span>
+            <span>Hastaya otomatik randevu onay SMS&apos;i gönder</span>
           </label>
 
           {/* Actions */}
