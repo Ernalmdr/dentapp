@@ -24,7 +24,19 @@ export interface InvoiceLine {
   total: number;
 }
 
-export interface Invoice {
+export interface InvoiceBuyer {
+  invoiceType?: string;
+  buyerName: string;
+  buyerAddress?: string;
+  buyerCity?: string;
+  buyerDistrict?: string;
+  buyerCountry?: string;
+  buyerTaxOffice?: string;
+  buyerTaxNo?: string;
+  buyerEmail?: string;
+}
+
+export interface Invoice extends InvoiceBuyer {
   id: string;
   number: string;
   status: "Kesildi" | "İptal";
@@ -35,8 +47,19 @@ export interface Invoice {
 
 const percent = z.number().int().min(0).max(100);
 
+const buyerText = z.string().trim().max(300).optional();
+
 export const invoiceInput = z.object({
   issuedAt: z.iso.date().optional(),
+  invoiceType: buyerText,
+  buyerName: z.string().trim().min(1).max(200),
+  buyerAddress: z.string().trim().max(500).optional(),
+  buyerCity: buyerText,
+  buyerDistrict: buyerText,
+  buyerCountry: buyerText,
+  buyerTaxOffice: buyerText,
+  buyerTaxNo: buyerText,
+  buyerEmail: buyerText,
   items: z
     .array(
       z.object({
@@ -64,8 +87,18 @@ const invoicedTreatmentIds = (clinicId: string) =>
 /** Charged treatments of the patient that are not on a live invoice yet. */
 export async function listBillableTreatments(clinicId: string, patientId: string) {
   const rows = await db
-    .select({ id: pt.id, name: pt.name, toothNo: pt.toothNo, priceKurus: pt.priceKurus, vatPercent: pt.vatPercent, status: pt.status })
+    .select({
+      id: pt.id,
+      name: pt.name,
+      toothNo: pt.toothNo,
+      priceKurus: pt.priceKurus,
+      vatPercent: pt.vatPercent,
+      status: pt.status,
+      dentistName: schema.user.name,
+      createdAt: pt.createdAt,
+    })
     .from(pt)
+    .leftJoin(schema.user, eq(schema.user.id, pt.dentistId))
     .where(
       and(
         eq(pt.clinicId, clinicId),
@@ -74,7 +107,13 @@ export async function listBillableTreatments(clinicId: string, patientId: string
         notInArray(pt.id, invoicedTreatmentIds(clinicId)),
       ),
     );
-  return rows.map(({ priceKurus, toothNo, ...r }) => ({ ...r, toothNo: toothNo ?? undefined, price: fromKurus(priceKurus) }));
+  return rows.map(({ priceKurus, toothNo, dentistName, createdAt, ...r }) => ({
+    ...r,
+    toothNo: toothNo ?? undefined,
+    dentistName: dentistName ?? undefined,
+    createdAt: createdAt.toISOString(),
+    price: fromKurus(priceKurus),
+  }));
 }
 
 function toLine(row: typeof item.$inferSelect): InvoiceLine {
@@ -106,12 +145,22 @@ export async function listInvoices(clinicId: string, patientId: string): Promise
     .select()
     .from(item)
     .where(inArray(item.invoiceId, invoices.map((i) => i.id)));
+  const opt = (v: string | null) => v ?? undefined;
   return invoices.map((i) => ({
     id: i.id,
     number: i.number,
     status: i.status,
     issuedAt: i.issuedAt,
     total: fromKurus(i.totalKurus),
+    invoiceType: opt(i.invoiceType),
+    buyerName: i.buyerName,
+    buyerAddress: opt(i.buyerAddress),
+    buyerCity: opt(i.buyerCity),
+    buyerDistrict: opt(i.buyerDistrict),
+    buyerCountry: opt(i.buyerCountry),
+    buyerTaxOffice: opt(i.buyerTaxOffice),
+    buyerTaxNo: opt(i.buyerTaxNo),
+    buyerEmail: opt(i.buyerEmail),
     items: items.filter((it) => it.invoiceId === i.id).map(toLine),
   }));
 }
@@ -149,6 +198,7 @@ export async function createInvoice(
       ...totals,
     };
   });
+  const { items: _items, issuedAt: _issued, ...buyer } = input;
   const issuedAt = input.issuedAt ?? todayInClinic();
   const year = Number(issuedAt.slice(0, 4));
 
@@ -170,6 +220,7 @@ export async function createInvoice(
         number: `FT-${year}-${String(last).padStart(4, "0")}`,
         issuedAt,
         totalKurus: lines.reduce((s, l) => s + l.totalKurus, 0),
+        ...buyer,
         createdBy: userId,
       })
       .returning({ id: inv.id });

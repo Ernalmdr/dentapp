@@ -21,6 +21,53 @@ import { PatientGate, useCurrentPatient } from "@/lib/current-patient";
 import { formatCurrency } from "@/lib/utils";
 import { InvoiceItem } from "@/lib/types";
 import { useModal } from "@/components/modals/ModalContext";
+import { toTrDate } from "@/lib/account-client";
+import { toDayAndTime } from "@/lib/calendar-week";
+import { lineTotals } from "@/lib/invoice-math";
+import { fromKurus, toKurus } from "@/lib/money";
+import { usePatientInvoices, type BillableTreatmentDto, type InvoiceDto } from "@/lib/invoices-client";
+
+const DRAFT_NUMBER = "Kayıtta atanır";
+
+/** A treatment waiting to be invoiced, as a draft line with VAT-inclusive totals. */
+function draftLine(t: BillableTreatmentDto): InvoiceItem {
+  const totals = lineTotals({ grossKurus: toKurus(t.price), discountPercent: 0, withholdingPercent: 0, vatPercent: t.vatPercent });
+  return {
+    id: t.id,
+    date: toTrDate(t.createdAt),
+    toothNo: t.toothNo ?? 0,
+    treatment: t.name,
+    dentist: t.dentistName ?? "-",
+    amount: t.price,
+    discountPercent: 0,
+    discount: fromKurus(totals.discountKurus),
+    withholdingPercent: 0,
+    withholding: fromKurus(totals.withholdingKurus),
+    vatPercent: t.vatPercent,
+    vat: fromKurus(totals.vatKurus),
+    total: fromKurus(totals.totalKurus),
+    currency: "TRY",
+  };
+}
+
+function savedLines(inv: InvoiceDto): InvoiceItem[] {
+  return inv.items.map((l) => ({
+    id: l.id,
+    date: toTrDate(inv.issuedAt),
+    toothNo: l.toothNo ?? 0,
+    treatment: l.description,
+    dentist: "-",
+    amount: l.gross,
+    discountPercent: l.discountPercent,
+    discount: l.discount,
+    withholdingPercent: l.withholdingPercent,
+    withholding: l.withholding,
+    vatPercent: l.vatPercent,
+    vat: l.vat,
+    total: l.total,
+    currency: "TRY",
+  }));
+}
 
 export default function PatientFaturaPage() {
   return (
@@ -41,7 +88,7 @@ function PatientFaturaPageContent() {
 
   // Form states
   const [faturayiKesen, setFaturayiKesen] = useState("-- / 0000000000");
-  const [tarih, setTarih] = useState("2026-11-21");
+  const [tarih, setTarih] = useState(() => toDayAndTime(new Date()).date);
   const [saat, setSaat] = useState("14:30");
   const [sayin, setSayin] = useState(fullName);
   const [adres, setAdres] = useState(patient.address || "Kadıköy, İstanbul");
@@ -49,15 +96,75 @@ function PatientFaturaPageContent() {
   const [ilce, setIlce] = useState("KARŞIYAKA");
 
   const [faturaTuru, setFaturaTuru] = useState("Eski Tip / Basılı");
-  const [faturaNo, setFaturaNo] = useState("FTR-2026-0042");
+  const [faturaNo, setFaturaNo] = useState(DRAFT_NUMBER);
   const [vergiDairesi, setVergiDairesi] = useState("Karşıyaka VD");
   const [vergiNo, setVergiNo] = useState(patient.tcNo || "23456789012");
   const [ulke, setUlke] = useState("TÜRKİYE");
   const [eposta, setEposta] = useState(patient.email || "hasta@email.com");
 
-  // Invoice items state - starts empty as requested and shown in screenshot
-  const [items, setItems] = useState<InvoiceItem[]>([]);
+  // Draft = every billable treatment except the ones taken out; -1 views the draft,
+  // 0..n-1 view saved invoices (newest first) with Önceki / Sonraki.
+  const { invoices, billable, create } = usePatientInvoices(patientId);
+  const [excluded, setExcluded] = useState<string[]>([]);
+  const [viewIndex, setViewIndex] = useState(-1);
+  const viewing = viewIndex >= 0 ? invoices[viewIndex] : undefined;
+  const items: InvoiceItem[] = viewing
+    ? savedLines(viewing)
+    : billable.filter((t) => !excluded.includes(t.id)).map(draftLine);
   const [selectedItems, setSelectedItems] = useState<string[]>([]);
+
+  const showInvoice = (index: number) => {
+    setViewIndex(index);
+    setSelectedItems([]);
+    const inv = invoices[index];
+    if (!inv) {
+      setFaturaNo(DRAFT_NUMBER);
+      return;
+    }
+    setFaturaNo(`${inv.number}${inv.status === "İptal" ? " (İptal)" : ""}`);
+    setTarih(inv.issuedAt);
+    setSayin(inv.buyerName);
+    setAdres(inv.buyerAddress ?? "");
+    setSehir(inv.buyerCity ?? "");
+    setIlce(inv.buyerDistrict ?? "");
+    setUlke(inv.buyerCountry ?? "");
+    setFaturaTuru(inv.invoiceType ?? faturaTuru);
+    setVergiDairesi(inv.buyerTaxOffice ?? "");
+    setVergiNo(inv.buyerTaxNo ?? "");
+    setEposta(inv.buyerEmail ?? "");
+  };
+
+  const saveInvoice = async () => {
+    if (viewing) {
+      showToast("Kesilmiş fatura değiştirilemez.", "info");
+      return;
+    }
+    if (items.length === 0) {
+      showToast("Faturalanacak onaylı tedavi yok.", "info");
+      return;
+    }
+    try {
+      const created = await create({
+        issuedAt: tarih,
+        invoiceType: faturaTuru,
+        buyerName: sayin,
+        buyerAddress: adres,
+        buyerCity: sehir,
+        buyerDistrict: ilce,
+        buyerCountry: ulke,
+        buyerTaxOffice: vergiDairesi,
+        buyerTaxNo: vergiNo,
+        buyerEmail: eposta,
+        items: items.map((i) => ({ patientTreatmentId: i.id })),
+      });
+      setExcluded([]);
+      setViewIndex(0);
+      setFaturaNo(created.number);
+      showToast(`✓ Fatura ${created.number} başarıyla kaydedildi.`, "success");
+    } catch (e) {
+      showToast((e as Error).message, "error");
+    }
+  };
 
   const toggleSelectItem = (id: string) => {
     setSelectedItems((prev) =>
@@ -73,33 +180,20 @@ function PatientFaturaPageContent() {
     }
   };
 
+  // + brings back the first treatment taken out of the draft.
   const addItem = () => {
-    const newItem: InvoiceItem = {
-      id: String(Date.now()),
-      date: new Date().toLocaleDateString("tr-TR"),
-      toothNo: 16,
-      treatment: "Kompozit Dolgu",
-      dentist: patient.dentist || "Dr. Selin Yılmaz",
-      amount: 1500,
-      discountPercent: 0,
-      discount: 0,
-      withholdingPercent: 0,
-      withholding: 0,
-      vatPercent: 10,
-      vat: 150,
-      total: 1650,
-      currency: "TRY",
-    };
-    setItems((prev) => [...prev, newItem]);
+    if (viewing || excluded.length === 0) {
+      showToast("Eklenecek başka onaylı tedavi yok.", "info");
+      return;
+    }
+    setExcluded((prev) => prev.slice(1));
   };
 
   const removeItem = () => {
-    if (selectedItems.length > 0) {
-      setItems((prev) => prev.filter((i) => !selectedItems.includes(i.id)));
-      setSelectedItems([]);
-    } else if (items.length > 0) {
-      setItems((prev) => prev.slice(0, -1));
-    }
+    if (viewing) return;
+    const ids = selectedItems.length > 0 ? selectedItems : items.slice(-1).map((i) => i.id);
+    setExcluded((prev) => [...prev, ...ids]);
+    setSelectedItems([]);
   };
 
   const totalAmount = items.reduce((sum, item) => sum + item.total, 0);
@@ -118,7 +212,8 @@ function PatientFaturaPageContent() {
             type="button"
             title="Geri Al"
             onClick={() => {
-              setItems([]);
+              setExcluded([]);
+              showInvoice(-1);
               showToast("Fatura kalemleri sıfırlandı.", "info");
             }}
             className="rounded-lg border border-[#E6E1D8] bg-[#EEEBE4] p-2 text-[#3F4540] shadow-2xs hover:bg-[#EADFC8] hover:text-[#1C211E] transition-colors cursor-pointer dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE] dark:hover:bg-[#1E3026]"
@@ -136,7 +231,7 @@ function PatientFaturaPageContent() {
           <button
             type="button"
             title="Faturayı Kaydet"
-            onClick={() => showToast(`✓ Fatura FTR-${faturaNo} başarıyla kaydedildi.`, "success")}
+            onClick={saveInvoice}
             className="rounded-lg border border-[#E6E1D8] bg-[#EEEBE4] p-2 text-[#3F4540] shadow-2xs hover:bg-[#EADFC8] hover:text-[#1C211E] transition-colors cursor-pointer dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE] dark:hover:bg-[#1E3026]"
           >
             <Save className="h-4 w-4" />
@@ -152,7 +247,11 @@ function PatientFaturaPageContent() {
           <button
             type="button"
             title="Önceki"
-            onClick={() => showToast("Önceki fatura kaydına geçildi.", "info")}
+            onClick={() =>
+              viewIndex + 1 < invoices.length
+                ? showInvoice(viewIndex + 1)
+                : showToast("Daha eski fatura yok.", "info")
+            }
             className="rounded-lg border border-[#E6E1D8] bg-[#EEEBE4] p-2 text-[#3F4540] shadow-2xs hover:bg-[#EADFC8] hover:text-[#1C211E] transition-colors cursor-pointer dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE] dark:hover:bg-[#1E3026]"
           >
             <ArrowLeft className="h-4 w-4" />
@@ -160,7 +259,7 @@ function PatientFaturaPageContent() {
           <button
             type="button"
             title="Sonraki"
-            onClick={() => showToast("Sonraki fatura kaydına geçildi.", "info")}
+            onClick={() => (viewIndex >= 0 ? showInvoice(viewIndex - 1) : showToast("Taslaktasınız.", "info"))}
             className="rounded-lg border border-[#E6E1D8] bg-[#EEEBE4] p-2 text-[#3F4540] shadow-2xs hover:bg-[#EADFC8] hover:text-[#1C211E] transition-colors cursor-pointer dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE] dark:hover:bg-[#1E3026]"
           >
             <ArrowRight className="h-4 w-4" />
