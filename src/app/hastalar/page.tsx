@@ -23,7 +23,7 @@ import {
   FileText,
   AlertCircle,
 } from "lucide-react";
-import { patients as initialPatients } from "@/lib/mock-data";
+import { usePatients, createPatient, deletePatient } from "@/lib/patients-client";
 import { Patient, PatientStatus } from "@/lib/types";
 import { cn, formatDate, formatPhone } from "@/lib/utils";
 import StatusBadge from "@/components/ui/StatusBadge";
@@ -70,7 +70,7 @@ function getInitials(firstName: string, lastName: string): string {
 
 export default function HastalarPage() {
   const { openAppointmentModal } = useModal();
-  const [patientList, setPatientList] = useState<Patient[]>(initialPatients);
+  const { patients: patientList } = usePatients();
   const [activeTab, setActiveTab] = useState<TabKey>("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [treatmentFilter, setTreatmentFilter] = useState("");
@@ -189,33 +189,36 @@ export default function HastalarPage() {
     activeTab !== "all";
 
   // Create Patient Handler
-  const handleCreatePatient = (e: React.FormEvent) => {
+  const handleCreatePatient = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newPatient.firstName.trim() || !newPatient.lastName.trim() || !newPatient.tcNo.trim()) {
       alert("Lütfen gerekli alanları doldurunuz.");
       return;
     }
 
-    const created: Patient = {
-      id: String(Date.now()),
-      hsNo: `HS-${10250 + patientList.length + 1}`,
-      firstName: newPatient.firstName.trim(),
-      lastName: newPatient.lastName.trim(),
-      gender: newPatient.gender,
-      age: Number(newPatient.age) || 30,
-      birthDate: "1994-01-01",
-      tcNo: newPatient.tcNo.trim(),
-      phone: newPatient.phone.trim(),
-      status: newPatient.status,
-      lastTreatment: newPatient.lastTreatment,
-      registrationDate: new Date().toISOString().split("T")[0],
-      dentist: "Dr. Selin Yılmaz",
-      city: "İstanbul",
-      district: "Kadıköy",
-      country: "Türkiye",
-    };
+    // The form asks for age only; store an approximate birth date (1 January).
+    const birthYear = new Date().getFullYear() - (Number(newPatient.age) || 30);
+    let created: Patient;
+    try {
+      created = await createPatient({
+        firstName: newPatient.firstName.trim(),
+        lastName: newPatient.lastName.trim(),
+        gender: newPatient.gender,
+        birthDate: `${birthYear}-01-01`,
+        tcNo: newPatient.tcNo.trim(),
+        phone: newPatient.phone.trim(),
+        status: newPatient.status,
+        lastTreatment: newPatient.lastTreatment,
+        dentist: "Dr. Selin Yılmaz",
+        city: "İstanbul",
+        district: "Kadıköy",
+        country: "Türkiye",
+      });
+    } catch (err) {
+      showNotification(`Hasta eklenemedi: ${(err as Error).message}`);
+      return;
+    }
 
-    setPatientList([created, ...patientList]);
     setIsAddModalOpen(false);
     setNewPatient({
       firstName: "",
@@ -234,10 +237,13 @@ export default function HastalarPage() {
   const handleDeletePatient = (id: string) => {
     const p = patientList.find((item) => item.id === id);
     if (confirm(`${p?.firstName} ${p?.lastName} kaydını silmek istediğinize emin misiniz?`)) {
-      setPatientList((prev) => prev.filter((item) => item.id !== id));
-      setSelectedIds((prev) => prev.filter((item) => item !== id));
-      setActiveMenuId(null);
-      showNotification("Hasta kaydı silindi.");
+      deletePatient(id)
+        .then(() => {
+          setSelectedIds((prev) => prev.filter((item) => item !== id));
+          setActiveMenuId(null);
+          showNotification("Hasta kaydı silindi.");
+        })
+        .catch((err: Error) => showNotification(`Hasta silinemedi: ${err.message}`));
     }
   };
 

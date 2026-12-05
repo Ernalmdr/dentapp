@@ -2,7 +2,28 @@ This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-
 
 ## Getting Started
 
-First, run the development server:
+### Database and login
+
+Patients, appointments and logins are stored in Postgres (Drizzle ORM + Better Auth).
+
+1. Start a Postgres 16 database, for example:
+   ```bash
+   docker run -d --name dentapp-db -e POSTGRES_USER=dentapp -e POSTGRES_PASSWORD=dentapp -p 5432:5432 postgres:16
+   ```
+   For hosting, any Postgres works (Neon, Supabase, RDS…). Pick an EU region for patient data.
+2. `cp .env.example .env.local` and set `DATABASE_URL` and `BETTER_AUTH_SECRET` (`openssl rand -base64 32`).
+3. `npm run db:migrate` to create the tables, then `npm run db:seed` for demo patients and this week's appointments.
+4. Run the app and open `/register` to create the first account (the clinic owner).
+   After that, sign-up is closed unless `AUTH_ALLOW_SIGNUP=true`.
+
+After changing `src/db/schema.ts`, run `npm run db:generate` and commit the new file in `drizzle/`.
+
+Code map: `src/db/` (schema, seed), `src/lib/server/` (auth, data access, server-only),
+`src/app/api/` (JSON routes the client pages call), `src/proxy.ts` (redirects signed-out visitors to `/login`).
+
+### Development server
+
+Run the development server:
 
 ```bash
 npm run dev

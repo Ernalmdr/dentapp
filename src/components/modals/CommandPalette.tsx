@@ -4,13 +4,14 @@ import React, { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { Search, User, Calendar, FileText, Stethoscope, Image, DollarSign, ArrowRight, CornerDownLeft } from "lucide-react";
 import { useModal } from "./ModalContext";
-import { patients } from "@/lib/mock-data";
+import { usePatients } from "@/lib/patients-client";
 
 export function CommandPalette() {
   const { isCommandPaletteOpen, closeCommandPalette, openAppointmentModal } = useModal();
   const [query, setQuery] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
   const router = useRouter();
+  const { patients } = usePatients(isCommandPaletteOpen);
 
   useEffect(() => {
     if (isCommandPaletteOpen) {

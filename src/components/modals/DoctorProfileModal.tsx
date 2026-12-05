@@ -34,31 +34,34 @@ export function DoctorProfileModal() {
 
   if (!isProfileModalOpen) return null;
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) {
       showToast("Lütfen geçerli bir hekim adı girin.", "info");
       return;
     }
 
-    updateDoctorProfile({
+    const result = await updateDoctorProfile({
       name: name.trim(),
       title: title.trim(),
       role: role.trim(),
       specialty: specialty.trim(),
       clinicName: clinicName.trim(),
-      email: email.trim(),
       phone: phone.trim(),
     });
+    if (!result.ok) {
+      showToast(result.error, "error");
+      return;
+    }
 
     showToast(`✓ Hekim profili güncellendi: ${name.trim()}`, "success");
     closeProfileModal();
   };
 
   const handleSelectDoctor = (doc: typeof user) => {
-    switchUser(doc);
-    showToast(`✓ Aktif hekim değiştirildi: ${doc.name}`, "success");
+    // Switching doctors requires that doctor's own password.
     closeProfileModal();
+    switchUser(doc);
   };
 
   return (
@@ -217,8 +220,9 @@ export function DoctorProfileModal() {
                   <input
                     type="email"
                     value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    className="w-full rounded-xl border border-stone-200 dark:border-[#243B2F] bg-stone-50/50 dark:bg-[#1A2C23] pl-9 pr-3 py-2 text-xs text-stone-900 dark:text-[#ECF3EE] dark:placeholder-[#5E7569] focus:border-[#2D4A3E] focus:outline-hidden"
+                    readOnly
+                    title="E-posta adresi giriş için kullanılır ve buradan değiştirilemez."
+                    className="opacity-70 cursor-not-allowed w-full rounded-xl border border-stone-200 dark:border-[#243B2F] bg-stone-50/50 dark:bg-[#1A2C23] pl-9 pr-3 py-2 text-xs text-stone-900 dark:text-[#ECF3EE] dark:placeholder-[#5E7569] focus:border-[#2D4A3E] focus:outline-hidden"
                   />
                 </div>
               </div>

@@ -1,5 +1,11 @@
+import { api } from "./api-client";
+
 export interface CalendarAppointment {
   id: string;
+  patientId?: string;
+  date?: string; // YYYY-MM-DD, clinic time
+  startsAt?: string; // ISO instant
+  durationMinutes?: number;
   patientName: string;
   dentist: string;
   treatment: string;
@@ -101,28 +107,48 @@ export const initialAppointmentsList: CalendarAppointment[] = [
   },
 ];
 
-export const STORAGE_KEY = "dentapp_calendar_appointments";
+// Seed data only (see src/db/seed.ts). Live data comes from /api/appointments.
 
-export function getStoredAppointments(): CalendarAppointment[] {
-  if (typeof window === "undefined") return initialAppointmentsList;
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-    }
-  } catch {
-    // fallback
-  }
-  return initialAppointmentsList;
+const UPDATED_EVENT = "dentapp_appointments_updated";
+
+function notify() {
+  window.dispatchEvent(new Event(UPDATED_EVENT));
 }
 
-export function saveStoredAppointments(list: CalendarAppointment[]) {
-  if (typeof window === "undefined") return;
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
-    window.dispatchEvent(new Event("dentapp_appointments_updated"));
-  } catch {
-    // ignore
-  }
+/** Subscribe to changes made by any component on this page. Returns an unsubscribe fn. */
+export function onAppointmentsChanged(fn: () => void) {
+  window.addEventListener(UPDATED_EVENT, fn);
+  return () => window.removeEventListener(UPDATED_EVENT, fn);
+}
+
+/** Appointments in [from, to); defaults to the current clinic week. */
+export function fetchAppointments(range?: { from: Date; to: Date }) {
+  const qs = range ? `?from=${range.from.toISOString()}&to=${range.to.toISOString()}` : "";
+  return api<CalendarAppointment[]>(`/api/appointments${qs}`);
+}
+
+export type AppointmentDraft = Pick<CalendarAppointment, "patientName" | "dentist" | "treatment"> &
+  Partial<Pick<CalendarAppointment, "patientId" | "phone" | "notes" | "status" | "durationMinutes" | "day" | "time" | "startsAt">>;
+
+export async function createAppointment(draft: AppointmentDraft) {
+  const created = await api<CalendarAppointment>("/api/appointments", {
+    method: "POST",
+    body: JSON.stringify(draft),
+  });
+  notify();
+  return created;
+}
+
+export async function updateAppointment(id: string, patch: Partial<AppointmentDraft>) {
+  const updated = await api<CalendarAppointment>(`/api/appointments/${id}`, {
+    method: "PATCH",
+    body: JSON.stringify(patch),
+  });
+  notify();
+  return updated;
+}
+
+export async function deleteAppointment(id: string) {
+  await api<void>(`/api/appointments/${id}`, { method: "DELETE" });
+  notify();
 }
