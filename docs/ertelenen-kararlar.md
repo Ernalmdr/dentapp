@@ -1,0 +1,15 @@
+# Ertelenen Kararlar
+
+Şimdilik basit tutulan, ileride yeniden düşünülecek konular. Yeni bir geçici çözüm eklendiğinde buraya da yazılır; konu ele alındığında satır silinir ya da "Çözüldü" diye işaretlenir.
+
+| Konu | Şu anki durum | İleride düşünülecek | Kod |
+| --- | --- | --- | --- |
+| Taksitli gider | "Taksitli" yalnızca bir durum etiketi, taksit planı tutulmuyor. Kasada "Ödendi" gibi tam tutar sayılıyor. | Taksit planı (vade, tutar, ödendi bilgisi) ve kasaya taksit taksit yansıması. | `src/lib/finance.ts` (`PAID_EXPENSE_STATUSES`) |
+| Tedavi başına tüketim | "Tedavi Başına" tüketim tipi yalnızca etiket. | Tedavi tamamlanınca bağlı malzemelerin stoktan otomatik düşmesi. | `src/lib/stock.ts` (`CONSUMPTION_TYPES`) |
+| Stok alımı ve gider | Stoğa giriş gider kaydı oluşturmuyor, gider Gider Kartı'ndan ayrıca giriliyor. | Alım girişinin gidere (ve firmaya) bağlanması, çift kaydın önlenmesi. | `src/lib/server/stock.ts` |
+| Stok hareket geçmişi | Her giriş/çıkış/düzeltme kaydediliyor ama arayüzde listelenmiyor. | Ürün bazında hareket geçmişi ekranı. | `stock_movements` tablosu |
+| Döviz | Kasa toplamları yalnızca TRY giderleri sayıyor; USD/EUR giderler listede görünür, toplama girmez. | Kur dönüşümü ya da para birimi bazında toplamlar. | `src/lib/server/expenses.ts` (`getFinanceOverview`) |
+| Gider yetkisi | Giderler "Fatura ve hesap" (`billing`) yetkisine bağlı; sekreter de görebiliyor. | Ayrı bir "Finans / Gider" yetki alanı. | `src/lib/permissions.ts` |
+| Hareketler listesi | Son 500 tahsilat ve 500 gider gösteriliyor, tarih filtresi yok. Toplamlar her şeyi kapsıyor. | Tarih aralığı filtresi ve sayfalama. | `src/lib/server/expenses.ts` (`MOVEMENT_LIMIT`) |
+| e-Fatura | Faturalar klinik içi numaralı (FT-YYYY-NNNN), e-Fatura/e-Arşiv entegrasyonu yok. | GİB entegrasyonu. | `src/lib/server/invoices.ts` |
+| Demo klinik | Her build'de demo klinik ve herkese açık demo hesap kuruluyor. | Gerçek kullanıma geçerken `DEMO_SEED=false` ve demo hesabın silinmesi. | `src/db/seed.ts` |
