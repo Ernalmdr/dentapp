@@ -1,11 +1,12 @@
 import "server-only";
 import { betterAuth } from "better-auth";
-import { APIError } from "better-auth/api";
+import { APIError, createAuthMiddleware, getSessionFromCtx } from "better-auth/api";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { nextCookies } from "better-auth/next-js";
 import { organization } from "better-auth/plugins";
 import { and, asc, count, eq, gt } from "drizzle-orm";
 import { db, schema } from "@/db";
+import { DEMO_EMAIL } from "@/lib/demo";
 import { ac, roles } from "@/lib/permissions";
 import { resetTreatments } from "./treatments";
 
@@ -46,6 +47,9 @@ async function assertSignupAllowed(email: string) {
   }
 }
 
+/** Account changes that would lock other visitors out of the shared demo account. */
+const DEMO_LOCKED_PATHS = new Set(["/change-password", "/change-email", "/delete-user"]);
+
 export const auth = betterAuth({
   database: drizzleAdapter(db, {
     provider: "pg",
@@ -73,6 +77,15 @@ export const auth = betterAuth({
       specialty: { type: "string", required: false },
       phone: { type: "string", required: false },
     },
+  },
+  hooks: {
+    before: createAuthMiddleware(async (ctx) => {
+      if (!DEMO_LOCKED_PATHS.has(ctx.path)) return;
+      const session = await getSessionFromCtx(ctx);
+      if (session?.user.email === DEMO_EMAIL) {
+        throw new APIError("FORBIDDEN", { message: "Demo hesabının şifresi ve e-postası değiştirilemez." });
+      }
+    }),
   },
   databaseHooks: {
     user: {

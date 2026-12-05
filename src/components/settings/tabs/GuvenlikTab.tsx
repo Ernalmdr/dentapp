@@ -3,6 +3,9 @@
 import React, { useState } from "react";
 import { Monitor, Smartphone, Eye, EyeOff, LogOut, ShieldCheck } from "lucide-react";
 import { SecuritySettings } from "@/lib/settings-types";
+import { toDayAndTime } from "@/lib/calendar-week";
+import { toTrDate } from "@/lib/account-client";
+import { useSessions } from "@/lib/sessions-client";
 import {
   SettingsCard,
   SettingsToggleRow,
@@ -27,8 +30,9 @@ export default function GuvenlikTab({
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPasswords, setShowPasswords] = useState(false);
   const [passwordError, setPasswordError] = useState<string | null>(null);
+  const { sessions, revokeSession, changePassword } = useSessions();
 
-  const handlePasswordSubmit = (e: React.FormEvent) => {
+  const handlePasswordSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setPasswordError(null);
 
@@ -57,23 +61,27 @@ export default function GuvenlikTab({
       return;
     }
 
+    try {
+      await changePassword(currentPassword, newPassword);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Şifre güncellenemedi.";
+      setPasswordError(msg);
+      onNotify?.(msg, "error");
+      return;
+    }
     setCurrentPassword("");
     setNewPassword("");
     setConfirmPassword("");
     onNotify?.("Şifreniz başarıyla güncellendi.", "success");
   };
 
-  const handleTerminateSession = (sessionId: string) => {
-    const target = value.sessions.find((s) => s.id === sessionId);
-    onChange({
-      ...value,
-      sessions: value.sessions.filter((s) => s.id !== sessionId),
-    });
-    if (target) {
-      onNotify?.(
-        `${target.device} (${target.browser}) oturumu kapatıldı.`,
-        "info"
-      );
+  const handleTerminateSession = async (token: string) => {
+    const target = sessions.find((s) => s.token === token);
+    try {
+      await revokeSession(token);
+      if (target) onNotify?.(`${target.device} (${target.browser}) oturumu kapatıldı.`, "info");
+    } catch (err) {
+      onNotify?.(err instanceof Error ? err.message : "Oturum kapatılamadı.", "error");
     }
   };
 
@@ -195,15 +203,13 @@ export default function GuvenlikTab({
 
       <SettingsCard title="Aktif Oturumlar">
         <div className="divide-y divide-[#ECE8E1] dark:divide-[#243B2F]">
-          {value.sessions.map((session) => {
-            const isMobile =
-              session.device.toLowerCase().includes("telefon") ||
-              session.device.toLowerCase().includes("mobil");
-            const DeviceIcon = isMobile ? Smartphone : Monitor;
+          {sessions.map((session) => {
+            const DeviceIcon = session.device === "Bilgisayar" ? Monitor : Smartphone;
+            const lastActive = session.lastActive.toISOString();
 
             return (
               <div
-                key={session.id}
+                key={session.token}
                 className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 py-3.5 first:pt-0 last:pb-0"
               >
                 <div className="flex items-center gap-3">
@@ -215,7 +221,7 @@ export default function GuvenlikTab({
                       {session.device} · {session.browser}
                     </p>
                     <p className="text-xs text-[#5F665F] dark:text-[#A2B5A8]">
-                      Son etkinlik: {session.lastActive}
+                      Son etkinlik: {toTrDate(lastActive)} {toDayAndTime(session.lastActive).time}
                     </p>
                   </div>
                 </div>
@@ -228,7 +234,7 @@ export default function GuvenlikTab({
                   ) : (
                     <button
                       type="button"
-                      onClick={() => handleTerminateSession(session.id)}
+                      onClick={() => handleTerminateSession(session.token)}
                       className="inline-flex items-center gap-1.5 rounded-xl border border-[#E6E1D8] dark:border-[#243B2F] bg-white dark:bg-[#1A2C23] px-3 py-1.5 text-xs font-medium text-[#B3261E] dark:text-[#F28B82] hover:bg-[#FDF2F2] dark:hover:bg-[#2F1B1A] transition-colors cursor-pointer"
                     >
                       <LogOut className="h-3.5 w-3.5" />

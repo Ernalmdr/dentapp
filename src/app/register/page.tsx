@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   User,
   Mail,
@@ -19,15 +19,26 @@ import { useAuth } from "@/lib/auth-context";
 import { useModal } from "@/components/modals/ModalContext";
 
 export default function RegisterPage() {
+  return (
+    <React.Suspense fallback={null}>
+      <RegisterForm />
+    </React.Suspense>
+  );
+}
+
+function RegisterForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  // Opened from an invitation link (/davet/[id]): join that clinic instead of opening a new one.
+  const invitationId = searchParams.get("invitation") ?? undefined;
   const { register } = useAuth();
   const { showToast } = useModal();
 
   const [name, setName] = useState("");
   const [title, setTitle] = useState("Diş Hekimi");
   const [specialty, setSpecialty] = useState("Genel Diş Hekimliği");
-  const [clinicName, setClinicName] = useState("");
-  const [email, setEmail] = useState("");
+  const [clinicName, setClinicName] = useState(searchParams.get("clinic") ?? "");
+  const [email, setEmail] = useState(searchParams.get("email") ?? "");
   const [phone, setPhone] = useState("+90 (5");
   const [password, setPassword] = useState("");
   const [terms, setTerms] = useState(true);
@@ -63,6 +74,7 @@ export default function RegisterPage() {
       phone: phone.trim(),
       password,
       role: "Klinik Sahibi & Hekim",
+      invitationId,
     });
     setLoading(false);
     if (!result.ok) {
@@ -70,7 +82,12 @@ export default function RegisterPage() {
       return;
     }
 
-    showToast(`✓ Hoş geldiniz ${name.trim()}! Hesabınız ve kliniğiniz başarıyla oluşturuldu.`, "success");
+    showToast(
+      invitationId
+        ? `✓ Hoş geldiniz ${name.trim()}! Hesabınız oluşturuldu ve ${clinicName.trim()} kliniğine katıldınız.`
+        : `✓ Hoş geldiniz ${name.trim()}! Hesabınız ve kliniğiniz başarıyla oluşturuldu.`,
+      "success"
+    );
     router.push("/");
     router.refresh();
   };
@@ -217,6 +234,7 @@ export default function RegisterPage() {
                   <input
                     type="text"
                     required
+                    readOnly={Boolean(invitationId)}
                     value={clinicName}
                     onChange={(e) => setClinicName(e.target.value)}
                     placeholder="Örn: DentArt Ağız & Diş Polikliniği"

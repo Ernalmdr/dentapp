@@ -171,19 +171,10 @@ export interface AppearanceSettings {
   timezone: string;
 }
 
-export interface ActiveSessionItem {
-  id: string;
-  device: string;
-  browser: string;
-  lastActive: string;
-  isCurrent: boolean;
-}
-
 export interface SecuritySettings {
   twoFactorAuth: boolean;
   maskPatientData: boolean;
   sessionTimeout: string;
-  sessions: ActiveSessionItem[];
 }
 
 export interface BackupSettings {
@@ -431,22 +422,6 @@ export const DEFAULT_SETTINGS: AllClinicSettings = {
     twoFactorAuth: false,
     maskPatientData: true,
     sessionTimeout: "30 dakika",
-    sessions: [
-      {
-        id: "s1",
-        device: "Bu cihaz",
-        browser: "Chrome",
-        lastActive: "Şu an aktif",
-        isCurrent: true,
-      },
-      {
-        id: "s2",
-        device: "Telefon",
-        browser: "Safari",
-        lastActive: "Dün",
-        isCurrent: false,
-      },
-    ],
   },
   backup: {
     autoBackupEnabled: true,

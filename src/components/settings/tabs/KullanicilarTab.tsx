@@ -1,8 +1,14 @@
 "use client";
 
 import React, { useState } from "react";
-import { Check, Plus, Trash2, UserPlus } from "lucide-react";
-import type { UserMember, UsersAndRolesSettings } from "@/lib/settings-types";
+import { Check, Link2, Trash2, UserPlus } from "lucide-react";
+import type { UserMember } from "@/lib/settings-types";
+import { useModal } from "@/components/modals/ModalContext";
+import { useAuth } from "@/lib/auth-context";
+import { AREA_LABELS, CLINIC_AREAS, ROLE_LABELS, canAccess, isClinicRole, type ClinicRole } from "@/lib/permissions";
+import { useTeam } from "@/lib/team-client";
+import { invitationPath } from "@/lib/team";
+import { toTrDate } from "@/lib/account-client";
 import {
   SettingsCard,
   SettingsField,
@@ -11,9 +17,20 @@ import {
 } from "@/components/settings/SettingsUI";
 import { cn } from "@/lib/utils";
 
-interface KullanicilarTabProps {
-  value: UsersAndRolesSettings;
-  onChange: (val: UsersAndRolesSettings) => void;
+const ROLES = Object.keys(ROLE_LABELS) as ClinicRole[];
+const INVITABLE_ROLES = ROLES.filter((r): r is Exclude<ClinicRole, "owner"> => r !== "owner");
+const roleLabel = (role: string) => (isClinicRole(role) ? ROLE_LABELS[role] : role);
+
+/** One row of the users table: a member, or an invitation that is not accepted yet. */
+interface Row {
+  id: string;
+  kind: "member" | "invitation";
+  initials: string;
+  name: string;
+  title: string;
+  role: string;
+  status: UserMember["status"];
+  lastLogin: string;
 }
 
 function getInitials(input: string): string {
@@ -41,99 +58,85 @@ const STATUS_BADGE_MAP: Record<UserMember["status"], string> = {
     "bg-[#ECE8E1] text-[#5F665F] dark:bg-[#243B2F] dark:text-[#A2B5A8]",
 };
 
-export default function KullanicilarTab({
-  value,
-  onChange,
-}: KullanicilarTabProps) {
+export default function KullanicilarTab() {
+  const { showToast } = useModal();
+  const { user } = useAuth();
+  const { team, invite, changeRole, remove, cancelInvite } = useTeam();
   const [inviteOpen, setInviteOpen] = useState(false);
   const [inviteIdentity, setInviteIdentity] = useState("");
-  const [inviteRole, setInviteRole] = useState(value.roles[0] ?? "Hekim");
+  const [inviteRole, setInviteRole] = useState<Exclude<ClinicRole, "owner">>("hekim");
 
-  const [addRoleOpen, setAddRoleOpen] = useState(false);
-  const [newRoleName, setNewRoleName] = useState("");
-
-  const handleInviteSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    const trimmed = inviteIdentity.trim();
-    if (!trimmed) return;
-
-    const isEmail = trimmed.includes("@");
-    const newUser: UserMember = {
-      id: `u-${Date.now()}`,
-      initials: getInitials(trimmed),
-      name: trimmed,
-      title: "Davet gönderildi",
-      email: isEmail ? trimmed : undefined,
-      role: inviteRole || value.roles[0] || "Hekim",
-      status: "Bekliyor",
+  const rows: Row[] = [
+    ...team.members.map((m) => ({
+      id: m.memberId,
+      kind: "member" as const,
+      initials: getInitials(m.name),
+      name: m.userId === user.id ? `${m.name} (Siz)` : m.name,
+      title: `${m.title} · ${m.email}`,
+      role: m.role,
+      status: "Aktif" as const,
+      lastLogin: m.lastLogin ? toTrDate(m.lastLogin) : "-",
+    })),
+    ...team.invitations.map((i) => ({
+      id: i.id,
+      kind: "invitation" as const,
+      initials: getInitials(i.email),
+      name: i.email,
+      title: `Davet bekliyor · ${toTrDate(i.expiresAt)} tarihine kadar`,
+      role: i.role,
+      status: "Bekliyor" as const,
       lastLogin: "-",
-    };
+    })),
+  ];
 
-    onChange({
-      ...value,
-      users: [...value.users, newUser],
-    });
-    setInviteIdentity("");
-    setInviteRole(value.roles[0] ?? "Hekim");
-    setInviteOpen(false);
+  const fail = (err: unknown) => showToast(err instanceof Error ? err.message : "İşlem başarısız.", "error");
+
+  // No e-mail service yet: the inviter copies the link and sends it themselves.
+  const copyInviteLink = async (invitationId: string) => {
+    const link = `${window.location.origin}${invitationPath(invitationId)}`;
+    try {
+      await navigator.clipboard.writeText(link);
+      showToast("Davet bağlantısı kopyalandı. Davet ettiğiniz kişiye gönderin.", "success");
+    } catch {
+      showToast(`Davet bağlantısı: ${link}`, "info");
+    }
   };
 
-  const handleUserRoleChange = (userId: string, role: string) => {
-    onChange({
-      ...value,
-      users: value.users.map((u) => (u.id === userId ? { ...u, role } : u)),
-    });
-  };
-
-  const handleDeleteUser = (userId: string) => {
-    onChange({
-      ...value,
-      users: value.users.filter((u) => u.id !== userId),
-    });
-  };
-
-  const handleAddRoleSubmit = (e: React.FormEvent) => {
+  const handleInviteSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const trimmed = newRoleName.trim();
-    if (!trimmed) return;
-    if (
-      value.roles.some(
-        (r) => r.toLocaleLowerCase("tr-TR") === trimmed.toLocaleLowerCase("tr-TR")
-      )
-    ) {
+    const email = inviteIdentity.trim();
+    if (!email.includes("@")) {
+      showToast("Lütfen geçerli bir e-posta adresi girin.", "error");
       return;
     }
-
-    onChange({
-      ...value,
-      roles: [...value.roles, trimmed],
-      matrix: value.matrix.map((row) => ({
-        ...row,
-        permissions: {
-          ...row.permissions,
-          [trimmed]: false,
-        },
-      })),
-    });
-    setNewRoleName("");
-    setAddRoleOpen(false);
+    try {
+      const created = await invite(email, inviteRole);
+      setInviteIdentity("");
+      setInviteOpen(false);
+      await copyInviteLink((created as { id: string }).id);
+    } catch (err) {
+      fail(err);
+    }
   };
 
-  const handleTogglePermission = (rowId: string, role: string) => {
-    onChange({
-      ...value,
-      matrix: value.matrix.map((row) =>
-        row.id === rowId
-          ? {
-              ...row,
-              permissions: {
-                ...row.permissions,
-                [role]: !row.permissions[role],
-              },
-            }
-          : row
-      ),
-    });
+  const handleUserRoleChange = async (row: Row, role: string) => {
+    if (row.kind !== "member" || !isClinicRole(role)) return;
+    try {
+      await changeRole(row.id, role);
+      showToast(`${row.name} rolü ${roleLabel(role)} olarak güncellendi.`, "success");
+    } catch (err) {
+      fail(err);
+    }
+  };
+
+  const handleDeleteUser = async (row: Row) => {
+    try {
+      if (row.kind === "member") await remove(row.id);
+      else await cancelInvite(row.id);
+      showToast(row.kind === "member" ? `${row.name} klinikten çıkarıldı.` : "Davet iptal edildi.", "info");
+    } catch (err) {
+      fail(err);
+    }
   };
 
   return (
@@ -158,9 +161,9 @@ export default function KullanicilarTab({
             className="mb-5 p-4 rounded-xl border border-[#E6E1D8] dark:border-[#243B2F] bg-white dark:bg-[#1A2C23] space-y-3"
           >
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <SettingsField label="Ad veya E-posta">
+              <SettingsField label="E-posta">
                 <input
-                  type="text"
+                  type="email"
                   value={inviteIdentity}
                   onChange={(e) => setInviteIdentity(e.target.value)}
                   placeholder="ornek@klinik.com"
@@ -172,12 +175,12 @@ export default function KullanicilarTab({
               <SettingsField label="Rol">
                 <select
                   value={inviteRole}
-                  onChange={(e) => setInviteRole(e.target.value)}
+                  onChange={(e) => setInviteRole(e.target.value as Exclude<ClinicRole, "owner">)}
                   className={settingsSelectClass}
                 >
-                  {value.roles.map((role) => (
+                  {INVITABLE_ROLES.map((role) => (
                     <option key={role} value={role}>
-                      {role}
+                      {ROLE_LABELS[role]}
                     </option>
                   ))}
                 </select>
@@ -200,7 +203,7 @@ export default function KullanicilarTab({
                 disabled={!inviteIdentity.trim()}
                 className="h-9 px-4 rounded-xl bg-[#1F3327] dark:bg-[#3F8F55] text-white text-xs font-medium hover:opacity-90 disabled:opacity-40 disabled:pointer-events-none transition-opacity cursor-pointer"
               >
-                Davet Gönder
+                Davet Oluştur
               </button>
             </div>
           </form>
@@ -218,7 +221,7 @@ export default function KullanicilarTab({
               </tr>
             </thead>
             <tbody className="divide-y divide-[#ECE8E1] dark:divide-[#243B2F]">
-              {value.users.map((user) => (
+              {rows.map((user) => (
                 <tr key={user.id} className="group">
                   <td className="py-3 pr-4">
                     <div className="flex items-center gap-3">
@@ -239,15 +242,14 @@ export default function KullanicilarTab({
                   <td className="py-3 px-3">
                     <select
                       value={user.role}
-                      onChange={(e) =>
-                        handleUserRoleChange(user.id, e.target.value)
-                      }
+                      disabled={user.kind === "invitation" || user.role === "owner"}
+                      onChange={(e) => handleUserRoleChange(user, e.target.value)}
                       aria-label={`${user.name} rolü`}
                       className="h-8 rounded-lg border border-[#E6E1D8] dark:border-[#243B2F] bg-white dark:bg-[#1A2C23] px-2.5 text-xs text-[#1C211E] dark:text-[#ECF3EE] outline-none focus:border-[#1F3327] dark:focus:border-[#3F8F55] cursor-pointer"
                     >
-                      {value.roles.map((role) => (
+                      {(user.role === "owner" ? ROLES : INVITABLE_ROLES).map((role) => (
                         <option key={role} value={role}>
-                          {role}
+                          {ROLE_LABELS[role]}
                         </option>
                       ))}
                     </select>
@@ -268,19 +270,32 @@ export default function KullanicilarTab({
                     {user.lastLogin}
                   </td>
 
-                  <td className="py-3 pl-3 text-right">
+                  <td className="py-3 pl-3 text-right whitespace-nowrap">
+                    {user.kind === "invitation" && (
+                      <button
+                        type="button"
+                        onClick={() => copyInviteLink(user.id)}
+                        aria-label={`${user.name} davet bağlantısını kopyala`}
+                        title="Davet Bağlantısını Kopyala"
+                        className="inline-flex items-center justify-center h-8 w-8 rounded-lg text-[#5F665F] dark:text-[#A2B5A8] hover:text-[#1C211E] dark:hover:text-[#ECF3EE] hover:bg-[#EEEBE4] dark:hover:bg-[#1A2C23] transition-colors cursor-pointer"
+                      >
+                        <Link2 className="h-4 w-4" />
+                      </button>
+                    )}
+                    {user.role !== "owner" && (
                     <button
                       type="button"
-                      onClick={() => handleDeleteUser(user.id)}
+                      onClick={() => handleDeleteUser(user)}
                       aria-label={`${user.name} kullanıcısını sil`}
                       className="inline-flex items-center justify-center h-8 w-8 rounded-lg text-[#5F665F] dark:text-[#A2B5A8] hover:text-[#B3261E] dark:hover:text-[#F28B82] hover:bg-[#B3261E]/10 transition-colors cursor-pointer"
                     >
                       <Trash2 className="h-4 w-4" />
                     </button>
+                    )}
                   </td>
                 </tr>
               ))}
-              {value.users.length === 0 && (
+              {rows.length === 0 && (
                 <tr>
                   <td
                     colSpan={5}
@@ -297,92 +312,42 @@ export default function KullanicilarTab({
 
       <SettingsCard
         title="Roller ve Yetkiler"
-        description="Her rolün hangi bölümlere erişebileceğini belirleyin."
-        action={
-          <button
-            type="button"
-            onClick={() => setAddRoleOpen((prev) => !prev)}
-            className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-xl border border-[#E6E1D8] dark:border-[#243B2F] bg-white dark:bg-[#1A2C23] text-xs font-medium text-[#1C211E] dark:text-[#ECF3EE] hover:bg-[#F3EFE8] dark:hover:bg-[#243B2F] transition-colors cursor-pointer"
-          >
-            <Plus className="h-3.5 w-3.5" />
-            + Yeni Rol
-          </button>
-        }
+        description="Her rolün erişebildiği bölümler. Roller şimdilik sabittir, kullanıcının rolünü yukarıdan değiştirebilirsiniz."
       >
-        {addRoleOpen && (
-          <form
-            onSubmit={handleAddRoleSubmit}
-            className="mb-5 p-4 rounded-xl border border-[#E6E1D8] dark:border-[#243B2F] bg-white dark:bg-[#1A2C23] flex flex-col sm:flex-row sm:items-end gap-3"
-          >
-            <SettingsField label="Yeni Rol Adı" className="flex-1">
-              <input
-                type="text"
-                value={newRoleName}
-                onChange={(e) => setNewRoleName(e.target.value)}
-                placeholder="Örn. Hijyenist"
-                className={settingsInputClass}
-                autoFocus
-              />
-            </SettingsField>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setAddRoleOpen(false);
-                  setNewRoleName("");
-                }}
-                className="h-10 px-3.5 rounded-xl border border-[#E6E1D8] dark:border-[#243B2F] text-xs font-medium text-[#5F665F] dark:text-[#A2B5A8] hover:bg-[#F3EFE8] dark:hover:bg-[#243B2F] transition-colors cursor-pointer"
-              >
-                İptal
-              </button>
-              <button
-                type="submit"
-                disabled={!newRoleName.trim()}
-                className="h-10 px-4 rounded-xl bg-[#1F3327] dark:bg-[#3F8F55] text-white text-xs font-medium hover:opacity-90 disabled:opacity-40 disabled:pointer-events-none transition-opacity cursor-pointer"
-              >
-                Ekle
-              </button>
-            </div>
-          </form>
-        )}
-
         <div className="overflow-x-auto -mx-5 sm:-mx-6 px-5 sm:px-6">
           <table className="w-full text-left border-collapse min-w-[520px]">
             <thead>
               <tr className="border-b border-[#E6E1D8] dark:border-[#243B2F] text-[11px] font-semibold uppercase tracking-wider text-[#5F665F] dark:text-[#A2B5A8]">
                 <th className="py-2.5 pr-4">Yetki</th>
-                {value.roles.map((role) => (
+                {ROLES.map((role) => (
                   <th key={role} className="py-2.5 px-3 text-center">
-                    {role}
+                    {ROLE_LABELS[role]}
                   </th>
                 ))}
               </tr>
             </thead>
             <tbody className="divide-y divide-[#ECE8E1] dark:divide-[#243B2F]">
-              {value.matrix.map((row) => (
-                <tr key={row.id}>
+              {CLINIC_AREAS.map((area) => (
+                <tr key={area}>
                   <td className="py-3 pr-4 text-[13px] font-medium text-[#1C211E] dark:text-[#ECF3EE]">
-                    {row.label}
+                    {AREA_LABELS[area]}
                   </td>
-                  {value.roles.map((role) => {
-                    const checked = Boolean(row.permissions[role]);
+                  {ROLES.map((role) => {
+                    const checked = canAccess(role, area);
                     return (
                       <td key={role} className="py-3 px-3 text-center">
-                        <button
-                          type="button"
-                          role="checkbox"
-                          aria-checked={checked}
-                          aria-label={`${row.label} - ${role}`}
-                          onClick={() => handleTogglePermission(row.id, role)}
+                        <span
+                          role="img"
+                          aria-label={`${AREA_LABELS[area]} - ${ROLE_LABELS[role]}: ${checked ? "var" : "yok"}`}
                           className={cn(
-                            "inline-flex items-center justify-center h-5 w-5 rounded-md border transition-colors cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#1F3327]/30",
+                            "inline-flex items-center justify-center h-5 w-5 rounded-md border",
                             checked
                               ? "bg-[#1F3327] dark:bg-[#3F8F55] border-[#1F3327] dark:border-[#3F8F55] text-white"
-                              : "bg-white dark:bg-[#1A2C23] border-[#D5D0C5] dark:border-[#2A3F33] hover:border-[#1F3327] dark:hover:border-[#3F8F55]"
+                              : "bg-white dark:bg-[#1A2C23] border-[#D5D0C5] dark:border-[#2A3F33]"
                           )}
                         >
                           {checked && <Check className="h-3.5 w-3.5 stroke-[2.5]" />}
-                        </button>
+                        </span>
                       </td>
                     );
                   })}

@@ -40,6 +40,19 @@ export const roles = {
 
 export type ClinicRole = keyof typeof roles;
 
+export const CLINIC_AREAS: ClinicArea[] = ["patient", "clinical", "appointment", "billing", "prescription", "stock", "report", "settings"];
+
+export const AREA_LABELS: Record<ClinicArea, string> = {
+  patient: "Hasta Kartı",
+  clinical: "Oral ve Tedavi Kaydı",
+  appointment: "Randevular",
+  billing: "Fatura, Hesap ve Gider",
+  prescription: "Reçete Yazma",
+  stock: "Stok",
+  report: "Raporlar",
+  settings: "Ayarlar",
+};
+
 export const ROLE_LABELS: Record<ClinicRole, string> = {
   owner: "Klinik Sahibi",
   admin: "Yönetici",

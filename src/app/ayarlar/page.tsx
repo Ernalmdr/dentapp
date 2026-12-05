@@ -1,11 +1,13 @@
 "use client";
 
-import React, { useState, useCallback, Suspense } from "react";
+import React, { useState, useCallback, useMemo, Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import BannerHeader from "@/components/layout/BannerHeader";
 import { useModal } from "@/components/modals/ModalContext";
 import { cn } from "@/lib/utils";
 import { useLocalStorageState } from "@/lib/use-local-storage";
+import { useClinicSettings } from "@/lib/settings-client";
+import { CLINIC_SETTINGS_KEYS } from "@/lib/settings-schema";
 import {
   Building2,
   Users,
@@ -91,11 +93,17 @@ function AyarlarContent() {
     isValidTab && tabParam ? tabParam : "klinik"
   );
 
-  // Saved settings live in localStorage; unsaved edits are kept as a draft on top.
-  const [savedSnapshot, setSavedSnapshot] = useLocalStorageState<AllClinicSettings>(
+  // Clinic-wide tabs are saved on the server; personal ones (Görünüm) and tabs not yet
+  // connected to real data stay in localStorage. Unsaved edits are kept as a draft on top.
+  const [localSnapshot, setLocalSnapshot] = useLocalStorageState<AllClinicSettings>(
     STORAGE_KEY,
     DEFAULT_SETTINGS,
     parseStoredSettings
+  );
+  const clinicSettings = useClinicSettings();
+  const savedSnapshot = useMemo<AllClinicSettings>(
+    () => (clinicSettings.settings ? { ...localSnapshot, ...clinicSettings.settings } : localSnapshot),
+    [localSnapshot, clinicSettings.settings]
   );
   const [draft, setDraft] = useState<AllClinicSettings | null>(null);
   const settings = draft ?? savedSnapshot;
@@ -126,8 +134,17 @@ function AyarlarContent() {
     [savedSnapshot]
   );
 
-  const handleSave = () => {
-    if (setSavedSnapshot(settings)) {
+  const handleSave = async () => {
+    const changed = CLINIC_SETTINGS_KEYS.filter(
+      (key) => JSON.stringify(settings[key]) !== JSON.stringify(savedSnapshot[key])
+    );
+    try {
+      await Promise.all(changed.map((key) => clinicSettings.save(key, settings[key])));
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Ayarlar kaydedilirken bir hata oluştu.", "error");
+      return;
+    }
+    if (setLocalSnapshot(settings)) {
       setDraft(null);
       showToast("✓ Ayarlar başarıyla kaydedildi.", "success");
     } else {
@@ -222,10 +239,7 @@ function AyarlarContent() {
             />
           )}
           {activeTab === "kullanicilar" && (
-            <KullanicilarTab
-              value={settings.usersAndRoles}
-              onChange={(val) => updateSettings("usersAndRoles", val)}
-            />
+            <KullanicilarTab />
           )}
           {activeTab === "bildirimler" && (
             <BildirimlerTab
@@ -246,10 +260,7 @@ function AyarlarContent() {
             />
           )}
           {activeTab === "tedavi" && (
-            <TedaviFiyatTab
-              value={settings.treatments}
-              onChange={(val) => updateSettings("treatments", val)}
-            />
+            <TedaviFiyatTab />
           )}
           {activeTab === "ai" && (
             <AiDestekTab
