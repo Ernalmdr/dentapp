@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { api } from "./api-client";
+import { api, json } from "./api-client";
 
 // Shapes returned by /api/patients/[id]/invoices (see src/lib/server/invoices.ts).
 export interface BillableTreatmentDto {
@@ -75,7 +75,7 @@ export function usePatientInvoices(patientId: string | undefined) {
   }, [reload]);
 
   const create = async (body: NewInvoice) => {
-    const created = await api<InvoiceDto>(base, { method: "POST", body: JSON.stringify(body) });
+    const created = await api<InvoiceDto>(base, json("POST", body));
     await reload();
     return created;
   };

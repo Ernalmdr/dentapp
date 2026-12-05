@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useState } from "react";
-import { useLocalStorageState, parseNonEmptyArray } from "@/lib/use-local-storage";
 import BannerHeader from "@/components/layout/BannerHeader";
 import {
   CreditCard,
@@ -33,186 +32,44 @@ import {
 import { formatCurrency, cn } from "@/lib/utils";
 import { useModal } from "@/components/modals/ModalContext";
 import { amountInputProps, formatAmountInput, parseAmount } from "@/lib/amount";
+import { toTrDate } from "@/lib/account-client";
+import { toDayAndTime } from "@/lib/calendar-week";
+import type { Expense, ExpenseStatus, FinanceMovement, PaymentMethod } from "@/lib/finance";
+import { useFinance } from "@/lib/finance-client";
+import { useHydrated } from "@/lib/use-local-storage";
 
-export interface Transaction {
+/** A Hareketler table row: a movement from the API in the page's display format. */
+interface Transaction {
   id: string;
   patientName: string;
   type: "Gelir" | "Gider";
   category: string;
-  method: "Kredi Kartı" | "Nakit" | "Havale/EFT";
+  method: PaymentMethod;
   amount: number;
   date: string;
   dentist: string;
-  notes?: string;
-  // Gider Kartı Detayları
   invoiceNo?: string;
-  taxRate?: number;
-  accountType?: string;
-  currency?: string;
-  taxOffice?: string;
-  taxNumber?: string;
-  contactPerson?: string;
-  phone?: string;
-  landlinePhone?: string;
-  email?: string;
-  country?: string;
-  city?: string;
-  district?: string;
-  postalCode?: string;
-  address?: string;
-  workingConditions?: string;
-  status?: "Ödendi" | "Bekliyor" | "Taksitli" | "İptal";
-  salesRep?: string;
-  salesRepPhone?: string;
-  salesRepEmail?: string;
-  technician?: string;
-  technicianPhone?: string;
-  technicianEmail?: string;
 }
 
-const defaultTransactions: Transaction[] = [
-  {
-    id: "1",
-    patientName: "Mahir Açıkkalın",
-    type: "Gelir",
-    category: "İmplant 1. Taksit",
-    method: "Kredi Kartı",
-    amount: 9000,
-    date: "21.11.2026",
-    dentist: "Dr. Selin Yılmaz",
-  },
-  {
-    id: "2",
-    patientName: "Tuğçe Üngör",
-    type: "Gelir",
-    category: "Kanal Tedavisi Peşin",
-    method: "Nakit",
-    amount: 4500,
-    date: "21.11.2026",
-    dentist: "Dr. Selin Yılmaz",
-  },
-  {
-    id: "3",
-    patientName: "DentLab Protez Ltd.",
-    type: "Gider",
-    category: "Zirkonyum Laboratuvar Faturası",
-    method: "Havale/EFT",
-    amount: 6200,
-    date: "20.11.2026",
-    dentist: "Klinik Gideri",
-    invoiceNo: "FT-2026-0842",
-    taxRate: 20,
-    accountType: "Cari Hesap",
-    currency: "TRY",
-    taxOffice: "Kadıköy V.D.",
-    taxNumber: "2849102948",
-    contactPerson: "Ahmet Yılmaz",
-    phone: "0532 555 10 20",
-    landlinePhone: "0216 444 30 20",
-    email: "muhasebe@dentlab.com",
-    country: "TÜRKİYE",
-    city: "İstanbul",
-    district: "Kadıköy",
-    postalCode: "34710",
-    address: "Bağdat Cad. No: 142/5 Kadıköy / İstanbul",
-    workingConditions: "30 Gün Vade",
-    status: "Ödendi",
-    salesRep: "Murat Güven",
-    salesRepPhone: "0533 111 22 33",
-    salesRepEmail: "murat@dentlab.com",
-    technician: "Kemal Usta",
-    technicianPhone: "0535 999 88 77",
-    technicianEmail: "kemal@dentlab.com",
-    notes: "5 üye zirkon kron ve 2 adet e-max abutment teslimatı karşılığı laboratuvar faturası.",
-  },
-  {
-    id: "4",
-    patientName: "Deniz Yılmaz",
-    type: "Gelir",
-    category: "Kompozit Dolgu",
-    method: "Kredi Kartı",
-    amount: 1200,
-    date: "20.11.2026",
-    dentist: "Dr. Selin Yılmaz",
-  },
-  {
-    id: "5",
-    patientName: "Meda Dental Depo",
-    type: "Gider",
-    category: "Anestezi & İğne Uçları",
-    method: "Kredi Kartı",
-    amount: 3750,
-    date: "19.11.2026",
-    dentist: "Klinik Gideri",
-    invoiceNo: "MD-99104",
-    taxRate: 10,
-    accountType: "Cari Hesap",
-    currency: "TRY",
-    taxOffice: "Marmara V.D.",
-    taxNumber: "6190284712",
-    contactPerson: "Seda Akman",
-    phone: "0542 333 44 55",
-    email: "siparis@medadental.com",
-    city: "İstanbul",
-    district: "Şişli",
-    address: "Halaskargazi Cad. No: 88 Şişli / İstanbul",
-    workingConditions: "Peşin",
-    status: "Ödendi",
-    notes: "10 kutu Septanest anestezi ve muhtelif uçlar.",
-  },
-  {
-    id: "6",
-    patientName: "Elif Karaca",
-    type: "Gelir",
-    category: "Gömülü 20'lik Çekim",
-    method: "Nakit",
-    amount: 1850,
-    date: "19.11.2026",
-    dentist: "Dr. Mahir Açıkkalın",
-  },
-  {
-    id: "7",
-    patientName: "Klinik Kira & Aidat",
-    type: "Gider",
-    category: "Gayrimenkul Kirası",
-    method: "Havale/EFT",
-    amount: 25000,
-    date: "15.11.2026",
-    dentist: "Klinik Gideri",
-    invoiceNo: "KIRA-2026-11",
-    taxRate: 20,
-    accountType: "Banka Hesabı",
-    currency: "TRY",
-    contactPerson: "Mülk Sahibi",
-    phone: "0533 444 55 66",
-    email: "kira@dentclinic.com",
-    city: "İstanbul",
-    district: "Kadıköy",
-    address: "Fahrettin Kerim Gökay Cad. No: 44 Kadıköy",
-    workingConditions: "Aylık",
-    status: "Ödendi",
-    notes: "Kasım 2026 klinik ana kat kira bedeli.",
-  },
-  {
-    id: "8",
-    patientName: "Ayşe Demir",
-    type: "Gelir",
-    category: "Zirkonyum Kaplama Ön Ödeme",
-    method: "Kredi Kartı",
-    amount: 13000,
-    date: "14.11.2026",
-    dentist: "Dr. Selin Yılmaz",
-  },
-];
+const toRow = (m: FinanceMovement): Transaction => ({
+  id: m.id,
+  patientName: m.party,
+  type: m.type,
+  category: m.category,
+  method: m.method,
+  amount: m.amount,
+  date: toTrDate(m.date),
+  dentist: m.by,
+  invoiceNo: m.invoiceNo,
+});
+
+const clinicToday = () => toDayAndTime(new Date()).date;
 
 export default function FinansPage() {
   const { showToast, openPrintPreview } = useModal();
   const [activeTab, setActiveTab] = useState<"gider-karti" | "hareketler">("gider-karti");
-  const [transactions, setTransactions] = useLocalStorageState<Transaction[]>(
-    "dentapp_finance_transactions",
-    defaultTransactions,
-    parseNonEmptyArray
-  );
+  const { expenses, overview, suppliers, saveExpense, deleteExpense } = useFinance();
+  const transactions = overview.movements.map(toRow);
 
   // Tab 2 Filters
   const [filterMethod, setFilterMethod] = useState("Tümü");
@@ -223,47 +80,46 @@ export default function FinansPage() {
   const [editingId, setEditingId] = useState<string | null>(null);
 
   // 1. Hesap Bilgileri Form States
-  const [companyName, setCompanyName] = useState("DentLab Protez Ltd.");
-  const [invoiceNo, setInvoiceNo] = useState("FT-2026-0842");
+  const [companyName, setCompanyName] = useState("");
+  const [invoiceNo, setInvoiceNo] = useState("");
   const [expenseType, setExpenseType] = useState("Laboratuvar & Protez");
-  const [expenseDate, setExpenseDate] = useState("2026-11-20");
-  const [amount, setAmount] = useState<string>("6200");
+  // Empty means "today"; read only after hydration because the page is prerendered.
+  const [expenseDateInput, setExpenseDate] = useState("");
+  const hydrated = useHydrated();
+  const expenseDate = expenseDateInput || (hydrated ? clinicToday() : "");
+  const [amount, setAmount] = useState<string>("");
   const [taxRate, setTaxRate] = useState<number>(20);
   const [accountType, setAccountType] = useState("Cari Hesap");
   const [currency, setCurrency] = useState("TRY");
-  const [taxOffice, setTaxOffice] = useState("Kadıköy V.D.");
-  const [taxNumber, setTaxNumber] = useState("2849102948");
+  const [taxOffice, setTaxOffice] = useState("");
+  const [taxNumber, setTaxNumber] = useState("");
 
   // 2. İletişim Bilgileri Form States
-  const [contactPerson, setContactPerson] = useState("Ahmet Yılmaz");
-  const [phone, setPhone] = useState("0532 555 10 20");
-  const [landlinePhone, setLandlinePhone] = useState("0216 444 30 20");
-  const [email, setEmail] = useState("muhasebe@dentlab.com");
+  const [contactPerson, setContactPerson] = useState("");
+  const [phone, setPhone] = useState("");
+  const [landlinePhone, setLandlinePhone] = useState("");
+  const [email, setEmail] = useState("");
   const [country, setCountry] = useState("TÜRKİYE");
   const [city, setCity] = useState("İstanbul");
-  const [district, setDistrict] = useState("Kadıköy");
-  const [postalCode, setPostalCode] = useState("34710");
-  const [address, setAddress] = useState("Bağdat Cad. No: 142/5 Kadıköy / İstanbul");
+  const [district, setDistrict] = useState("");
+  const [postalCode, setPostalCode] = useState("");
+  const [address, setAddress] = useState("");
 
   // 3. Diğer Bilgiler Form States
-  const [workingConditions, setWorkingConditions] = useState("30 Gün Vade");
+  const [workingConditions, setWorkingConditions] = useState("Peşin");
   const [paymentMethod, setPaymentMethod] = useState<"Kredi Kartı" | "Nakit" | "Havale/EFT">("Havale/EFT");
-  const [status, setStatus] = useState<"Ödendi" | "Bekliyor" | "Taksitli" | "İptal">("Ödendi");
-  const [salesRep, setSalesRep] = useState("Murat Güven");
-  const [salesRepPhone, setSalesRepPhone] = useState("0533 111 22 33");
-  const [salesRepEmail, setSalesRepEmail] = useState("murat@dentlab.com");
-  const [technician, setTechnician] = useState("Kemal Usta");
-  const [technicianPhone, setTechnicianPhone] = useState("0535 999 88 77");
-  const [technicianEmail, setTechnicianEmail] = useState("kemal@dentlab.com");
-  const [notes, setNotes] = useState("5 üye zirkon kron ve 2 adet e-max abutment teslimatı karşılığı laboratuvar faturası.");
+  const [status, setStatus] = useState<ExpenseStatus>("Ödendi");
+  const [salesRep, setSalesRep] = useState("");
+  const [salesRepPhone, setSalesRepPhone] = useState("");
+  const [salesRepEmail, setSalesRepEmail] = useState("");
+  const [technician, setTechnician] = useState("");
+  const [technicianPhone, setTechnicianPhone] = useState("");
+  const [technicianEmail, setTechnicianEmail] = useState("");
+  const [notes, setNotes] = useState("");
 
   // Delete State
   const [transactionToDelete, setTransactionToDelete] = useState<Transaction | null>(null);
 
-
-  const saveToStorage = (updated: Transaction[]) => {
-    setTransactions(updated);
-  };
 
   // Reset Form to Blank (or new)
   const handleResetForm = () => {
@@ -271,7 +127,7 @@ export default function FinansPage() {
     setCompanyName("");
     setInvoiceNo("");
     setExpenseType("Laboratuvar & Protez");
-    setExpenseDate(new Date().toISOString().split("T")[0]);
+    setExpenseDate("");
     setAmount("");
     setTaxRate(20);
     setAccountType("Cari Hesap");
@@ -300,46 +156,55 @@ export default function FinansPage() {
     showToast("Gider kartı formu yeni kayıt için temizlendi.", "info");
   };
 
-  // Load an existing transaction into the Gider Kartı Form
+  /** Fills the firm fields from a known firm, so picking one from the list completes the card. */
+  const fillSupplier = (name: string) => {
+    const f = suppliers.find((x) => x.name === name);
+    if (!f) return;
+    setTaxOffice(f.taxOffice ?? "");
+    setTaxNumber(f.taxNumber ?? "");
+    setContactPerson(f.contactPerson ?? "");
+    setPhone(f.phone ?? "");
+    setLandlinePhone(f.landlinePhone ?? "");
+    setEmail(f.email ?? "");
+    setCountry(f.country ?? "TÜRKİYE");
+    setCity(f.city ?? "");
+    setDistrict(f.district ?? "");
+    setPostalCode(f.postalCode ?? "");
+    setAddress(f.address ?? "");
+    setWorkingConditions(f.workingConditions ?? "Peşin");
+    setSalesRep(f.salesRep ?? "");
+    setSalesRepPhone(f.salesRepPhone ?? "");
+    setSalesRepEmail(f.salesRepEmail ?? "");
+    setTechnician(f.technician ?? "");
+    setTechnicianPhone(f.technicianPhone ?? "");
+    setTechnicianEmail(f.technicianEmail ?? "");
+  };
+
+  // Load an existing expense into the Gider Kartı Form
   const handleLoadTransactionToForm = (t: Transaction) => {
-    setEditingId(t.id);
-    setCompanyName(t.patientName);
-    setInvoiceNo(t.invoiceNo || `FT-${t.id.slice(-4)}`);
-    setExpenseType(t.category);
-    setExpenseDate(t.date.includes(".") ? t.date.split(".").reverse().join("-") : t.date);
-    setAmount(formatAmountInput(t.amount));
-    setTaxRate(t.taxRate || 20);
-    setAccountType(t.accountType || "Cari Hesap");
-    setCurrency(t.currency || "TRY");
-    setTaxOffice(t.taxOffice || "Kadıköy V.D.");
-    setTaxNumber(t.taxNumber || "");
-    setContactPerson(t.contactPerson || "");
-    setPhone(t.phone || "");
-    setLandlinePhone(t.landlinePhone || "");
-    setEmail(t.email || "");
-    setCountry(t.country || "TÜRKİYE");
-    setCity(t.city || "İstanbul");
-    setDistrict(t.district || "");
-    setPostalCode(t.postalCode || "");
-    setAddress(t.address || "");
-    setWorkingConditions(t.workingConditions || "30 Gün Vade");
-    setPaymentMethod(t.method);
-    setStatus(t.status || "Ödendi");
-    setSalesRep(t.salesRep || "");
-    setSalesRepPhone(t.salesRepPhone || "");
-    setSalesRepEmail(t.salesRepEmail || "");
-    setTechnician(t.technician || "");
-    setTechnicianPhone(t.technicianPhone || "");
-    setTechnicianEmail(t.technicianEmail || "");
-    setNotes(t.notes || "");
+    const x: Expense | undefined = expenses.find((item) => item.id === t.id);
+    if (!x) return;
+    setEditingId(x.id);
+    setCompanyName(x.supplier.name);
+    fillSupplier(x.supplier.name);
+    setInvoiceNo(x.invoiceNo ?? "");
+    setExpenseType(x.category);
+    setExpenseDate(x.expenseDate);
+    setAmount(formatAmountInput(x.amount));
+    setTaxRate(x.vatPercent);
+    setAccountType(x.accountType ?? "Cari Hesap");
+    setCurrency(x.currency);
+    setPaymentMethod(x.method);
+    setStatus(x.status);
+    setNotes(x.notes ?? "");
 
     setActiveTab("gider-karti");
     window.scrollTo({ top: 0, behavior: "smooth" });
-    showToast(`"${t.patientName}" gider kartı düzenleme modunda açıldı.`, "info");
+    showToast(`"${x.supplier.name}" gider kartı düzenleme modunda açıldı.`, "info");
   };
 
   // Submit / Save Gider Kartı Form
-  const handleSaveGiderKarti = (e: React.FormEvent) => {
+  const handleSaveGiderKarti = async (e: React.FormEvent) => {
     e.preventDefault();
     const numAmount = parseAmount(amount) ?? NaN;
     if (!companyName.trim()) {
@@ -351,91 +216,49 @@ export default function FinansPage() {
       return;
     }
 
-    const formattedDate = expenseDate.includes("-")
-      ? expenseDate.split("-").reverse().join(".")
-      : expenseDate;
-
-    if (editingId) {
-      // Update
-      const updated = transactions.map((t) =>
-        t.id === editingId
-          ? {
-              ...t,
-              patientName: companyName.trim(),
-              type: "Gider" as const,
-              category: expenseType,
-              method: paymentMethod,
-              amount: numAmount,
-              date: formattedDate,
-              dentist: "Klinik Gideri",
-              invoiceNo,
-              taxRate,
-              accountType,
-              currency,
-              taxOffice,
-              taxNumber,
-              contactPerson,
-              phone,
-              landlinePhone,
-              email,
-              country,
-              city,
-              district,
-              postalCode,
-              address,
-              workingConditions,
-              status,
-              salesRep,
-              salesRepPhone,
-              salesRepEmail,
-              technician,
-              technicianPhone,
-              technicianEmail,
-              notes,
-            }
-          : t
-      );
-      saveToStorage(updated);
-      showToast(`✓ Gider kartı güncellendi: ${formatCurrency(numAmount)} ₺`, "success");
-    } else {
-      // Create new
-      const newItem: Transaction = {
-        id: String(Date.now()),
-        patientName: companyName.trim(),
-        type: "Gider",
+    try {
+      const saved = await saveExpense(editingId, {
+        supplier: {
+          name: companyName.trim(),
+          taxOffice,
+          taxNumber,
+          contactPerson,
+          phone,
+          landlinePhone,
+          email,
+          country,
+          city,
+          district,
+          postalCode,
+          address,
+          workingConditions,
+          salesRep,
+          salesRepPhone,
+          salesRepEmail,
+          technician,
+          technicianPhone,
+          technicianEmail,
+        },
         category: expenseType,
-        method: paymentMethod,
+        invoiceNo,
+        expenseDate,
         amount: numAmount,
-        date: formattedDate,
-        dentist: "Klinik Gideri",
-        invoiceNo: invoiceNo || `FT-${Date.now().toString().slice(-4)}`,
-        taxRate,
+        vatPercent: taxRate,
         accountType,
         currency,
-        taxOffice,
-        taxNumber,
-        contactPerson,
-        phone,
-        landlinePhone,
-        email,
-        country,
-        city,
-        district,
-        postalCode,
-        address,
-        workingConditions,
+        method: paymentMethod,
         status,
-        salesRep,
-        salesRepPhone,
-        salesRepEmail,
-        technician,
-        technicianPhone,
-        technicianEmail,
         notes,
-      };
-      saveToStorage([newItem, ...transactions]);
-      setEditingId(newItem.id);
-      showToast(`✓ Yeni gider kartı kaydedildi: ${formatCurrency(numAmount)} ₺`, "success");
+      });
+      showToast(
+        editingId
+          ? `✓ Gider kartı güncellendi: ${formatCurrency(numAmount)} ₺`
+          : `✓ Yeni gider kartı kaydedildi: ${formatCurrency(numAmount)} ₺`,
+        "success",
+      );
+      setEditingId(saved.id);
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Gider kaydedilemedi.", "error");
     }
   };
 
@@ -495,21 +318,18 @@ export default function FinansPage() {
     });
   };
 
-  const confirmDelete = () => {
+  const confirmDelete = async () => {
     if (!transactionToDelete) return;
     const target = transactionToDelete;
-    const updated = transactions.filter((t) => t.id !== transactionToDelete.id);
-    saveToStorage(updated);
-    if (editingId === target.id) {
-      handleResetForm();
+    try {
+      await deleteExpense(target.id);
+      if (editingId === target.id) handleResetForm();
+      showToast(`✓ ${formatCurrency(target.amount)} ₺ tutarındaki kayıt silindi.`, "info");
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Kayıt silinemedi.", "error");
+    } finally {
+      setTransactionToDelete(null);
     }
-    setTransactionToDelete(null);
-    showToast(`✓ ${formatCurrency(target.amount)} ₺ tutarındaki kayıt silindi.`, "info");
-  };
-
-  const handleResetDefaults = () => {
-    saveToStorage(defaultTransactions);
-    showToast("✓ Finans kayıtları varsayılana sıfırlandı.", "info");
   };
 
   // Calculations for Tab 2
@@ -525,8 +345,9 @@ export default function FinansPage() {
     return true;
   });
 
-  const totalGelir = transactions.filter((t) => t.type === "Gelir").reduce((sum, t) => sum + t.amount, 0);
-  const totalGider = transactions.filter((t) => t.type === "Gider").reduce((sum, t) => sum + t.amount, 0);
+  // Server totals: all patient payments, and only paid expenses (Bekliyor and İptal are not cash out).
+  const totalGelir = overview.income;
+  const totalGider = overview.expense;
   const netKasa = totalGelir - totalGider;
 
   return (
@@ -682,11 +503,20 @@ export default function FinansPage() {
                 <input
                   type="text"
                   required
+                  list="finans-firmalar"
                   value={companyName}
-                  onChange={(e) => setCompanyName(e.target.value)}
+                  onChange={(e) => {
+                    setCompanyName(e.target.value);
+                    fillSupplier(e.target.value);
+                  }}
                   placeholder="Örn: DentLab Protez Ltd."
                   className="h-10 w-full rounded-xl border border-[#E6E1D8] bg-white px-3.5 text-sm text-[#1C211E] outline-none transition-colors hover:border-[#CFCAC0] focus:border-[#1F3327] focus:ring-1 focus:ring-[#1F3327] dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE] dark:hover:border-[#285A3B] dark:placeholder-[#5F665F]"
                 />
+                <datalist id="finans-firmalar">
+                  {suppliers.map((f) => (
+                    <option key={f.id} value={f.name} />
+                  ))}
+                </datalist>
               </div>
 
               {/* Fatura No (Hesap No) */}
@@ -1231,13 +1061,10 @@ export default function FinansPage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {/* Net Kasa */}
             <div className="rounded-2xl bg-gradient-to-br from-[#1F3327] to-[#121815] p-5 text-white shadow-sm border border-[#1F3327]/50">
-              <span className="text-xs font-medium text-[#C9DDC3]">Net Günlük Kasa</span>
+              <span className="text-xs font-medium text-[#C9DDC3]">Net Kasa</span>
               <div className="mt-2 flex items-baseline justify-between">
                 <span className="text-2xl font-bold font-mono tracking-tight">
                   {formatCurrency(netKasa)} ₺
-                </span>
-                <span className="inline-flex items-center text-xs font-semibold text-[#E2EEDD] bg-[#2D3A32] px-2 py-0.5 rounded-full">
-                  <ArrowUpRight className="h-3.5 w-3.5 mr-0.5" /> +%14
                 </span>
               </div>
               <p className="mt-2 text-[11px] text-[#C9DDC3]/80">Tüm nakit ve kart akışı dahil</p>
@@ -1276,13 +1103,13 @@ export default function FinansPage() {
               <span className="text-xs font-medium text-[#5F665F] dark:text-[#A2B5A8]">Bekleyen Alacaklar</span>
               <div className="mt-2 flex items-baseline justify-between">
                 <span className="text-2xl font-bold font-mono tracking-tight text-[#7A5320] dark:text-[#E8BA73]">
-                  42.600 ₺
+                  {formatCurrency(overview.receivables)} ₺
                 </span>
                 <span className="text-xs font-semibold text-[#7A5320] bg-[#F3EADB] px-2 py-0.5 rounded-full dark:bg-[#2C2415] dark:text-[#E8BA73]">
-                  Taksitli
+                  Alacak
                 </span>
               </div>
-              <p className="mt-2 text-[11px] text-[#5F665F] dark:text-[#A2B5A8]">Tamamlanacak tedavilerden</p>
+              <p className="mt-2 text-[11px] text-[#5F665F] dark:text-[#A2B5A8]">Hastaların açık hesap bakiyeleri</p>
             </div>
           </div>
 
@@ -1334,16 +1161,6 @@ export default function FinansPage() {
                 />
               </div>
 
-              {/* Reset to defaults */}
-              <button
-                type="button"
-                onClick={handleResetDefaults}
-                className="flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs text-[#5F665F] hover:bg-[#EEEBE4] hover:text-[#1C211E] transition-colors cursor-pointer dark:text-[#A2B5A8] dark:hover:bg-[#1E3026] dark:hover:text-[#ECF3EE]"
-                title="Varsayılan Verileri Geri Yükle"
-              >
-                <RotateCcw className="h-3 w-3" />
-                <span className="hidden sm:inline">Sıfırla</span>
-              </button>
             </div>
           </div>
 
@@ -1422,6 +1239,7 @@ export default function FinansPage() {
                           {formatCurrency(t.amount)} ₺
                         </td>
                         <td className="py-3 px-4 text-center whitespace-nowrap">
+                          {t.type === "Gider" && (
                           <div className="flex items-center justify-center gap-1">
                             <button
                               type="button"
@@ -1440,6 +1258,7 @@ export default function FinansPage() {
                               <Trash2 className="h-3.5 w-3.5" />
                             </button>
                           </div>
+                          )}
                         </td>
                       </tr>
                     ))

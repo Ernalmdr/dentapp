@@ -15,40 +15,73 @@ export interface AccountSummary {
 
 export const accountUpdate = z.object({ discount: z.number().nonnegative().max(10_000_000) });
 
-export async function getAccountSummary(clinicId: string, patientId: string): Promise<AccountSummary> {
+/**
+ * Charged, discount and paid amounts in kuruş per patient of the clinic (or of one patient).
+ * An invoiced treatment counts with its invoice line total (after invoice discount), others with their price.
+ */
+async function accountTotals(clinicId: string, patientId?: string) {
   const pt = schema.patientTreatments;
   const pay = schema.payments;
+  const inv = schema.invoices;
+  const acc = schema.patientAccounts;
+  const forPatient = <T extends { patientId: typeof pt.patientId | typeof pay.patientId | typeof inv.patientId }>(t: T) =>
+    patientId ? eq(t.patientId, patientId) : undefined;
+
   const liveLines = db
     .select({ treatmentId: schema.invoiceItems.patientTreatmentId, totalKurus: schema.invoiceItems.totalKurus })
     .from(schema.invoiceItems)
-    .innerJoin(schema.invoices, eq(schema.invoices.id, schema.invoiceItems.invoiceId))
-    .where(and(eq(schema.invoices.clinicId, clinicId), eq(schema.invoices.patientId, patientId), eq(schema.invoices.status, "Kesildi")))
+    .innerJoin(inv, eq(inv.id, schema.invoiceItems.invoiceId))
+    .where(and(eq(inv.clinicId, clinicId), forPatient(inv), eq(inv.status, "Kesildi")))
     .as("live_lines");
-  const [[charged], [paid], [account]] = await Promise.all([
-    // An invoiced treatment counts with its invoice line total (after invoice discount), others with their price.
+
+  const [charged, paid, discounts] = await Promise.all([
     db
-      .select({ value: sum(sql<number>`coalesce(${liveLines.totalKurus}, ${pt.priceKurus})`) })
+      .select({ patientId: pt.patientId, value: sum(sql<number>`coalesce(${liveLines.totalKurus}, ${pt.priceKurus})`) })
       .from(pt)
       .leftJoin(liveLines, eq(liveLines.treatmentId, pt.id))
-      .where(and(eq(pt.clinicId, clinicId), eq(pt.patientId, patientId), inArray(pt.status, [...CHARGED_STATUSES]))),
+      .where(and(eq(pt.clinicId, clinicId), forPatient(pt), inArray(pt.status, [...CHARGED_STATUSES])))
+      .groupBy(pt.patientId),
     db
-      .select({ value: sum(pay.amountKurus) })
+      .select({ patientId: pay.patientId, value: sum(pay.amountKurus) })
       .from(pay)
-      .where(and(eq(pay.clinicId, clinicId), eq(pay.patientId, patientId))),
+      .where(and(eq(pay.clinicId, clinicId), forPatient(pay)))
+      .groupBy(pay.patientId),
     db
-      .select({ discountKurus: schema.patientAccounts.discountKurus })
-      .from(schema.patientAccounts)
-      .where(eq(schema.patientAccounts.patientId, patientId)),
+      .select({ patientId: acc.patientId, value: acc.discountKurus })
+      .from(acc)
+      .innerJoin(schema.patients, eq(schema.patients.id, acc.patientId))
+      .where(and(eq(schema.patients.clinicId, clinicId), patientId ? eq(acc.patientId, patientId) : undefined)),
   ]);
-  const chargedKurus = Number(charged.value ?? 0);
-  const paidKurus = Number(paid.value ?? 0);
-  const discountKurus = account?.discountKurus ?? 0;
-  return {
-    charged: fromKurus(chargedKurus),
-    discount: fromKurus(discountKurus),
-    paid: fromKurus(paidKurus),
-    balance: fromKurus(chargedKurus - discountKurus - paidKurus),
+
+  const totals = new Map<string, { charged: number; discount: number; paid: number }>();
+  const add = (rows: { patientId: string; value: unknown }[], key: "charged" | "discount" | "paid") => {
+    for (const r of rows) {
+      const t = totals.get(r.patientId) ?? { charged: 0, discount: 0, paid: 0 };
+      t[key] += Number(r.value ?? 0);
+      totals.set(r.patientId, t);
+    }
   };
+  add(charged, "charged");
+  add(paid, "paid");
+  add(discounts, "discount");
+  return totals;
+}
+
+export async function getAccountSummary(clinicId: string, patientId: string): Promise<AccountSummary> {
+  const t = (await accountTotals(clinicId, patientId)).get(patientId) ?? { charged: 0, discount: 0, paid: 0 };
+  return {
+    charged: fromKurus(t.charged),
+    discount: fromKurus(t.discount),
+    paid: fromKurus(t.paid),
+    balance: fromKurus(t.charged - t.discount - t.paid),
+  };
+}
+
+/** Bekleyen alacaklar: what patients still owe the clinic (credit balances are not netted off). */
+export async function getReceivables(clinicId: string): Promise<number> {
+  let owed = 0;
+  for (const t of (await accountTotals(clinicId)).values()) owed += Math.max(0, t.charged - t.discount - t.paid);
+  return fromKurus(owed);
 }
 
 /** Caller must have checked that the patient belongs to the clinic. */

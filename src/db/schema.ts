@@ -413,5 +413,66 @@ export const invoiceCounters = pgTable(
   (t) => [primaryKey({ columns: [t.clinicId, t.year] })],
 );
 
+// Firms the clinic buys from (Finans > Gider Kartı, later Stok tedarikçisi).
+export const suppliers = pgTable(
+  "suppliers",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    clinicId: clinicId(),
+    name: text("name").notNull(),
+    taxOffice: text("tax_office"),
+    taxNumber: text("tax_number"),
+    contactPerson: text("contact_person"),
+    phone: text("phone"),
+    landlinePhone: text("landline_phone"),
+    email: text("email"),
+    country: text("country"),
+    city: text("city"),
+    district: text("district"),
+    postalCode: text("postal_code"),
+    address: text("address"),
+    workingConditions: text("working_conditions"),
+    salesRep: text("sales_rep"),
+    salesRepPhone: text("sales_rep_phone"),
+    salesRepEmail: text("sales_rep_email"),
+    technician: text("technician"),
+    technicianPhone: text("technician_phone"),
+    technicianEmail: text("technician_email"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("suppliers_clinic_name_idx").on(t.clinicId, t.name)],
+);
+
+export const expenseStatusEnum = pgEnum("expense_status", ["Ödendi", "Bekliyor", "Taksitli", "İptal"]);
+
+// Clinic expenses (Gider Kartı). Amounts are KDV dahil, like treatment prices.
+export const expenses = pgTable(
+  "expenses",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    clinicId: clinicId(),
+    supplierId: uuid("supplier_id")
+      .notNull()
+      .references(() => suppliers.id), // no action: a firm with expenses cannot be deleted, a clinic still can
+    category: text("category").notNull(),
+    invoiceNo: text("invoice_no"),
+    expenseDate: date("expense_date").notNull(),
+    amountKurus: integer("amount_kurus").notNull(),
+    vatPercent: integer("vat_percent").notNull().default(20),
+    accountType: text("account_type"),
+    currency: text("currency").notNull().default("TRY"),
+    method: paymentMethodEnum("method").notNull(),
+    status: expenseStatusEnum("status").notNull().default("Ödendi"),
+    notes: text("notes"),
+    createdBy: text("created_by").references(() => user.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("expenses_clinic_date_idx").on(t.clinicId, t.expenseDate)],
+);
+
 export type PatientTreatmentRow = typeof patientTreatments.$inferSelect;
 export type PaymentRow = typeof payments.$inferSelect;
+export type SupplierRow = typeof suppliers.$inferSelect;
+export type ExpenseRow = typeof expenses.$inferSelect;

@@ -68,6 +68,87 @@ const ACCOUNTS: AccountSeed[] = [
   },
 ];
 
+/** Clinic expenses from the old Finans mock data (dates relative to today). */
+const EXPENSES = [
+  {
+    daysAgo: 16,
+    category: "Laboratuvar & Protez",
+    invoiceNo: "FT-2026-0842",
+    amount: 6200,
+    vatPercent: 20,
+    accountType: "Cari Hesap",
+    method: "Havale/EFT" as const,
+    status: "Ödendi" as const,
+    notes: "5 üye zirkon kron ve 2 adet e-max abutment teslimatı karşılığı laboratuvar faturası.",
+    supplier: {
+      name: "DentLab Protez Ltd.",
+      taxOffice: "Kadıköy V.D.",
+      taxNumber: "2849102948",
+      contactPerson: "Ahmet Yılmaz",
+      phone: "0532 555 10 20",
+      landlinePhone: "0216 444 30 20",
+      email: "muhasebe@dentlab.com",
+      country: "TÜRKİYE",
+      city: "İstanbul",
+      district: "Kadıköy",
+      postalCode: "34710",
+      address: "Bağdat Cad. No: 142/5 Kadıköy / İstanbul",
+      workingConditions: "30 Gün Vade",
+      salesRep: "Murat Güven",
+      salesRepPhone: "0533 111 22 33",
+      salesRepEmail: "murat@dentlab.com",
+      technician: "Kemal Usta",
+      technicianPhone: "0535 999 88 77",
+      technicianEmail: "kemal@dentlab.com",
+    },
+  },
+  {
+    daysAgo: 17,
+    category: "Anestezi & İğne Uçları",
+    invoiceNo: "MD-99104",
+    amount: 3750,
+    vatPercent: 10,
+    accountType: "Cari Hesap",
+    method: "Kredi Kartı" as const,
+    status: "Ödendi" as const,
+    notes: "10 kutu Septanest anestezi ve muhtelif uçlar.",
+    supplier: {
+      name: "Meda Dental Depo",
+      taxOffice: "Marmara V.D.",
+      taxNumber: "6190284712",
+      contactPerson: "Seda Akman",
+      phone: "0542 333 44 55",
+      email: "siparis@medadental.com",
+      country: "TÜRKİYE",
+      city: "İstanbul",
+      district: "Şişli",
+      address: "Halaskargazi Cad. No: 88 Şişli / İstanbul",
+      workingConditions: "Peşin",
+    },
+  },
+  {
+    daysAgo: 21,
+    category: "Gayrimenkul Kirası",
+    invoiceNo: "KIRA-2026-11",
+    amount: 25000,
+    vatPercent: 20,
+    accountType: "Banka Hesabı",
+    method: "Havale/EFT" as const,
+    status: "Ödendi" as const,
+    notes: "Klinik ana kat aylık kira bedeli.",
+    supplier: {
+      name: "Klinik Kira & Aidat",
+      contactPerson: "Mülk Sahibi",
+      phone: "0533 444 55 66",
+      country: "TÜRKİYE",
+      city: "İstanbul",
+      district: "Kadıköy",
+      address: "Fahrettin Kerim Gökay Cad. No: 44 Kadıköy",
+      workingConditions: "Aylık",
+    },
+  },
+];
+
 async function main() {
   if (process.env.DEMO_SEED === "false") {
     console.log("[seed] DEMO_SEED=false, demo seed skipped.");
@@ -93,6 +174,7 @@ async function main() {
   const { createPayment } = await import("../lib/server/payments");
   const { createInvoice } = await import("../lib/server/invoices");
   const { todayInClinic } = await import("../lib/server/scope");
+  const { createExpense, expenseInput } = await import("../lib/server/expenses");
 
   // 1. Doctor account and clinic.
   let [doctor] = await db.select().from(schema.user).where(eq(schema.user.email, demo.DEMO_EMAIL));
@@ -226,6 +308,14 @@ async function main() {
         },
         doctor.id,
       );
+    }
+  }
+
+  // 6. Clinic expenses, only into an empty expense list.
+  const [{ value: expenseCount }] = await db.select({ value: count() }).from(schema.expenses).where(eq(schema.expenses.clinicId, clinicId));
+  if (expenseCount === 0) {
+    for (const { daysAgo: ago, ...x } of EXPENSES) {
+      await createExpense(clinicId, expenseInput.parse({ ...x, expenseDate: daysAgo(ago) }), doctor.id);
     }
   }
 
