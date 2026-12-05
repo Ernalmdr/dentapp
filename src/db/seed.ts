@@ -70,7 +70,12 @@ const ACCOUNTS: AccountSeed[] = [
 
 async function main() {
   if (process.env.DEMO_SEED === "false") {
-    console.log("DEMO_SEED=false, demo seed skipped.");
+    console.log("[seed] DEMO_SEED=false, demo seed skipped.");
+    return;
+  }
+  // Like scripts/migrate.mjs: builds without a database (CI, some previews) skip quietly.
+  if (!process.env.DATABASE_URL) {
+    console.log("[seed] DATABASE_URL not set, demo seed skipped.");
     return;
   }
 
