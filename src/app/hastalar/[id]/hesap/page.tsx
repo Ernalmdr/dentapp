@@ -28,6 +28,7 @@ import {
 import { formatCurrency } from "@/lib/utils";
 import { TreatmentRecord, Payment } from "@/lib/types";
 import { useModal } from "@/components/modals/ModalContext";
+import { amountInputProps } from "@/lib/amount";
 import {
   defaultPaymentAmount,
   parsePositiveAmount,
@@ -656,9 +657,7 @@ export default function PatientHesapPage() {
               <div>
                 <label className="block font-semibold mb-1.5 text-[#5F665F] dark:text-[#A2B5A8]">Tahsil Edilen Tutar (₺)</label>
                 <input
-                  type="number"
-                  placeholder="0.00"
-                  step="any"
+                  {...amountInputProps}
                   value={payAmount}
                   onChange={(e) => setPayAmount(e.target.value)}
                   className="w-full h-11 rounded-xl border border-[#E6E1D8] bg-white px-3 font-mono font-bold text-base text-[#1C211E] outline-none focus:border-[#1F3327] dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE]"
@@ -746,9 +745,7 @@ export default function PatientHesapPage() {
                 <div>
                   <label className="block font-semibold mb-1.5 text-[#5F665F] dark:text-[#A2B5A8]">Tedavi Bedeli (₺)</label>
                   <input
-                    type="number"
-                    placeholder="0.00"
-                    step="any"
+                    {...amountInputProps}
                     value={treatmentFee}
                     onChange={(e) => setTreatmentFee(e.target.value)}
                     className="w-full h-11 rounded-xl border border-[#E6E1D8] bg-white px-3 font-mono font-bold text-[#1C211E] outline-none focus:border-[#1F3327] dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE]"
@@ -824,9 +821,7 @@ export default function PatientHesapPage() {
               <div>
                 <label className="block font-semibold mb-1.5 text-[#5F665F] dark:text-[#A2B5A8]">İndirim Tutarı (₺)</label>
                 <input
-                  type="number"
-                  placeholder="0.00"
-                  step="any"
+                  {...amountInputProps}
                   value={discountInput}
                   onChange={(e) => setDiscountInput(e.target.value)}
                   className="w-full h-11 rounded-xl border border-[#E6E1D8] bg-white px-3 font-mono font-bold text-[#1C211E] outline-none focus:border-[#1F3327] dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE]"

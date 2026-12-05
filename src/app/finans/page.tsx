@@ -32,6 +32,7 @@ import {
 } from "lucide-react";
 import { formatCurrency, cn } from "@/lib/utils";
 import { useModal } from "@/components/modals/ModalContext";
+import { amountInputProps, formatAmountInput, parseAmount } from "@/lib/amount";
 
 export interface Transaction {
   id: string;
@@ -306,7 +307,7 @@ export default function FinansPage() {
     setInvoiceNo(t.invoiceNo || `FT-${t.id.slice(-4)}`);
     setExpenseType(t.category);
     setExpenseDate(t.date.includes(".") ? t.date.split(".").reverse().join("-") : t.date);
-    setAmount(String(t.amount));
+    setAmount(formatAmountInput(t.amount));
     setTaxRate(t.taxRate || 20);
     setAccountType(t.accountType || "Cari Hesap");
     setCurrency(t.currency || "TRY");
@@ -340,7 +341,7 @@ export default function FinansPage() {
   // Submit / Save Gider Kartı Form
   const handleSaveGiderKarti = (e: React.FormEvent) => {
     e.preventDefault();
-    const numAmount = parseFloat(amount);
+    const numAmount = parseAmount(amount) ?? NaN;
     if (!companyName.trim()) {
       showToast("Lütfen firma adını giriniz.", "error");
       return;
@@ -440,7 +441,7 @@ export default function FinansPage() {
 
   // Print Gider Kartı
   const handlePrintGiderKarti = () => {
-    const numAmount = parseFloat(amount) || 0;
+    const numAmount = parseAmount(amount) ?? 0;
     openPrintPreview({
       type: "invoice",
       title: `Gider Kartı & Fatura Belgesi — ${invoiceNo || "FT-2026"}`,
@@ -746,12 +747,10 @@ export default function FinansPage() {
                 </label>
                 <div className="relative">
                   <input
-                    type="number"
-                    step="any"
+                    {...amountInputProps}
                     required
                     value={amount}
                     onChange={(e) => setAmount(e.target.value)}
-                    placeholder="0.00"
                     className="h-10 w-full rounded-xl border border-[#E6E1D8] bg-white pl-3.5 pr-8 text-sm font-semibold text-[#1C211E] outline-none transition-colors hover:border-[#CFCAC0] focus:border-[#1F3327] focus:ring-1 focus:ring-[#1F3327] dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE] dark:hover:border-[#285A3B] dark:placeholder-[#5F665F]"
                   />
                   <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-[#5F665F] dark:text-[#A2B5A8]">
