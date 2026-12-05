@@ -18,6 +18,9 @@ Patients, appointments and logins are stored in Postgres (Drizzle ORM + Better A
 
 After changing `src/db/schema.ts`, run `npm run db:generate` and commit the new file in `drizzle/`.
 
+On Vercel, the `vercel-build` script applies pending migrations before `next build`, so connecting a
+database (e.g. Neon from the Vercel Marketplace) and setting `BETTER_AUTH_SECRET` is enough.
+
 Code map: `src/db/` (schema, seed), `src/lib/server/` (auth, data access, server-only),
 `src/app/api/` (JSON routes the client pages call), `src/proxy.ts` (redirects signed-out visitors to `/login`).
 
