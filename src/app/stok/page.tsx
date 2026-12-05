@@ -31,6 +31,7 @@ import {
 } from "lucide-react";
 import { useModal } from "@/components/modals/ModalContext";
 import { formatCurrency, cn } from "@/lib/utils";
+import { amountInputProps, formatAmountInput, parseAmount } from "@/lib/amount";
 
 export interface UnitConversion {
   purchaseUnit: string;
@@ -373,11 +374,11 @@ export default function StokPage() {
     setQuantity(String(item.quantity));
     setUnit(item.unit);
     setMinThreshold(String(item.minThreshold));
-    setPurchasePrice(item.purchasePrice ? String(item.purchasePrice) : "0");
+    setPurchasePrice(formatAmountInput(item.purchasePrice || 0));
     setTaxRate(item.taxRate || 10);
     setCurrency(item.currency || "TRY");
     setUsageUnit(item.usageUnit || item.unit);
-    setUsagePrice(item.usagePrice ? String(item.usagePrice) : String(item.purchasePrice || 0));
+    setUsagePrice(formatAmountInput(item.usagePrice || item.purchasePrice || 0));
     setSupplier(item.supplier || "Meda Dental Deposu");
     setShelfLocation(item.shelfLocation || "Dolap A-1");
     setExpiryDate(item.expiryDate || "");
@@ -402,8 +403,8 @@ export default function StokPage() {
 
     const numQty = parseFloat(quantity) || 0;
     const numMin = parseFloat(minThreshold) || 1;
-    const numPrice = parseFloat(purchasePrice) || 0;
-    const numUsagePrice = parseFloat(usagePrice) || numPrice;
+    const numPrice = parseAmount(purchasePrice) ?? 0;
+    const numUsagePrice = parseAmount(usagePrice) || numPrice;
     const computedStatus: "Normal" | "Kritik" = numQty <= numMin ? "Kritik" : "Normal";
 
     if (editingId) {
@@ -944,11 +945,9 @@ export default function StokPage() {
                 </label>
                 <div className="relative">
                   <input
-                    type="number"
-                    step="any"
+                    {...amountInputProps}
                     value={purchasePrice}
                     onChange={(e) => setPurchasePrice(e.target.value)}
-                    placeholder="0.00"
                     className="h-10 w-full rounded-xl border border-[#E6E1D8] bg-white pl-3.5 pr-8 text-sm font-mono text-[#1C211E] outline-none transition-colors hover:border-[#CFCAC0] focus:border-[#1F3327] dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE] dark:hover:border-[#285A3B]"
                   />
                   <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-[#5F665F] dark:text-[#A2B5A8]">
@@ -998,11 +997,9 @@ export default function StokPage() {
                   Sarf Birim Fiyatı
                 </label>
                 <input
-                  type="number"
-                  step="any"
+                  {...amountInputProps}
                   value={usagePrice}
                   onChange={(e) => setUsagePrice(e.target.value)}
-                  placeholder="0.00"
                   className="h-10 w-full rounded-xl border border-[#E6E1D8] bg-white px-3.5 text-sm font-mono text-[#1C211E] outline-none transition-colors hover:border-[#CFCAC0] focus:border-[#1F3327] dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE] dark:hover:border-[#285A3B]"
                 />
               </div>

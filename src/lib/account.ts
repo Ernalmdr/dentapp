@@ -1,3 +1,4 @@
+import { formatAmountInput, parseAmount } from "./amount";
 import type { Payment, TreatmentRecord } from "./types";
 
 /**
@@ -43,21 +44,19 @@ export function computeAccountSummary(
 
 /** Pre-filled amount in the payment modal: the open balance, or empty when nothing is owed. */
 export function defaultPaymentAmount(remainingBalance: number): string {
-  return remainingBalance > 0 ? String(remainingBalance) : "";
+  return remainingBalance > 0 ? formatAmountInput(remainingBalance) : "";
 }
 
-/** Parses a payment or treatment fee input. Returns null unless it is a number above zero. */
+/** Parses a payment or treatment fee input ("1.500,50"). Returns null unless it is a number above zero. */
 export function parsePositiveAmount(input: string): number | null {
-  const value = parseFloat(input);
-  if (!value || value <= 0) return null;
-  return value;
+  const value = parseAmount(input);
+  return value !== null && value > 0 ? value : null;
 }
 
 /** Parses a discount input. Zero is allowed (it clears the discount); negatives and non-numbers are not. */
 export function parseDiscount(input: string): number | null {
-  const value = parseFloat(input);
-  if (isNaN(value) || value < 0) return null;
-  return value;
+  const value = parseAmount(input);
+  return value !== null && value >= 0 ? value : null;
 }
 
 /** Formats a date as dd.mm.yyyy, the format used for treatment and payment rows. */
