@@ -9,6 +9,7 @@ import {
   integer,
   index,
   uniqueIndex,
+  primaryKey,
 } from "drizzle-orm/pg-core";
 
 // ============================================================
@@ -216,3 +217,59 @@ export type PatientRow = typeof patients.$inferSelect;
 export type NewPatientRow = typeof patients.$inferInsert;
 export type AppointmentRow = typeof appointments.$inferSelect;
 export type NewAppointmentRow = typeof appointments.$inferInsert;
+
+// Treatment catalog (Tedaviler). Prices are kuruş integers. price_kurus is the
+// list price; a tariff can override it per treatment (treatment_prices).
+export const treatments = pgTable(
+  "treatments",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    clinicId: clinicId(),
+    name: text("name").notNull(),
+    category: text("category").notNull(),
+    tdbCode: text("tdb_code").notNull(),
+    priceKurus: integer("price_kurus").notNull(),
+    currency: text("currency").notNull().default("TRY"),
+    vatPercent: integer("vat_percent").notNull().default(10),
+    durationMinutes: integer("duration_minutes").notNull().default(30),
+    description: text("description"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("treatments_clinic_category_idx").on(t.clinicId, t.category)],
+);
+
+export type TreatmentRow = typeof treatments.$inferSelect;
+
+export const tariffStatusEnum = pgEnum("tariff_status", ["Aktif", "Pasif"]);
+
+// Price lists (anlaşmalı kurum, sigorta...). A treatment without an override
+// in a tariff falls back to its list price.
+export const tariffs = pgTable(
+  "tariffs",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    clinicId: clinicId(),
+    name: text("name").notNull(),
+    status: tariffStatusEnum("status").notNull().default("Aktif"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("tariffs_clinic_name_idx").on(t.clinicId, t.name)],
+);
+
+export const treatmentPrices = pgTable(
+  "treatment_prices",
+  {
+    tariffId: uuid("tariff_id")
+      .notNull()
+      .references(() => tariffs.id, { onDelete: "cascade" }),
+    treatmentId: uuid("treatment_id")
+      .notNull()
+      .references(() => treatments.id, { onDelete: "cascade" }),
+    priceKurus: integer("price_kurus").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.tariffId, t.treatmentId] })],
+);
+
+export type TariffRow = typeof tariffs.$inferSelect;

@@ -80,6 +80,21 @@ async function main() {
     console.log("Appointments: table not empty, skipped.");
   }
 
+  const [{ value: treatmentCount }] = await db
+    .select({ value: count() })
+    .from(schema.treatments)
+    .where(eq(schema.treatments.clinicId, clinicId));
+  if (treatmentCount === 0) {
+    const { DEFAULT_TREATMENTS } = await import("../lib/treatment-catalog");
+    const { toKurus } = await import("../lib/money");
+    await db
+      .insert(schema.treatments)
+      .values(DEFAULT_TREATMENTS.map(({ price, ...t }) => ({ ...t, clinicId, priceKurus: toKurus(price) })));
+    console.log(`Treatments: ${DEFAULT_TREATMENTS.length} inserted.`);
+  } else {
+    console.log("Treatments: catalog not empty, skipped.");
+  }
+
   await client.end();
 }
 

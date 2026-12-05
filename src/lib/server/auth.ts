@@ -7,6 +7,7 @@ import { organization } from "better-auth/plugins";
 import { and, asc, count, eq, gt } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { ac, roles } from "@/lib/permissions";
+import { resetTreatments } from "./treatments";
 
 async function hasPendingInvitation(email: string) {
   const [row] = await db
@@ -106,6 +107,12 @@ export const auth = betterAuth({
       allowUserToCreateOrganization: async (user) => (await membershipCount(user.id)) === 0,
       invitationExpiresIn: 60 * 60 * 24 * 7, // 7 days
       // No email service yet: the inviter shares the invitation link themselves.
+      organizationHooks: {
+        // New clinics start with the default TDB treatment catalog.
+        afterCreateOrganization: async ({ organization }) => {
+          await resetTreatments(organization.id);
+        },
+      },
     }),
     // nextCookies must be the last plugin.
     nextCookies(),

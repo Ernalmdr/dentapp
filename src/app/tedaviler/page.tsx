@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import Link from "next/link";
 import BannerHeader from "@/components/layout/BannerHeader";
 import {
@@ -21,50 +21,12 @@ import {
 import { formatCurrency } from "@/lib/utils";
 import { useModal } from "@/components/modals/ModalContext";
 import { TreatmentModal, TreatmentItem } from "@/components/modals/TreatmentModal";
-
-// Initial comprehensive TDB 2026 dental catalog
-const defaultTreatments: TreatmentItem[] = [
-  // Cerrahi
-  { id: "c1", name: "Diş Çekimi (Tek Köklü)", category: "Cerrahi", tdbCode: "TDB-1001", price: 650, currency: "TRY", durationMinutes: 20 },
-  { id: "c2", name: "Komplikasyonlu Diş Çekimi", category: "Cerrahi", tdbCode: "TDB-1002", price: 1200, currency: "TRY", durationMinutes: 35 },
-  { id: "c3", name: "Gömülü Diş Operasyonu (Yarı Kemik)", category: "Cerrahi", tdbCode: "TDB-1003", price: 2400, currency: "TRY", durationMinutes: 45 },
-  { id: "c4", name: "Gömülü Diş Operasyonu (Kemik Retansiyonlu)", category: "Cerrahi", tdbCode: "TDB-1004", price: 3800, currency: "TRY", durationMinutes: 60 },
-  { id: "c5", name: "Kemik Grefti ve Membran Uygulaması", category: "Cerrahi", tdbCode: "TDB-1005", price: 5500, currency: "TRY", durationMinutes: 50 },
-  { id: "c6", name: "Apikal Rezeksiyon (Kök Ucu Cerrahi)", category: "Cerrahi", tdbCode: "TDB-1006", price: 3200, currency: "TRY", durationMinutes: 45 },
-
-  // Endodonti
-  { id: "e1", name: "Kanal Tedavisi (Tek Kanal)", category: "Endodonti", tdbCode: "TDB-2001", price: 2200, currency: "TRY", durationMinutes: 40 },
-  { id: "e2", name: "Kanal Tedavisi (İki Kanal)", category: "Endodonti", tdbCode: "TDB-2002", price: 3400, currency: "TRY", durationMinutes: 50 },
-  { id: "e3", name: "Kanal Tedavisi (Üç ve Fazla Kanal)", category: "Endodonti", tdbCode: "TDB-2003", price: 4800, currency: "TRY", durationMinutes: 60 },
-  { id: "e4", name: "Kanal Yenileme (Retreatment)", category: "Endodonti", tdbCode: "TDB-2004", price: 5400, currency: "TRY", durationMinutes: 75 },
-
-  // Restoratif
-  { id: "r1", name: "Kompozit Dolgu (Tek Yüzlü)", category: "Restoratif", tdbCode: "TDB-3001", price: 1100, currency: "TRY", durationMinutes: 30 },
-  { id: "r2", name: "Kompozit Dolgu (İki Yüzlü)", category: "Restoratif", tdbCode: "TDB-3002", price: 1500, currency: "TRY", durationMinutes: 40 },
-  { id: "r3", name: "Kompozit Dolgu (Üç Yüzlü - MOD)", category: "Restoratif", tdbCode: "TDB-3003", price: 1950, currency: "TRY", durationMinutes: 50 },
-  { id: "r4", name: "Kuafaj (Direkt / İndirekt Pulpa Koruma)", category: "Restoratif", tdbCode: "TDB-3004", price: 650, currency: "TRY", durationMinutes: 20 },
-
-  // Protez
-  { id: "p1", name: "Zirkonyum Kron Kaplama (Üye Başı)", category: "Protez", tdbCode: "TDB-4001", price: 6500, currency: "TRY", durationMinutes: 45 },
-  { id: "p2", name: "Tam Seramik (E-max) Kron Kaplama", category: "Protez", tdbCode: "TDB-4002", price: 7800, currency: "TRY", durationMinutes: 45 },
-  { id: "p3", name: "Porselen Lamine (Veneer)", category: "Protez", tdbCode: "TDB-4003", price: 8500, currency: "TRY", durationMinutes: 60 },
-  { id: "p4", name: "Total / Parsiyel Protez (Tek Çene)", category: "Protez", tdbCode: "TDB-4004", price: 16500, currency: "TRY", durationMinutes: 60 },
-
-  // Periodontoloji
-  { id: "pe1", name: "Diş Taşı Temizliği (Detertraj)", category: "Periodontoloji", tdbCode: "TDB-5001", price: 1200, currency: "TRY", durationMinutes: 30 },
-  { id: "pe2", name: "Subgingival Küretaj (Dört Kadran)", category: "Periodontoloji", tdbCode: "TDB-5002", price: 4200, currency: "TRY", durationMinutes: 60 },
-  { id: "pe3", name: "Gingivektomi & Gingivoplasti", category: "Periodontoloji", tdbCode: "TDB-5003", price: 2800, currency: "TRY", durationMinutes: 40 },
-
-  // Estetik
-  { id: "es1", name: "Ofis Tipi Diş Beyazlatma (Bleaching)", category: "Estetik", tdbCode: "TDB-6001", price: 5500, currency: "TRY", durationMinutes: 60 },
-  { id: "es2", name: "Ev Tipi Beyazlatma (Plak ve Jel)", category: "Estetik", tdbCode: "TDB-6002", price: 3200, currency: "TRY", durationMinutes: 20 },
-  { id: "es3", name: "Kompozit Bonding (Estetik Tasarım)", category: "Estetik", tdbCode: "TDB-6003", price: 2900, currency: "TRY", durationMinutes: 45 },
-];
+import * as treatmentsApi from "@/lib/treatments-client";
 
 export default function TedavilerPage() {
   const { showToast } = useModal();
 
-  const [treatments, setTreatments] = useState<TreatmentItem[]>(defaultTreatments);
+  const { treatments, setTreatments } = treatmentsApi.useTreatments();
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("Tümü");
   const [sortBy, setSortBy] = useState<"default" | "price-asc" | "price-desc" | "name">("default");
@@ -76,31 +38,6 @@ export default function TedavilerPage() {
   // Delete Confirmation State
   const [treatmentToDelete, setTreatmentToDelete] = useState<TreatmentItem | null>(null);
 
-  // Load from LocalStorage
-  useEffect(() => {
-    try {
-      const stored = localStorage.getItem("dentapp_treatments_catalog");
-      if (stored) {
-        const parsed = JSON.parse(stored);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          setTreatments(parsed);
-        }
-      }
-    } catch {
-      // fallback to default
-    }
-  }, []);
-
-  // Sync to LocalStorage
-  const saveTreatmentsToStorage = (updated: TreatmentItem[]) => {
-    setTreatments(updated);
-    try {
-      localStorage.setItem("dentapp_treatments_catalog", JSON.stringify(updated));
-    } catch {
-      // ignore
-    }
-  };
-
   const handleOpenCreateModal = () => {
     setEditingTreatment(null);
     setIsModalOpen(true);
@@ -111,32 +48,43 @@ export default function TedavilerPage() {
     setIsModalOpen(true);
   };
 
-  const handleSaveTreatment = (item: TreatmentItem) => {
-    if (editingTreatment) {
-      // Edit existing
-      const updated = treatments.map((t) => (t.id === item.id ? item : t));
-      saveTreatmentsToStorage(updated);
-      showToast(`✓ "${item.name}" tedavisi ve fiyatı güncellendi.`, "success");
-    } else {
-      // Add new
-      const updated = [item, ...treatments];
-      saveTreatmentsToStorage(updated);
-      showToast(`✓ Yeni tedavi eklendi: "${item.name}" (${formatCurrency(item.price)} ${item.currency}).`, "success");
+  const handleSaveTreatment = async (item: TreatmentItem) => {
+    const { id, ...draft } = item;
+    try {
+      if (editingTreatment) {
+        const saved = await treatmentsApi.updateTreatment(id, draft);
+        setTreatments((list) => list.map((t) => (t.id === saved.id ? saved : t)));
+        showToast(`✓ "${saved.name}" tedavisi ve fiyatı güncellendi.`, "success");
+      } else {
+        const saved = await treatmentsApi.createTreatment(draft);
+        setTreatments((list) => [saved, ...list]);
+        showToast(`✓ Yeni tedavi eklendi: "${saved.name}" (${formatCurrency(saved.price)} ${saved.currency}).`, "success");
+      }
+    } catch (e) {
+      showToast((e as Error).message, "error");
     }
   };
 
-  const confirmDeleteTreatment = () => {
+  const confirmDeleteTreatment = async () => {
     if (!treatmentToDelete) return;
-    const targetName = treatmentToDelete.name;
-    const updated = treatments.filter((t) => t.id !== treatmentToDelete.id);
-    saveTreatmentsToStorage(updated);
+    const { id, name: targetName } = treatmentToDelete;
     setTreatmentToDelete(null);
-    showToast(`✓ "${targetName}" tedavisi listeden silindi.`, "info");
+    try {
+      await treatmentsApi.deleteTreatment(id);
+      setTreatments((list) => list.filter((t) => t.id !== id));
+      showToast(`✓ "${targetName}" tedavisi listeden silindi.`, "info");
+    } catch (e) {
+      showToast((e as Error).message, "error");
+    }
   };
 
-  const handleResetDefaults = () => {
-    saveTreatmentsToStorage(defaultTreatments);
-    showToast("✓ Tedavi listesi TDB 2026 varsayılan kataloğuna sıfırlandı.", "info");
+  const handleResetDefaults = async () => {
+    try {
+      setTreatments(await treatmentsApi.resetTreatments());
+      showToast("✓ Tedavi listesi TDB 2026 varsayılan kataloğuna sıfırlandı.", "info");
+    } catch (e) {
+      showToast((e as Error).message, "error");
+    }
   };
 
   const categories = [
