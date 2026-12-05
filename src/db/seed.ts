@@ -175,6 +175,8 @@ async function main() {
   const { createInvoice } = await import("../lib/server/invoices");
   const { todayInClinic } = await import("../lib/server/scope");
   const { createExpense, expenseInput } = await import("../lib/server/expenses");
+  const { createStockItem, stockItemInput } = await import("../lib/server/stock");
+  const { DEMO_STOCK } = await import("./demo-stock");
 
   // 1. Doctor account and clinic.
   let [doctor] = await db.select().from(schema.user).where(eq(schema.user.email, demo.DEMO_EMAIL));
@@ -317,6 +319,12 @@ async function main() {
     for (const { daysAgo: ago, ...x } of EXPENSES) {
       await createExpense(clinicId, expenseInput.parse({ ...x, expenseDate: daysAgo(ago) }), doctor.id);
     }
+  }
+
+  // 7. Stock items, only into an empty stock list.
+  const [{ value: stockCount }] = await db.select({ value: count() }).from(schema.stockItems).where(eq(schema.stockItems.clinicId, clinicId));
+  if (stockCount === 0) {
+    for (const item of DEMO_STOCK) await createStockItem(clinicId, stockItemInput.parse(item), doctor.id);
   }
 
   console.log(`Demo clinic ready. Sign in with ${demo.DEMO_EMAIL} / ${demo.DEMO_PASSWORD}`);
