@@ -14,7 +14,7 @@ interface FitToWidthProps {
  * Geniş içeriği (ör. odontogram) bulunduğu alana sığacak kadar orantılı küçültür.
  * Küçültme `minScale` sınırına ulaşırsa kalan kısım yatay kaydırılır.
  */
-export default function FitToWidth({ children, minScale = 0.6, className }: FitToWidthProps) {
+export default function FitToWidth({ children, minScale = 0.5, className }: FitToWidthProps) {
   const outerRef = useRef<HTMLDivElement>(null);
   const innerRef = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState<{ scale: number; width: number; height: number } | null>(null);
