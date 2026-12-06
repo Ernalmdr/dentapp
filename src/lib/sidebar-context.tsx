@@ -4,30 +4,32 @@ import React, { createContext, useContext, useState, useEffect } from "react";
 import { useLocalStorageState } from "./use-local-storage";
 
 interface SidebarContextType {
-  isCollapsed: boolean;
   isMobileOpen: boolean;
-  toggleCollapse: () => void;
   toggleMobile: () => void;
-  setIsCollapsed: (val: boolean) => void;
   setIsMobileOpen: (val: boolean) => void;
 }
 
 const SidebarContext = createContext<SidebarContextType | undefined>(undefined);
 
+const COLLAPSED_STORAGE_KEY = "dentapp_sidebar_collapsed";
+// Saved preference is stored as "true"/"false" in localStorage
 const parseBoolean = (raw: string) => raw === "true";
 
-export function SidebarProvider({ children }: { children: React.ReactNode }) {
-  // Saved preference is stored as "true"/"false" in localStorage
-  const [isCollapsed, setIsCollapsed] = useLocalStorageState<boolean>(
-    "dentapp_sidebar_collapsed",
-    false,
-    parseBoolean
-  );
-  const [isMobileOpen, setIsMobileOpen] = useState<boolean>(false);
+/**
+ * The collapsed preference is read from localStorage by each component that
+ * uses it, not passed down through context. Parts of the layout sit inside a
+ * Suspense boundary that hydrates after the provider; if the provider passed
+ * the stored value down, those parts would hydrate with "collapsed" against
+ * server HTML rendered as "expanded" (React error #418). Reading the store
+ * per component lets each one hydrate with the server value first.
+ */
+function useCollapsedPreference() {
+  return useLocalStorageState<boolean>(COLLAPSED_STORAGE_KEY, false, parseBoolean);
+}
 
-  const toggleCollapse = () => {
-    setIsCollapsed((prev) => !prev);
-  };
+export function SidebarProvider({ children }: { children: React.ReactNode }) {
+  const [, setIsCollapsed] = useCollapsedPreference();
+  const [isMobileOpen, setIsMobileOpen] = useState<boolean>(false);
 
   const toggleMobile = () => {
     setIsMobileOpen((prev) => !prev);
@@ -46,16 +48,7 @@ export function SidebarProvider({ children }: { children: React.ReactNode }) {
   }, [setIsCollapsed]);
 
   return (
-    <SidebarContext.Provider
-      value={{
-        isCollapsed,
-        isMobileOpen,
-        toggleCollapse,
-        toggleMobile,
-        setIsCollapsed,
-        setIsMobileOpen,
-      }}
-    >
+    <SidebarContext.Provider value={{ isMobileOpen, toggleMobile, setIsMobileOpen }}>
       {children}
     </SidebarContext.Provider>
   );
@@ -66,5 +59,9 @@ export function useSidebar() {
   if (!ctx) {
     throw new Error("useSidebar must be used within a SidebarProvider");
   }
-  return ctx;
+  const [isCollapsed, setIsCollapsed] = useCollapsedPreference();
+  const toggleCollapse = () => {
+    setIsCollapsed((prev) => !prev);
+  };
+  return { ...ctx, isCollapsed, setIsCollapsed, toggleCollapse };
 }

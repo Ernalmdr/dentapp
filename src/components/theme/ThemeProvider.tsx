@@ -4,15 +4,20 @@ import React, { createContext, useContext, useEffect, useSyncExternalStore } fro
 import { useLocalStorageState } from "@/lib/use-local-storage";
 
 type Theme = "light" | "dark";
+export type ThemePreference = Theme | "system";
 
 interface ThemeContextType {
+  /** The theme actually shown. */
   theme: Theme;
-  setTheme: (theme: Theme) => void;
+  /** What the user chose; "system" follows the OS setting. */
+  preference: ThemePreference;
+  setTheme: (theme: ThemePreference) => void;
   toggleTheme: () => void;
 }
 
 const ThemeContext = createContext<ThemeContextType>({
   theme: "light",
+  preference: "system",
   setTheme: () => {},
   toggleTheme: () => {},
 });
@@ -64,8 +69,9 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     applyTheme(theme);
   }, [theme]);
 
-  const setTheme = (newTheme: Theme) => {
-    setSavedTheme(newTheme);
+  const setTheme = (newTheme: ThemePreference) => {
+    // "system" clears the saved choice so the OS preference applies again
+    setSavedTheme(newTheme === "system" ? null : newTheme);
   };
 
   const toggleTheme = () => {
@@ -73,7 +79,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <ThemeContext.Provider value={{ theme, setTheme, toggleTheme }}>
+    <ThemeContext.Provider value={{ theme, preference: savedTheme ?? "system", setTheme, toggleTheme }}>
       {children}
     </ThemeContext.Provider>
   );
