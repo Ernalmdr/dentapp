@@ -44,3 +44,24 @@ export function appointmentReminderEmail(p: { clinicName: string; message: strin
     text: `${p.message}\n\n${footer}`,
   };
 }
+
+/** A bell notification sent as e-mail to a clinic member. */
+export function notificationEmail(p: { clinicName: string; title: string; body: string; link?: string }): RenderedEmail {
+  const footer = `${p.clinicName} · Bildirim ayarlarını Ayarlar > Bildirimler'den değiştirebilirsiniz.`;
+  return {
+    subject: `${p.title} · ${p.clinicName}`,
+    html: layout(p.title, [p.body], p.link ? { label: "DentaSphere'de Aç", href: p.link } : undefined, footer),
+    text: `${p.body}${p.link ? `\n\n${p.link}` : ""}\n\n${footer}`,
+  };
+}
+
+/** Today's appointments for clinic members, one line per appointment. */
+export function dailySummaryEmail(p: { clinicName: string; date: string; lines: string[]; link: string }): RenderedEmail {
+  const intro = p.lines.length ? `Bugün (${p.date}) ${p.lines.length} randevu var:` : `Bugün (${p.date}) randevu yok.`;
+  const footer = `${p.clinicName} · Bildirim ayarlarını Ayarlar > Bildirimler'den değiştirebilirsiniz.`;
+  return {
+    subject: `Günlük randevu özeti · ${p.date} · ${p.clinicName}`,
+    html: layout("Günlük Randevu Özeti", [intro, ...p.lines], { label: "Takvimi Aç", href: p.link }, footer),
+    text: `${intro}\n${p.lines.join("\n")}\n\n${p.link}\n\n${footer}`,
+  };
+}

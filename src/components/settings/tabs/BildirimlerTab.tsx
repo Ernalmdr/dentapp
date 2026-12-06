@@ -7,6 +7,7 @@ import {
   SettingsToggleRow,
   settingsInputClass,
 } from "@/components/settings/SettingsUI";
+import { PREFERENCE_LABELS, UNSUPPORTED_PREFERENCE_IDS } from "@/lib/notifications";
 import { cn } from "@/lib/utils";
 
 interface BildirimlerTabProps {
@@ -60,16 +61,17 @@ export default function BildirimlerTab({
           />
           <SettingsToggleRow
             title="E-posta bildirimleri"
-            description="Hesabınıza kayıtlı e-posta adresine gönderilir."
+            description="Bildirimi alacak ekip üyelerinin hesap e-postasına gönderilir."
             checked={value.channels.email}
             onChange={(checked) => updateChannel("email", checked)}
             noBorder
           />
           <SettingsToggleRow
             title="SMS bildirimleri"
-            description="Kayıtlı cep telefonunuza gönderilir."
-            checked={value.channels.sms}
-            onChange={(checked) => updateChannel("sms", checked)}
+            description="Yakında: SMS sağlayıcısı henüz bağlı değil."
+            checked={false}
+            onChange={() => {}}
+            disabled
             noBorder
           />
         </div>
@@ -77,7 +79,7 @@ export default function BildirimlerTab({
 
       <SettingsCard
         title="Bildirim Tercihleri"
-        description="Hangi olayda hangi kanaldan bildirim alacağınızı seçin."
+        description="Hangi olayda hangi kanaldan bildirim gideceğini seçin. Bildirimler olayın yetki alanına sahip ekip üyelerine gider; işlemi yapan kişiye gitmez."
       >
         <div className="overflow-x-auto -mx-1 px-1">
           <table className="w-full text-left border-collapse">
@@ -90,49 +92,31 @@ export default function BildirimlerTab({
               </tr>
             </thead>
             <tbody className="divide-y divide-neutral-grid">
-              {value.preferences.map((row) => (
-                <tr
-                  key={row.id}
-                  className="hover:bg-neutral-track/60 transition-colors"
-                >
-                  <td className="py-3 pr-4 text-[13px] font-medium text-text-primary">
-                    {row.event}
-                  </td>
-                  <td className="py-3 px-3 text-center">
-                    <input
-                      type="checkbox"
-                      checked={row.inApp}
-                      onChange={(e) =>
-                        updatePreference(row.id, "inApp", e.target.checked)
-                      }
-                      aria-label={`${row.event} - Uygulama`}
-                      className="h-4 w-4 rounded border-neutral-border-strong dark:border-neutral-border text-green-800 dark:text-status-success-text accent-green-800 dark:accent-green-400 cursor-pointer focus:ring-2 focus:ring-green-800/30"
-                    />
-                  </td>
-                  <td className="py-3 px-3 text-center">
-                    <input
-                      type="checkbox"
-                      checked={row.email}
-                      onChange={(e) =>
-                        updatePreference(row.id, "email", e.target.checked)
-                      }
-                      aria-label={`${row.event} - E-posta`}
-                      className="h-4 w-4 rounded border-neutral-border-strong dark:border-neutral-border text-green-800 dark:text-status-success-text accent-green-800 dark:accent-green-400 cursor-pointer focus:ring-2 focus:ring-green-800/30"
-                    />
-                  </td>
-                  <td className="py-3 pl-3 text-center">
-                    <input
-                      type="checkbox"
-                      checked={row.sms}
-                      onChange={(e) =>
-                        updatePreference(row.id, "sms", e.target.checked)
-                      }
-                      aria-label={`${row.event} - SMS`}
-                      className="h-4 w-4 rounded border-neutral-border-strong dark:border-neutral-border text-green-800 dark:text-status-success-text accent-green-800 dark:accent-green-400 cursor-pointer focus:ring-2 focus:ring-green-800/30"
-                    />
-                  </td>
-                </tr>
-              ))}
+              {value.preferences.map((row) => {
+                const label = PREFERENCE_LABELS[row.id] ?? row.event;
+                const unsupported = UNSUPPORTED_PREFERENCE_IDS.has(row.id);
+                const cell = (channel: "inApp" | "email" | "sms", name: string, disabled = unsupported) => (
+                  <input
+                    type="checkbox"
+                    checked={!disabled && row[channel]}
+                    disabled={disabled}
+                    onChange={(e) => updatePreference(row.id, channel, e.target.checked)}
+                    aria-label={`${label} - ${name}`}
+                    className="h-4 w-4 rounded border-neutral-border-strong dark:border-neutral-border accent-green-800 dark:accent-green-400 cursor-pointer disabled:cursor-not-allowed disabled:opacity-40 focus:ring-2 focus:ring-green-800/30"
+                  />
+                );
+                return (
+                  <tr key={row.id} className="hover:bg-neutral-track/60 transition-colors">
+                    <td className="py-3 pr-4">
+                      <p className={cn("text-[13px] font-medium", unsupported ? "text-text-placeholder" : "text-text-primary")}>{label}</p>
+                      {unsupported && <p className="text-[11px] text-text-placeholder">Yakında</p>}
+                    </td>
+                    <td className="py-3 px-3 text-center">{cell("inApp", "Uygulama")}</td>
+                    <td className="py-3 px-3 text-center">{cell("email", "E-posta")}</td>
+                    <td className="py-3 pl-3 text-center">{cell("sms", "SMS", true)}</td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
@@ -140,7 +124,7 @@ export default function BildirimlerTab({
 
       <SettingsCard
         title="Sessiz Saatler"
-        description="Bu saatler arasında SMS ve e-posta bildirimi gönderilmez."
+        description="Bu saatler arasında e-posta bildirimi gönderilmez; uygulama içi bildirimler gelmeye devam eder."
       >
         <SettingsToggleRow
           title="Sessiz saatleri kullan"

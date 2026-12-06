@@ -439,6 +439,28 @@ async function main() {
     }
   }
 
+  // 11. A few bell notifications, so the demo shows the feed. Only while the demo account has none
+  // (the demo doctor is the only member, and members never get notified of their own actions).
+  const [{ value: notificationCount }] = await db
+    .select({ value: count() })
+    .from(schema.notifications)
+    .where(and(eq(schema.notifications.clinicId, clinicId), eq(schema.notifications.userId, doctor.id)));
+  if (notificationCount === 0 && patients.length >= 3) {
+    const ev = await import("../lib/notification-events");
+    const name = (i: number) => `${patients[i].firstName} ${patients[i].lastName}`;
+    const minutesAgo = (m: number) => new Date(Date.now() - m * 60_000);
+    const tomorrowAt1030 = new Date(`${daysAgo(-1)}T07:30:00Z`); // 10:30 clinic time
+    const samples = [
+      { ...ev.appointmentMessage({ patientName: name(0), treatment: "Kanal Tedavisi", dentist: demo.DEMO_DOCTOR_NAME, startsAt: tomorrowAt1030.toISOString() }, "created"), at: 8, read: false },
+      { ...ev.paymentMessage({ patientId: patients[1].id, patientName: name(1), amount: 2500, method: "Kredi Kartı" }), at: 45, read: false },
+      { ...ev.lowStockMessage({ name: "A2 Kompozit Tüp", quantity: 2, unit: "Adet", minThreshold: 5 }), at: 180, read: true },
+      { ...ev.imageMessage({ patientId: patients[2].id, patientName: name(2), type: "Panoramik" }), at: 26 * 60, read: true },
+    ];
+    await db.insert(schema.notifications).values(
+      samples.map(({ at, read, ...m }) => ({ clinicId, userId: doctor.id, ...m, createdAt: minutesAgo(at), readAt: read ? minutesAgo(at) : null })),
+    );
+  }
+
   console.log(`Demo clinic ready. Sign in with ${demo.DEMO_EMAIL} / ${demo.DEMO_PASSWORD}`);
 }
 

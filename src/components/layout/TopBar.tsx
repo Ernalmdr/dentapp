@@ -7,10 +7,12 @@ import { NotificationsPopover } from "@/components/modals/NotificationsPopover";
 import { ShortcutsPopover } from "@/components/modals/ShortcutsPopover";
 import { useAuth } from "@/lib/auth-context";
 import { useSidebar } from "@/lib/sidebar-context";
+import { useNotifications } from "@/lib/notifications-client";
 
 export default function TopBar() {
   const { openCommandPalette, toggleNotifications, toggleShortcuts, openAppointmentModal } = useModal();
-  const { user, openProfileModal } = useAuth();
+  const { user, isAuthenticated, openProfileModal } = useAuth();
+  const notifications = useNotifications(isAuthenticated, user.id);
   const { isCollapsed, toggleCollapse, toggleMobile } = useSidebar();
 
   return (
@@ -70,17 +72,23 @@ export default function TopBar() {
         <div className="relative">
           <button
             type="button"
-            onClick={toggleNotifications}
-            aria-label="Bildirimler"
+            onClick={() => {
+              // Opening the bell also checks for anything new since the last poll.
+              notifications.reload();
+              toggleNotifications();
+            }}
+            aria-label={notifications.unreadCount ? `Bildirimler, ${notifications.unreadCount} okunmamış` : "Bildirimler"}
             className="relative h-9 w-9 rounded-xl flex items-center justify-center transition-colors cursor-pointer shadow-2xs bg-neutral-surface border border-neutral-border text-text-body"
           >
             <Bell className="h-4 w-4" />
-            <span
-              className="absolute right-2 top-2 h-2 w-2 rounded-full"
-              style={{ backgroundColor: "#3F8F55" }}
-            />
+            {notifications.unreadCount > 0 && <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-green-400" />}
           </button>
-          <NotificationsPopover />
+          <NotificationsPopover
+            items={notifications.items}
+            unreadCount={notifications.unreadCount}
+            onMarkRead={notifications.markRead}
+            onClear={notifications.clear}
+          />
         </div>
 
         {/* Apps Grid Shortcuts */}

@@ -121,11 +121,9 @@ export async function updateAppointment(clinicId: string, id: string, input: z.i
   return row ? toCalendarAppointment(row) : null;
 }
 
-export async function deleteAppointment(clinicId: string, id: string): Promise<boolean> {
-  if (!z.uuid().safeParse(id).success) return false;
-  const rows = await db
-    .delete(schema.appointments)
-    .where(inClinic(clinicId, id))
-    .returning({ id: schema.appointments.id });
-  return rows.length > 0;
+/** Returns the deleted appointment, or null when there was none. */
+export async function deleteAppointment(clinicId: string, id: string): Promise<CalendarAppointment | null> {
+  if (!z.uuid().safeParse(id).success) return null;
+  const [row] = await db.delete(schema.appointments).where(inClinic(clinicId, id)).returning();
+  return row ? toCalendarAppointment(row) : null;
 }

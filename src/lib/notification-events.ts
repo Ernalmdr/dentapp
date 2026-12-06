@@ -1,0 +1,68 @@
+// Wording of each notification. Pure, so the texts are tested without a database.
+import type { CalendarAppointment } from "./appointments-data";
+import { formatDateTime } from "./documents";
+import type { NotificationKind } from "./notifications";
+import { formatCurrency } from "./utils";
+
+export interface NotificationMessage {
+  kind: NotificationKind;
+  title: string;
+  body: string;
+  link: string;
+}
+
+export type AppointmentChange = "created" | "moved" | "cancelled" | "deleted";
+
+const APPOINTMENT_TITLES: Record<AppointmentChange, string> = {
+  created: "Yeni randevu",
+  moved: "Randevu değişti",
+  cancelled: "Randevu iptal edildi",
+  deleted: "Randevu silindi",
+};
+
+export function appointmentMessage(apt: Pick<CalendarAppointment, "patientName" | "treatment" | "dentist" | "startsAt">, change: AppointmentChange): NotificationMessage {
+  const when = apt.startsAt ? formatDateTime(apt.startsAt) : "";
+  return {
+    kind: "appointment",
+    title: APPOINTMENT_TITLES[change],
+    body: [apt.patientName, apt.treatment, when, apt.dentist].filter(Boolean).join(" · "),
+    link: "/randevular",
+  };
+}
+
+/**
+ * Which change an appointment edit is, or null when it is not worth a notification
+ * (notes, treatment or a status such as "Tamamlandı").
+ */
+export function appointmentChange(patch: { startsAt?: string; day?: string; time?: string; status?: string }): AppointmentChange | null {
+  if (patch.status === "İptal") return "cancelled";
+  if (patch.startsAt || patch.day || patch.time) return "moved";
+  return null;
+}
+
+export function paymentMessage(p: { patientId: string; patientName: string; amount: number; method: string }): NotificationMessage {
+  return {
+    kind: "payment",
+    title: "Ödeme alındı",
+    body: `${p.patientName} · ${formatCurrency(p.amount)} ₺ · ${p.method}`,
+    link: `/hastalar/${p.patientId}/hesap`,
+  };
+}
+
+export function lowStockMessage(item: { name: string; quantity: number; unit: string; minThreshold: number }): NotificationMessage {
+  return {
+    kind: "stock",
+    title: "Kritik stok uyarısı",
+    body: `${item.name} kritik seviyede: ${item.quantity} ${item.unit} kaldı (eşik ${item.minThreshold}).`,
+    link: "/stok",
+  };
+}
+
+export function imageMessage(img: { patientId: string; patientName: string; type: string }): NotificationMessage {
+  return {
+    kind: "image",
+    title: "Yeni görüntü yüklendi",
+    body: `${img.patientName} · ${img.type}`,
+    link: `/hastalar/${img.patientId}/not-goruntu`,
+  };
+}

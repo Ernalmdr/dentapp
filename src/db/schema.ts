@@ -718,3 +718,23 @@ export type PaymentRow = typeof payments.$inferSelect;
 export type SupplierRow = typeof suppliers.$inferSelect;
 export type ExpenseRow = typeof expenses.$inferSelect;
 export type StockItemRow = typeof stockItems.$inferSelect;
+
+// In-app notifications (the bell). One row per recipient, so read state and
+// "Temizle" are per user. Rows older than 90 days are removed by the daily cron.
+export const notifications = pgTable(
+  "notifications",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    clinicId: clinicId(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    kind: text("kind").notNull(),
+    title: text("title").notNull(),
+    body: text("body").notNull(),
+    link: text("link"),
+    readAt: timestamp("read_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("notifications_user_idx").on(t.userId, t.clinicId, t.createdAt), index("notifications_created_idx").on(t.createdAt)],
+);

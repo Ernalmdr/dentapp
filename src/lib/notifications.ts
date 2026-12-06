@@ -1,0 +1,100 @@
+// Notification events, shared by the server (who gets what) and the client (bell, settings tab).
+import { canAccess, type ClinicArea } from "./permissions";
+import type { NotificationSettings } from "./settings-types";
+
+export type NotificationKind = "appointment" | "payment" | "stock" | "image" | "summary";
+
+interface EventDefinition {
+  /** Row id in Ayarlar > Bildirimler > Bildirim Tercihleri. */
+  preferenceId: string;
+  /** Only members whose role grants this area receive it. */
+  area: ClinicArea;
+  /** Activity events skip the member who caused them; state alerts (stock, summary) go to everyone. */
+  skipActor: boolean;
+}
+
+export const NOTIFICATION_EVENTS: Record<NotificationKind, EventDefinition> = {
+  appointment: { preferenceId: "n2", area: "appointment", skipActor: true },
+  payment: { preferenceId: "n3", area: "billing", skipActor: true },
+  stock: { preferenceId: "n5", area: "stock", skipActor: false },
+  image: { preferenceId: "n6", area: "clinical", skipActor: true },
+  summary: { preferenceId: "n7", area: "appointment", skipActor: false },
+};
+
+/** Labels shown in the settings tab, by preference id (stored rows may carry older wording). */
+export const PREFERENCE_LABELS: Record<string, string> = {
+  n1: "Yeni online randevu talebi",
+  n2: "Randevu oluşturma, iptal veya değişikliği",
+  n3: "Ödeme alındı",
+  n4: "Vadesi geçen ödeme",
+  n5: "Kritik stok uyarısı",
+  n6: "Yeni görüntü / röntgen yüklendi",
+  n7: "Günlük randevu özeti (09:00)",
+};
+
+/** Preference rows with no event behind them yet (no online booking, no due dates). */
+export const UNSUPPORTED_PREFERENCE_IDS = new Set(["n1", "n4"]);
+
+export interface NotificationItem {
+  id: string;
+  kind: NotificationKind;
+  title: string;
+  body: string;
+  link: string | null;
+  isRead: boolean;
+  createdAt: string;
+}
+
+export interface NotificationFeed {
+  items: NotificationItem[];
+  unreadCount: number;
+}
+
+/** Members who receive an event: role grants its area, and not the member who caused an activity event. */
+export function pickRecipients<M extends { userId: string; role: string }>(members: M[], kind: NotificationKind, actorId?: string): M[] {
+  const { area, skipActor } = NOTIFICATION_EVENTS[kind];
+  return members.filter((m) => canAccess(m.role, area) && !(skipActor && m.userId === actorId));
+}
+
+/** "HH:MM" to minutes after midnight. */
+const minutes = (hhmm: string) => {
+  const [h, m] = hhmm.split(":").map(Number);
+  return h * 60 + m;
+};
+
+/** True when `time` ("HH:MM", clinic time) is inside the quiet window; the window may wrap past midnight. */
+export function isQuietTime(time: string, start: string, end: string): boolean {
+  const t = minutes(time);
+  const s = minutes(start);
+  const e = minutes(end);
+  if (s === e) return false;
+  return s < e ? t >= s && t < e : t >= s || t < e;
+}
+
+/**
+ * Channels an event goes out on, from the clinic's settings and the time of sending.
+ * SMS is never returned: there is no SMS provider yet. Quiet hours only hold back e-mail.
+ */
+export function channelsFor(settings: NotificationSettings, kind: NotificationKind, clinicTime: string): { inApp: boolean; email: boolean } {
+  const row = settings.preferences.find((p) => p.id === NOTIFICATION_EVENTS[kind].preferenceId);
+  if (!row) return { inApp: false, email: false };
+  const quiet = settings.quietHoursEnabled && isQuietTime(clinicTime, settings.quietStart, settings.quietEnd);
+  return {
+    inApp: settings.channels.inApp && row.inApp,
+    email: settings.channels.email && row.email && !quiet,
+  };
+}
+
+/** "az önce", "5 dk önce", "3 saat önce", "Dün", "4 gün önce", then the date. */
+export function timeAgo(iso: string, now: Date = new Date()): string {
+  const diff = Math.max(0, now.getTime() - new Date(iso).getTime());
+  const min = Math.floor(diff / 60_000);
+  if (min < 1) return "az önce";
+  if (min < 60) return `${min} dk önce`;
+  const hours = Math.floor(min / 60);
+  if (hours < 24) return `${hours} saat önce`;
+  const days = Math.floor(hours / 24);
+  if (days === 1) return "Dün";
+  if (days < 7) return `${days} gün önce`;
+  return new Date(iso).toLocaleDateString("tr-TR", { day: "numeric", month: "long", timeZone: "Europe/Istanbul" });
+}
