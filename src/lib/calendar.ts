@@ -1,5 +1,5 @@
 import type { CalendarAppointment } from "./appointments-data";
-import { DAY_KEYS, addDays, toDayAndTime } from "./calendar-week";
+import { DAY_KEYS, addDays, startOfClinicWeekFor, toDayAndTime } from "./calendar-week";
 
 /**
  * Pure helpers behind the appointment calendar (src/app/randevular/page.tsx).
@@ -40,6 +40,15 @@ export interface MonthCell {
 export function shortDateLabel(iso: string): string {
   const [, m, d] = iso.split("-").map(Number);
   return `${d} ${MONTH_NAMES[m - 1]}`;
+}
+
+/**
+ * Monday of the week the calendar opens on for `todayIso`. The calendar has no Sunday
+ * column, so on Sunday it opens on the coming week (whose Monday is "today" in ClinicToday.calendarDay).
+ */
+export function calendarWeekStartFor(todayIso: string): Date {
+  const start = startOfClinicWeekFor(todayIso);
+  return toDayAndTime(new Date(`${todayIso}T12:00:00+03:00`)).day === "Paz" ? addDays(start, 7) : start;
 }
 
 /** The six working days (Pzt..Cmt) of the clinic week that starts at `weekStart`. */

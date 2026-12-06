@@ -7,6 +7,7 @@ import {
   ALL_STATUSES,
   TIME_SLOTS,
   buildMonthGrid,
+  calendarWeekStartFor,
   buildWeekDays,
   filterAppointments,
   getDayAppointments,
@@ -229,5 +230,16 @@ describe("month view", () => {
       getMonthCellAppointments(grid.find((c) => c.isToday)!, sample);
       expect(sample.map((a) => a.id)).toEqual(before);
     });
+  });
+});
+
+describe("calendarWeekStartFor", () => {
+  it("opens on the week containing a working day", () => {
+    expect(calendarWeekStartFor("2026-12-05")).toEqual(startOfClinicWeekFor("2026-12-05")); // Saturday
+    expect(calendarWeekStartFor("2026-11-30")).toEqual(startOfClinicWeekFor("2026-11-30")); // Monday
+  });
+
+  it("opens on the coming week on Sunday, which has no column", () => {
+    expect(calendarWeekStartFor("2026-12-06")).toEqual(startOfClinicWeekFor("2026-12-07"));
   });
 });

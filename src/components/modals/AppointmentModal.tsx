@@ -23,7 +23,6 @@ export function AppointmentModal() {
   const { patients } = usePatients(isAppointmentModalOpen);
   const [time, setTime] = useState("10:30");
   const [note, setNote] = useState("");
-  const [sendSms, setSendSms] = useState(true);
 
   // Reset the form whenever the modal opens or its input changes
   if (useDepsChanged([appointmentPatientName, isAppointmentModalOpen])) {
@@ -86,7 +85,6 @@ export function AppointmentModal() {
       showToast(`Randevu oluşturulamadı: ${(err as Error).message}`, "error");
       return;
     }
-    // SMS sending is not wired to a provider yet.
     showToast(`✓ Randevu oluşturuldu: ${patientQuery} — ${date} ${time} (${treatment})`, "success");
     closeAppointmentModal();
   };
@@ -233,17 +231,6 @@ export function AppointmentModal() {
               className="w-full rounded-xl border border-neutral-border bg-neutral-surface/60 dark:bg-neutral-surface text-text-primary dark:placeholder-text-placeholder p-2.5 text-xs focus:border-status-success-dot outline-none resize-none"
             />
           </div>
-
-          {/* SMS Bildirimi Onayı */}
-          <label className="flex items-center gap-2 cursor-pointer select-none text-xs text-status-neutral-text">
-            <input
-              type="checkbox"
-              checked={sendSms}
-              onChange={(e) => setSendSms(e.target.checked)}
-              className="rounded accent-green-600"
-            />
-            <span>Hastaya otomatik randevu onay SMS&apos;i gönder</span>
-          </label>
 
           {/* Actions */}
           <div className="flex items-center justify-end gap-3 pt-3 border-t border-neutral-border">
