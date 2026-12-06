@@ -279,7 +279,7 @@ export function PrintPreviewModal() {
                   Mesul Müdür / Diş Hekimi
                 </span>
                 <p className="text-xs text-text-primary font-semibold mt-1">
-                  {printData.doctorName || "Dr. Selin Yılmaz"}
+                  {printData.doctorName}
                 </p>
                 <div className="h-14 mt-2 flex flex-col items-center justify-center border border-dashed border-neutral-border rounded">
                   <span className="text-[10px] font-bold text-green-600 uppercase tracking-wider">

@@ -2,11 +2,32 @@
 
 import React, { useState } from "react";
 import { useModal } from "./ModalContext";
-import { X, ClipboardList, Calendar, CheckCircle2, Printer, User, FileText } from "lucide-react";
+import { useAuth } from "@/lib/auth-context";
+import type { MedicalReport } from "@/lib/medical-records";
+import { useMedicalReports } from "@/lib/medical-records-client";
+import { X, ClipboardList, CheckCircle2, Printer, User } from "lucide-react";
 
 export function MedicalReportModal() {
-  const { reportData, closeReportModal, showToast, openPrintPreview } = useModal();
+  const { reportData } = useModal();
+  if (!reportData.isOpen || !reportData.patientId) return null;
+  return <MedicalReportForm key={reportData.patientId} patientId={reportData.patientId} />;
+}
 
+const trDate = (d: Date) => d.toLocaleDateString("tr-TR");
+
+/** Start and return-to-work dates of a report (issuedAt is YYYY-MM-DD). */
+function reportDates(issuedAt: string, restDays: number) {
+  const start = new Date(`${issuedAt}T12:00:00`);
+  const back = new Date(start);
+  back.setDate(start.getDate() + restDays);
+  return { start: trDate(start), back: trDate(back) };
+}
+
+function MedicalReportForm({ patientId }: { patientId: string }) {
+  const { reportData, closeReportModal, showToast, openPrintPreview } = useModal();
+  const { user } = useAuth();
+  const { reports, createReport } = useMedicalReports(patientId);
+  const [saving, setSaving] = useState(false);
   const [days, setDays] = useState<number>(3);
   const [diagnosis, setDiagnosis] = useState<string>("K04.0 - Pulpitis Akut (Cerrahi Girişim Sonrası)");
   const [customDiagnosis, setCustomDiagnosis] = useState<string>("");
@@ -14,13 +35,9 @@ export function MedicalReportModal() {
     "Hastanın cerrahi müdahale sonrası fiziksel dinlenmesi ve medikal tedavisine devamı uygundur."
   );
 
-  if (!reportData.isOpen) return null;
-
-  const today = new Date();
-  const startDateStr = today.toLocaleDateString("tr-TR");
-  const returnDate = new Date(today);
-  returnDate.setDate(today.getDate() + days);
-  const returnDateStr = returnDate.toLocaleDateString("tr-TR");
+  const preview = reportDates(new Date().toLocaleDateString("en-CA"), days);
+  const startDateStr = preview.start;
+  const returnDateStr = preview.back;
 
   const diagnosisOptions = [
     "K04.0 - Pulpitis Akut (Cerrahi Girişim Sonrası)",
@@ -31,31 +48,43 @@ export function MedicalReportModal() {
     "Diğer (Özel Belirtin)",
   ];
 
-  const handlePrint = () => {
-    const activeDiagnosis = diagnosis === "Diğer (Özel Belirtin)" && customDiagnosis ? customDiagnosis : diagnosis;
-    closeReportModal();
+  const printReport = (r: MedicalReport) => {
+    const { start, back } = reportDates(r.issuedAt, r.restDays);
     openPrintPreview({
       type: "consent",
       title: "Resmi İstirahat & İş Göremezlik Raporu",
       patientName: reportData.patientName,
-      date: startDateStr,
-      doctorName: reportData.doctorName,
+      date: start,
+      doctorName: r.dentistName ?? "",
       extraInfo: {
-        "Rapor / Protokol No": reportData.protocolNo || "RAP-8841",
-        "T.C. Kimlik No": reportData.tcNo || "23456789012",
-        "Klinik Teşhis": activeDiagnosis,
-        "İstirahat Süresi": `${days} Gün`,
-        "Rapor Başlangıç": startDateStr,
-        "İşe / Okula Başlama": returnDateStr,
-        "Hekim Görüşü": note,
+        "Rapor No": r.number,
+        "T.C. Kimlik No": reportData.tcNo || "",
+        "Klinik Teşhis": r.diagnosis,
+        "İstirahat Süresi": `${r.restDays} Gün`,
+        "Rapor Başlangıç": start,
+        "İşe / Okula Başlama": back,
+        "Hekim Görüşü": r.notes ?? "",
       },
     });
-    showToast(`✓ ${reportData.patientName} adına ${days} günlük istirahat raporu oluşturuldu ve yazdırma moduna aktarıldı.`, "success");
   };
 
-  const handleSave = () => {
-    closeReportModal();
-    showToast(`✓ ${reportData.patientName} adına ${days} günlük istirahat raporu sisteme kaydedildi.`, "success");
+  const handleSave = async (print: boolean) => {
+    const activeDiagnosis = diagnosis === "Diğer (Özel Belirtin)" ? customDiagnosis.trim() : diagnosis;
+    if (!activeDiagnosis) {
+      showToast("Lütfen teşhisi yazın.", "error");
+      return;
+    }
+    setSaving(true);
+    try {
+      const saved = await createReport({ restDays: days, diagnosis: activeDiagnosis, notes: note.trim() || undefined });
+      closeReportModal();
+      showToast(`✓ ${saved.number} numaralı ${days} günlük istirahat raporu kaydedildi.`, "success");
+      if (print) printReport(saved);
+    } catch (err) {
+      showToast(`Rapor kaydedilemedi: ${(err as Error).message}`, "error");
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -94,9 +123,6 @@ export function MedicalReportModal() {
                 {reportData.patientName}
               </span>
             </div>
-            <span className="text-[11px] font-mono text-status-neutral-dot dark:text-text-secondary">
-              Protokol: {reportData.protocolNo || "RAP-8841"}
-            </span>
           </div>
 
           {/* Days buttons */}
@@ -192,10 +218,36 @@ export function MedicalReportModal() {
           <div className="flex items-center justify-between text-xs text-status-neutral-dot dark:text-text-secondary pt-1 border-t border-status-danger-bg dark:border-neutral-border">
             <span>Düzenleyen Hekim:</span>
             <span className="font-semibold text-text-body">
-              {reportData.doctorName} (Kaşe / E-İmza)
+              {user.name} (Kaşe / E-İmza)
             </span>
           </div>
         </div>
+
+        {reports.length > 0 && (
+          <div className="px-4 sm:px-6 pb-4 space-y-2">
+            <h3 className="text-xs font-semibold text-text-body">Önceki Raporlar ({reports.length})</h3>
+            <ul className="divide-y divide-neutral-border rounded-xl border border-neutral-border">
+              {reports.map((r) => (
+                <li key={r.id} className="flex items-center justify-between gap-3 px-3 py-2 text-xs">
+                  <div className="min-w-0">
+                    <p className="font-semibold text-text-primary">
+                      {r.number} · {reportDates(r.issuedAt, r.restDays).start} · {r.restDays} gün
+                    </p>
+                    <p className="truncate text-text-secondary">{r.diagnosis}</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => printReport(r)}
+                    className="shrink-0 rounded-lg p-1.5 text-text-secondary hover:bg-neutral-soft hover:text-text-primary"
+                    aria-label={`${r.number} raporunu yazdır`}
+                  >
+                    <Printer className="h-3.5 w-3.5" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
 
         {/* Footer */}
         <div className="flex items-center justify-end gap-2 px-6 py-4 border-t border-status-danger-bg dark:border-neutral-border bg-neutral-surface/50 dark:bg-neutral-surface">
@@ -208,19 +260,21 @@ export function MedicalReportModal() {
           </button>
           <button
             type="button"
-            onClick={handleSave}
-            className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-neutral-border text-text-primary text-xs font-semibold hover:bg-neutral-border-strong transition-colors"
+            onClick={() => handleSave(false)}
+            disabled={saving}
+            className="disabled:opacity-60 flex items-center gap-1.5 px-4 py-2 rounded-xl bg-neutral-border text-text-primary text-xs font-semibold hover:bg-neutral-border-strong transition-colors"
           >
             <CheckCircle2 className="h-3.5 w-3.5" />
             Kaydet
           </button>
           <button
             type="button"
-            onClick={handlePrint}
-            className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-green-600 text-white text-xs font-semibold hover:bg-sidebar-img-wave transition-colors shadow-sm"
+            onClick={() => handleSave(true)}
+            disabled={saving}
+            className="disabled:opacity-60 flex items-center gap-1.5 px-4 py-2 rounded-xl bg-green-600 text-white text-xs font-semibold hover:bg-sidebar-img-wave transition-colors shadow-sm"
           >
             <Printer className="h-3.5 w-3.5" />
-            Yazdır & Önizle
+            Kaydet & Yazdır
           </button>
         </div>
       </div>

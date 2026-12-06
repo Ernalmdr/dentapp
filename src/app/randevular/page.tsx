@@ -41,6 +41,8 @@ import {
   getWeekDay,
 } from "@/lib/calendar";
 import { useClinicToday, type ClinicToday } from "@/lib/use-clinic-today";
+import StaffSelect from "@/components/ui/StaffSelect";
+import { useAuth } from "@/lib/auth-context";
 
 export default function RandevularPage() {
   const today = useClinicToday();
@@ -50,6 +52,7 @@ export default function RandevularPage() {
 }
 
 function RandevularCalendar({ today }: { today: ClinicToday }) {
+  const { user } = useAuth();
   const { showToast } = useModal();
   const [appointments, setAppointments] = useState<CalendarAppointment[]>([]);
   const [selectedDentist, setSelectedDentist] = useState("Tüm Hekimler");
@@ -74,7 +77,7 @@ function RandevularCalendar({ today }: { today: ClinicToday }) {
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [createPatient, setCreatePatient] = useState("");
   const [createTreatment, setCreateTreatment] = useState("Kontrol & Muayene");
-  const [createDentist, setCreateDentist] = useState("Dr. Selin Yılmaz");
+  const [createDentist, setCreateDentist] = useState("");
   const [createTime, setCreateTime] = useState("10:30");
   const [createDay, setCreateDay] = useState("Per");
   const [createPhone, setCreatePhone] = useState("+90 ");
@@ -180,7 +183,7 @@ function RandevularCalendar({ today }: { today: ClinicToday }) {
     setEditDentist(apt.dentist);
     setEditTime(apt.time);
     setEditDay(apt.day);
-    setEditPhone(apt.phone || "+90 505 321 45 67");
+    setEditPhone(apt.phone || "");
     setEditNotes(apt.notes || "");
   };
 
@@ -191,7 +194,7 @@ function RandevularCalendar({ today }: { today: ClinicToday }) {
       await updateAppointment(selectedApt.id, {
         patientName: editPatient.trim(),
         treatment: editTreatment.trim(),
-        dentist: editDentist.trim(),
+        dentist: editDentist.trim() || user.name,
         // Day + time are resolved within the appointment's own week on the server.
         day: editDay,
         time: editTime.trim(),
@@ -233,7 +236,7 @@ function RandevularCalendar({ today }: { today: ClinicToday }) {
   const handleOpenSlotCreate = (dayKey: string, time: string) => {
     setCreatePatient("");
     setCreateTreatment("Kontrol & Muayene");
-    setCreateDentist("Dr. Selin Yılmaz");
+    setCreateDentist("");
     setCreateDay(dayKey);
     setCreateTime(time);
     setCreatePhone("+90 ");
@@ -248,7 +251,7 @@ function RandevularCalendar({ today }: { today: ClinicToday }) {
     try {
       await createAppointment({
         patientName: createPatient.trim(),
-        dentist: createDentist,
+        dentist: createDentist || user.name,
         treatment: createTreatment,
         // Exact instant in the displayed week (clinic time is UTC+3)
         startsAt: dayIso ? `${dayIso}T${createTime}:00+03:00` : undefined,
@@ -435,15 +438,13 @@ function RandevularCalendar({ today }: { today: ClinicToday }) {
           <div className="flex items-center gap-2 text-xs font-medium text-text-secondary">
             <Filter className="h-3.5 w-3.5" />
             <span>Hekim:</span>
-            <select
+            <StaffSelect
+              by="name"
               value={selectedDentist}
-              onChange={(e) => setSelectedDentist(e.target.value)}
+              onChange={setSelectedDentist}
+              allOption="Tüm Hekimler"
               className="h-9 rounded-xl px-3 text-xs font-semibold outline-none bg-neutral-white border border-neutral-border text-text-primary"
-            >
-              <option value="Tüm Hekimler">Tüm Hekimler</option>
-              <option value="Dr. Selin Yılmaz">Dr. Selin Yılmaz</option>
-              <option value="Dr. Mahir Açıkkalın">Dr. Mahir Açıkkalın</option>
-            </select>
+            />
           </div>
 
           <div className="flex items-center gap-2 text-xs font-medium text-text-secondary">
@@ -1171,14 +1172,12 @@ function RandevularCalendar({ today }: { today: ClinicToday }) {
                   <label className="block font-semibold mb-1 text-text-body">
                     Diş Hekimi
                   </label>
-                  <select
+                  <StaffSelect
+                    by="name"
                     value={editDentist}
-                    onChange={(e) => setEditDentist(e.target.value)}
+                    onChange={setEditDentist}
                     className="w-full h-10 rounded-xl px-2.5 outline-none transition-all focus:ring-1 focus:ring-green-800 dark:focus:ring-green-400 bg-neutral-white border border-neutral-border text-text-primary"
-                  >
-                    <option value="Dr. Selin Yılmaz">Dr. Selin Yılmaz</option>
-                    <option value="Dr. Mahir Açıkkalın">Dr. Mahir Açıkkalın</option>
-                  </select>
+                  />
                 </div>
               </div>
 
@@ -1335,14 +1334,12 @@ function RandevularCalendar({ today }: { today: ClinicToday }) {
                   <label className="block font-semibold mb-1 text-text-body">
                     Diş Hekimi
                   </label>
-                  <select
+                  <StaffSelect
+                    by="name"
                     value={createDentist}
-                    onChange={(e) => setCreateDentist(e.target.value)}
+                    onChange={setCreateDentist}
                     className="w-full h-10 rounded-xl px-2.5 outline-none transition-all focus:ring-1 focus:ring-green-800 dark:focus:ring-green-400 bg-neutral-white border border-neutral-border text-text-primary"
-                  >
-                    <option value="Dr. Selin Yılmaz">Dr. Selin Yılmaz</option>
-                    <option value="Dr. Mahir Açıkkalın">Dr. Mahir Açıkkalın</option>
-                  </select>
+                  />
                 </div>
 
                 <div>

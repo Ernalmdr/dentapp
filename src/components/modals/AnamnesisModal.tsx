@@ -1,40 +1,55 @@
 "use client";
 
 import React, { useState } from "react";
-import { FileText, X, AlertTriangle, ShieldCheck, CheckCircle2, HeartPulse } from "lucide-react";
+import { X, AlertTriangle, CheckCircle2, HeartPulse } from "lucide-react";
 import { useModal } from "./ModalContext";
+import {
+  ANAMNESIS_ALLERGIES,
+  ANAMNESIS_DISEASES,
+  type Anamnesis,
+  type AnamnesisAllergy,
+  type AnamnesisDisease,
+} from "@/lib/medical-records";
+import { usePatientAnamnesis, type AnamnesisDraft } from "@/lib/medical-records-client";
 
 export function AnamnesisModal() {
+  const { anamnesisData } = useModal();
+  if (!anamnesisData.isOpen || !anamnesisData.patientId) return null;
+  return <AnamnesisLoader key={anamnesisData.patientId} patientId={anamnesisData.patientId} />;
+}
+
+function AnamnesisLoader({ patientId }: { patientId: string }) {
+  const { anamnesis, saveAnamnesis } = usePatientAnamnesis(patientId);
+  if (!anamnesis) return null;
+  return <AnamnesisForm initial={anamnesis} onSave={saveAnamnesis} />;
+}
+
+function toggle<T>(list: T[], item: T, on: boolean): T[] {
+  return on ? [...list, item] : list.filter((i) => i !== item);
+}
+
+function AnamnesisForm({ initial, onSave }: { initial: Anamnesis; onSave: (draft: AnamnesisDraft) => Promise<Anamnesis> }) {
   const { anamnesisData, closeAnamnesisModal, showToast } = useModal();
+  const [diseases, setDiseases] = useState<AnamnesisDisease[]>(initial.diseases);
+  const [allergies, setAllergies] = useState<AnamnesisAllergy[]>(initial.allergies);
+  const [bloodThinner, setBloodThinner] = useState(initial.bloodThinner);
+  const [isPregnant, setIsPregnant] = useState(initial.pregnant);
+  const [currentMedications, setCurrentMedications] = useState(initial.medications);
+  const [doctorNotes, setDoctorNotes] = useState(initial.notes);
+  const [saving, setSaving] = useState(false);
 
-  // Anamnesis Checkbox States
-  const [diseases, setDiseases] = useState({
-    diabetes: false,
-    hypertension: true, // example hypertension for Tuğçe
-    heartDisease: false,
-    asthma: false,
-    hepatitis: false,
-    epilepsy: false,
-  });
-
-  const [allergies, setAllergies] = useState({
-    penicillin: true, // penicillin allergy example
-    localAnesthesia: false,
-    aspirin: false,
-    latex: false,
-  });
-
-  const [bloodThinner, setBloodThinner] = useState(false);
-  const [isPregnant, setIsPregnant] = useState(false);
-  const [currentMedications, setCurrentMedications] = useState("Coraspin 100mg (düzensiz)");
-  const [doctorNotes, setDoctorNotes] = useState("Penisilin alerjisi mevcut; antibiyotik olarak Klindamisin veya Makrolid grubu tercih edilmelidir.");
-
-  if (!anamnesisData.isOpen) return null;
-
-  const handleSave = (e: React.FormEvent) => {
+  const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    showToast(`✓ ${anamnesisData.patientName} Anamnez & Tıbbi Geçmiş kaydı güncellendi.`, "success");
-    closeAnamnesisModal();
+    setSaving(true);
+    try {
+      await onSave({ diseases, allergies, bloodThinner, pregnant: isPregnant, medications: currentMedications, notes: doctorNotes });
+      showToast(`✓ ${anamnesisData.patientName} anamnez kaydı güncellendi.`, "success");
+      closeAnamnesisModal();
+    } catch (err) {
+      showToast(`Anamnez kaydedilemedi: ${(err as Error).message}`, "error");
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -54,7 +69,12 @@ export function AnamnesisModal() {
             </div>
             <div>
               <h2 className="text-base font-bold tracking-tight">Tıbbi Anamnez & Sağlık Geçmişi</h2>
-              <p className="text-xs text-status-neutral-dot dark:text-text-secondary">{anamnesisData.patientName} (HS-10248)</p>
+              <p className="text-xs text-status-neutral-dot dark:text-text-secondary">
+                {anamnesisData.patientName}
+                {initial.updatedAt
+                  ? ` · Son güncelleme ${new Date(initial.updatedAt).toLocaleDateString("tr-TR")}${initial.updatedByName ? `, ${initial.updatedByName}` : ""}`
+                  : " · Henüz kayıt yok"}
+              </p>
             </div>
           </div>
           <button
@@ -68,7 +88,7 @@ export function AnamnesisModal() {
         {/* Form */}
         <form onSubmit={handleSave} className="mt-5 space-y-5 text-xs">
           {/* Critical Alerts Banner */}
-          {(allergies.penicillin || allergies.localAnesthesia || bloodThinner) && (
+          {(allergies.includes("penicillin") || allergies.includes("localAnesthesia") || bloodThinner) && (
             <div className="p-3.5 rounded-xl bg-neutral-surface dark:bg-event-red-bg/40 border border-event-yellow-border dark:border-event-red-border/60 flex items-start gap-3 text-status-warning-text">
               <AlertTriangle className="h-5 w-5 text-status-warning-dot shrink-0 mt-0.5" />
               <div>
@@ -86,27 +106,20 @@ export function AnamnesisModal() {
               1. Sistemik Rahatsızlıklar
             </h4>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-              {[
-                { key: "diabetes", label: "Diyabet (Şeker)" },
-                { key: "hypertension", label: "Hipertansiyon (Tansiyon)" },
-                { key: "heartDisease", label: "Kalp / Damar Hastalığı" },
-                { key: "asthma", label: "Astım / Solunum" },
-                { key: "hepatitis", label: "Hepatit / Karaciğer" },
-                { key: "epilepsy", label: "Epilepsi / Nörolojik" },
-              ].map((item) => (
+              {ANAMNESIS_DISEASES.map((item) => (
                 <label
                   key={item.key}
                   className={`flex items-center gap-2 p-2.5 rounded-xl border cursor-pointer select-none transition-all ${
-                    diseases[item.key as keyof typeof diseases]
+                    diseases.includes(item.key)
                       ? "bg-neutral-soft border-status-success-dot text-green-600 dark:text-green-200 font-semibold"
                       : "border-neutral-border bg-neutral-white hover:bg-neutral-surface"
                   }`}
                 >
                   <input
                     type="checkbox"
-                    checked={diseases[item.key as keyof typeof diseases]}
+                    checked={diseases.includes(item.key)}
                     onChange={(e) =>
-                      setDiseases({ ...diseases, [item.key]: e.target.checked })
+                      setDiseases(toggle(diseases, item.key, e.target.checked))
                     }
                     className="rounded accent-green-600"
                   />
@@ -122,25 +135,20 @@ export function AnamnesisModal() {
               2. İlaç & Madde Alerjileri
             </h4>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-              {[
-                { key: "penicillin", label: "Penisilin Alerjisi" },
-                { key: "localAnesthesia", label: "Lokal Anestezi" },
-                { key: "aspirin", label: "Aspirin / NSAİİ" },
-                { key: "latex", label: "Lateks Eldiven" },
-              ].map((item) => (
+              {ANAMNESIS_ALLERGIES.map((item) => (
                 <label
                   key={item.key}
                   className={`flex items-center gap-2 p-2.5 rounded-xl border cursor-pointer select-none transition-all ${
-                    allergies[item.key as keyof typeof allergies]
+                    allergies.includes(item.key)
                       ? "bg-neutral-bg dark:bg-event-red-bg/40 border-status-danger-text text-status-danger-text dark:text-text-body font-semibold"
                       : "border-neutral-border bg-neutral-white hover:bg-neutral-surface"
                   }`}
                 >
                   <input
                     type="checkbox"
-                    checked={allergies[item.key as keyof typeof allergies]}
+                    checked={allergies.includes(item.key)}
                     onChange={(e) =>
-                      setAllergies({ ...allergies, [item.key]: e.target.checked })
+                      setAllergies(toggle(allergies, item.key, e.target.checked))
                     }
                     className="rounded accent-status-danger-text"
                   />
@@ -219,7 +227,8 @@ export function AnamnesisModal() {
             </button>
             <button
               type="submit"
-              className="flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-green-600 hover:bg-sidebar-img-wave text-white font-bold transition-colors shadow-sm"
+              disabled={saving}
+              className="disabled:opacity-60 flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-green-600 hover:bg-sidebar-img-wave text-white font-bold transition-colors shadow-sm"
             >
               <CheckCircle2 className="h-4 w-4" />
               Anamnez Formunu Kaydet

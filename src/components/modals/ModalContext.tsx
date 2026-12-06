@@ -43,10 +43,9 @@ export interface AnamnesisData {
 
 export interface ReportData {
   isOpen: boolean;
+  patientId: string;
   patientName: string;
-  doctorName: string;
   tcNo?: string;
-  protocolNo?: string;
 }
 
 export interface StockOrderData {
@@ -95,7 +94,7 @@ interface ModalContextType {
 
   // Medical Report Modal
   reportData: ReportData;
-  openReportModal: (patientName: string, doctorName?: string, tcNo?: string) => void;
+  openReportModal: (patientId: string, patientName: string, tcNo?: string) => void;
   closeReportModal: () => void;
 
   // Print Preview Modal
@@ -142,13 +141,13 @@ export function ModalProvider({ children }: { children: React.ReactNode }) {
   const [anamnesisData, setAnamnesisData] = useState<AnamnesisData>({
     isOpen: false,
     patientName: "",
-    patientId: "2",
+    patientId: "",
   });
 
   const [reportData, setReportData] = useState<ReportData>({
     isOpen: false,
+    patientId: "",
     patientName: "",
-    doctorName: "Dr. Selin Yılmaz",
   });
 
   const [printData, setPrintData] = useState<PrintDocumentData>({
@@ -233,20 +232,14 @@ export function ModalProvider({ children }: { children: React.ReactNode }) {
   };
 
   const openAnamnesisModal = (patientName: string, patientId?: string) => {
-    setAnamnesisData({ isOpen: true, patientName, patientId: patientId || "2" });
+    setAnamnesisData({ isOpen: true, patientName, patientId: patientId || "" });
   };
   const closeAnamnesisModal = () => {
     setAnamnesisData((prev) => ({ ...prev, isOpen: false }));
   };
 
-  const openReportModal = (patientName: string, doctorName?: string, tcNo?: string) => {
-    setReportData({
-      isOpen: true,
-      patientName,
-      doctorName: doctorName || "Dr. Selin Yılmaz",
-      tcNo: tcNo || "23456789012",
-      protocolNo: `RAP-${Math.floor(1000 + Math.random() * 9000)}`,
-    });
+  const openReportModal = (patientId: string, patientName: string, tcNo?: string) => {
+    setReportData({ isOpen: true, patientId, patientName, tcNo });
   };
   const closeReportModal = () => {
     setReportData((prev) => ({ ...prev, isOpen: false }));

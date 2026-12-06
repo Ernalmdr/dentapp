@@ -588,6 +588,46 @@ export const prescriptions = pgTable(
   ],
 );
 
+// Tıbbi anamnez: one row per patient, created on first save and overwritten after.
+export const patientAnamnesis = pgTable("patient_anamnesis", {
+  patientId: uuid("patient_id")
+    .primaryKey()
+    .references(() => patients.id, { onDelete: "cascade" }),
+  clinicId: clinicId(),
+  diseases: text("diseases").array().notNull().default([]),
+  allergies: text("allergies").array().notNull().default([]),
+  bloodThinner: boolean("blood_thinner").notNull().default(false),
+  pregnant: boolean("pregnant").notNull().default(false),
+  medications: text("medications"),
+  notes: text("notes"),
+  updatedBy: text("updated_by").references(() => user.id, { onDelete: "set null" }),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+// İstirahat raporları, numbered RAP-<year>-<0001> per clinic. Kept like prescriptions.
+export const medicalReports = pgTable(
+  "medical_reports",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    clinicId: clinicId(),
+    patientId: uuid("patient_id")
+      .notNull()
+      .references(() => patients.id, { onDelete: "cascade" }),
+    number: text("number").notNull(),
+    issuedAt: date("issued_at").notNull(),
+    restDays: integer("rest_days").notNull(),
+    diagnosis: text("diagnosis").notNull(),
+    notes: text("notes"),
+    dentistId: text("dentist_id").references(() => user.id, { onDelete: "set null" }),
+    createdBy: text("created_by").references(() => user.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("medical_reports_clinic_number_idx").on(t.clinicId, t.number),
+    index("medical_reports_patient_idx").on(t.clinicId, t.patientId, t.issuedAt),
+  ],
+);
+
 export const consentStatusEnum = pgEnum("consent_status", CONSENT_STATUSES);
 
 // Aydınlatılmış onam formları. Signing is recorded as a status and type; no signature image yet.

@@ -4,6 +4,7 @@ import "./globals.css";
 import AppShell from "@/components/layout/AppShell";
 import { ThemeProvider } from "@/components/theme/ThemeProvider";
 import { ModalProvider } from "@/components/modals/ModalContext";
+import { AuthProvider } from "@/lib/auth-context";
 import { AppointmentModal } from "@/components/modals/AppointmentModal";
 import { CommandPalette } from "@/components/modals/CommandPalette";
 import { ImageLightboxModal } from "@/components/modals/ImageLightboxModal";
@@ -53,21 +54,24 @@ export default function RootLayout({
     >
       <body className="flex h-full min-h-screen transition-colors duration-150 font-sans overflow-x-hidden">
         <ThemeProvider>
-          <ModalProvider>
-            {/* AppShell handles auth pages vs dashboard layout */}
-            <AppShell>{children}</AppShell>
+          {/* Auth wraps the global modals too: they pick the clinic's staff and the signed-in dentist. */}
+          <AuthProvider>
+            <ModalProvider>
+              {/* AppShell handles auth pages vs dashboard layout */}
+              <AppShell>{children}</AppShell>
 
-            {/* Global Modals & Notifications */}
-            <AppointmentModal />
-            <CommandPalette />
-            <ImageLightboxModal />
-            <SmsModal />
-            <AnamnesisModal />
-            <MedicalReportModal />
-            <PrintPreviewModal />
-            <StockOrderModal />
-            <ToastContainer />
-          </ModalProvider>
+              {/* Global Modals & Notifications */}
+              <AppointmentModal />
+              <CommandPalette />
+              <ImageLightboxModal />
+              <SmsModal />
+              <AnamnesisModal />
+              <MedicalReportModal />
+              <PrintPreviewModal />
+              <StockOrderModal />
+              <ToastContainer />
+            </ModalProvider>
+          </AuthProvider>
         </ThemeProvider>
       </body>
     </html>

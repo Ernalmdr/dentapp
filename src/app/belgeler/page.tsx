@@ -156,7 +156,6 @@ export default function BelgelerPage() {
     openPrintPreview({
       type: "consent",
       title: item.title,
-      doctorName: "Dr. Selin Yılmaz",
       patientName: "Klinik Şablonu",
       date: "22 Kasım 2026",
       extraInfo: {

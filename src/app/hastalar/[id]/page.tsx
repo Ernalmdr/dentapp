@@ -70,6 +70,8 @@ function formFromPatient(p: Patient) {
 }
 import { useModal } from "@/components/modals/ModalContext";
 import { useRouter, useParams } from "next/navigation";
+import StaffSelect from "@/components/ui/StaffSelect";
+import { useAuth } from "@/lib/auth-context";
 
 export default function PatientInfoPage() {
   return (
@@ -80,6 +82,7 @@ export default function PatientInfoPage() {
 }
 
 function PatientInfoPageContent() {
+  const { user } = useAuth();
   const router = useRouter();
   const params = useParams();
   const patient = useCurrentPatient();
@@ -111,7 +114,7 @@ function PatientInfoPageContent() {
         tcNo: formData.tcNo.trim(),
         phone: formData.mobilePhone.trim(),
         email: formData.email.trim() || undefined,
-        dentist: formData.dentist,
+        dentist: formData.dentist || user.name,
         country: formData.country,
         city: formData.city,
         postalCode: formData.postalCode,
@@ -400,15 +403,12 @@ function PatientInfoPageContent() {
                   <label className="w-28 shrink-0 text-xs font-medium text-text-secondary">
                     Dişhekimi
                   </label>
-                  <select
+                  <StaffSelect
+                    by="name"
                     value={formData.dentist}
-                    onChange={(e) => handleChange("dentist", e.target.value)}
+                    onChange={(name) => handleChange("dentist", name)}
                     className="h-10 w-full rounded-lg border border-neutral-border bg-neutral-white px-3 text-sm text-text-body outline-none transition focus:border-green-800 focus:ring-1 focus:ring-green-800"
-                  >
-                    <option value="Dr. Selin Yılmaz">Dr. Selin Yılmaz</option>
-                    <option value="Dr. Mahir Açıkkalın">Dr. Mahir Açıkkalın</option>
-                    <option value="Dr. Ahmet Kaya">Dr. Ahmet Kaya</option>
-                  </select>
+                  />
                 </div>
               </div>
             </div>
@@ -904,7 +904,7 @@ function PatientInfoPageContent() {
                       } else if (btn.action === "anamnesis") {
                         openAnamnesisModal(`${formData.firstName} ${formData.lastName}`, currentId);
                       } else if (btn.action === "report") {
-                        openReportModal(`${formData.firstName} ${formData.lastName}`, formData.dentist, formData.tcNo);
+                        openReportModal(currentId, `${formData.firstName} ${formData.lastName}`, formData.tcNo);
                       }
                     }}
                     className="group flex flex-col items-center justify-center rounded-xl border border-neutral-border bg-neutral-white p-4 text-center shadow-2xs transition-all duration-200 hover:border-green-800 hover:bg-neutral-soft/60 hover:shadow-xs cursor-pointer dark:hover:bg-neutral-soft"

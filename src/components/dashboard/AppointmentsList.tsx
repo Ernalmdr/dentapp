@@ -16,8 +16,11 @@ import { useModal } from "@/components/modals/ModalContext";
 import { CalendarAppointment, updateAppointment, deleteAppointment } from "@/lib/appointments-data";
 import { useWeekAppointments } from "@/lib/use-appointments";
 import { useClinicToday } from "@/lib/use-clinic-today";
+import StaffSelect from "@/components/ui/StaffSelect";
+import { useAuth } from "@/lib/auth-context";
 
 export default function AppointmentsList() {
+  const { user } = useAuth();
   const { showToast } = useModal();
   const { appointments } = useWeekAppointments();
   const [activeMenuId, setActiveMenuId] = useState<string | null>(null);
@@ -77,7 +80,7 @@ export default function AppointmentsList() {
       patientName: editPatient.trim(),
       treatment: editTreatment.trim(),
       time: editTime.trim(),
-      dentist: editDentist.trim(),
+      dentist: editDentist.trim() || user.name,
       notes: editNotes.trim(),
     })
       .then(() => {
@@ -413,14 +416,12 @@ export default function AppointmentsList() {
                   <label className="block font-semibold mb-1 text-text-body">
                     Diş Hekimi
                   </label>
-                  <select
+                  <StaffSelect
+                    by="name"
                     value={editDentist}
-                    onChange={(e) => setEditDentist(e.target.value)}
+                    onChange={setEditDentist}
                     className="w-full h-10 rounded-xl px-2.5 outline-none transition-all focus:ring-1 focus:ring-green-800 dark:focus:ring-green-400 bg-neutral-white border border-neutral-border text-text-primary"
-                  >
-                    <option value="Dr. Selin Yılmaz">Dr. Selin Yılmaz</option>
-                    <option value="Dr. Mahir Açıkkalın">Dr. Mahir Açıkkalın</option>
-                  </select>
+                  />
                 </div>
               </div>
 

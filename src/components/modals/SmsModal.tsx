@@ -22,7 +22,7 @@ export function SmsModal() {
   // Reset the form whenever the modal opens or its input changes
   if (useDepsChanged([smsData.isOpen, smsData.patientName, smsData.phone])) {
     if (smsData.isOpen) {
-      setPhone(smsData.phone || "+90 505 321 45 67");
+      setPhone(smsData.phone || "");
       setMessageText(templates.appointment);
       setTemplate("appointment");
     }

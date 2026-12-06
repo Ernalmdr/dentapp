@@ -230,7 +230,7 @@ function PatientLayoutLoaded({
                 <span>{patient.gender || "Kadın"}</span>
                 <span className="text-neutral-border-strong">|</span>
                 <span className="whitespace-nowrap">
-                  {patient.phone ? formatPhone(patient.phone) : "+90 505 321 45 67"}
+                  {patient.phone ? formatPhone(patient.phone) : "—"}
                 </span>
               </div>
             </div>
