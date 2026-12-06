@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useMemo } from 'react';
+import FitToWidth from '@/components/ui/FitToWidth';
 import {
   RotateCcw,
   Sparkles,
@@ -836,7 +837,9 @@ export const GeometricOdontogram: React.FC<GeometricOdontogramProps> = ({
       </div>
 
       {/* ── 3. ANA ODONTOGRAM HARİTASI (ÜST & ALT ÇENE) ── */}
-      <div className="p-4 sm:p-6 overflow-x-auto bg-neutral-surface/40 dark:bg-neutral-surface/50 flex flex-col items-center">
+      <div className="p-4 sm:p-6 bg-neutral-surface/40 dark:bg-neutral-surface/50">
+        <FitToWidth>
+        <div className="flex flex-col items-center">
         {/* Üst Çene (Maxilla) */}
         <div className="w-full max-w-5xl flex flex-col items-center mb-6">
           <div className="w-full flex items-center justify-between text-xs font-semibold text-status-neutral-dot dark:text-text-secondary mb-2 px-2">
@@ -959,6 +962,8 @@ export const GeometricOdontogram: React.FC<GeometricOdontogramProps> = ({
             </span>
           </div>
         </div>
+        </div>
+        </FitToWidth>
       </div>
 
       {/* ── 4. DETAY PANELİ & HIZLI SEÇİM ARAÇLARI (SEÇİLİ DİŞ) ── */}

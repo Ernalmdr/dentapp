@@ -24,6 +24,7 @@ import { TreatmentRecord } from "@/lib/types";
 import { GeometricOdontogram } from "@/components/oral/GeometricOdontogram";
 import SchematicOdontogram from "@/components/oral/SchematicOdontogram";
 import RealisticOdontogramArch from "@/components/oral/RealisticOdontogramArch";
+import FitToWidth from "@/components/ui/FitToWidth";
 
 // Helper to determine tooth category
 function getToothType(num: number) {
@@ -554,7 +555,7 @@ export default function OralOdontogramPage() {
                 />
               </div>
             ) : (
-              <div className="overflow-x-auto py-2">
+              <FitToWidth className="py-2">
                 <div className="min-w-[640px] space-y-6">
                   {/* Upper Jaw (Üst Çene) */}
                   <div>
@@ -660,7 +661,7 @@ export default function OralOdontogramPage() {
                     </div>
                   </div>
                 </div>
-              </div>
+              </FitToWidth>
             )}
           </div>
 
