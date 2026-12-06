@@ -155,6 +155,43 @@ const DEMO_NOTES = [
   "25 nolu diş bölgesine implant uygulandı; iyileşme sonrası üst yapıya geçilecek.",
 ];
 
+const DEMO_CONSENTS = [
+  {
+    form: { treatmentType: "Dental İmplant Cerrahi Operasyonu", treatmentCategory: "İmplantoloji", riskLevel: "Yüksek Risk", notes: "Sinüs yakınlığı nedeniyle riskler ayrıca anlatıldı." },
+    signed: "Dijital Tablet" as const,
+  },
+  { form: { treatmentType: "Kanal Tedavisi (Endodontik Tedavi)", treatmentCategory: "Endodonti", riskLevel: "Standart Risk" }, signed: "Islak İmza" as const },
+  { form: { treatmentType: "Gömülü 20 Yaş Dişi Cerrahi Çekimi", treatmentCategory: "Çene Cerrahisi", riskLevel: "Yüksek Risk" }, signed: null },
+];
+
+const DEMO_CONTRACTS = [
+  {
+    input: {
+      contractType: "Tedavi Sözleşmesi",
+      treatmentScope: "25 nolu diş implant ve zirkonyum üst yapı",
+      totalAmount: 24000,
+      downPayment: 8000,
+      installmentCount: 4,
+      warrantyPeriod: "İmplant gövdesi 10 yıl, üst yapı 5 yıl",
+    },
+    active: true,
+  },
+  {
+    input: { contractType: "KVKK & Açık Rıza", treatmentScope: "Kişisel sağlık verilerinin işlenmesi için açık rıza", totalAmount: 0, downPayment: 0, installmentCount: 1 },
+    active: true,
+  },
+  {
+    input: {
+      contractType: "Taksitli Ödeme Anlaşması",
+      treatmentScope: "46 nolu diş kanal tedavisi ve zirkonyum kron",
+      totalAmount: 9500,
+      downPayment: 3000,
+      installmentCount: 3,
+    },
+    active: false,
+  },
+];
+
 const DEMO_PRESCRIPTION = {
   indication: "Kanal tedavisi sonrası ağrı ve enfeksiyon profilaksisi",
   items: [
@@ -193,6 +230,7 @@ async function main() {
   const { DEMO_STOCK } = await import("./demo-stock");
   const { createNote } = await import("../lib/server/notes");
   const { createPrescription } = await import("../lib/server/prescriptions");
+  const docs = await import("../lib/server/patient-documents");
 
   // 1. Doctor account and clinic.
   let [doctor] = await db.select().from(schema.user).where(eq(schema.user.email, demo.DEMO_EMAIL));
@@ -352,6 +390,24 @@ async function main() {
   const [{ value: rxCount }] = await db.select({ value: count() }).from(schema.prescriptions).where(eq(schema.prescriptions.clinicId, clinicId));
   if (firstPatient && rxCount === 0) {
     await createPrescription(clinicId, firstPatient.id, { prescribedAt: daysAgo(12), ...DEMO_PRESCRIPTION }, doctor.id);
+  }
+
+  // 9. Consent forms and contracts for the account patients, only when the clinic has none.
+  const [{ value: consentCount }] = await db.select({ value: count() }).from(schema.consentForms).where(eq(schema.consentForms.clinicId, clinicId));
+  const [{ value: contractCount }] = await db.select({ value: count() }).from(schema.contracts).where(eq(schema.contracts.clinicId, clinicId));
+  for (const [i, seed] of ACCOUNTS.slice(0, 3).entries()) {
+    const patient = patients.find((p) => p.hsNo === seed.hsNo);
+    if (!patient) continue;
+    const consent = DEMO_CONSENTS[i];
+    if (consentCount === 0 && consent) {
+      const form = await docs.createConsentForm(clinicId, docs.consentInput.parse({ ...consent.form, patientId: patient.id }), doctor.id);
+      if (consent.signed) await docs.updateConsentForm(clinicId, form.id, { status: "İmzalandı", signatureType: consent.signed });
+    }
+    const contract = DEMO_CONTRACTS[i];
+    if (contractCount === 0 && contract) {
+      const created = await docs.createContract(clinicId, docs.contractInput.parse({ ...contract.input, patientId: patient.id }), doctor.id);
+      if (contract.active) await docs.updateContract(clinicId, created.id, { status: "Yürürlükte", isSignedDigitally: true });
+    }
   }
 
   console.log(`Demo clinic ready. Sign in with ${demo.DEMO_EMAIL} / ${demo.DEMO_PASSWORD}`);

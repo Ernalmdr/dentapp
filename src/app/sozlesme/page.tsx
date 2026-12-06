@@ -4,6 +4,12 @@ import React, { useState, useMemo } from "react";
 import BannerHeader from "@/components/layout/BannerHeader";
 import { useModal } from "@/components/modals/ModalContext";
 import { formatCurrency } from "@/lib/utils";
+import PatientSelect from "@/components/ui/PatientSelect";
+import StaffSelect from "@/components/ui/StaffSelect";
+import { toTrDate } from "@/lib/account-client";
+import { amountInputProps, parseAmount } from "@/lib/amount";
+import { CONTRACT_STATUSES, type ContractRecord } from "@/lib/documents";
+import { useContracts } from "@/lib/documents-client";
 import {
   ScrollText,
   Search,
@@ -26,137 +32,9 @@ import {
   Lock,
 } from "lucide-react";
 
-export interface ContractRecord {
-  id: string;
-  contractNo: string;
-  patientName: string;
-  patientTc: string;
-  patientPhone: string;
-  contractType: "Tedavi Sözleşmesi" | "Taksitli Ödeme Anlaşması" | "Garanti Sertifikası" | "KVKK & Açık Rıza";
-  treatmentScope: string;
-  doctorName: string;
-  totalAmount: number;
-  installmentCount: number;
-  downPayment: number;
-  warrantyPeriod?: string;
-  startDate: string;
-  status: "Yürürlükte" | "Onay Bekliyor" | "Tamamlandı" | "Feshedildi";
-  isSignedDigitally: boolean;
-  notes?: string;
-}
-
-const initialContracts: ContractRecord[] = [
-  {
-    id: "szl-1",
-    contractNo: "SZL-2026-1042",
-    patientName: "Ahmet Yılmaz",
-    patientTc: "28491029482",
-    patientPhone: "+90 532 411 22 33",
-    contractType: "Tedavi Sözleşmesi",
-    treatmentScope: "Üst-Alt Çene All-on-4 İmplant Cerrahi + Monolitik Zirkonyum Köprü",
-    doctorName: "Dr. Dt. Selin Vural",
-    totalAmount: 185000,
-    installmentCount: 6,
-    downPayment: 65000,
-    warrantyPeriod: "İmplant Gövdesi: Ömür Boyu / Zirkonyum Üstyapı: 5 Yıl",
-    startDate: "15.11.2026",
-    status: "Yürürlükte",
-    isSignedDigitally: true,
-    notes: "Greftleme ve geçici sabit protezler fiyata dahildir.",
-  },
-  {
-    id: "szl-2",
-    contractNo: "SZL-2026-1043",
-    patientName: "Zeynep Kaya",
-    patientTc: "49201948572",
-    patientPhone: "+90 544 322 11 00",
-    contractType: "Taksitli Ödeme Anlaşması",
-    treatmentScope: "Çift Çene Şeffaf Plak (Invisalign) Ortodontik Tedavisi",
-    doctorName: "Dr. Dt. Elif Karaca",
-    totalAmount: 72000,
-    installmentCount: 8,
-    downPayment: 20000,
-    warrantyPeriod: "Pekiştirme Plakları: 2 Yıl",
-    startDate: "18.11.2026",
-    status: "Onay Bekliyor",
-    isSignedDigitally: false,
-    notes: "Aylık 6.500 TL senet/kredi kartı blokesi şeklinde planlandı.",
-  },
-  {
-    id: "szl-3",
-    contractNo: "SZL-2026-1044",
-    patientName: "Mehmet Demir",
-    patientTc: "10394857281",
-    patientPhone: "+90 505 889 77 66",
-    contractType: "Garanti Sertifikası",
-    treatmentScope: "Straumann Roxolid SLA Dental İmplant Sistemi (2 Adet)",
-    doctorName: "Dr. Dt. Selin Vural",
-    totalAmount: 58000,
-    installmentCount: 1,
-    downPayment: 58000,
-    warrantyPeriod: "Uluslararası Resmi Pasaport — Ömür Boyu",
-    startDate: "10.10.2026",
-    status: "Yürürlükte",
-    isSignedDigitally: true,
-    notes: "Orijinal fabrika seri numaraları pasaporta işlendi.",
-  },
-  {
-    id: "szl-4",
-    contractNo: "SZL-2026-1045",
-    patientName: "Ayşe Özdemir",
-    patientTc: "39482019485",
-    patientPhone: "+90 533 112 34 56",
-    contractType: "KVKK & Açık Rıza",
-    treatmentScope: "Kişisel Sağlık Verileri, Radyolojik Görüntü Arşivi ve İletişim İzni",
-    doctorName: "Dr. Dt. Selin Vural",
-    totalAmount: 0,
-    installmentCount: 0,
-    downPayment: 0,
-    startDate: "02.11.2026",
-    status: "Yürürlükte",
-    isSignedDigitally: true,
-    notes: "SMS randevu hatırlatması ve e-fatura onayı verildi.",
-  },
-  {
-    id: "szl-5",
-    contractNo: "SZL-2026-1046",
-    patientName: "Burak Çelik",
-    patientTc: "58291048592",
-    patientPhone: "+90 530 998 87 76",
-    contractType: "Tedavi Sözleşmesi",
-    treatmentScope: "Gülüş Tasarımı (16 Üye E-Max Porselen Lamina Veneer)",
-    doctorName: "Dt. Kaan Demir",
-    totalAmount: 112000,
-    installmentCount: 4,
-    downPayment: 40000,
-    warrantyPeriod: "E-Max Lamina: 3 Yıl Mekanik Garanti",
-    startDate: "28.09.2026",
-    status: "Tamamlandı",
-    isSignedDigitally: true,
-    notes: "Son taksit ödendi, kontrol seansı tamamlandı.",
-  },
-  {
-    id: "szl-6",
-    contractNo: "SZL-2026-1047",
-    patientName: "Caner Aydın",
-    patientTc: "60291837461",
-    patientPhone: "+90 555 432 10 98",
-    contractType: "Taksitli Ödeme Anlaşması",
-    treatmentScope: "Komple Ağız Restorasyonu ve Metal Destekli Porselen",
-    doctorName: "Dt. Kaan Demir",
-    totalAmount: 64000,
-    installmentCount: 5,
-    downPayment: 15000,
-    startDate: "05.09.2026",
-    status: "Feshedildi",
-    isSignedDigitally: true,
-    notes: "Hasta şehir değişikliği nedeniyle sözleşmeyi karşılıklı feshetti.",
-  },
-];
-
 export default function SozlesmePage() {
   const { showToast, openPrintPreview, openSmsModal } = useModal();
-  const [contracts, setContracts] = useState<ContractRecord[]>(initialContracts);
+  const { items: contracts, create, update } = useContracts();
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedType, setSelectedType] = useState<string>("Tümü");
   const [selectedStatus, setSelectedStatus] = useState<string>("Tümü");
@@ -166,14 +44,12 @@ export default function SozlesmePage() {
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
 
   // New Contract Form State
-  const [newPatientName, setNewPatientName] = useState("");
-  const [newPatientTc, setNewPatientTc] = useState("");
-  const [newPatientPhone, setNewPatientPhone] = useState("");
+  const [newPatientId, setNewPatientId] = useState("");
   const [newContractType, setNewContractType] = useState<ContractRecord["contractType"]>("Tedavi Sözleşmesi");
   const [newScope, setNewScope] = useState("");
-  const [newDoctor, setNewDoctor] = useState("Dr. Dt. Selin Vural");
-  const [newTotalAmount, setNewTotalAmount] = useState<number>(50000);
-  const [newDownPayment, setNewDownPayment] = useState<number>(15000);
+  const [newDentistId, setNewDentistId] = useState("");
+  const [newTotalAmount, setNewTotalAmount] = useState("");
+  const [newDownPayment, setNewDownPayment] = useState("");
   const [newInstallments, setNewInstallments] = useState<number>(4);
   const [newWarranty, setNewWarranty] = useState("5 Yıl Klinik & Üretici Garantisi");
   const [newNotes, setNewNotes] = useState("");
@@ -212,7 +88,7 @@ export default function SozlesmePage() {
       type: "consent",
       title: `${c.contractType} — ${c.contractNo}`,
       patientName: c.patientName,
-      date: c.startDate,
+      date: toTrDate(c.startDate),
       doctorName: c.doctorName,
       extraInfo: {
         "Sözleşme No": c.contractNo,
@@ -237,45 +113,56 @@ export default function SozlesmePage() {
     showToast(`${c.patientName} için dijital imza SMS bağlantısı gönderim penceresi açıldı.`, "info");
   };
 
-  const handleCreateContract = (e: React.FormEvent) => {
+  const fail = (err: unknown) => showToast(err instanceof Error ? err.message : "İşlem başarısız.", "error");
+
+  const handleCreateContract = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newPatientName.trim() || !newPatientTc.trim() || !newScope.trim()) {
-      showToast("Lütfen hasta adı, TC No ve tedavi kapsamını doldurunuz.", "error");
+    if (!newPatientId || !newScope.trim()) {
+      showToast("Lütfen hasta ve tedavi kapsamını seçiniz.", "error");
       return;
     }
+    const totalAmount = parseAmount(newTotalAmount) ?? 0;
+    const downPayment = parseAmount(newDownPayment) ?? 0;
+    if (downPayment > totalAmount) {
+      showToast("Peşinat toplam tutardan büyük olamaz.", "error");
+      return;
+    }
+    try {
+      const created = await create({
+        patientId: newPatientId,
+        dentistId: newDentistId || undefined,
+        contractType: newContractType,
+        treatmentScope: newScope.trim(),
+        totalAmount,
+        downPayment,
+        installmentCount: Math.max(1, Number(newInstallments) || 1),
+        warrantyPeriod: newWarranty.trim() || undefined,
+        notes: newNotes.trim() || undefined,
+      });
+      setIsCreateModalOpen(false);
+      showToast(`${created.contractNo} numaralı sözleşme hazırlandı, hasta onayı bekleniyor.`, "success");
+      setNewPatientId("");
+      setNewScope("");
+      setNewNotes("");
+      setNewTotalAmount("");
+      setNewDownPayment("");
+    } catch (err) {
+      fail(err);
+    }
+  };
 
-    const nextId = `szl-${Date.now()}`;
-    const nextNo = `SZL-2026-${Math.floor(1050 + Math.random() * 800)}`;
-
-    const newRecord: ContractRecord = {
-      id: nextId,
-      contractNo: nextNo,
-      patientName: newPatientName.trim(),
-      patientTc: newPatientTc.trim(),
-      patientPhone: newPatientPhone.trim() || "+90 530 000 00 00",
-      contractType: newContractType,
-      treatmentScope: newScope.trim(),
-      doctorName: newDoctor,
-      totalAmount: Number(newTotalAmount) || 0,
-      installmentCount: Number(newInstallments) || 1,
-      downPayment: Number(newDownPayment) || 0,
-      warrantyPeriod: newWarranty.trim(),
-      startDate: new Date().toLocaleDateString("tr-TR"),
-      status: "Yürürlükte",
-      isSignedDigitally: true,
-      notes: newNotes.trim() || "Standart klinik protokolüyle onaylandı.",
-    };
-
-    setContracts([newRecord, ...contracts]);
-    setIsCreateModalOpen(false);
-    showToast(`${newRecord.contractNo} numaralı sözleşme hazırlandı ve yürürlüğe girdi.`, "success");
-
-    // Reset
-    setNewPatientName("");
-    setNewPatientTc("");
-    setNewPatientPhone("");
-    setNewScope("");
-    setNewNotes("");
+  /** Moves a contract to a new status; going into force from "Onay Bekliyor" records the patient's signature. */
+  const handleStatusChange = async (c: ContractRecord, status: ContractRecord["status"]) => {
+    try {
+      const updated = await update(c.id, {
+        status,
+        ...(status === "Yürürlükte" && c.status === "Onay Bekliyor" ? { isSignedDigitally: true } : {}),
+      });
+      setSelectedContractForPreview(updated);
+      showToast(`${c.contractNo} durumu: ${status}.`, "success");
+    } catch (err) {
+      fail(err);
+    }
   };
 
   return (
@@ -462,7 +349,7 @@ export default function SozlesmePage() {
                         </div>
                         <div className="text-xs text-text-secondary mt-0.5 flex items-center gap-1">
                           <Calendar className="h-3 w-3" />
-                          {contract.startDate}
+                          {toTrDate(contract.startDate)}
                         </div>
                       </td>
 
@@ -600,7 +487,7 @@ export default function SozlesmePage() {
                       Resmi Tedavi & Hizmet Sözleşmesi
                     </h3>
                     <p className="text-xs text-text-secondary">
-                      Belge No: {selectedContractForPreview.contractNo} • Düzenleme Tarihi: {selectedContractForPreview.startDate}
+                      Belge No: {selectedContractForPreview.contractNo} • Düzenleme Tarihi: {toTrDate(selectedContractForPreview.startDate)}
                     </p>
                   </div>
                 </div>
@@ -687,7 +574,7 @@ export default function SozlesmePage() {
                   <div className="text-center rounded-xl border border-dashed border-neutral-border p-4">
                     <span className="text-xs text-text-secondary">Hasta Onay ve Dijital İmza</span>
                     <div className="h-14 flex items-center justify-center font-serif text-xs italic text-status-success-text">
-                      {selectedContractForPreview.isSignedDigitally ? "[Mobil Onaylı Dijital İmza ✓]" : "[İmza Bekleniyor]"}
+                      {selectedContractForPreview.isSignedDigitally ? "[Hasta onayı alındı ✓]" : "[İmza Bekleniyor]"}
                     </div>
                   </div>
                 </div>
@@ -702,6 +589,18 @@ export default function SozlesmePage() {
                   <Printer className="h-4 w-4" />
                   Sözleşmeyi Yazdır (PDF)
                 </button>
+                <select
+                  aria-label="Sözleşme durumu"
+                  value={selectedContractForPreview.status}
+                  onChange={(e) => handleStatusChange(selectedContractForPreview, e.target.value as ContractRecord["status"])}
+                  className="rounded-xl border border-neutral-border bg-neutral-white px-3 py-2 text-xs font-semibold text-text-primary focus:outline-hidden focus:ring-2 focus:ring-green-800"
+                >
+                  {CONTRACT_STATUSES.map((st) => (
+                    <option key={st} value={st}>
+                      {st}
+                    </option>
+                  ))}
+                </select>
                 <button
                   onClick={() => setSelectedContractForPreview(null)}
                   className="rounded-xl border border-neutral-border px-4 py-2 text-xs font-semibold text-text-primary"
@@ -740,49 +639,20 @@ export default function SozlesmePage() {
               </div>
 
               <form onSubmit={handleCreateContract} className="mt-4 space-y-4">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-xs font-semibold uppercase text-text-secondary mb-1">
-                      Hasta Adı Soyadı *
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      placeholder="Örn: Ayşe Kaya"
-                      value={newPatientName}
-                      onChange={(e) => setNewPatientName(e.target.value)}
-                      className="w-full rounded-xl border border-neutral-border bg-neutral-white px-3.5 py-2 text-sm text-text-primary focus:outline-hidden focus:ring-2 focus:ring-green-800"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-semibold uppercase text-text-secondary mb-1">
-                      T.C. Kimlik No *
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      maxLength={11}
-                      placeholder="11 Haneli TC"
-                      value={newPatientTc}
-                      onChange={(e) => setNewPatientTc(e.target.value.replace(/\D/g, ""))}
-                      className="w-full rounded-xl border border-neutral-border bg-neutral-white px-3.5 py-2 text-sm text-text-primary focus:outline-hidden focus:ring-2 focus:ring-green-800"
-                    />
-                  </div>
+                <div>
+                  <label className="block text-xs font-semibold uppercase text-text-secondary mb-1">
+                    Hasta *
+                  </label>
+                  <PatientSelect required value={newPatientId} onChange={setNewPatientId} className="w-full rounded-xl border border-neutral-border bg-neutral-white px-3.5 py-2 text-sm text-text-primary focus:outline-hidden focus:ring-2 focus:ring-green-800" />
+                  <p className="mt-1 text-[11px] text-text-secondary">T.C. kimlik ve telefon hasta kartından alınır.</p>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className="block text-xs font-semibold uppercase text-text-secondary mb-1">
-                      İletişim Telefonu
+                      Sorumlu Hekim
                     </label>
-                    <input
-                      type="tel"
-                      placeholder="+90 5XX XXX XX XX"
-                      value={newPatientPhone}
-                      onChange={(e) => setNewPatientPhone(e.target.value)}
-                      className="w-full rounded-xl border border-neutral-border bg-neutral-white px-3.5 py-2 text-sm text-text-primary focus:outline-hidden focus:ring-2 focus:ring-green-800"
-                    />
+                    <StaffSelect value={newDentistId} onChange={setNewDentistId} className="w-full rounded-xl border border-neutral-border bg-neutral-white px-3.5 py-2 text-sm text-text-primary focus:outline-hidden focus:ring-2 focus:ring-green-800" />
                   </div>
 
                   <div>
@@ -824,9 +694,9 @@ export default function SozlesmePage() {
                       Toplam Tutar (TL)
                     </label>
                     <input
-                      type="number"
+                      {...amountInputProps}
                       value={newTotalAmount}
-                      onChange={(e) => setNewTotalAmount(Number(e.target.value))}
+                      onChange={(e) => setNewTotalAmount(e.target.value)}
                       className="w-full rounded-xl border border-neutral-border bg-neutral-white px-3 py-2 text-xs text-text-primary focus:outline-hidden focus:ring-2 focus:ring-green-800"
                     />
                   </div>
@@ -836,9 +706,9 @@ export default function SozlesmePage() {
                       Peşinat (TL)
                     </label>
                     <input
-                      type="number"
+                      {...amountInputProps}
                       value={newDownPayment}
-                      onChange={(e) => setNewDownPayment(Number(e.target.value))}
+                      onChange={(e) => setNewDownPayment(e.target.value)}
                       className="w-full rounded-xl border border-neutral-border bg-neutral-white px-3 py-2 text-xs text-text-primary focus:outline-hidden focus:ring-2 focus:ring-green-800"
                     />
                   </div>
