@@ -20,6 +20,8 @@ After changing `src/db/schema.ts`, run `npm run db:generate` and commit the new 
 
 On Vercel, the `vercel-build` script applies pending migrations before `next build`, so connecting a
 database (e.g. Neon from the Vercel Marketplace) and setting `BETTER_AUTH_SECRET` is enough.
+`BETTER_AUTH_URL` should be the production URL; preview deployments are trusted automatically
+(`VERCEL_URL` / `VERCEL_BRANCH_URL` in `src/lib/server/auth.ts`).
 
 Code map: `src/db/` (schema, seed), `src/lib/server/` (auth, data access, server-only),
 `src/app/api/` (JSON routes the client pages call), `src/proxy.ts` (redirects signed-out visitors to `/login`).
