@@ -174,7 +174,6 @@ export interface AppearanceSettings {
 }
 
 export interface SecuritySettings {
-  twoFactorAuth: boolean;
   maskPatientData: boolean;
   sessionTimeout: string;
 }
@@ -422,7 +421,6 @@ export const DEFAULT_SETTINGS: AllClinicSettings = {
     timezone: "İstanbul (UTC+03:00)",
   },
   security: {
-    twoFactorAuth: false,
     maskPatientData: true,
     sessionTimeout: "30 dakika",
   },

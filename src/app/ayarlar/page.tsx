@@ -37,11 +37,12 @@ import FaturaOdemeTab from "@/components/settings/tabs/FaturaOdemeTab";
 import TedaviFiyatTab from "@/components/settings/tabs/TedaviFiyatTab";
 import AiDestekTab from "@/components/settings/tabs/AiDestekTab";
 import GorunumTab from "@/components/settings/tabs/GorunumTab";
+import { SETTINGS_STORAGE_KEY } from "@/lib/idle-logout";
 import GuvenlikTab from "@/components/settings/tabs/GuvenlikTab";
 import YedeklemeVeriTab from "@/components/settings/tabs/YedeklemeVeriTab";
 import EntegrasyonlarTab from "@/components/settings/tabs/EntegrasyonlarTab";
 
-const STORAGE_KEY = "dentapp_clinic_settings_v2";
+const STORAGE_KEY = SETTINGS_STORAGE_KEY;
 
 interface NavTabItem {
   id: SettingsTabId;

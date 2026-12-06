@@ -19,6 +19,8 @@ import {
 import { useAuth } from "@/lib/auth-context";
 import { useModal } from "@/components/modals/ModalContext";
 import { DEMO_EMAIL, DEMO_PASSWORD } from "@/lib/demo";
+import { TWO_FACTOR_VERIFY_PATH } from "@/lib/two-factor";
+import { safeNext } from "@/lib/public-routes";
 
 export default function LoginPage() {
   return (
@@ -48,10 +50,13 @@ function LoginForm() {
       showToast(result.error, "error");
       return;
     }
+    const next = safeNext(searchParams.get("next"));
+    if (result.twoFactor) {
+      router.push(`${TWO_FACTOR_VERIFY_PATH}?next=${encodeURIComponent(next)}${result.twoFactor.email ? "&yontem=eposta" : ""}`);
+      return;
+    }
     showToast("✓ Giriş başarılı. DentaSphere Paneline hoş geldiniz!", "success");
-    const next = searchParams.get("next");
-    // Only same-site paths, never a full URL.
-    router.push(next && next.startsWith("/") && !next.startsWith("//") ? next : "/");
+    router.push(next);
     router.refresh();
   };
 
@@ -146,6 +151,12 @@ function LoginForm() {
               Hekim veya yönetici hesabınızla panelinize erişin.
             </p>
           </div>
+
+          {searchParams.get("reason") === "idle" && (
+            <p className="rounded-xl border border-neutral-border bg-status-warning-bg px-3.5 py-2.5 text-xs text-status-warning-text">
+              Uzun süre işlem yapılmadığı için güvenlik amacıyla oturumunuz kapatıldı.
+            </p>
+          )}
 
           {/* Traditional Login Form */}
           <form onSubmit={handleLogin} className="space-y-4">

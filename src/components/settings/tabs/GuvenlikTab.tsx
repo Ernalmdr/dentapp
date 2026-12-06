@@ -14,6 +14,7 @@ import {
   settingsSelectClass,
 } from "@/components/settings/SettingsUI";
 import { AccessLogCard } from "@/components/settings/AccessLogCard";
+import { TwoFactorRow } from "@/components/settings/TwoFactorRow";
 
 interface GuvenlikTabProps {
   value: SecuritySettings;
@@ -90,14 +91,7 @@ export default function GuvenlikTab({
     <div className="space-y-5">
       <SettingsCard title="Giriş Güvenliği">
         <div className="mb-4">
-          <SettingsToggleRow
-            title="İki adımlı doğrulama"
-            description="Hesaba giriş yaparken ek doğrulama kodu istenir."
-            checked={value.twoFactorAuth}
-            onChange={(checked) =>
-              onChange({ ...value, twoFactorAuth: checked })
-            }
-          />
+          <TwoFactorRow onNotify={onNotify} />
           <SettingsToggleRow
             title="Hasta verilerini maskele"
             description="Liste ve paylaşılan ekranlarda kimlik ve iletişim bilgilerini kısmen gizler."
@@ -110,7 +104,7 @@ export default function GuvenlikTab({
         </div>
 
         <div className="pt-3 border-t border-neutral-grid max-w-xs">
-          <SettingsField label="Oturum Zaman Aşımı">
+          <SettingsField label="Hareketsiz Kalınca Çıkış (bu tarayıcıda)">
             <select
               value={value.sessionTimeout}
               onChange={(e) =>

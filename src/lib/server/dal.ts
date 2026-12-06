@@ -4,9 +4,10 @@ import { and, eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { canAccess, type ClinicArea } from "@/lib/permissions";
 import { auth } from "./auth";
-import { ForbiddenError, UnauthorizedError } from "./errors";
+import { needsTwoFactorSetup } from "@/lib/two-factor";
+import { ForbiddenError, TwoFactorRequiredError, UnauthorizedError } from "./errors";
 
-export { ConflictError, ForbiddenError, UnauthorizedError } from "./errors";
+export { ConflictError, ForbiddenError, TwoFactorRequiredError, UnauthorizedError } from "./errors";
 
 /**
  * Data Access Layer: every server read/write of clinic data goes through
@@ -35,6 +36,7 @@ export interface ClinicContext {
 export async function requireMember(requestHeaders?: Headers, area?: ClinicArea): Promise<ClinicContext> {
   const session = await getCurrentSession(requestHeaders);
   if (!session) throw new UnauthorizedError();
+  if (needsTwoFactorSetup(session.user)) throw new TwoFactorRequiredError();
   const clinicId = session.session.activeOrganizationId;
   if (!clinicId) throw new ForbiddenError("Aktif bir klinik seçilmedi.");
 

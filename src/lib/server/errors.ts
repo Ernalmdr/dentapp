@@ -14,3 +14,10 @@ export class ForbiddenError extends Error {
 
 /** A request that conflicts with the record's current state (shown to the user as is). */
 export class ConflictError extends Error {}
+
+/** The user must set up two-factor authentication before reaching clinic data (code for the client). */
+export class TwoFactorRequiredError extends ForbiddenError {
+  constructor() {
+    super("Devam etmek için iki adımlı doğrulamayı kurmanız gerekiyor.");
+  }
+}

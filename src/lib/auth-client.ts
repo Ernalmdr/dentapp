@@ -1,10 +1,10 @@
 import { createAuthClient } from "better-auth/react";
-import { inferAdditionalFields, organizationClient } from "better-auth/client/plugins";
+import { inferAdditionalFields, organizationClient, twoFactorClient } from "better-auth/client/plugins";
 import type { auth } from "@/lib/server/auth";
 import { ac, roles } from "@/lib/permissions";
 
 export const authClient = createAuthClient({
-  plugins: [inferAdditionalFields<typeof auth>(), organizationClient({ ac, roles })],
+  plugins: [inferAdditionalFields<typeof auth>(), organizationClient({ ac, roles }), twoFactorClient()],
 });
 
 // Better Auth returns English messages; show Turkish ones for the cases users can trigger.
@@ -17,6 +17,12 @@ const ERROR_MESSAGES: Record<string, string> = {
   PASSWORD_TOO_SHORT: "Şifre en az 8 karakter olmalı.",
   PASSWORD_TOO_LONG: "Şifre çok uzun.",
   SESSION_EXPIRED: "Güvenlik için tekrar giriş yapın.",
+  INVALID_CODE: "Kod hatalı. Uygulamadaki güncel kodu girin.",
+  INVALID_TWO_FACTOR_COOKIE: "Doğrulama süresi doldu. Lütfen yeniden giriş yapın.",
+  INVALID_BACKUP_CODE: "Yedek kod hatalı ya da daha önce kullanılmış.",
+  TWO_FACTOR_NOT_ENABLED: "Yedek kodlar yalnızca doğrulayıcı uygulama kullanan hesaplarda var.",
+  OTP_HAS_EXPIRED: "Kodun süresi doldu. Yeni kod isteyin.",
+  TOO_MANY_ATTEMPTS_REQUEST_NEW_CODE: "Çok fazla hatalı deneme. Yeni kod isteyin.",
   INVALID_TOKEN: "Bağlantının süresi dolmuş ya da daha önce kullanılmış. Yeni bir bağlantı isteyin.",
 };
 

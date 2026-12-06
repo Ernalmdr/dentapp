@@ -1,7 +1,7 @@
 "use client";
 
 import React, { Suspense } from "react";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import Sidebar from "@/components/layout/Sidebar";
 import TopBar from "@/components/layout/TopBar";
 import { SidebarProvider, useSidebar } from "@/lib/sidebar-context";
@@ -9,6 +9,21 @@ import { DoctorProfileModal } from "@/components/modals/DoctorProfileModal";
 import HelpWidget from "@/components/layout/HelpWidget";
 import { cn } from "@/lib/utils";
 import { isStandalonePage } from "@/lib/public-routes";
+import { authClient } from "@/lib/auth-client";
+import { TWO_FACTOR_SETUP_PATH, needsTwoFactorSetup } from "@/lib/two-factor";
+import { useIdleLogout } from "@/lib/use-idle-logout";
+
+/** Signed-in pages: send accounts without 2FA to its setup, and sign out after inactivity. */
+function SessionGuards() {
+  const router = useRouter();
+  const { data: session } = authClient.useSession();
+  const mustSetUp = Boolean(session && needsTwoFactorSetup(session.user));
+  React.useEffect(() => {
+    if (mustSetUp) router.replace(TWO_FACTOR_SETUP_PATH);
+  }, [mustSetUp, router]);
+  useIdleLogout(Boolean(session));
+  return null;
+}
 
 function AppShellInner({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -54,6 +69,7 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
           />
         </div>
 
+        <SessionGuards />
         <TopBar />
         <main className="flex-1 overflow-y-auto p-3.5 pb-20 sm:p-5 sm:pb-20 md:p-8 md:pb-20 max-w-[1600px] w-full mx-auto relative z-10">
           {children}

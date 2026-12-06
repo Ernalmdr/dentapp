@@ -5,13 +5,17 @@ import { ZodError } from "zod";
 import type { ClinicArea } from "@/lib/permissions";
 import { patientInClinic } from "./scope";
 import { recordAccess } from "./audit";
-import { ConflictError, ForbiddenError, UnauthorizedError, requireMember, type ClinicContext } from "./dal";
+import { ConflictError, ForbiddenError, TwoFactorRequiredError, UnauthorizedError, requireMember, type ClinicContext } from "./dal";
+import { TWO_FACTOR_REQUIRED } from "@/lib/two-factor";
 
 function toErrorResponse(err: unknown): Response {
   // Let Next.js handle its own control-flow errors (e.g. prerender bailout).
   unstable_rethrow(err);
   if (err instanceof UnauthorizedError) {
     return NextResponse.json({ error: "Oturum açmanız gerekiyor." }, { status: 401 });
+  }
+  if (err instanceof TwoFactorRequiredError) {
+    return NextResponse.json({ error: err.message, code: TWO_FACTOR_REQUIRED }, { status: 403 });
   }
   if (err instanceof ForbiddenError) {
     return NextResponse.json({ error: err.message }, { status: 403 });
