@@ -78,6 +78,13 @@
       "when": 1796516721848,
       "tag": "0010_patient_images",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796517538318,
+      "tag": "0011_appointment_reminders",
+      "breakpoints": true
     }
   ]
 }

@@ -94,6 +94,8 @@ export interface AppointmentSettings {
   preventOverlapping: boolean;
   onlineBooking: boolean;
   smsReminderEnabled: boolean;
+  /** Daily e-mail to patients with an appointment tomorrow (needs a patient e-mail address). */
+  emailReminderEnabled: boolean;
   reminderTiming: string;
   reminderTemplate: string;
   appointmentTypes: AppointmentTypeItem[];
@@ -344,9 +346,10 @@ export const DEFAULT_SETTINGS: AllClinicSettings = {
     preventOverlapping: true,
     onlineBooking: true,
     smsReminderEnabled: true,
+    emailReminderEnabled: false,
     reminderTiming: "24 saat önce",
     reminderTemplate:
-      "Sayın {hasta_adi}, {tarih} {saat} tarihli randevunuzu hatırlatırız. Açıkkalın Diş Kliniği",
+      "Sayın {hasta_adi}, {tarih} {saat} tarihli {hekim} ile randevunuzu hatırlatırız.",
     appointmentTypes: [
       { id: "at1", name: "Kontrol", duration: 30, color: "#3F8F55" },
       { id: "at2", name: "Dolgu", duration: 60, color: "#4A78B5" },

@@ -208,6 +208,8 @@ export const appointments = pgTable(
     durationMinutes: integer("duration_minutes").notNull().default(45),
     status: appointmentStatusEnum("status").notNull().default("Bekliyor"),
     notes: text("notes"),
+    // Set when the e-mail reminder went out, so a re-run never sends it twice.
+    reminderSentAt: timestamp("reminder_sent_at", { withTimezone: true }),
     createdBy: text("created_by").references(() => user.id, { onDelete: "set null" }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),

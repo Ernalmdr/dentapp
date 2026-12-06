@@ -54,6 +54,7 @@ const appointments = z.object({
   preventOverlapping: z.boolean(),
   onlineBooking: z.boolean(),
   smsReminderEnabled: z.boolean(),
+  emailReminderEnabled: z.boolean(),
   reminderTiming: str(50),
   reminderTemplate: str(1000),
   appointmentTypes: z.array(z.object({ id: str(50), name: str(), duration: z.number().int().min(5).max(480), color: str(30) })).max(50),
