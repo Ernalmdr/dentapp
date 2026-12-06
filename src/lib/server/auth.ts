@@ -50,7 +50,17 @@ async function assertSignupAllowed(email: string) {
 /** Account changes that would lock other visitors out of the shared demo account. */
 const DEMO_LOCKED_PATHS = new Set(["/change-password", "/change-email", "/delete-user"]);
 
+/**
+ * Vercel serves each deployment on its own URLs (preview branches, deployment URLs), while
+ * BETTER_AUTH_URL names only production. Trust them too, or sign-in fails with "Invalid origin"
+ * on previews. Both are Vercel system variables; elsewhere they are unset and nothing is added.
+ */
+const vercelOrigins = [process.env.VERCEL_URL, process.env.VERCEL_BRANCH_URL]
+  .filter((host): host is string => Boolean(host))
+  .map((host) => `https://${host}`);
+
 export const auth = betterAuth({
+  trustedOrigins: vercelOrigins,
   database: drizzleAdapter(db, {
     provider: "pg",
     schema: {
