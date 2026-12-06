@@ -1,3 +1,5 @@
+import { isStandalonePage } from "./public-routes";
+
 // Small fetch wrapper for the app's own JSON API routes (browser only).
 export async function api<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, {
@@ -6,8 +8,7 @@ export async function api<T>(url: string, init?: RequestInit): Promise<T> {
     headers: init?.body instanceof FormData ? init.headers : { "Content-Type": "application/json", ...init?.headers },
   });
   if (res.status === 401) {
-    const path = window.location.pathname;
-    if (!["/login", "/register"].includes(path) && !path.startsWith("/davet/")) window.location.href = "/login";
+    if (!isStandalonePage(window.location.pathname)) window.location.href = "/login";
     throw new Error("Oturum açmanız gerekiyor.");
   }
   if (!res.ok) {

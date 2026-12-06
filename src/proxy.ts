@@ -1,7 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getSessionCookie } from "better-auth/cookies";
-
-const PUBLIC_PATHS = ["/login", "/register"];
+import { AUTH_PAGES, isOpenPage } from "@/lib/public-routes";
 
 /**
  * Optimistic check only: redirects visitors without a session cookie to /login.
@@ -10,10 +9,9 @@ const PUBLIC_PATHS = ["/login", "/register"];
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const hasSession = Boolean(getSessionCookie(request));
-  const isPublic = PUBLIC_PATHS.includes(pathname);
+  const isPublic = AUTH_PAGES.includes(pathname);
 
-  // Invitation links work both signed in (accept) and signed out (sign up or sign in first).
-  if (pathname.startsWith("/davet/")) return NextResponse.next();
+  if (isOpenPage(pathname)) return NextResponse.next();
 
   if (!hasSession && !isPublic) {
     const url = new URL("/login", request.url);

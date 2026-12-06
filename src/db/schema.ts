@@ -12,6 +12,7 @@ import {
   primaryKey,
   numeric,
   jsonb,
+  bigint,
 } from "drizzle-orm/pg-core";
 import type { UnitConversion } from "../lib/stock";
 import type { PrescriptionLine } from "../lib/prescription";
@@ -83,6 +84,15 @@ export const verification = pgTable("verification", {
   expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+// Login attempt counters, so the limit holds across serverless instances
+// (Better Auth's default in-memory store counts per instance).
+export const rateLimit = pgTable("rate_limit", {
+  id: text("id").primaryKey(),
+  key: text("key").notNull().unique(),
+  count: integer("count").notNull(),
+  lastRequest: bigint("last_request", { mode: "number" }).notNull(),
 });
 
 // ============================================================

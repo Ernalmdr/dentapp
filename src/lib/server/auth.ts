@@ -8,7 +8,7 @@ import { and, asc, count, eq, gt } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { toTrDate } from "@/lib/calendar-week";
 import { DEMO_EMAIL, isDemoClinicSlug } from "@/lib/demo";
-import { invitationEmail } from "@/lib/email-templates";
+import { invitationEmail, passwordResetEmail } from "@/lib/email-templates";
 import { ROLE_LABELS, ac, isClinicRole, roles } from "@/lib/permissions";
 import { invitationPath } from "@/lib/team";
 import { appUrl, sendEmail } from "./email";
@@ -54,6 +54,12 @@ async function assertSignupAllowed(email: string) {
 /** Account changes that would lock other visitors out of the shared demo account. */
 const DEMO_LOCKED_PATHS = new Set(["/change-password", "/change-email", "/delete-user"]);
 
+/** How long a password reset link stays valid. */
+const RESET_PASSWORD_MINUTES = 30;
+
+/** Where the reset link in the e-mail points: our own page, which posts the new password. */
+const RESET_PASSWORD_PATH = "/sifre-sifirla";
+
 /**
  * Vercel serves each deployment on its own URLs (preview branches, deployment URLs), while
  * BETTER_AUTH_URL names only production. Trust them too, or sign-in fails with "Invalid origin"
@@ -75,11 +81,35 @@ export const auth = betterAuth({
       organization: schema.organization,
       member: schema.member,
       invitation: schema.invitation,
+      rateLimit: schema.rateLimit,
     },
   }),
   emailAndPassword: {
     enabled: true,
     minPasswordLength: 8,
+    resetPasswordTokenExpiresIn: RESET_PASSWORD_MINUTES * 60,
+    // A reset signs out every device, in case the old password was stolen.
+    revokeSessionsOnPasswordReset: true,
+    sendResetPassword: async ({ user, token }, request) => {
+      const link = `${appUrl(request)}${RESET_PASSWORD_PATH}?token=${encodeURIComponent(token)}`;
+      const mail = passwordResetEmail({ name: user.name, link, validMinutes: RESET_PASSWORD_MINUTES });
+      await sendEmail({ to: { email: user.email, name: user.name }, ...mail, tags: ["sifre-sifirlama"] });
+    },
+  },
+  // Counted in the database: on Vercel each function instance would keep its own in-memory count,
+  // so the limit would barely hold. Keys are per client IP and path.
+  rateLimit: {
+    enabled: true,
+    storage: "database",
+    window: 60,
+    max: 100,
+    customRules: {
+      "/sign-in/email": { window: 60, max: 5 },
+      "/sign-up/email": { window: 60 * 60, max: 5 },
+      "/request-password-reset": { window: 15 * 60, max: 3 },
+      "/reset-password": { window: 15 * 60, max: 5 },
+      "/change-password": { window: 15 * 60, max: 5 },
+    },
   },
   session: {
     expiresIn: 60 * 60 * 12, // 12 hours: a clinic working day
@@ -94,6 +124,9 @@ export const auth = betterAuth({
   },
   hooks: {
     before: createAuthMiddleware(async (ctx) => {
+      if (ctx.path === "/request-password-reset" && String(ctx.body?.email ?? "").toLowerCase() === DEMO_EMAIL) {
+        throw new APIError("FORBIDDEN", { message: "Demo hesabının şifresi sıfırlanamaz." });
+      }
       if (!DEMO_LOCKED_PATHS.has(ctx.path)) return;
       const session = await getSessionFromCtx(ctx);
       if (session?.user.email === DEMO_EMAIL) {

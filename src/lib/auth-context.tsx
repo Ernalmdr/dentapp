@@ -1,7 +1,7 @@
 "use client";
 
 import React, { createContext, useContext, useEffect, useMemo, useState } from "react";
-import { authClient } from "./auth-client";
+import { authClient, authErrorText } from "./auth-client";
 import { api } from "./api-client";
 import { AuthUser, GUEST_USER, UserRecord, toAuthUser } from "./auth-data";
 
@@ -45,17 +45,6 @@ interface AuthContextType {
   logout: () => Promise<void>;
 }
 
-// Better Auth returns English messages; show Turkish ones for the common cases.
-const ERROR_MESSAGES: Record<string, string> = {
-  INVALID_EMAIL_OR_PASSWORD: "E-posta veya şifre hatalı.",
-  USER_ALREADY_EXISTS: "Bu e-posta ile kayıtlı bir hesap zaten var.",
-  USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL: "Bu e-posta ile kayıtlı bir hesap zaten var.",
-  PASSWORD_TOO_SHORT: "Şifre en az 8 karakter olmalıdır.",
-  INVALID_EMAIL: "Geçerli bir e-posta adresi girin.",
-};
-const errorText = (e: { code?: string; message?: string }, fallback: string) =>
-  (e.code && ERROR_MESSAGES[e.code]) || e.message || fallback;
-
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
@@ -86,7 +75,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       password,
       rememberMe,
     });
-    if (error) return { ok: false, error: errorText(error, "E-posta veya şifre hatalı.") };
+    if (error) return { ok: false, error: authErrorText(error, "E-posta veya şifre hatalı.") };
     await refetch();
     return { ok: true };
   };
@@ -100,13 +89,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       specialty: data.specialty?.trim() || undefined,
       phone: data.phone?.trim() || undefined,
     });
-    if (error) return { ok: false, error: errorText(error, "Kayıt oluşturulamadı.") };
+    if (error) return { ok: false, error: authErrorText(error, "Kayıt oluşturulamadı.") };
 
     const clinicName = data.clinicName?.trim() || "DentaSphere Kliniği";
     const joined = data.invitationId
       ? await authClient.organization.acceptInvitation({ invitationId: data.invitationId })
       : await authClient.organization.create({ name: clinicName, slug: clinicSlug(clinicName) });
-    if (joined.error) return { ok: false, error: errorText(joined.error, "Klinik oluşturulamadı.") };
+    if (joined.error) return { ok: false, error: authErrorText(joined.error, "Klinik oluşturulamadı.") };
     await refetch();
     return { ok: true };
   };
@@ -120,12 +109,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       specialty: updated.specialty,
       phone: updated.phone,
     });
-    if (error) return { ok: false, error: errorText(error, "Profil güncellenemedi.") };
+    if (error) return { ok: false, error: authErrorText(error, "Profil güncellenemedi.") };
 
     const clinicName = updated.clinicName?.trim();
     if (clinicName && clinicName !== user.clinicName) {
       const res = await authClient.organization.update({ data: { name: clinicName } });
-      if (res.error) return { ok: false, error: errorText(res.error, "Klinik adı güncellenemedi.") };
+      if (res.error) return { ok: false, error: authErrorText(res.error, "Klinik adı güncellenemedi.") };
     }
     await refetch();
     await loadStaff();

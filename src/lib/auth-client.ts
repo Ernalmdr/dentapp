@@ -7,19 +7,32 @@ export const authClient = createAuthClient({
   plugins: [inferAdditionalFields<typeof auth>(), organizationClient({ ac, roles })],
 });
 
-/** Turkish text for the Better Auth errors that users can trigger from the settings pages. */
+// Better Auth returns English messages; show Turkish ones for the cases users can trigger.
 const ERROR_MESSAGES: Record<string, string> = {
+  INVALID_EMAIL_OR_PASSWORD: "E-posta veya şifre hatalı.",
+  USER_ALREADY_EXISTS: "Bu e-posta ile kayıtlı bir hesap zaten var.",
+  USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL: "Bu e-posta ile kayıtlı bir hesap zaten var.",
+  INVALID_EMAIL: "Geçerli bir e-posta adresi girin.",
   INVALID_PASSWORD: "Mevcut şifre hatalı.",
-  PASSWORD_TOO_SHORT: "Yeni şifre en az 8 karakter olmalı.",
-  PASSWORD_TOO_LONG: "Yeni şifre çok uzun.",
+  PASSWORD_TOO_SHORT: "Şifre en az 8 karakter olmalı.",
+  PASSWORD_TOO_LONG: "Şifre çok uzun.",
   SESSION_EXPIRED: "Güvenlik için tekrar giriş yapın.",
+  INVALID_TOKEN: "Bağlantının süresi dolmuş ya da daha önce kullanılmış. Yeni bir bağlantı isteyin.",
 };
+
+const TOO_MANY_REQUESTS = "Çok fazla deneme yapıldı. Lütfen birkaç dakika sonra tekrar deneyin.";
+
+/** Turkish text for a Better Auth client error. */
+export function authErrorText(error: { code?: string; message?: string; status?: number }, fallback: string): string {
+  if (error.status === 429) return TOO_MANY_REQUESTS;
+  return (error.code && ERROR_MESSAGES[error.code]) || error.message || fallback;
+}
 
 /** Returns the data of a Better Auth client call, or throws its error so pages can show it. */
 export async function unwrap<T>(
-  request: Promise<{ data: T | null; error: { code?: string; message?: string } | null }>,
+  request: Promise<{ data: T | null; error: { code?: string; message?: string; status?: number } | null }>,
 ): Promise<T> {
   const { data, error } = await request;
-  if (error) throw new Error((error.code && ERROR_MESSAGES[error.code]) || error.message || "İşlem başarısız.");
+  if (error) throw new Error(authErrorText(error, "İşlem başarısız."));
   return data as T;
 }
