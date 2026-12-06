@@ -1,6 +1,6 @@
 "use client";
 
-import React, { createContext, useContext, useState, useEffect } from "react";
+import React, { createContext, useCallback, useContext, useState, useEffect, useSyncExternalStore } from "react";
 import { useLocalStorageState } from "./use-local-storage";
 
 interface SidebarContextType {
@@ -22,9 +22,40 @@ const parseBoolean = (raw: string) => raw === "true";
  * the stored value down, those parts would hydrate with "collapsed" against
  * server HTML rendered as "expanded" (React error #418). Reading the store
  * per component lets each one hydrate with the server value first.
+ *
+ * Until the user picks a mode (stored value is null), the menu is collapsed
+ * below the lg breakpoint, so a tablet keeps most of its width for content.
  */
+const BELOW_LG_QUERY = "(max-width: 1023.98px)";
+
+function subscribeBelowLg(onChange: () => void) {
+  const mql = window.matchMedia(BELOW_LG_QUERY);
+  mql.addEventListener("change", onChange);
+  return () => mql.removeEventListener("change", onChange);
+}
+
+function useIsBelowLg() {
+  return useSyncExternalStore(
+    subscribeBelowLg,
+    () => window.matchMedia(BELOW_LG_QUERY).matches,
+    () => false
+  );
+}
+
 function useCollapsedPreference() {
-  return useLocalStorageState<boolean>(COLLAPSED_STORAGE_KEY, false, parseBoolean);
+  const [stored, setStored] = useLocalStorageState<boolean | null>(
+    COLLAPSED_STORAGE_KEY,
+    null,
+    parseBoolean
+  );
+  const isBelowLg = useIsBelowLg();
+  const isCollapsed = stored ?? isBelowLg;
+  const setIsCollapsed = useCallback(
+    (next: boolean | ((prev: boolean) => boolean)) =>
+      setStored((prev) => (typeof next === "function" ? next(prev ?? isBelowLg) : next)),
+    [setStored, isBelowLg]
+  );
+  return [isCollapsed, setIsCollapsed] as const;
 }
 
 export function SidebarProvider({ children }: { children: React.ReactNode }) {
