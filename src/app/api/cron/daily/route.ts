@@ -1,0 +1,27 @@
+import { NextResponse } from "next/server";
+import { unstable_rethrow } from "next/navigation";
+import { purgeOldNotifications, sendDailySummaries } from "@/lib/server/notifications";
+import { sendAppointmentReminders } from "@/lib/server/reminders";
+
+// Called once a day (06:00 UTC = 09:00 clinic time) by Vercel Cron (vercel.json), which sends CRON_SECRET as a Bearer token.
+// Patient reminders, the daily summary for the team and notification cleanup. One job failing does not stop the others.
+export async function GET(req: Request) {
+  const secret = process.env.CRON_SECRET;
+  if (!secret || req.headers.get("authorization") !== `Bearer ${secret}`) {
+    return NextResponse.json({ error: "Yetkisiz." }, { status: 401 });
+  }
+  const jobs = { reminders: sendAppointmentReminders, summaries: sendDailySummaries, purgedNotifications: purgeOldNotifications };
+  const result: Record<string, unknown> = {};
+  let failed = false;
+  for (const [name, job] of Object.entries(jobs)) {
+    try {
+      result[name] = await job();
+    } catch (err) {
+      unstable_rethrow(err);
+      console.error(`[cron] ${name} failed:`, err);
+      result[name] = { error: "Sunucu hatası." };
+      failed = true;
+    }
+  }
+  return NextResponse.json(result, { status: failed ? 500 : 200 });
+}

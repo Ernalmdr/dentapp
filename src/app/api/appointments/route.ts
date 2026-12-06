@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { withClinic } from "@/lib/server/api";
 import { appointmentInput, createAppointment, listAppointments } from "@/lib/server/appointments";
+import { notifyAfterResponse } from "@/lib/server/notifications";
+import { appointmentMessage } from "@/lib/notification-events";
 
 // GET /api/appointments?from=ISO&to=ISO (defaults to the current clinic week)
 export const GET = withClinic("appointment", async (req, { clinicId }) => {
@@ -14,5 +16,7 @@ export const GET = withClinic("appointment", async (req, { clinicId }) => {
 
 export const POST = withClinic("appointment", async (req, { clinicId, user }) => {
   const input = appointmentInput.parse(await req.json());
-  return NextResponse.json(await createAppointment(clinicId, input, user.id), { status: 201 });
+  const apt = await createAppointment(clinicId, input, user.id);
+  notifyAfterResponse(clinicId, { ...appointmentMessage(apt, "created"), actorId: user.id });
+  return NextResponse.json(apt, { status: 201 });
 });

@@ -106,6 +106,13 @@ async function getItem(clinicId: string, id: string): Promise<StockItem | null> 
   return row ? toStockItem(row.item, row.supplier) : null;
 }
 
+/** Quantity and threshold before an edit, to tell whether the edit made the item critical. */
+export async function stockLevel(clinicId: string, id: string): Promise<{ quantity: number; minThreshold: number } | null> {
+  if (!z.uuid().safeParse(id).success) return null;
+  const [row] = await db.select({ quantity: i.quantity, minThreshold: i.minThreshold }).from(i).where(and(eq(i.clinicId, clinicId), eq(i.id, id)));
+  return row ?? null;
+}
+
 export async function listStockItems(clinicId: string): Promise<StockItem[]> {
   const rows = await db
     .select({ item: i, supplier: schema.suppliers.name })

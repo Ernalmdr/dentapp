@@ -87,6 +87,7 @@ interface SettingsToggleRowProps {
   checked: boolean;
   onChange: (checked: boolean) => void;
   noBorder?: boolean;
+  disabled?: boolean;
 }
 
 export function SettingsToggleRow({
@@ -95,6 +96,7 @@ export function SettingsToggleRow({
   checked,
   onChange,
   noBorder,
+  disabled,
 }: SettingsToggleRowProps) {
   return (
     <div
@@ -113,7 +115,7 @@ export function SettingsToggleRow({
           </p>
         )}
       </div>
-      <SettingsToggle checked={checked} onChange={onChange} ariaLabel={title} />
+      <SettingsToggle checked={checked} onChange={onChange} ariaLabel={title} disabled={disabled} />
     </div>
   );
 }

@@ -46,3 +46,7 @@ export interface StockItem {
 
 export const stockStatus = (quantity: number, minThreshold: number): StockItem["status"] =>
   quantity <= minThreshold ? "Kritik" : "Normal";
+
+/** True when a change takes an item from Normal into Kritik, so the alert goes out once, not on every later use. */
+export const becameCritical = (before: { quantity: number; minThreshold: number }, after: { quantity: number; minThreshold: number }) =>
+  stockStatus(before.quantity, before.minThreshold) === "Normal" && stockStatus(after.quantity, after.minThreshold) === "Kritik";
