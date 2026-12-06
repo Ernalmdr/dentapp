@@ -647,6 +647,30 @@ export const contracts = pgTable(
   ],
 );
 
+// Radiology images and photos. The file lives in a private Vercel Blob store
+// at `pathname`; it is only served through /api/images/[id]/file.
+export const patientImages = pgTable(
+  "patient_images",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    clinicId: clinicId(),
+    patientId: uuid("patient_id")
+      .notNull()
+      .references(() => patients.id, { onDelete: "cascade" }),
+    type: text("type").notNull(),
+    takenAt: date("taken_at").notNull(),
+    dentistId: text("dentist_id").references(() => user.id, { onDelete: "set null" }),
+    region: text("region"),
+    notes: text("notes"),
+    pathname: text("pathname").notNull().unique(),
+    contentType: text("content_type").notNull(),
+    sizeBytes: integer("size_bytes").notNull(),
+    createdBy: text("created_by").references(() => user.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("patient_images_clinic_idx").on(t.clinicId, t.takenAt), index("patient_images_patient_idx").on(t.clinicId, t.patientId)],
+);
+
 export type PatientTreatmentRow = typeof patientTreatments.$inferSelect;
 export type PaymentRow = typeof payments.$inferSelect;
 export type SupplierRow = typeof suppliers.$inferSelect;

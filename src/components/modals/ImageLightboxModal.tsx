@@ -129,6 +129,8 @@ export function ImageLightboxModal() {
                 src={lightboxData.imageSrc}
                 alt={lightboxData.title}
                 fill
+                // Patient images are private and served by our own route; the optimizer cannot fetch them.
+                unoptimized
                 className="object-contain"
               />
 

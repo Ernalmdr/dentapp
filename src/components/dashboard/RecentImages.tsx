@@ -1,20 +1,18 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, Maximize2 } from "lucide-react";
-import { recentImages } from "@/lib/mock-data";
 import { useModal } from "@/components/modals/ModalContext";
-
-const imageSrcMap: Record<string, string> = {
-  "1": "/images/figma/xray1.png",
-  "2": "/images/figma/xray2.png",
-  "3": "/images/figma/xray3.png",
-  "4": "/images/figma/xray4.png",
-};
+import EmptyState from "@/components/ui/EmptyState";
+import { toTrDate } from "@/lib/account-client";
+import { useImages } from "@/lib/images-client";
 
 export default function RecentImages() {
   const { openLightbox } = useModal();
+  const { images, loading, error } = useImages({ limit: 6 });
+
+  // Roles without clinical access (e.g. sekreter) cannot see images.
+  if (error) return null;
 
   return (
     <div
@@ -38,8 +36,12 @@ export default function RecentImages() {
 
       {/* Thumbnails Grid (3 on top row, 1 on bottom as in Figma screenshot) */}
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-3.5">
-        {recentImages.map((img) => {
-          const src = imageSrcMap[img.id] || "/images/figma/xray1.png";
+        {!loading && images.length === 0 && (
+          <EmptyState icon="image" message="Henüz Görüntü Yok" className="col-span-full" />
+        )}
+        {images.map((img) => {
+          const src = img.src;
+          const date = toTrDate(img.takenAt);
 
           return (
             <div
@@ -49,7 +51,7 @@ export default function RecentImages() {
                   imageSrc: src,
                   title: `${img.patientName} - ${img.type}`,
                   patientName: img.patientName,
-                  date: img.date,
+                  date,
                   type: img.type,
                 })
               }
@@ -59,12 +61,12 @@ export default function RecentImages() {
               <div
                 className="relative aspect-[4/3] w-full overflow-hidden rounded-[14px] shadow-2xs transition-transform duration-200 bg-green-900 border border-[rgba(230,225,216,0.7)] dark:border-neutral-border"
               >
-                <Image
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
                   src={src}
                   alt={`${img.patientName} - ${img.type}`}
-                  fill
-                  sizes="(max-width: 768px) 50vw, 33vw"
-                  className="object-cover group-hover:scale-105 transition-transform duration-300"
+                  loading="lazy"
+                  className="absolute inset-0 h-full w-full object-cover group-hover:scale-105 transition-transform duration-300"
                 />
                 {/* Maximize Icon */}
                 <div className="absolute top-2 right-2 flex h-6 w-6 items-center justify-center rounded-lg bg-black/60 backdrop-blur-xs text-white/80 group-hover:text-white group-hover:bg-green-800 dark:group-hover:bg-neutral-border-strong transition-all shadow-xs">
@@ -82,7 +84,7 @@ export default function RecentImages() {
                 <p
                   className="text-[11px] font-medium truncate mt-0.5 text-text-secondary"
                 >
-                  {img.type} • {img.date}
+                  {img.type} • {date}
                 </p>
               </div>
             </div>

@@ -4,7 +4,6 @@ import {
   StatCardData,
   TreatmentRecord,
   Note,
-  DentalImage,
   TreatmentPrice,
 } from "./types";
 
@@ -89,14 +88,6 @@ export const patients: Patient[] = [
     status: "Takip", lastTreatment: "Diş Çekimi", registrationDate: "2026-08-18",
     dentist: "Dr. Selin Yılmaz", city: "İzmir", district: "Karşıyaka", country: "Türkiye",
   },
-];
-
-// ── Recent Images ────────────────────────────────────────────
-export const recentImages: DentalImage[] = [
-  { id: "1", patientName: "Ayşe Demir", type: "Panoramik", date: "Bugün" },
-  { id: "2", patientName: "Mehmet Kaya", type: "Periapikal", date: "Dün" },
-  { id: "3", patientName: "Zeynep Arslan", type: "CBCT", date: "27 Ekim" },
-  { id: "4", patientName: "Emre Çelik", type: "Bitewing", date: "26 Ekim" },
 ];
 
 // ── Treatment Records ────────────────────────────────────────

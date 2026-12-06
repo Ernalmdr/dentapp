@@ -1,10 +1,9 @@
 "use client";
 
 import React, { useState } from "react";
-import { useLocalStorageState, parseNonEmptyArray } from "@/lib/use-local-storage";
 import NextLink from "next/link";
-import Image from "next/image";
 import BannerHeader from "@/components/layout/BannerHeader";
+import EmptyState from "@/components/ui/EmptyState";
 import {
   Search,
   UploadCloud,
@@ -12,151 +11,81 @@ import {
   Maximize2,
   Pencil,
   Trash2,
-  Filter,
-  Calendar,
-  RotateCcw,
   AlertTriangle,
   ArrowUpDown,
   ExternalLink,
-  User,
-  Activity,
 } from "lucide-react";
 import { useModal } from "@/components/modals/ModalContext";
-import { ImageUploadModal, ArchiveImageItem } from "@/components/modals/ImageUploadModal";
-
-const defaultArchiveImages: ArchiveImageItem[] = [
-  {
-    id: "img-1",
-    patientName: "Tuğçe Üngör",
-    type: "Panoramik",
-    date: "21.11.2026",
-    src: "/images/dashboard/xray-1.png",
-    notes: "Sol alt 38 nolu gömülü 20 yaş dişinin mandibular kanala yakınlığı ve ortodontik planlama.",
-    doctor: "Dr. Selin Yılmaz",
-    region: "Tüm Çene",
-  },
-  {
-    id: "img-2",
-    patientName: "Ayşe Demir",
-    type: "Periapikal",
-    date: "20.11.2026",
-    src: "/images/dashboard/xray-2.png",
-    notes: "16 nolu molar kök ucunda şüpheli radyolüsensi; kanal tedavisi öncesi detay inceleme.",
-    doctor: "Dt. Mahir Açıkalın",
-    region: "16 Molar",
-  },
-  {
-    id: "img-3",
-    patientName: "Mehmet Kaya",
-    type: "CBCT (3D)",
-    date: "27.10.2026",
-    src: "/images/dashboard/xray-3.png",
-    notes: "Üst çene posterior sinüs tabanı kemik yüksekliği ölçümü ve implant planlaması.",
-    doctor: "Dr. Selin Yılmaz",
-    region: "Sağ Üst Sinüs",
-  },
-  {
-    id: "img-4",
-    patientName: "Zeynep Arslan",
-    type: "Bitewing",
-    date: "26.10.2026",
-    src: "/images/dashboard/xray-4.png",
-    notes: "Molar ve premolar arayüz başlangıç çürüklerinin erken teşhis taraması.",
-    doctor: "Dt. Kemal Aydın",
-    region: "Bilateral Premolar",
-  },
-  {
-    id: "img-5",
-    patientName: "Emre Çelik",
-    type: "Panoramik",
-    date: "09.09.2026",
-    src: "/images/dashboard/xray-1.png",
-    notes: "Ortodontik braketleme öncesi kök paralelizm ve kemik kret seviyesi kontrolü.",
-    doctor: "Dr. Selin Yılmaz",
-    region: "Tüm Çene",
-  },
-  {
-    id: "img-6",
-    patientName: "Mahir Açıkalın",
-    type: "Periapikal",
-    date: "14.08.2026",
-    src: "/images/dashboard/xray-2.png",
-    notes: "25 nolu implant post-op osseointegrasyon ve krestal kemik stabilitesi kontrolü.",
-    doctor: "Dr. Selin Yılmaz",
-    region: "25 Premolar",
-  },
-];
+import { ImageUploadModal } from "@/components/modals/ImageUploadModal";
+import { toTrDate } from "@/lib/account-client";
+import { IMAGE_TYPES, type PatientImage } from "@/lib/images";
+import { useImages, type ImageDraft } from "@/lib/images-client";
 
 export default function GoruntulerPage() {
   const { openLightbox, showToast } = useModal();
+  const { images, loading, upload, update, remove } = useImages();
 
-  const [images, setImages] = useLocalStorageState<ArchiveImageItem[]>(
-    "dentapp_images_catalog",
-    defaultArchiveImages,
-    parseNonEmptyArray
-  );
   const [filterType, setFilterType] = useState("Tümü");
   const [searchQuery, setSearchQuery] = useState("");
   const [sortBy, setSortBy] = useState<"newest" | "oldest" | "patient">("newest");
 
   // Modal State
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [editingImage, setEditingImage] = useState<ArchiveImageItem | null>(null);
+  const [editingImage, setEditingImage] = useState<PatientImage | null>(null);
 
   // Delete Confirmation State
-  const [imageToDelete, setImageToDelete] = useState<ArchiveImageItem | null>(null);
-
-
-  const saveImagesToStorage = (updated: ArchiveImageItem[]) => {
-    setImages(updated);
-  };
+  const [imageToDelete, setImageToDelete] = useState<PatientImage | null>(null);
 
   const handleOpenCreate = () => {
     setEditingImage(null);
     setIsModalOpen(true);
   };
 
-  const handleOpenEdit = (item: ArchiveImageItem) => {
+  const handleOpenEdit = (item: PatientImage) => {
     setEditingImage(item);
     setIsModalOpen(true);
   };
 
-  const handleSaveImage = (item: ArchiveImageItem) => {
+  const handleSaveImage = async (file: File | null, draft: ImageDraft) => {
     if (editingImage) {
-      const updated = images.map((img) => (img.id === item.id ? item : img));
-      saveImagesToStorage(updated);
-      showToast(`✓ "${item.patientName}" hastasına ait ${item.type} kaydı güncellendi.`, "success");
-    } else {
-      const updated = [item, ...images];
-      saveImagesToStorage(updated);
-      showToast(`✓ Yeni ${item.type} görüntüsü "${item.patientName}" hastasına kaydedildi.`, "success");
+      // The patient of a record never changes; the server ignores patientId here.
+      const saved = await update(editingImage.id, draft);
+      showToast(`"${saved.patientName}" hastasına ait ${saved.type} kaydı güncellendi.`, "success");
+    } else if (file) {
+      const saved = await upload(file, draft);
+      showToast(`Yeni ${saved.type} görüntüsü "${saved.patientName}" hastasına kaydedildi.`, "success");
     }
   };
 
-  const confirmDeleteImage = () => {
+  const confirmDeleteImage = async () => {
     if (!imageToDelete) return;
     const targetInfo = `${imageToDelete.patientName} (${imageToDelete.type})`;
-    const updated = images.filter((img) => img.id !== imageToDelete.id);
-    saveImagesToStorage(updated);
+    try {
+      await remove(imageToDelete.id);
+      showToast(`${targetInfo} görüntüsü arşivden silindi.`, "info");
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Silme başarısız.", "error");
+    }
     setImageToDelete(null);
-    showToast(`✓ ${targetInfo} arşivi başarıyla silindi.`, "info");
   };
 
-  const handleResetDefaults = () => {
-    saveImagesToStorage(defaultArchiveImages);
-    showToast("✓ Görüntü arşivi varsayılan klinik kayıtlarına sıfırlandı.", "info");
-  };
+  const openViewer = (img: PatientImage) =>
+    openLightbox({
+      imageSrc: img.src,
+      title: `${img.patientName} — ${img.type}`,
+      patientName: img.patientName,
+      date: toTrDate(img.takenAt),
+      type: img.type,
+    });
 
-  const types = ["Tümü", "Panoramik", "Periapikal", "CBCT (3D)", "Bitewing"];
+  const types = ["Tümü", ...IMAGE_TYPES];
 
   // Filtering & Sorting
   let filtered = images.filter((img) => {
     const matchesType =
-      filterType === "Tümü" || img.type.toLowerCase().includes(filterType.toLowerCase().replace(" (3d)", ""));
-    const matchesSearch =
-      img.patientName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      img.notes.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      (img.region && img.region.toLowerCase().includes(searchQuery.toLowerCase()));
+      filterType === "Tümü" || img.type === filterType;
+    const query = searchQuery.toLocaleLowerCase("tr-TR");
+    const matchesSearch = [img.patientName, img.notes, img.region].some((v) => v?.toLocaleLowerCase("tr-TR").includes(query));
     return matchesType && matchesSearch;
   });
 
@@ -202,12 +131,7 @@ export default function GoruntulerPage() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2">
             {types.map((t) => {
-              const count =
-                t === "Tümü"
-                  ? images.length
-                  : images.filter((img) =>
-                      img.type.toLowerCase().includes(t.toLowerCase().replace(" (3d)", ""))
-                    ).length;
+              const count = t === "Tümü" ? images.length : images.filter((img) => img.type === t).length;
               return (
                 <button
                   key={t}
@@ -224,14 +148,6 @@ export default function GoruntulerPage() {
             })}
           </div>
 
-          <button
-            onClick={handleResetDefaults}
-            title="Varsayılan Röntgen Arşivine Sıfırla"
-            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-neutral-border bg-neutral-soft hover:bg-neutral-border text-[11px] font-semibold text-text-primary transition-colors cursor-pointer"
-          >
-            <RotateCcw className="h-3 w-3 text-text-secondary" />
-            Varsayılana Sıfırla
-          </button>
         </div>
 
         {/* Search & Sort Row */}
@@ -274,23 +190,16 @@ export default function GoruntulerPage() {
             >
               {/* Image Preview Container (Clicking opens Lightbox) */}
               <div
-                onClick={() =>
-                  openLightbox({
-                    imageSrc: img.src,
-                    title: `${img.patientName} — ${img.type}`,
-                    patientName: img.patientName,
-                    date: img.date,
-                    type: img.type,
-                  })
-                }
+                onClick={() => openViewer(img)}
                 className="relative aspect-[16/10] w-full overflow-hidden rounded-xl bg-black border border-sidebar-bg/60 shadow-inner cursor-pointer"
               >
-                <Image
+                {/* Private file served by our own route, so no image optimizer. */}
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
                   src={img.src}
                   alt={`${img.patientName} ${img.type}`}
-                  fill
-                  sizes="(max-width: 768px) 100vw, 33vw"
-                  className="object-cover group-hover:scale-105 transition-transform duration-300"
+                  loading="lazy"
+                  className="absolute inset-0 h-full w-full object-cover group-hover:scale-105 transition-transform duration-300"
                 />
 
                 {/* Badges Overlay */}
@@ -317,7 +226,7 @@ export default function GoruntulerPage() {
                     <h3 className="text-sm font-serif font-bold text-text-primary group-hover:text-green-800 dark:group-hover:text-status-success-text transition-colors">
                       {img.patientName}
                     </h3>
-                    <span className="text-[11px] text-text-secondary font-mono">{img.date}</span>
+                    <span className="text-[11px] text-text-secondary font-mono">{toTrDate(img.takenAt)}</span>
                   </div>
                   <p className="mt-1 text-xs text-text-secondary line-clamp-2">
                     {img.notes}
@@ -328,15 +237,7 @@ export default function GoruntulerPage() {
                 <div className="mt-3 pt-2.5 border-t border-neutral-border flex items-center justify-between">
                   <button
                     type="button"
-                    onClick={() =>
-                      openLightbox({
-                        imageSrc: img.src,
-                        title: `${img.patientName} — ${img.type}`,
-                        patientName: img.patientName,
-                        date: img.date,
-                        type: img.type,
-                      })
-                    }
+                    onClick={() => openViewer(img)}
                     className="flex items-center gap-1 text-xs font-semibold text-green-800 dark:text-status-success-text hover:underline cursor-pointer"
                   >
                     <Sparkles className="h-3.5 w-3.5" />
@@ -366,11 +267,18 @@ export default function GoruntulerPage() {
             </div>
           ))
         ) : (
-          <div className="col-span-full py-16 text-center text-text-secondary rounded-2xl bg-neutral-surface border border-neutral-border">
-            <p className="font-semibold text-xs">Aradığınız kriterlere uygun röntgen kaydı bulunamadı.</p>
-            <p className="text-[11px] text-text-secondary mt-1">
-              Filtreleri temizleyebilir veya yeni bir röntgen yükleyebilirsiniz.
-            </p>
+          <div className="col-span-full rounded-2xl bg-neutral-surface border border-neutral-border">
+            <EmptyState
+              icon="image"
+              message={loading ? "Görüntüler Yükleniyor" : images.length === 0 ? "Henüz Görüntü Yok" : "Eşleşen Görüntü Bulunmadı"}
+              subMessage={
+                loading
+                  ? "Arşiv kayıtları getiriliyor."
+                  : images.length === 0
+                    ? "İlk röntgeni yüklemek için Röntgen Yükle düğmesini kullanın."
+                    : "Filtreleri temizleyebilir veya yeni bir röntgen yükleyebilirsiniz."
+              }
+            />
           </div>
         )}
       </div>
@@ -403,14 +311,15 @@ export default function GoruntulerPage() {
 
             <div className="flex items-center gap-3 p-3 rounded-xl bg-neutral-soft border border-neutral-border">
               <div className="relative h-12 w-14 rounded-lg bg-black overflow-hidden shrink-0">
-                <Image src={imageToDelete.src} alt={imageToDelete.patientName} fill className="object-cover" />
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={imageToDelete.src} alt={imageToDelete.patientName} className="h-full w-full object-cover" />
               </div>
               <div className="text-xs">
                 <span className="font-bold text-text-primary block">
                   {imageToDelete.patientName}
                 </span>
                 <span className="text-[11px] text-text-secondary">
-                  {imageToDelete.type} • {imageToDelete.date}
+                  {imageToDelete.type} • {toTrDate(imageToDelete.takenAt)}
                 </span>
               </div>
             </div>

@@ -200,6 +200,14 @@ const DEMO_PRESCRIPTION = {
   ],
 };
 
+// Sample X-rays from public/, uploaded to the private Blob store for the first demo patients.
+const DEMO_IMAGES = [
+  { file: "xray-1.png", type: "Panoramik", region: "Tüm Çene", daysAgo: 2, notes: "Gömülü 38 numaralı dişin mandibular kanala yakınlığı." },
+  { file: "xray-2.png", type: "Periapikal", region: "16 Molar", daysAgo: 9, notes: "16 kök ucunda şüpheli radyolüsensi, kanal tedavisi öncesi." },
+  { file: "xray-3.png", type: "CBCT (3D)", region: "Sağ Üst Sinüs", daysAgo: 30, notes: "Sinüs tabanı kemik yüksekliği ölçümü, implant planlaması." },
+  { file: "xray-4.png", type: "Bitewing", region: "Bilateral Premolar", daysAgo: 45, notes: "Arayüz başlangıç çürükleri taraması." },
+] as const;
+
 async function main() {
   if (process.env.DEMO_SEED === "false") {
     console.log("[seed] DEMO_SEED=false, demo seed skipped.");
@@ -231,6 +239,8 @@ async function main() {
   const { createNote } = await import("../lib/server/notes");
   const { createPrescription } = await import("../lib/server/prescriptions");
   const docs = await import("../lib/server/patient-documents");
+  const images = await import("../lib/server/images");
+  const { readFile } = await import("node:fs/promises");
 
   // 1. Doctor account and clinic.
   let [doctor] = await db.select().from(schema.user).where(eq(schema.user.email, demo.DEMO_EMAIL));
@@ -407,6 +417,25 @@ async function main() {
     if (contractCount === 0 && contract) {
       const created = await docs.createContract(clinicId, docs.contractInput.parse({ ...contract.input, patientId: patient.id }), doctor.id);
       if (contract.active) await docs.updateContract(clinicId, created.id, { status: "Yürürlükte", isSignedDigitally: true });
+    }
+  }
+
+  // 10. Sample X-rays, only when a Blob store is connected and the clinic has no images.
+  // A failed upload must not fail the build, so it only logs.
+  const blobReady = Boolean(process.env.BLOB_STORE_ID || process.env.BLOB_READ_WRITE_TOKEN);
+  const [{ value: imageCount }] = await db.select({ value: count() }).from(schema.patientImages).where(eq(schema.patientImages.clinicId, clinicId));
+  if (!blobReady) console.log("[seed] No Blob store configured, demo images skipped.");
+  else if (imageCount === 0) {
+    try {
+      for (const [i, seed] of DEMO_IMAGES.entries()) {
+        const patient = patients.find((p) => p.hsNo === ACCOUNTS[i % ACCOUNTS.length].hsNo);
+        if (!patient) continue;
+        const body = await readFile(`public/images/dashboard/${seed.file}`);
+        const input = images.imageInput.parse({ patientId: patient.id, type: seed.type, region: seed.region, notes: seed.notes, takenAt: daysAgo(seed.daysAgo) });
+        await images.createImage(clinicId, input, { body, contentType: "image/png", size: body.length }, doctor.id);
+      }
+    } catch (err) {
+      console.error("[seed] Demo images could not be uploaded:", err);
     }
   }
 

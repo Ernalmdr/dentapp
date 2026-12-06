@@ -4,6 +4,8 @@ import { z } from "zod";
 import { db, schema } from "@/db";
 import type { PatientRow } from "@/db/schema";
 import type { Patient } from "@/lib/types";
+import { deleteFiles } from "./image-storage";
+import { patientImagePathnames } from "./images";
 
 const optionalText = z.string().trim().max(200).optional().nullable();
 
@@ -117,6 +119,8 @@ export async function updatePatient(clinicId: string, id: string, input: z.infer
 
 export async function deletePatient(clinicId: string, id: string): Promise<boolean> {
   if (!z.uuid().safeParse(id).success) return false;
+  const files = await patientImagePathnames(clinicId, id);
   const rows = await db.delete(schema.patients).where(inClinic(clinicId, id)).returning({ id: schema.patients.id });
+  if (rows.length > 0) await deleteFiles(files);
   return rows.length > 0;
 }

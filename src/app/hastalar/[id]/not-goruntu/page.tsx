@@ -21,13 +21,15 @@ import {
   Check,
   X,
   FileText,
-  ImageIcon,
-  Mic,
 } from "lucide-react";
 import { toTrDate } from "@/lib/account-client";
 import { usePatientNotes } from "@/lib/notes-client";
 import { cn } from "@/lib/utils";
 import { useModal } from "@/components/modals/ModalContext";
+import { ImageUploadModal } from "@/components/modals/ImageUploadModal";
+import { useImages } from "@/lib/images-client";
+import type { PatientImage } from "@/lib/images";
+import { usePatient } from "@/lib/patients-client";
 
 export default function NotGoruntuPage() {
   const { openLightbox, showToast } = useModal();
@@ -44,15 +46,14 @@ export default function NotGoruntuPage() {
   const [isEditingNote, setIsEditingNote] = useState(false);
   const [editNoteContent, setEditNoteContent] = useState("");
 
-  // Images state
-  const defaultImages = [
-    "/images/dashboard/xray-1.png",
-    "/images/dashboard/xray-2.png",
-    "/images/dashboard/xray-3.png",
-    "/images/dashboard/xray-4.png",
-  ];
-  const [images, setImages] = useState<string[]>(defaultImages);
-  const [imageIndex, setImageIndex] = useState(0);
+  // Images of this patient, newest first
+  const { patient } = usePatient(patientId);
+  const patientName = patient ? `${patient.firstName} ${patient.lastName}` : "";
+  const { images, upload } = useImages({ patientId });
+  const [isUploadOpen, setIsUploadOpen] = useState(false);
+  const [pickedIndex, setImageIndex] = useState(0);
+  const imageIndex = Math.max(0, Math.min(pickedIndex, images.length - 1));
+  const current: PatientImage | undefined = images[imageIndex];
   const [viewMode, setViewMode] = useState<"single" | "compare" | "grid">("single");
   const [showAiBoxes, setShowAiBoxes] = useState(true);
   const [zoomLevel, setZoomLevel] = useState(1);
@@ -105,30 +106,31 @@ export default function NotGoruntuPage() {
     }
   };
 
-  const handleUploadClick = () => {
-    const input = document.createElement("input");
-    input.type = "file";
-    input.accept = "image/*";
-    input.onchange = (e) => {
-      const file = (e.target as HTMLInputElement).files?.[0];
-      if (file) {
-        const url = URL.createObjectURL(file);
-        setImages((prev) => [url, ...prev]);
-        setImageIndex(0);
-        showToast("✓ Radyolojik görüntü yüklendi.", "success");
-      }
-    };
-    input.click();
+  const handleUpload = async (file: File | null, draft: Parameters<typeof upload>[1]) => {
+    if (!file) return;
+    await upload(file, draft);
+    setImageIndex(0);
+    showToast("Radyolojik görüntü yüklendi.", "success");
   };
 
   const handleDownloadImage = () => {
-    const currentSrc = images[imageIndex];
-    if (!currentSrc) return;
+    if (!current) return;
     const a = document.createElement("a");
-    a.href = currentSrc;
-    a.download = `dental-xray-${patientId}-${imageIndex + 1}.png`;
+    a.href = current.src;
+    a.download = `${current.type}-${current.takenAt}`;
     a.click();
     showToast("Görüntü indirme başlatıldı.", "info");
+  };
+
+  const openViewer = (title?: string) => {
+    if (!current) return;
+    openLightbox({
+      imageSrc: current.src,
+      title: title ?? `${current.patientName} - ${current.type}`,
+      patientName: current.patientName,
+      date: toTrDate(current.takenAt),
+      type: current.type,
+    });
   };
 
   const filteredNotes = notes.filter((n) =>
@@ -160,13 +162,7 @@ export default function NotGoruntuPage() {
           type="button"
           onClick={() => {
             setShowAiBoxes(true);
-            openLightbox({
-              imageSrc: images[imageIndex] || "/images/dashboard/xray-1.png",
-              title: "Tuğçe Üngör - Panoramik AI Teşhis Dökümü",
-              patientName: "Tuğçe Üngör",
-              date: "21.11.2026",
-              type: "Panoramik Röntgen",
-            });
+            openViewer(current && `${current.patientName} - ${current.type} AI Teşhis Dökümü`);
           }}
           className="flex items-center gap-2 rounded-xl bg-green-800 px-5 py-2.5 text-xs sm:text-sm font-semibold text-white shadow-xs transition-colors hover:bg-green-700 cursor-pointer shrink-0"
         >
@@ -389,7 +385,7 @@ export default function NotGoruntuPage() {
 
                 <button
                   type="button"
-                  onClick={handleUploadClick}
+                  onClick={() => setIsUploadOpen(true)}
                   title="Görüntü Yükle"
                   className="flex items-center gap-1.5 rounded-lg border border-neutral-border bg-neutral-white px-2.5 py-1.5 text-xs font-medium text-text-body shadow-2xs hover:bg-neutral-bg transition-colors cursor-pointer"
                 >
@@ -484,14 +480,18 @@ export default function NotGoruntuPage() {
 
             {/* Main Image Viewer Canvas */}
             <div className="mt-4 relative overflow-hidden rounded-xl border border-neutral-border bg-green-900 min-h-[360px] flex items-center justify-center p-4">
-              {viewMode === "single" && (
+              {!current && (
+                <p className="text-xs text-text-placeholder">Bu hastaya ait görüntü yok. Görüntü Yükle ile ekleyebilirsiniz.</p>
+              )}
+
+              {current && viewMode === "single" && (
                 <div
                   className="relative transition-transform duration-200"
                   style={{ transform: `scale(${zoomLevel})` }}
                 >
                   <img
-                    src={images[imageIndex] || "/images/dashboard/xray-1.png"}
-                    alt="Dental Röntgen"
+                    src={current.src}
+                    alt={`${current.type} ${toTrDate(current.takenAt)}`}
                     className="max-h-[340px] w-auto rounded-lg object-contain select-none shadow-md"
                   />
 
@@ -516,20 +516,22 @@ export default function NotGoruntuPage() {
                 </div>
               )}
 
-              {viewMode === "compare" && (
+              {current && viewMode === "compare" && (
                 <div className="grid grid-cols-2 gap-3 w-full">
                   <div className="flex flex-col items-center">
-                    <span className="text-[11px] font-semibold text-text-placeholder mb-1">Önceki Film (14.08.2026)</span>
+                    <span className="text-[11px] font-semibold text-text-placeholder mb-1">
+                      Önceki Film ({toTrDate((images[1] ?? images[0]).takenAt)})
+                    </span>
                     <img
-                      src={images[1] || images[0]}
+                      src={(images[1] ?? images[0]).src}
                       alt="Önceki Film"
                       className="max-h-[280px] rounded-lg object-contain border border-green-600"
                     />
                   </div>
                   <div className="flex flex-col items-center">
-                    <span className="text-[11px] font-semibold text-text-placeholder mb-1">Mevcut Film (21.11.2026)</span>
+                    <span className="text-[11px] font-semibold text-text-placeholder mb-1">Mevcut Film ({toTrDate(images[0].takenAt)})</span>
                     <img
-                      src={images[0]}
+                      src={images[0].src}
                       alt="Mevcut Film"
                       className="max-h-[280px] rounded-lg object-contain border border-green-600"
                     />
@@ -537,11 +539,11 @@ export default function NotGoruntuPage() {
                 </div>
               )}
 
-              {viewMode === "grid" && (
+              {current && viewMode === "grid" && (
                 <div className="grid grid-cols-2 gap-3 w-full max-h-[340px] overflow-y-auto">
-                  {images.map((imgSrc, idx) => (
+                  {images.map((img, idx) => (
                     <div
-                      key={idx}
+                      key={img.id}
                       onClick={() => {
                         setImageIndex(idx);
                         setViewMode("single");
@@ -554,12 +556,12 @@ export default function NotGoruntuPage() {
                       )}
                     >
                       <img
-                        src={imgSrc}
-                        alt={`Film ${idx + 1}`}
+                        src={img.src}
+                        alt={`${img.type} ${toTrDate(img.takenAt)}`}
                         className="h-28 w-full object-cover rounded"
                       />
                       <span className="block mt-1 text-center text-[10px] font-mono text-sidebar-text">
-                        Film #{idx + 1}
+                        {img.type} · {toTrDate(img.takenAt)}
                       </span>
                     </div>
                   ))}
@@ -587,15 +589,7 @@ export default function NotGoruntuPage() {
             <div className="flex items-center gap-2">
               <button
                 type="button"
-                onClick={() =>
-                  openLightbox({
-                    imageSrc: images[imageIndex] || "/images/dashboard/xray-1.png",
-                    title: `Tuğçe Üngör - Film #${imageIndex + 1}`,
-                    patientName: "Tuğçe Üngör",
-                    date: "21.11.2026",
-                    type: "Dental Röntgen",
-                  })
-                }
+                onClick={() => openViewer()}
                 className="flex items-center gap-1.5 rounded-xl border border-neutral-border bg-neutral-white px-3.5 py-2 text-xs font-medium text-text-primary shadow-2xs hover:bg-neutral-bg transition-colors cursor-pointer"
               >
                 <Maximize2 className="h-3.5 w-3.5 text-text-secondary" />
@@ -617,6 +611,13 @@ export default function NotGoruntuPage() {
           </div>
         </div>
       </div>
+      <ImageUploadModal
+        isOpen={isUploadOpen}
+        onClose={() => setIsUploadOpen(false)}
+        onSave={handleUpload}
+        patientId={patientId}
+        patientName={patientName}
+      />
     </div>
   );
 }

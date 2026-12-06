@@ -103,14 +103,6 @@ export interface Note {
   authorName?: string;
 }
 
-export interface DentalImage {
-  id: string;
-  patientName: string;
-  type: string;
-  date: string;
-  thumbnail?: string;
-}
-
 export interface TreatmentPrice {
   name: string;
   price: number;
