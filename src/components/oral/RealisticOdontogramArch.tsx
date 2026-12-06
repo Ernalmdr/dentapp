@@ -17,6 +17,7 @@ import {
 import { cn } from "@/lib/utils";
 import { RealisticTooth3D } from "./RealisticTooth3D";
 import { ToothInspectorModal } from "./ToothInspectorModal";
+import FitToWidth from "@/components/ui/FitToWidth";
 
 export type ViewMode = "before" | "after" | "split" | "side-by-side";
 export type DentitionType = "daimi" | "sut";
@@ -603,7 +604,7 @@ export function RealisticOdontogramArch({
       {/* ============================================================ */}
       {/* 2. STÜDYO AYDINLATMALI TAM ÇENE ARKI ALANI                   */}
       {/* ============================================================ */}
-      <div className="relative w-full overflow-x-auto p-4 sm:p-8 bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-neutral-white via-neutral-surface to-neutral-soft dark:from-neutral-white/90">
+      <div className="relative w-full overflow-hidden p-4 sm:p-8 bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-neutral-white via-neutral-surface to-neutral-soft dark:from-neutral-white/90">
         {/* Subtle grid pattern background */}
         <div className="absolute inset-0 bg-[linear-gradient(to_right,#8080800a_1px,transparent_1px),linear-gradient(to_bottom,#8080800a_1px,transparent_1px)] bg-[size:24px_24px] pointer-events-none" />
 
@@ -611,6 +612,7 @@ export function RealisticOdontogramArch({
         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[350px] bg-status-success-dot/5 rounded-full blur-3xl pointer-events-none" />
 
         {/* Normal Arch or Side-by-Side Dual View */}
+        <FitToWidth>
         {viewMode === "side-by-side" ? (
           <div className="relative min-w-[900px] grid grid-cols-2 gap-8 py-2">
             {/* Left: Before */}
@@ -638,6 +640,7 @@ export function RealisticOdontogramArch({
             {renderDentalArch()}
           </div>
         )}
+        </FitToWidth>
       </div>
 
       {/* ============================================================ */}
