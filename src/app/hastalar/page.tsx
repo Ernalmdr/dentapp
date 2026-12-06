@@ -48,12 +48,12 @@ const TABS: TabItem[] = [
 ];
 
 const AVATAR_COLORS = [
-  { bg: "bg-[#E6F4EA]", text: "text-[#137333]" }, // sage/green
-  { bg: "bg-[#F3E8FD]", text: "text-[#7B1FA2]" }, // purple
-  { bg: "bg-[#E8F0FE]", text: "text-[#1967D2]" }, // blue
-  { bg: "bg-[#FEF7E0]", text: "text-[#B06000]" }, // amber
-  { bg: "bg-[#E0F2F1]", text: "text-[#00796B]" }, // teal
-  { bg: "bg-[#FCE8E6]", text: "text-[#C5221F]" }, // rose
+  { bg: "bg-neutral-bg", text: "text-status-success-text" }, // sage/green
+  { bg: "bg-status-info-bg", text: "text-status-info-text" }, // purple
+  { bg: "bg-status-info-bg", text: "text-status-info-dot" }, // blue
+  { bg: "bg-neutral-surface", text: "text-status-warning-dot" }, // amber
+  { bg: "bg-green-50", text: "text-status-success-text" }, // teal
+  { bg: "bg-status-danger-bg", text: "text-status-danger-text" }, // rose
 ];
 
 function getAvatarStyle(id: string) {
@@ -251,8 +251,8 @@ export default function HastalarPage() {
     <div className="space-y-6">
       {/* Toast Notification */}
       {feedbackMessage && (
-        <div className="fixed bottom-6 right-6 z-50 flex items-center gap-2 rounded-xl bg-[#1F3327] px-4 py-3 text-sm font-medium text-white shadow-lg animate-in fade-in slide-in-from-bottom-3">
-          <Check className="h-4 w-4 text-[#3F8F55]" />
+        <div className="fixed bottom-6 right-6 z-50 flex items-center gap-2 rounded-xl bg-green-800 px-4 py-3 text-sm font-medium text-white shadow-lg animate-in fade-in slide-in-from-bottom-3">
+          <Check className="h-4 w-4 text-green-400" />
           <span>{feedbackMessage}</span>
         </div>
       )}
@@ -281,8 +281,8 @@ export default function HastalarPage() {
                 className={cn(
                   "flex items-center gap-2.5 h-[48px] rounded-[14px] px-5 py-2 text-[15px] font-medium transition-all duration-150 cursor-pointer border",
                   isActive
-                    ? "bg-[#1F3327] border-[#1F3327] text-white shadow-xs"
-                    : "bg-[rgba(255,255,255,0.75)] border-[#E6E1D8] text-[#1C211E] hover:bg-white dark:bg-[#15221B] dark:border-[#243B2F] dark:text-[#ECF3EE] dark:hover:bg-[#1E3026]"
+                    ? "bg-green-800 border-green-800 text-white shadow-xs"
+                    : "bg-[rgba(255,255,255,0.75)] border-neutral-border text-text-primary hover:bg-neutral-white dark:bg-neutral-surface"
                 )}
               >
                 <span>{tab.label}</span>
@@ -290,8 +290,8 @@ export default function HastalarPage() {
                   className={cn(
                     "rounded-full px-2.5 py-0.5 text-[12px] font-medium",
                     isActive
-                      ? "bg-[#34483B] text-white"
-                      : "bg-[#EEEBE4] text-[#5F665F] dark:bg-[#1A2C23] dark:text-[#A2B5A8]"
+                      ? "bg-green-600 text-white"
+                      : "bg-neutral-track text-text-secondary"
                   )}
                 >
                   {tab.count}
@@ -305,7 +305,7 @@ export default function HastalarPage() {
         <button
           type="button"
           onClick={() => setIsAddModalOpen(true)}
-          className="inline-flex items-center justify-center gap-2 h-[46px] rounded-[12px] bg-[#1F3327] border border-[#1F3327] px-5 text-[14px] font-medium text-white shadow-xs transition-all hover:bg-[#2D3A32] cursor-pointer"
+          className="inline-flex items-center justify-center gap-2 h-[46px] rounded-[12px] bg-green-800 border border-green-800 px-5 text-[14px] font-medium text-white shadow-xs transition-all hover:bg-green-700 cursor-pointer"
         >
           <Plus className="h-4 w-4" strokeWidth={2.5} />
           <span>Yeni Hasta Ekle</span>
@@ -313,22 +313,22 @@ export default function HastalarPage() {
       </div>
 
       {/* 3. Search & Filter Bar */}
-      <div className="flex flex-col gap-2.5 rounded-xl border border-[#E6E1D8] bg-[#FBFAF7] p-3 shadow-xs sm:flex-row sm:items-center dark:bg-[#15221B] dark:border-[#243B2F]">
+      <div className="flex flex-col gap-2.5 rounded-xl border border-neutral-border bg-neutral-surface p-3 shadow-xs sm:flex-row sm:items-center">
         {/* Search Input */}
         <div className="relative flex-1">
-          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#5F665F] dark:text-[#A2B5A8]" />
+          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-text-secondary" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Hasta adı, TC, telefon..."
-            className="h-10 w-full rounded-lg border border-[#E6E1D8] bg-white pl-10 pr-9 text-sm text-[#3F4540] placeholder-[#5F665F] outline-none transition-colors focus:border-[#1F3327] focus:ring-1 focus:ring-[#1F3327] dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE] dark:placeholder-[#A2B5A8]"
+            className="h-10 w-full rounded-lg border border-neutral-border bg-neutral-white pl-10 pr-9 text-sm text-text-body placeholder-text-secondary outline-none transition-colors focus:border-green-800 focus:ring-1 focus:ring-green-800"
           />
           {searchQuery && (
             <button
               type="button"
               onClick={() => setSearchQuery("")}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-[#5F665F] hover:text-[#1C211E] dark:text-[#A2B5A8] dark:hover:text-[#ECF3EE]"
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-text-secondary hover:text-text-primary"
             >
               <X className="h-4 w-4" />
             </button>
@@ -340,7 +340,7 @@ export default function HastalarPage() {
           <select
             value={treatmentFilter}
             onChange={(e) => setTreatmentFilter(e.target.value)}
-            className="h-10 w-full rounded-lg border border-[#E6E1D8] bg-white px-3 text-sm text-[#3F4540] outline-none transition-colors hover:border-[#EADFC8] focus:border-[#1F3327] focus:ring-1 focus:ring-[#1F3327] dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE]"
+            className="h-10 w-full rounded-lg border border-neutral-border bg-neutral-white px-3 text-sm text-text-body outline-none transition-colors hover:border-highlight-price-border focus:border-green-800 focus:ring-1 focus:ring-green-800"
           >
             <option value="">Tedavi Türü</option>
             <option value="İmplant">İmplant</option>
@@ -356,7 +356,7 @@ export default function HastalarPage() {
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="h-10 w-full rounded-lg border border-[#E6E1D8] bg-white px-3 text-sm text-[#3F4540] outline-none transition-colors hover:border-[#EADFC8] focus:border-[#1F3327] focus:ring-1 focus:ring-[#1F3327] dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE]"
+            className="h-10 w-full rounded-lg border border-neutral-border bg-neutral-white px-3 text-sm text-text-body outline-none transition-colors hover:border-highlight-price-border focus:border-green-800 focus:ring-1 focus:ring-green-800"
           >
             <option value="">Durum</option>
             <option value="Aktif Tedavi">Aktif Tedavi</option>
@@ -368,17 +368,17 @@ export default function HastalarPage() {
 
         {/* Kayıt Tarihi Dropdown with Calendar Icon */}
         <div className="relative w-full sm:w-44">
-          <Calendar className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#5F665F] dark:text-[#A2B5A8]" />
+          <Calendar className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-secondary" />
           <select
             value={dateFilter}
             onChange={(e) => setDateFilter(e.target.value)}
-            className="h-10 w-full appearance-none rounded-lg border border-[#E6E1D8] bg-white pl-9 pr-7 text-sm text-[#3F4540] outline-none transition-colors hover:border-[#EADFC8] focus:border-[#1F3327] focus:ring-1 focus:ring-[#1F3327] dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE]"
+            className="h-10 w-full appearance-none rounded-lg border border-neutral-border bg-neutral-white pl-9 pr-7 text-sm text-text-body outline-none transition-colors hover:border-highlight-price-border focus:border-green-800 focus:ring-1 focus:ring-green-800"
           >
             <option value="">Kayıt Tarihi</option>
             <option value="eylul-2026">Eylül 2026</option>
             <option value="agustos-2026">Ağustos 2026</option>
           </select>
-          <div className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] text-[#5F665F] dark:text-[#A2B5A8]">
+          <div className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] text-text-secondary">
             ▼
           </div>
         </div>
@@ -388,7 +388,7 @@ export default function HastalarPage() {
           <button
             type="button"
             onClick={resetFilters}
-            className="flex items-center gap-1 rounded-lg px-2.5 py-2 text-xs font-medium text-[#5F665F] hover:bg-[#EEEBE4] hover:text-[#1C211E] transition-colors cursor-pointer dark:text-[#A2B5A8] dark:hover:bg-[#1A2C23] dark:hover:text-[#ECF3EE]"
+            className="flex items-center gap-1 rounded-lg px-2.5 py-2 text-xs font-medium text-text-secondary hover:bg-neutral-track hover:text-text-primary transition-colors cursor-pointer"
             title="Filtreleri Temizle"
           >
             <X className="h-3.5 w-3.5" />
@@ -397,15 +397,15 @@ export default function HastalarPage() {
         )}
 
         {/* Far Right: List View / Grid View Toggle */}
-        <div className="flex items-center rounded-lg border border-[#E6E1D8] bg-[#EEEBE4] p-0.5 dark:border-[#243B2F] dark:bg-[#1A2C23]">
+        <div className="flex items-center rounded-lg border border-neutral-border bg-neutral-track p-0.5">
           <button
             type="button"
             onClick={() => setViewMode("list")}
             className={cn(
               "rounded-md p-1.5 transition-colors cursor-pointer",
               viewMode === "list"
-                ? "bg-[#FBFAF7] text-[#1F3327] shadow-xs dark:bg-[#15221B] dark:text-[#ECF3EE]"
-                : "text-[#5F665F] hover:text-[#1C211E] dark:text-[#A2B5A8] dark:hover:text-[#ECF3EE]"
+                ? "bg-neutral-surface text-green-800 shadow-xs dark:text-text-primary"
+                : "text-text-secondary hover:text-text-primary"
             )}
             title="Liste Görünümü"
             aria-label="Liste Görünümü"
@@ -418,8 +418,8 @@ export default function HastalarPage() {
             className={cn(
               "rounded-md p-1.5 transition-colors cursor-pointer",
               viewMode === "grid"
-                ? "bg-[#FBFAF7] text-[#1F3327] shadow-xs dark:bg-[#15221B] dark:text-[#ECF3EE]"
-                : "text-[#5F665F] hover:text-[#1C211E] dark:text-[#A2B5A8] dark:hover:text-[#ECF3EE]"
+                ? "bg-neutral-surface text-green-800 shadow-xs dark:text-text-primary"
+                : "text-text-secondary hover:text-text-primary"
             )}
             title="Kart Görünümü"
             aria-label="Kart Görünümü"
@@ -431,7 +431,7 @@ export default function HastalarPage() {
 
       {/* Selected Items Bulk Actions Bar (if any selected) */}
       {selectedIds.length > 0 && (
-        <div className="flex items-center justify-between rounded-xl bg-[#1F3327] px-4 py-2.5 text-sm text-white shadow-sm animate-in fade-in">
+        <div className="flex items-center justify-between rounded-xl bg-green-800 px-4 py-2.5 text-sm text-white shadow-sm animate-in fade-in">
           <div className="flex items-center gap-3">
             <span className="flex h-6 w-6 items-center justify-center rounded-full bg-white/20 text-xs font-semibold">
               {selectedIds.length}
@@ -473,7 +473,7 @@ export default function HastalarPage() {
 
       {/* 4. Patient Table / Grid View */}
       {filteredPatients.length === 0 ? (
-        <div className="rounded-xl border border-[#E6E1D8] bg-[#FBFAF7] shadow-xs dark:bg-[#15221B] dark:border-[#243B2F]">
+        <div className="rounded-xl border border-neutral-border bg-neutral-surface shadow-xs">
           <EmptyState
             message="Arama kriterlerinize uygun hasta bulunamadı."
             icon="default"
@@ -481,17 +481,17 @@ export default function HastalarPage() {
         </div>
       ) : viewMode === "list" ? (
         /* TABLE VIEW */
-        <div className="overflow-hidden rounded-xl border border-[#E6E1D8] bg-[#FBFAF7] shadow-xs dark:bg-[#15221B] dark:border-[#243B2F]">
+        <div className="overflow-hidden rounded-xl border border-neutral-border bg-neutral-surface shadow-xs">
           <div className="overflow-x-auto">
             <table className="w-full min-w-[820px] text-left border-collapse">
               <thead>
-                <tr className="border-b border-[#E6E1D8] bg-[#EEEBE4]/70 text-[11px] font-semibold text-[#5F665F] uppercase tracking-wider dark:border-[#243B2F] dark:bg-[#1A2C23]/80 dark:text-[#A2B5A8]">
+                <tr className="border-b border-neutral-border bg-neutral-track/70 text-[11px] font-semibold text-text-secondary uppercase tracking-wider dark:bg-neutral-track/80">
                   <th className="w-12 px-4 py-3.5 text-center">
                     <input
                       type="checkbox"
                       checked={isAllSelected}
                       onChange={toggleSelectAll}
-                      className="h-4 w-4 rounded border-[#E6E1D8] accent-[#1F3327] text-[#1F3327] focus:ring-[#1F3327] cursor-pointer dark:border-[#243B2F]"
+                      className="h-4 w-4 rounded border-neutral-border accent-green-800 text-green-800 dark:text-status-success-text focus:ring-green-800 cursor-pointer"
                     />
                   </th>
                   <th className="px-4 py-3.5">HASTA</th>
@@ -505,7 +505,7 @@ export default function HastalarPage() {
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E6E1D8] text-sm dark:divide-[#243B2F]">
+              <tbody className="divide-y divide-neutral-border text-sm">
                 {filteredPatients.map((patient) => {
                   const isChecked = selectedIds.includes(patient.id);
                   const avatar = getAvatarStyle(patient.id);
@@ -516,8 +516,8 @@ export default function HastalarPage() {
                     <tr
                       key={patient.id}
                       className={cn(
-                        "transition-colors group hover:bg-[#F3F0EA]/60 dark:hover:bg-[#1E3026]/60",
-                        isChecked && "bg-[#F6EEDC]/50 dark:bg-[#1E3026]"
+                        "transition-colors group hover:bg-neutral-bg/60",
+                        isChecked && "bg-highlight-price-bg/50 dark:bg-highlight-price-bg"
                       )}
                     >
                       {/* Checkbox */}
@@ -526,7 +526,7 @@ export default function HastalarPage() {
                           type="checkbox"
                           checked={isChecked}
                           onChange={() => toggleSelect(patient.id)}
-                          className="h-4 w-4 rounded border-[#E6E1D8] accent-[#1F3327] text-[#1F3327] focus:ring-[#1F3327] cursor-pointer dark:border-[#243B2F]"
+                          className="h-4 w-4 rounded border-neutral-border accent-green-800 text-green-800 dark:text-status-success-text focus:ring-green-800 cursor-pointer"
                         />
                       </td>
 
@@ -545,11 +545,11 @@ export default function HastalarPage() {
                           <div>
                             <Link
                               href={`/hastalar/${patient.id}`}
-                              className="block text-left font-serif font-bold text-[#1C211E] group-hover:text-[#1F3327] transition-colors hover:underline dark:text-[#ECF3EE] dark:group-hover:text-[#76D28F]"
+                              className="block text-left font-serif font-bold text-text-primary group-hover:text-green-800 transition-colors hover:underline dark:group-hover:text-status-success-text"
                             >
                               {patient.firstName} {patient.lastName}
                             </Link>
-                            <div className="text-xs text-[#5F665F] dark:text-[#A2B5A8]">
+                            <div className="text-xs text-text-secondary">
                               {patient.gender} · {patient.age}
                             </div>
                           </div>
@@ -557,17 +557,17 @@ export default function HastalarPage() {
                       </td>
 
                       {/* TC Kimlik No */}
-                      <td className="px-4 py-3.5 font-mono text-xs text-[#3F4540] tracking-wide dark:text-[#ECF3EE]">
+                      <td className="px-4 py-3.5 font-mono text-xs text-text-body tracking-wide">
                         {patient.tcNo}
                       </td>
 
                       {/* Telefon */}
-                      <td className="px-4 py-3.5 text-[#3F4540] whitespace-nowrap text-sm dark:text-[#ECF3EE]">
+                      <td className="px-4 py-3.5 text-text-body whitespace-nowrap text-sm">
                         {formatPhone(patient.phone)}
                       </td>
 
                       {/* Son Tedavi */}
-                      <td className="px-4 py-3.5 font-medium text-[#1C211E] text-sm dark:text-[#ECF3EE]">
+                      <td className="px-4 py-3.5 font-medium text-text-primary text-sm">
                         {patient.lastTreatment || "—"}
                       </td>
 
@@ -577,7 +577,7 @@ export default function HastalarPage() {
                       </td>
 
                       {/* Kayıt Tarihi */}
-                      <td className="px-4 py-3.5 text-[#5F665F] whitespace-nowrap text-sm dark:text-[#A2B5A8]">
+                      <td className="px-4 py-3.5 text-text-secondary whitespace-nowrap text-sm">
                         {formatDate(patient.registrationDate)}
                       </td>
 
@@ -588,7 +588,7 @@ export default function HastalarPage() {
                           onClick={() =>
                             setActiveMenuId(isMenuOpen ? null : patient.id)
                           }
-                          className="rounded-lg p-1.5 text-[#5F665F] hover:bg-[#EEEBE4] hover:text-[#1C211E] transition-colors cursor-pointer dark:text-[#A2B5A8] dark:hover:bg-[#1A2C23] dark:hover:text-[#ECF3EE]"
+                          className="rounded-lg p-1.5 text-text-secondary hover:bg-neutral-track hover:text-text-primary transition-colors cursor-pointer"
                           title="İşlemler"
                           aria-label="İşlemler"
                         >
@@ -602,13 +602,13 @@ export default function HastalarPage() {
                               className="fixed inset-0 z-20"
                               onClick={() => setActiveMenuId(null)}
                             />
-                            <div className="absolute right-3 top-11 z-30 w-44 rounded-xl border border-[#E6E1D8] bg-[#FBFAF7] py-1.5 shadow-lg text-left text-xs animate-in fade-in dark:border-[#243B2F] dark:bg-[#15221B]">
+                            <div className="absolute right-3 top-11 z-30 w-44 rounded-xl border border-neutral-border bg-neutral-surface py-1.5 shadow-lg text-left text-xs animate-in fade-in">
                               <Link
                                 href={`/hastalar/${patient.id}`}
                                 onClick={() => setActiveMenuId(null)}
-                                className="flex w-full items-center gap-2 px-3 py-2 text-[#3F4540] hover:bg-[#EEEBE4] hover:text-[#1C211E] transition-colors dark:text-[#ECF3EE] dark:hover:bg-[#1A2C23]"
+                                className="flex w-full items-center gap-2 px-3 py-2 text-text-body hover:bg-neutral-track hover:text-text-primary transition-colors"
                               >
-                                <Eye className="h-3.5 w-3.5 text-[#5F665F] dark:text-[#A2B5A8]" />
+                                <Eye className="h-3.5 w-3.5 text-text-secondary" />
                                 <span>Hasta Kartını Aç</span>
                               </Link>
                               <button
@@ -617,9 +617,9 @@ export default function HastalarPage() {
                                   setActiveMenuId(null);
                                   openAppointmentModal(`${patient.firstName} ${patient.lastName}`);
                                 }}
-                                className="flex w-full items-center gap-2 px-3 py-2 text-[#3F4540] hover:bg-[#EEEBE4] hover:text-[#1C211E] transition-colors cursor-pointer dark:text-[#ECF3EE] dark:hover:bg-[#1A2C23]"
+                                className="flex w-full items-center gap-2 px-3 py-2 text-text-body hover:bg-neutral-track hover:text-text-primary transition-colors cursor-pointer"
                               >
-                                <CalendarPlus className="h-3.5 w-3.5 text-[#5F665F] dark:text-[#A2B5A8]" />
+                                <CalendarPlus className="h-3.5 w-3.5 text-text-secondary" />
                                 <span>Yeni Randevu Ver</span>
                               </button>
                               <button
@@ -628,16 +628,16 @@ export default function HastalarPage() {
                                   setActiveMenuId(null);
                                   setPreviewPatient(patient);
                                 }}
-                                className="flex w-full items-center gap-2 px-3 py-2 text-[#3F4540] hover:bg-[#EEEBE4] hover:text-[#1C211E] transition-colors cursor-pointer dark:text-[#ECF3EE] dark:hover:bg-[#1A2C23]"
+                                className="flex w-full items-center gap-2 px-3 py-2 text-text-body hover:bg-neutral-track hover:text-text-primary transition-colors cursor-pointer"
                               >
-                                <Edit className="h-3.5 w-3.5 text-[#5F665F] dark:text-[#A2B5A8]" />
+                                <Edit className="h-3.5 w-3.5 text-text-secondary" />
                                 <span>Düzenle</span>
                               </button>
-                              <div className="my-1 border-t border-[#E6E1D8] dark:border-[#243B2F]" />
+                              <div className="my-1 border-t border-neutral-border" />
                               <button
                                 type="button"
                                 onClick={() => handleDeletePatient(patient.id)}
-                                className="flex w-full items-center gap-2 px-3 py-2 text-[#B3261E] hover:bg-[#FBE9E7] transition-colors cursor-pointer dark:text-[#FF8B8B] dark:hover:bg-[#2C1919]"
+                                className="flex w-full items-center gap-2 px-3 py-2 text-status-danger-text hover:bg-status-danger-bg transition-colors cursor-pointer"
                               >
                                 <Trash2 className="h-3.5 w-3.5" />
                                 <span>Kaydı Sil</span>
@@ -654,9 +654,9 @@ export default function HastalarPage() {
           </div>
 
           {/* 5. Pagination (at bottom of table card) */}
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-[#E6E1D8] px-6 py-4 bg-[#FBFAF7] dark:border-[#243B2F] dark:bg-[#15221B]">
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-neutral-border px-6 py-4 bg-neutral-surface">
             {/* Left: Text */}
-            <p className="text-xs text-[#5F665F] font-medium dark:text-[#A2B5A8]">
+            <p className="text-xs text-text-secondary font-medium">
               1.248 hasta arasından 1 – {filteredPatients.length} görüntüleniyor
             </p>
 
@@ -666,7 +666,7 @@ export default function HastalarPage() {
                 type="button"
                 onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
                 disabled={currentPage === 1}
-                className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#E6E1D8] text-[#5F665F] hover:bg-[#EEEBE4] hover:text-[#1C211E] disabled:opacity-40 disabled:pointer-events-none transition-colors cursor-pointer dark:border-[#243B2F] dark:text-[#A2B5A8] dark:hover:bg-[#1A2C23] dark:hover:text-[#ECF3EE]"
+                className="flex h-8 w-8 items-center justify-center rounded-lg border border-neutral-border text-text-secondary hover:bg-neutral-track hover:text-text-primary disabled:opacity-40 disabled:pointer-events-none transition-colors cursor-pointer"
                 aria-label="Önceki Sayfa"
               >
                 <ChevronLeft className="h-4 w-4" />
@@ -678,8 +678,8 @@ export default function HastalarPage() {
                 className={cn(
                   "flex h-8 w-8 items-center justify-center rounded-full text-xs font-semibold transition-all cursor-pointer",
                   currentPage === 1
-                    ? "bg-[#1F3327] text-white shadow-xs"
-                    : "text-[#3F4540] hover:bg-[#EEEBE4] dark:text-[#ECF3EE] dark:hover:bg-[#1A2C23]"
+                    ? "bg-green-800 text-white shadow-xs"
+                    : "text-text-body hover:bg-neutral-track"
                 )}
               >
                 1
@@ -691,8 +691,8 @@ export default function HastalarPage() {
                 className={cn(
                   "flex h-8 w-8 items-center justify-center rounded-full text-xs font-medium transition-all cursor-pointer",
                   currentPage === 2
-                    ? "bg-[#1F3327] text-white shadow-xs"
-                    : "text-[#3F4540] hover:bg-[#EEEBE4] dark:text-[#ECF3EE] dark:hover:bg-[#1A2C23]"
+                    ? "bg-green-800 text-white shadow-xs"
+                    : "text-text-body hover:bg-neutral-track"
                 )}
               >
                 2
@@ -704,14 +704,14 @@ export default function HastalarPage() {
                 className={cn(
                   "flex h-8 w-8 items-center justify-center rounded-full text-xs font-medium transition-all cursor-pointer",
                   currentPage === 3
-                    ? "bg-[#1F3327] text-white shadow-xs"
-                    : "text-[#3F4540] hover:bg-[#EEEBE4] dark:text-[#ECF3EE] dark:hover:bg-[#1A2C23]"
+                    ? "bg-green-800 text-white shadow-xs"
+                    : "text-text-body hover:bg-neutral-track"
                 )}
               >
                 3
               </button>
 
-              <span className="flex h-8 w-5 items-center justify-center text-xs text-[#5F665F] dark:text-[#A2B5A8]">
+              <span className="flex h-8 w-5 items-center justify-center text-xs text-text-secondary">
                 ...
               </span>
 
@@ -721,8 +721,8 @@ export default function HastalarPage() {
                 className={cn(
                   "flex h-8 w-8 items-center justify-center rounded-full text-xs font-medium transition-all cursor-pointer",
                   currentPage === 250
-                    ? "bg-[#1F3327] text-white shadow-xs"
-                    : "text-[#3F4540] hover:bg-[#EEEBE4] dark:text-[#ECF3EE] dark:hover:bg-[#1A2C23]"
+                    ? "bg-green-800 text-white shadow-xs"
+                    : "text-text-body hover:bg-neutral-track"
                 )}
               >
                 250
@@ -732,7 +732,7 @@ export default function HastalarPage() {
                 type="button"
                 onClick={() => setCurrentPage((p) => Math.min(250, p + 1))}
                 disabled={currentPage === 250}
-                className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#E6E1D8] text-[#5F665F] hover:bg-[#EEEBE4] hover:text-[#1C211E] disabled:opacity-40 disabled:pointer-events-none transition-colors cursor-pointer dark:border-[#243B2F] dark:text-[#A2B5A8] dark:hover:bg-[#1A2C23] dark:hover:text-[#ECF3EE]"
+                className="flex h-8 w-8 items-center justify-center rounded-lg border border-neutral-border text-text-secondary hover:bg-neutral-track hover:text-text-primary disabled:opacity-40 disabled:pointer-events-none transition-colors cursor-pointer"
                 aria-label="Sonraki Sayfa"
               >
                 <ChevronRight className="h-4 w-4" />
@@ -753,8 +753,8 @@ export default function HastalarPage() {
                 <div
                   key={patient.id}
                   className={cn(
-                    "relative flex flex-col justify-between rounded-xl border border-[#E6E1D8] bg-[#FBFAF7] p-5 shadow-xs transition-all hover:shadow-md dark:bg-[#15221B] dark:border-[#243B2F]",
-                    isChecked && "ring-2 ring-[#1F3327]"
+                    "relative flex flex-col justify-between rounded-xl border border-neutral-border bg-neutral-surface p-5 shadow-xs transition-all hover:shadow-md",
+                    isChecked && "ring-2 ring-green-800"
                   )}
                 >
                   <div>
@@ -771,10 +771,10 @@ export default function HastalarPage() {
                           {initials}
                         </div>
                         <div>
-                          <h3 className="font-serif font-bold text-[#1C211E] dark:text-[#ECF3EE]">
+                          <h3 className="font-serif font-bold text-text-primary">
                             {patient.firstName} {patient.lastName}
                           </h3>
-                          <p className="text-xs text-[#5F665F] dark:text-[#A2B5A8]">
+                          <p className="text-xs text-text-secondary">
                             {patient.gender} · {patient.age} Yaş
                           </p>
                         </div>
@@ -783,40 +783,40 @@ export default function HastalarPage() {
                     </div>
 
                     {/* Meta Info */}
-                    <div className="mt-4 space-y-2 border-t border-[#E6E1D8] pt-3 text-xs text-[#3F4540] dark:border-[#243B2F] dark:text-[#ECF3EE]">
+                    <div className="mt-4 space-y-2 border-t border-neutral-border pt-3 text-xs text-text-body">
                       <div className="flex justify-between">
-                        <span className="text-[#5F665F] dark:text-[#A2B5A8]">TC Kimlik:</span>
+                        <span className="text-text-secondary">TC Kimlik:</span>
                         <span className="font-mono">{patient.tcNo}</span>
                       </div>
                       <div className="flex justify-between">
-                        <span className="text-[#5F665F] dark:text-[#A2B5A8]">Telefon:</span>
+                        <span className="text-text-secondary">Telefon:</span>
                         <span>{formatPhone(patient.phone)}</span>
                       </div>
                       <div className="flex justify-between">
-                        <span className="text-[#5F665F] dark:text-[#A2B5A8]">Son Tedavi:</span>
-                        <span className="font-semibold text-[#1C211E] dark:text-[#ECF3EE]">
+                        <span className="text-text-secondary">Son Tedavi:</span>
+                        <span className="font-semibold text-text-primary">
                           {patient.lastTreatment || "—"}
                         </span>
                       </div>
                       <div className="flex justify-between">
-                        <span className="text-[#5F665F] dark:text-[#A2B5A8]">Kayıt Tarihi:</span>
+                        <span className="text-text-secondary">Kayıt Tarihi:</span>
                         <span>{formatDate(patient.registrationDate)}</span>
                       </div>
                     </div>
                   </div>
 
                   {/* Footer Action */}
-                  <div className="mt-4 flex items-center justify-between border-t border-[#E6E1D8] pt-3 dark:border-[#243B2F]">
+                  <div className="mt-4 flex items-center justify-between border-t border-neutral-border pt-3">
                     <button
                       type="button"
                       onClick={() => toggleSelect(patient.id)}
-                      className="text-xs text-[#5F665F] hover:text-[#1C211E] cursor-pointer dark:text-[#A2B5A8] dark:hover:text-[#ECF3EE]"
+                      className="text-xs text-text-secondary hover:text-text-primary cursor-pointer"
                     >
                       {isChecked ? "✓ Seçildi" : "+ Seç"}
                     </button>
                     <Link
                       href={`/hastalar/${patient.id}`}
-                      className="rounded-lg bg-[#1F3327]/10 px-3 py-1.5 text-xs font-semibold text-[#1F3327] hover:bg-[#1F3327] hover:text-white transition-colors dark:bg-[#1A2C23] dark:text-[#76D28F] dark:hover:bg-[#1F3327] dark:hover:text-white"
+                      className="rounded-lg bg-green-800/10 px-3 py-1.5 text-xs font-semibold text-green-800 hover:bg-green-800 hover:text-neutral-white transition-colors dark:bg-green-800 dark:text-status-success-text"
                     >
                       Profili Görüntüle
                     </Link>
@@ -827,8 +827,8 @@ export default function HastalarPage() {
           </div>
 
           {/* Pagination for Grid View */}
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-4 rounded-xl border border-[#E6E1D8] bg-[#FBFAF7] px-6 py-4 shadow-xs dark:bg-[#15221B] dark:border-[#243B2F]">
-            <p className="text-xs text-[#5F665F] font-medium dark:text-[#A2B5A8]">
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-4 rounded-xl border border-neutral-border bg-neutral-surface px-6 py-4 shadow-xs">
+            <p className="text-xs text-text-secondary font-medium">
               1.248 hasta arasından 1 – {filteredPatients.length} görüntüleniyor
             </p>
             <div className="flex items-center gap-1">
@@ -836,41 +836,41 @@ export default function HastalarPage() {
                 type="button"
                 onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
                 disabled={currentPage === 1}
-                className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#E6E1D8] text-[#5F665F] hover:bg-[#EEEBE4] disabled:opacity-40 cursor-pointer dark:border-[#243B2F] dark:text-[#A2B5A8] dark:hover:bg-[#1A2C23]"
+                className="flex h-8 w-8 items-center justify-center rounded-lg border border-neutral-border text-text-secondary hover:bg-neutral-track disabled:opacity-40 cursor-pointer"
               >
                 <ChevronLeft className="h-4 w-4" />
               </button>
               <button
                 type="button"
-                className="flex h-8 w-8 items-center justify-center rounded-full bg-[#1F3327] text-xs font-semibold text-white shadow-xs"
+                className="flex h-8 w-8 items-center justify-center rounded-full bg-green-800 text-xs font-semibold text-white shadow-xs"
               >
                 1
               </button>
               <button
                 type="button"
-                className="flex h-8 w-8 items-center justify-center rounded-full text-xs font-medium text-[#3F4540] hover:bg-[#EEEBE4] dark:text-[#ECF3EE] dark:hover:bg-[#1A2C23]"
+                className="flex h-8 w-8 items-center justify-center rounded-full text-xs font-medium text-text-body hover:bg-neutral-track"
               >
                 2
               </button>
               <button
                 type="button"
-                className="flex h-8 w-8 items-center justify-center rounded-full text-xs font-medium text-[#3F4540] hover:bg-[#EEEBE4] dark:text-[#ECF3EE] dark:hover:bg-[#1A2C23]"
+                className="flex h-8 w-8 items-center justify-center rounded-full text-xs font-medium text-text-body hover:bg-neutral-track"
               >
                 3
               </button>
-              <span className="flex h-8 w-5 items-center justify-center text-xs text-[#5F665F] dark:text-[#A2B5A8]">
+              <span className="flex h-8 w-5 items-center justify-center text-xs text-text-secondary">
                 ...
               </span>
               <button
                 type="button"
-                className="flex h-8 w-8 items-center justify-center rounded-full text-xs font-medium text-[#3F4540] hover:bg-[#EEEBE4] dark:text-[#ECF3EE] dark:hover:bg-[#1A2C23]"
+                className="flex h-8 w-8 items-center justify-center rounded-full text-xs font-medium text-text-body hover:bg-neutral-track"
               >
                 250
               </button>
               <button
                 type="button"
                 onClick={() => setCurrentPage((p) => Math.min(250, p + 1))}
-                className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#E6E1D8] text-[#5F665F] hover:bg-[#EEEBE4] cursor-pointer dark:border-[#243B2F] dark:text-[#A2B5A8] dark:hover:bg-[#1A2C23]"
+                className="flex h-8 w-8 items-center justify-center rounded-lg border border-neutral-border text-text-secondary hover:bg-neutral-track cursor-pointer"
               >
                 <ChevronRight className="h-4 w-4" />
               </button>
@@ -882,20 +882,20 @@ export default function HastalarPage() {
       {/* MODAL: Yeni Hasta Ekle */}
       {isAddModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs animate-in fade-in">
-          <div className="relative w-full max-w-lg rounded-2xl border border-[#E6E1D8] bg-[#FBFAF7] p-6 shadow-2xl animate-in zoom-in-95 dark:bg-[#15221B] dark:border-[#243B2F] dark:text-[#ECF3EE]">
-            <div className="flex items-center justify-between border-b border-[#E6E1D8] pb-4 dark:border-[#243B2F]">
+          <div className="relative w-full max-w-lg rounded-2xl border border-neutral-border bg-neutral-surface p-6 shadow-2xl animate-in zoom-in-95 dark:text-text-primary">
+            <div className="flex items-center justify-between border-b border-neutral-border pb-4">
               <div>
-                <h2 className="text-lg font-serif font-bold text-[#1C211E] dark:text-[#ECF3EE]">
+                <h2 className="text-lg font-serif font-bold text-text-primary">
                   Yeni Hasta Kaydı
                 </h2>
-                <p className="text-xs text-[#5F665F] mt-0.5 dark:text-[#A2B5A8]">
+                <p className="text-xs text-text-secondary mt-0.5">
                   Klinik sistemine yeni hasta bilgilerini ekleyin.
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setIsAddModalOpen(false)}
-                className="rounded-lg p-1.5 text-[#5F665F] hover:bg-[#EEEBE4] hover:text-[#1C211E] transition-colors cursor-pointer dark:text-[#A2B5A8] dark:hover:bg-[#1A2C23] dark:hover:text-[#ECF3EE]"
+                className="rounded-lg p-1.5 text-text-secondary hover:bg-neutral-track hover:text-text-primary transition-colors cursor-pointer"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -904,7 +904,7 @@ export default function HastalarPage() {
             <form onSubmit={handleCreatePatient} className="mt-4 space-y-4">
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-medium text-[#5F665F] dark:text-[#A2B5A8]">
+                  <label className="block text-xs font-medium text-text-secondary">
                     Ad *
                   </label>
                   <input
@@ -915,11 +915,11 @@ export default function HastalarPage() {
                       setNewPatient({ ...newPatient, firstName: e.target.value })
                     }
                     placeholder="Örn: Ahmet"
-                    className="mt-1 h-9 w-full rounded-lg border border-[#E6E1D8] bg-white px-3 text-sm text-[#3F4540] outline-none focus:border-[#1F3327] focus:ring-1 focus:ring-[#1F3327] dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE]"
+                    className="mt-1 h-9 w-full rounded-lg border border-neutral-border bg-neutral-white px-3 text-sm text-text-body outline-none focus:border-green-800 focus:ring-1 focus:ring-green-800"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-[#5F665F] dark:text-[#A2B5A8]">
+                  <label className="block text-xs font-medium text-text-secondary">
                     Soyad *
                   </label>
                   <input
@@ -930,14 +930,14 @@ export default function HastalarPage() {
                       setNewPatient({ ...newPatient, lastName: e.target.value })
                     }
                     placeholder="Örn: Yılmaz"
-                    className="mt-1 h-9 w-full rounded-lg border border-[#E6E1D8] bg-white px-3 text-sm text-[#3F4540] outline-none focus:border-[#1F3327] focus:ring-1 focus:ring-[#1F3327] dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE]"
+                    className="mt-1 h-9 w-full rounded-lg border border-neutral-border bg-neutral-white px-3 text-sm text-text-body outline-none focus:border-green-800 focus:ring-1 focus:ring-green-800"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-medium text-[#5F665F] dark:text-[#A2B5A8]">
+                  <label className="block text-xs font-medium text-text-secondary">
                     TC Kimlik No *
                   </label>
                   <input
@@ -949,11 +949,11 @@ export default function HastalarPage() {
                       setNewPatient({ ...newPatient, tcNo: e.target.value })
                     }
                     placeholder="11 haneli TC no"
-                    className="mt-1 h-9 w-full rounded-lg border border-[#E6E1D8] bg-white px-3 font-mono text-sm text-[#3F4540] outline-none focus:border-[#1F3327] focus:ring-1 focus:ring-[#1F3327] dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE]"
+                    className="mt-1 h-9 w-full rounded-lg border border-neutral-border bg-neutral-white px-3 font-mono text-sm text-text-body outline-none focus:border-green-800 focus:ring-1 focus:ring-green-800"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-[#5F665F] dark:text-[#A2B5A8]">
+                  <label className="block text-xs font-medium text-text-secondary">
                     Telefon *
                   </label>
                   <input
@@ -964,14 +964,14 @@ export default function HastalarPage() {
                       setNewPatient({ ...newPatient, phone: e.target.value })
                     }
                     placeholder="+905321234567"
-                    className="mt-1 h-9 w-full rounded-lg border border-[#E6E1D8] bg-white px-3 text-sm text-[#3F4540] outline-none focus:border-[#1F3327] focus:ring-1 focus:ring-[#1F3327] dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE]"
+                    className="mt-1 h-9 w-full rounded-lg border border-neutral-border bg-neutral-white px-3 text-sm text-text-body outline-none focus:border-green-800 focus:ring-1 focus:ring-green-800"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-medium text-[#5F665F] dark:text-[#A2B5A8]">
+                  <label className="block text-xs font-medium text-text-secondary">
                     Cinsiyet
                   </label>
                   <select
@@ -982,14 +982,14 @@ export default function HastalarPage() {
                         gender: e.target.value as "Erkek" | "Kadın",
                       })
                     }
-                    className="mt-1 h-9 w-full rounded-lg border border-[#E6E1D8] bg-white px-3 text-sm text-[#3F4540] outline-none focus:border-[#1F3327] focus:ring-1 focus:ring-[#1F3327] dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE]"
+                    className="mt-1 h-9 w-full rounded-lg border border-neutral-border bg-neutral-white px-3 text-sm text-text-body outline-none focus:border-green-800 focus:ring-1 focus:ring-green-800"
                   >
                     <option value="Erkek">Erkek</option>
                     <option value="Kadın">Kadın</option>
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-[#5F665F] dark:text-[#A2B5A8]">
+                  <label className="block text-xs font-medium text-text-secondary">
                     Yaş
                   </label>
                   <input
@@ -1003,14 +1003,14 @@ export default function HastalarPage() {
                         age: parseInt(e.target.value, 10) || 0,
                       })
                     }
-                    className="mt-1 h-9 w-full rounded-lg border border-[#E6E1D8] bg-white px-3 text-sm text-[#3F4540] outline-none focus:border-[#1F3327] focus:ring-1 focus:ring-[#1F3327] dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE]"
+                    className="mt-1 h-9 w-full rounded-lg border border-neutral-border bg-neutral-white px-3 text-sm text-text-body outline-none focus:border-green-800 focus:ring-1 focus:ring-green-800"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-medium text-[#5F665F] dark:text-[#A2B5A8]">
+                  <label className="block text-xs font-medium text-text-secondary">
                     Tedavi Türü
                   </label>
                   <select
@@ -1021,7 +1021,7 @@ export default function HastalarPage() {
                         lastTreatment: e.target.value,
                       })
                     }
-                    className="mt-1 h-9 w-full rounded-lg border border-[#E6E1D8] bg-white px-3 text-sm text-[#3F4540] outline-none focus:border-[#1F3327] focus:ring-1 focus:ring-[#1F3327] dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE]"
+                    className="mt-1 h-9 w-full rounded-lg border border-neutral-border bg-neutral-white px-3 text-sm text-text-body outline-none focus:border-green-800 focus:ring-1 focus:ring-green-800"
                   >
                     <option value="İmplant">İmplant</option>
                     <option value="Ortodonti">Ortodonti</option>
@@ -1033,7 +1033,7 @@ export default function HastalarPage() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-[#5F665F] dark:text-[#A2B5A8]">
+                  <label className="block text-xs font-medium text-text-secondary">
                     Durum
                   </label>
                   <select
@@ -1044,7 +1044,7 @@ export default function HastalarPage() {
                         status: e.target.value as PatientStatus,
                       })
                     }
-                    className="mt-1 h-9 w-full rounded-lg border border-[#E6E1D8] bg-white px-3 text-sm text-[#3F4540] outline-none focus:border-[#1F3327] focus:ring-1 focus:ring-[#1F3327] dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE]"
+                    className="mt-1 h-9 w-full rounded-lg border border-neutral-border bg-neutral-white px-3 text-sm text-text-body outline-none focus:border-green-800 focus:ring-1 focus:ring-green-800"
                   >
                     <option value="Aktif Tedavi">Aktif Tedavi</option>
                     <option value="Takip">Takip</option>
@@ -1054,17 +1054,17 @@ export default function HastalarPage() {
                 </div>
               </div>
 
-              <div className="mt-6 flex items-center justify-end gap-3 border-t border-[#E6E1D8] pt-4 dark:border-[#243B2F]">
+              <div className="mt-6 flex items-center justify-end gap-3 border-t border-neutral-border pt-4">
                 <button
                   type="button"
                   onClick={() => setIsAddModalOpen(false)}
-                  className="rounded-lg border border-[#E6E1D8] bg-[#EEEBE4] px-4 py-2 text-sm font-medium text-[#3F4540] hover:bg-[#EADFC8] transition-colors cursor-pointer dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE]"
+                  className="rounded-lg border border-neutral-border bg-neutral-track px-4 py-2 text-sm font-medium text-text-body hover:bg-highlight-price-border transition-colors cursor-pointer"
                 >
                   İptal
                 </button>
                 <button
                   type="submit"
-                  className="rounded-lg bg-[#1F3327] px-4 py-2 text-sm font-semibold text-white hover:bg-[#2D3A32] transition-colors shadow-sm cursor-pointer"
+                  className="rounded-lg bg-green-800 px-4 py-2 text-sm font-semibold text-white hover:bg-green-700 transition-colors shadow-sm cursor-pointer"
                 >
                   Hastayı Kaydet
                 </button>
@@ -1077,17 +1077,17 @@ export default function HastalarPage() {
       {/* MODAL: Hasta Önizleme Kartı */}
       {previewPatient && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs animate-in fade-in">
-          <div className="relative w-full max-w-md rounded-2xl border border-[#E6E1D8] bg-[#FBFAF7] p-6 shadow-2xl animate-in zoom-in-95 dark:bg-[#15221B] dark:border-[#243B2F] dark:text-[#ECF3EE]">
+          <div className="relative w-full max-w-md rounded-2xl border border-neutral-border bg-neutral-surface p-6 shadow-2xl animate-in zoom-in-95 dark:text-text-primary">
             <button
               type="button"
               onClick={() => setPreviewPatient(null)}
-              className="absolute right-4 top-4 rounded-lg p-1 text-[#5F665F] hover:bg-[#EEEBE4] hover:text-[#1C211E] transition-colors cursor-pointer dark:text-[#A2B5A8] dark:hover:bg-[#1A2C23] dark:hover:text-[#ECF3EE]"
+              className="absolute right-4 top-4 rounded-lg p-1 text-text-secondary hover:bg-neutral-track hover:text-text-primary transition-colors cursor-pointer"
             >
               <X className="h-5 w-5" />
             </button>
 
             {/* Profile Info */}
-            <div className="flex items-center gap-4 border-b border-[#E6E1D8] pb-4 dark:border-[#243B2F]">
+            <div className="flex items-center gap-4 border-b border-neutral-border pb-4">
               <div
                 className={cn(
                   "flex h-14 w-14 shrink-0 items-center justify-center rounded-full font-serif font-bold text-base shadow-2xs",
@@ -1098,10 +1098,10 @@ export default function HastalarPage() {
                 {getInitials(previewPatient.firstName, previewPatient.lastName)}
               </div>
               <div>
-                <h3 className="text-lg font-serif font-bold text-[#1C211E] dark:text-[#ECF3EE]">
+                <h3 className="text-lg font-serif font-bold text-text-primary">
                   {previewPatient.firstName} {previewPatient.lastName}
                 </h3>
-                <p className="text-xs text-[#5F665F] dark:text-[#A2B5A8]">
+                <p className="text-xs text-text-secondary">
                   {previewPatient.gender} · {previewPatient.age} Yaş · {previewPatient.hsNo}
                 </p>
                 <div className="mt-1">
@@ -1112,56 +1112,56 @@ export default function HastalarPage() {
 
             {/* Detail Rows */}
             <div className="mt-4 space-y-3 text-sm">
-              <div className="flex justify-between py-1 border-b border-[#E6E1D8]/60 dark:border-[#243B2F]/60">
-                <span className="text-[#5F665F] text-xs font-medium dark:text-[#A2B5A8]">TC Kimlik:</span>
-                <span className="font-mono text-xs font-semibold text-[#1C211E] dark:text-[#ECF3EE]">
+              <div className="flex justify-between py-1 border-b border-neutral-border/60">
+                <span className="text-text-secondary text-xs font-medium">TC Kimlik:</span>
+                <span className="font-mono text-xs font-semibold text-text-primary">
                   {previewPatient.tcNo}
                 </span>
               </div>
-              <div className="flex justify-between py-1 border-b border-[#E6E1D8]/60 dark:border-[#243B2F]/60">
-                <span className="text-[#5F665F] text-xs font-medium dark:text-[#A2B5A8]">Telefon:</span>
-                <span className="text-xs text-[#3F4540] dark:text-[#ECF3EE]">
+              <div className="flex justify-between py-1 border-b border-neutral-border/60">
+                <span className="text-text-secondary text-xs font-medium">Telefon:</span>
+                <span className="text-xs text-text-body">
                   {formatPhone(previewPatient.phone)}
                 </span>
               </div>
-              <div className="flex justify-between py-1 border-b border-[#E6E1D8]/60 dark:border-[#243B2F]/60">
-                <span className="text-[#5F665F] text-xs font-medium dark:text-[#A2B5A8]">E-Posta:</span>
-                <span className="text-xs text-[#3F4540] dark:text-[#ECF3EE]">
+              <div className="flex justify-between py-1 border-b border-neutral-border/60">
+                <span className="text-text-secondary text-xs font-medium">E-Posta:</span>
+                <span className="text-xs text-text-body">
                   {previewPatient.email || "—"}
                 </span>
               </div>
-              <div className="flex justify-between py-1 border-b border-[#E6E1D8]/60 dark:border-[#243B2F]/60">
-                <span className="text-[#5F665F] text-xs font-medium dark:text-[#A2B5A8]">Son Tedavi:</span>
-                <span className="text-xs font-semibold text-[#1C211E] dark:text-[#ECF3EE]">
+              <div className="flex justify-between py-1 border-b border-neutral-border/60">
+                <span className="text-text-secondary text-xs font-medium">Son Tedavi:</span>
+                <span className="text-xs font-semibold text-text-primary">
                   {previewPatient.lastTreatment || "—"}
                 </span>
               </div>
-              <div className="flex justify-between py-1 border-b border-[#E6E1D8]/60 dark:border-[#243B2F]/60">
-                <span className="text-[#5F665F] text-xs font-medium dark:text-[#A2B5A8]">Sorumlu Hekim:</span>
-                <span className="text-xs text-[#3F4540] dark:text-[#ECF3EE]">
+              <div className="flex justify-between py-1 border-b border-neutral-border/60">
+                <span className="text-text-secondary text-xs font-medium">Sorumlu Hekim:</span>
+                <span className="text-xs text-text-body">
                   {previewPatient.dentist || "Dr. Selin Yılmaz"}
                 </span>
               </div>
-              <div className="flex justify-between py-1 border-b border-[#E6E1D8]/60 dark:border-[#243B2F]/60">
-                <span className="text-[#5F665F] text-xs font-medium dark:text-[#A2B5A8]">Kayıt Tarihi:</span>
-                <span className="text-xs text-[#3F4540] dark:text-[#ECF3EE]">
+              <div className="flex justify-between py-1 border-b border-neutral-border/60">
+                <span className="text-text-secondary text-xs font-medium">Kayıt Tarihi:</span>
+                <span className="text-xs text-text-body">
                   {formatDate(previewPatient.registrationDate)}
                 </span>
               </div>
               <div className="flex justify-between py-1">
-                <span className="text-[#5F665F] text-xs font-medium dark:text-[#A2B5A8]">Şehir / İlçe:</span>
-                <span className="text-xs text-[#3F4540] dark:text-[#ECF3EE]">
+                <span className="text-text-secondary text-xs font-medium">Şehir / İlçe:</span>
+                <span className="text-xs text-text-body">
                   {previewPatient.city} / {previewPatient.district || "—"}
                 </span>
               </div>
             </div>
 
             {/* Actions */}
-            <div className="mt-6 flex items-center justify-end gap-2 border-t border-[#E6E1D8] pt-4 dark:border-[#243B2F]">
+            <div className="mt-6 flex items-center justify-end gap-2 border-t border-neutral-border pt-4">
               <button
                 type="button"
                 onClick={() => setPreviewPatient(null)}
-                className="rounded-lg border border-[#E6E1D8] bg-[#EEEBE4] px-4 py-2 text-xs font-medium text-[#3F4540] hover:bg-[#EADFC8] cursor-pointer dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE]"
+                className="rounded-lg border border-neutral-border bg-neutral-track px-4 py-2 text-xs font-medium text-text-body hover:bg-highlight-price-border cursor-pointer"
               >
                 Kapat
               </button>
@@ -1171,7 +1171,7 @@ export default function HastalarPage() {
                   setPreviewPatient(null);
                   showNotification(`${previewPatient.firstName} için yeni randevu planlanıyor.`);
                 }}
-                className="rounded-lg bg-[#1F3327] px-4 py-2 text-xs font-semibold text-white hover:bg-[#2D3A32] transition-colors shadow-sm cursor-pointer"
+                className="rounded-lg bg-green-800 px-4 py-2 text-xs font-semibold text-white hover:bg-green-700 transition-colors shadow-sm cursor-pointer"
               >
                 Yeni Randevu Planla
               </button>

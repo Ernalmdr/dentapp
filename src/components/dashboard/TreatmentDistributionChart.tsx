@@ -32,11 +32,11 @@ export default function TreatmentDistributionChart() {
 
   return (
     <div
-      className="flex flex-col justify-between rounded-[20px] p-6 shadow-xs h-full bg-[#FBFAF7] border border-[#E6E1D8] dark:bg-[#15221B] dark:border-[#243B2F]"
+      className="flex flex-col justify-between rounded-[20px] p-6 shadow-xs h-full bg-neutral-surface border border-neutral-border"
     >
       {/* Title */}
       <h2
-        className="text-xl md:text-[22px] font-normal tracking-tight font-serif mb-4 text-[#1C211E] dark:text-[#ECF3EE]"
+        className="text-xl md:text-[22px] font-normal tracking-tight font-serif mb-4 text-text-primary"
       >
         Tedavi Dağılımı
       </h2>
@@ -73,7 +73,7 @@ export default function TreatmentDistributionChart() {
             </ResponsiveContainer>
           ) : (
             <div
-              className="h-full w-full flex items-center justify-center text-xs text-[#8A8F89] dark:text-[#6F8278]"
+              className="h-full w-full flex items-center justify-center text-xs text-text-placeholder"
             >
               Yükleniyor...
             </div>
@@ -82,12 +82,12 @@ export default function TreatmentDistributionChart() {
           {/* Donut Center Text: Figma Node 7:2709 Total Case Count */}
           <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
             <span
-              className="text-3xl font-normal font-serif leading-none transition-all text-[#1C211E] dark:text-[#ECF3EE]"
+              className="text-3xl font-normal font-serif leading-none transition-all text-text-primary"
             >
               {activeIndex !== null ? treatmentDistribution[activeIndex].value : totalCases}
             </span>
             <span
-              className="text-xs font-medium mt-1.5 transition-colors text-[#5F665F] dark:text-[#A2B5A8]"
+              className="text-xs font-medium mt-1.5 transition-colors text-text-secondary"
             >
               {activeIndex !== null ? treatmentDistribution[activeIndex].name : "520 Vaka"}
             </span>
@@ -105,8 +105,8 @@ export default function TreatmentDistributionChart() {
                 onMouseLeave={() => setActiveIndex(null)}
                 className={`flex items-center justify-between text-xs p-1.5 rounded-xl transition-all cursor-pointer ${
                   isHovered
-                    ? "bg-[#EEEBE4]/60 dark:bg-[#1A2B21] scale-[1.02]"
-                    : "hover:bg-[#EEEBE4]/40 dark:hover:bg-[#1A2B21]/60"
+                    ? "bg-neutral-track/60 dark:bg-neutral-track scale-[1.02]"
+                    : "hover:bg-neutral-track/40 dark:hover:bg-neutral-track/60"
                 }`}
               >
                 <div className="flex items-center gap-2.5">
@@ -124,8 +124,8 @@ export default function TreatmentDistributionChart() {
                   <span
                     className={`font-medium transition-colors ${
                       isHovered
-                        ? "text-[#1C211E] dark:text-[#ECF3EE] font-semibold"
-                        : "text-[#3F4540] dark:text-[#A2B5A8]"
+                        ? "text-text-primary font-semibold"
+                        : "text-text-body"
                     }`}
                   >
                     {item.name}
@@ -133,12 +133,12 @@ export default function TreatmentDistributionChart() {
                 </div>
                 <div className="flex items-center gap-2">
                   <span
-                    className="text-[11px] font-mono text-[#8A8F89] dark:text-[#6F8278]"
+                    className="text-[11px] font-mono text-text-placeholder"
                   >
                     {item.value} vaka
                   </span>
                   <span
-                    className="font-bold min-w-[32px] text-right text-[#1C211E] dark:text-[#ECF3EE]"
+                    className="font-bold min-w-[32px] text-right text-text-primary"
                   >
                     %{item.percentage}
                   </span>

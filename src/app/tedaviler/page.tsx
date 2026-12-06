@@ -118,19 +118,19 @@ export default function TedavilerPage() {
   const getCategoryBadgeClass = (cat: string) => {
     switch (cat) {
       case "Cerrahi":
-        return "bg-[#FBE9E7] text-[#B3261E] border-[#B3261E]/20";
+        return "bg-status-danger-bg text-status-danger-text border-status-danger-text/20";
       case "Endodonti":
-        return "bg-[#F3EADB] text-[#7A5320] border-[#7A5320]/20";
+        return "bg-status-warning-bg text-status-warning-text border-status-warning-text/20";
       case "Restoratif":
-        return "bg-[#E2EEDD] text-[#2C6A3B] border-[#2C6A3B]/20";
+        return "bg-status-success-bg text-status-success-text border-status-success-text/20";
       case "Protez":
-        return "bg-[#E3ECF7] text-[#2C5282] border-[#2C5282]/20";
+        return "bg-status-info-bg text-status-info-text border-status-info-text/20";
       case "Periodontoloji":
-        return "bg-[#E2EEDD] text-[#2C6A3B] border-[#2C6A3B]/20";
+        return "bg-status-success-bg text-status-success-text border-status-success-text/20";
       case "Estetik":
-        return "bg-[#ECEAE5] text-[#4F544F] border-[#4F544F]/20";
+        return "bg-status-neutral-bg text-status-neutral-text border-status-neutral-text/20";
       default:
-        return "bg-[#EEEBE4] text-[#1C211E] border-[#E6E1D8]";
+        return "bg-neutral-soft text-text-primary border-neutral-border";
     }
   };
 
@@ -147,14 +147,14 @@ export default function TedavilerPage() {
           <div className="flex items-center gap-2">
             <Link
               href="/tedaviler/yeni"
-              className="hidden sm:inline-flex items-center gap-1.5 rounded-xl border border-[#E6E1D8] bg-[#EEEBE4] hover:bg-[#E6E1D8] px-3.5 py-2 text-xs font-semibold text-[#1C211E] transition-colors shadow-2xs"
+              className="hidden sm:inline-flex items-center gap-1.5 rounded-xl border border-neutral-border bg-neutral-soft hover:bg-neutral-border px-3.5 py-2 text-xs font-semibold text-text-primary transition-colors shadow-2xs"
             >
-              <ExternalLink className="h-3.5 w-3.5 text-[#5F665F]" />
+              <ExternalLink className="h-3.5 w-3.5 text-text-secondary" />
               Yeni Sayfada Ekle
             </Link>
             <button
               onClick={handleOpenCreateModal}
-              className="flex items-center gap-2 rounded-xl bg-[#1F3327] hover:bg-[#2D3A32] px-4 py-2.5 text-xs font-semibold text-white transition-colors shadow-sm cursor-pointer"
+              className="flex items-center gap-2 rounded-xl bg-green-800 hover:bg-green-700 px-4 py-2.5 text-xs font-semibold text-white transition-colors shadow-sm cursor-pointer"
             >
               <Plus className="h-4 w-4" />
               + Yeni Tedavi Ekle
@@ -164,7 +164,7 @@ export default function TedavilerPage() {
       />
 
       {/* Filter, Search & Sorting Bar */}
-      <div className="flex flex-col gap-3 rounded-2xl bg-[#FBFAF7] p-4 border border-[#E6E1D8] shadow-xs">
+      <div className="flex flex-col gap-3 rounded-2xl bg-neutral-surface p-4 border border-neutral-border shadow-xs">
         {/* Categories Pills */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
@@ -179,8 +179,8 @@ export default function TedavilerPage() {
                   onClick={() => setCategory(c)}
                   className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
                     category === c
-                      ? "bg-[#1F3327] text-white shadow-xs"
-                      : "bg-[#EEEBE4] hover:bg-[#E6E1D8] text-[#1C211E]"
+                      ? "bg-green-800 text-white shadow-xs"
+                      : "bg-neutral-soft hover:bg-neutral-border text-text-primary"
                   }`}
                 >
                   {c} <span className="text-[10px] opacity-75 font-mono">({count})</span>
@@ -192,34 +192,34 @@ export default function TedavilerPage() {
           <button
             onClick={handleResetDefaults}
             title="TDB 2026 Varsayılan Fiyat Listesine Sıfırla"
-            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-[#E6E1D8] bg-[#EEEBE4] hover:bg-[#E6E1D8] text-[11px] font-semibold text-[#1C211E] transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-neutral-border bg-neutral-soft hover:bg-neutral-border text-[11px] font-semibold text-text-primary transition-colors cursor-pointer"
           >
-            <RotateCcw className="h-3 w-3 text-[#5F665F]" />
+            <RotateCcw className="h-3 w-3 text-text-secondary" />
             Varsayılana Sıfırla
           </button>
         </div>
 
         {/* Search & Sort Row */}
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[#E6E1D8]">
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-neutral-border">
           <div className="relative w-full sm:w-80">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[#5F665F]" />
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-text-secondary" />
             <input
               type="text"
               placeholder="Tedavi adı veya TDB kodu ile ara (örn: Dolgu, TDB-1001)..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full h-9 pl-9 pr-3 rounded-xl border border-[#E6E1D8] bg-[#FBFAF7] text-xs text-[#1C211E] placeholder-[#5F665F]/60 outline-none focus:border-[#1F3327] focus:ring-1 focus:ring-[#1F3327]"
+              className="w-full h-9 pl-9 pr-3 rounded-xl border border-neutral-border bg-neutral-surface text-xs text-text-primary placeholder-text-secondary/60 outline-none focus:border-green-800 focus:ring-1 focus:ring-green-800"
             />
           </div>
 
           <div className="flex items-center gap-2">
-            <span className="text-xs text-[#5F665F] flex items-center gap-1">
+            <span className="text-xs text-text-secondary flex items-center gap-1">
               <ArrowUpDown className="h-3 w-3" /> Sırala:
             </span>
             <select
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
-              className="h-9 rounded-xl border border-[#E6E1D8] bg-[#FBFAF7] px-3 text-xs text-[#1C211E] outline-none focus:border-[#1F3327]"
+              className="h-9 rounded-xl border border-neutral-border bg-neutral-surface px-3 text-xs text-text-primary outline-none focus:border-green-800"
             >
               <option value="default">Önerilen (Kategoriye Göre)</option>
               <option value="price-asc">Fiyat (Düşükten Yükseğe)</option>
@@ -231,10 +231,10 @@ export default function TedavilerPage() {
       </div>
 
       {/* Treatment List Table */}
-      <div className="rounded-2xl bg-[#FBFAF7] border border-[#E6E1D8] shadow-xs overflow-hidden">
+      <div className="rounded-2xl bg-neutral-surface border border-neutral-border shadow-xs overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="bg-[#EEEBE4]/70 border-b border-[#E6E1D8] text-[#5F665F] uppercase text-[11px] font-bold">
+            <thead className="bg-neutral-soft/70 border-b border-neutral-border text-text-secondary uppercase text-[11px] font-bold">
               <tr>
                 <th className="py-3.5 px-4">Tedavi Adı</th>
                 <th className="py-3.5 px-4">Kategori</th>
@@ -244,25 +244,25 @@ export default function TedavilerPage() {
                 <th className="py-3.5 px-4 text-center">İşlemler</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E6E1D8] text-[#1C211E]">
+            <tbody className="divide-y divide-neutral-border text-text-primary">
               {filtered.length > 0 ? (
                 filtered.map((item) => (
                   <tr
                     key={item.id}
-                    className="hover:bg-[#EEEBE4]/40 transition-colors group"
+                    className="hover:bg-neutral-soft/40 transition-colors group"
                   >
                     {/* Name */}
                     <td className="py-3.5 px-4 font-bold">
                       <div className="flex items-center gap-2.5">
-                        <div className="h-7 w-7 rounded-lg bg-[#E2EEDD] text-[#1F3327] flex items-center justify-center shrink-0">
+                        <div className="h-7 w-7 rounded-lg bg-status-success-bg text-green-800 dark:text-status-success-text flex items-center justify-center shrink-0">
                           <Stethoscope className="h-3.5 w-3.5" />
                         </div>
                         <div>
-                          <span className="block text-[#1C211E] text-xs">
+                          <span className="block text-text-primary text-xs">
                             {item.name}
                           </span>
                           {item.description && (
-                            <span className="block text-[11px] font-normal text-[#5F665F] max-w-xs truncate">
+                            <span className="block text-[11px] font-normal text-text-secondary max-w-xs truncate">
                               {item.description}
                             </span>
                           )}
@@ -282,14 +282,14 @@ export default function TedavilerPage() {
                     </td>
 
                     {/* TDB Code */}
-                    <td className="py-3.5 px-4 font-mono text-[#5F665F]">
+                    <td className="py-3.5 px-4 font-mono text-text-secondary">
                       {item.tdbCode}
                     </td>
 
                     {/* Duration */}
-                    <td className="py-3.5 px-4 text-[#5F665F]">
+                    <td className="py-3.5 px-4 text-text-secondary">
                       <span className="inline-flex items-center gap-1 font-mono">
-                        <Clock className="h-3 w-3 text-[#5F665F]" />
+                        <Clock className="h-3 w-3 text-text-secondary" />
                         {item.durationMinutes || 30} dk
                       </span>
                     </td>
@@ -300,7 +300,7 @@ export default function TedavilerPage() {
                         type="button"
                         onClick={() => handleOpenEditModal(item)}
                         title="Fiyatı Düzenle"
-                        className="font-mono font-bold text-sm text-[#1F3327] hover:underline cursor-pointer"
+                        className="font-mono font-bold text-sm text-green-800 dark:text-status-success-text hover:underline cursor-pointer"
                       >
                         {formatCurrency(item.price)} {item.currency}
                       </button>
@@ -313,7 +313,7 @@ export default function TedavilerPage() {
                           type="button"
                           onClick={() => handleOpenEditModal(item)}
                           title="Tedaviyi & Fiyatı Düzenle"
-                          className="flex h-7 w-7 items-center justify-center rounded-lg border border-[#E6E1D8] bg-[#EEEBE4] hover:bg-[#E6E1D8] text-[#1C211E] transition-colors cursor-pointer"
+                          className="flex h-7 w-7 items-center justify-center rounded-lg border border-neutral-border bg-neutral-soft hover:bg-neutral-border text-text-primary transition-colors cursor-pointer"
                         >
                           <Pencil className="h-3.5 w-3.5" />
                         </button>
@@ -321,7 +321,7 @@ export default function TedavilerPage() {
                           type="button"
                           onClick={() => setTreatmentToDelete(item)}
                           title="Tedaviyi Sil"
-                          className="flex h-7 w-7 items-center justify-center rounded-lg border border-[#B3261E]/30 bg-[#FBE9E7] hover:bg-[#B3261E]/10 text-[#B3261E] transition-colors cursor-pointer"
+                          className="flex h-7 w-7 items-center justify-center rounded-lg border border-status-danger-text/30 bg-status-danger-bg hover:bg-status-danger-text/10 text-status-danger-text transition-colors cursor-pointer"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>
@@ -331,9 +331,9 @@ export default function TedavilerPage() {
                 ))
               ) : (
                 <tr>
-                  <td colSpan={6} className="py-12 text-center text-[#5F665F]">
+                  <td colSpan={6} className="py-12 text-center text-text-secondary">
                     <p className="font-semibold text-xs">Aradığınız kriterlere uygun tedavi bulunamadı.</p>
-                    <p className="text-[11px] text-[#5F665F] mt-1">
+                    <p className="text-[11px] text-text-secondary mt-1">
                       Filtreleri temizleyebilir veya yeni bir tedavi ekleyebilirsiniz.
                     </p>
                   </td>
@@ -355,42 +355,42 @@ export default function TedavilerPage() {
       {/* Delete Confirmation Modal */}
       {treatmentToDelete && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs animate-in fade-in duration-200">
-          <div className="w-full max-w-sm rounded-2xl bg-[#FBFAF7] border border-[#E6E1D8] p-6 shadow-2xl space-y-4 text-[#1C211E]">
+          <div className="w-full max-w-sm rounded-2xl bg-neutral-surface border border-neutral-border p-6 shadow-2xl space-y-4 text-text-primary">
             <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#FBE9E7] text-[#B3261E]">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-status-danger-bg text-status-danger-text">
                 <AlertTriangle className="h-5 w-5" />
               </div>
               <div>
-                <h3 className="text-sm font-serif font-bold text-[#1C211E]">
+                <h3 className="text-sm font-serif font-bold text-text-primary">
                   Tedaviyi Silmek İstiyor musunuz?
                 </h3>
-                <p className="text-xs text-[#5F665F]">
+                <p className="text-xs text-text-secondary">
                   Bu işlem klinik fiyat listenizden tedaviyi kaldıracaktır.
                 </p>
               </div>
             </div>
 
-            <div className="p-3 rounded-xl bg-[#EEEBE4] border border-[#E6E1D8] text-xs">
-              <span className="font-semibold text-[#1C211E] block">
+            <div className="p-3 rounded-xl bg-neutral-soft border border-neutral-border text-xs">
+              <span className="font-semibold text-text-primary block">
                 {treatmentToDelete.name}
               </span>
-              <span className="font-mono text-[#5F665F] text-[11px]">
+              <span className="font-mono text-text-secondary text-[11px]">
                 {treatmentToDelete.tdbCode} • {formatCurrency(treatmentToDelete.price)} {treatmentToDelete.currency}
               </span>
             </div>
 
-            <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#E6E1D8]">
+            <div className="flex items-center justify-end gap-2 pt-2 border-t border-neutral-border">
               <button
                 type="button"
                 onClick={() => setTreatmentToDelete(null)}
-                className="px-4 py-2 rounded-xl text-xs font-semibold border border-[#E6E1D8] bg-[#EEEBE4] hover:bg-[#E6E1D8] text-[#1C211E] transition-colors cursor-pointer"
+                className="px-4 py-2 rounded-xl text-xs font-semibold border border-neutral-border bg-neutral-soft hover:bg-neutral-border text-text-primary transition-colors cursor-pointer"
               >
                 İptal
               </button>
               <button
                 type="button"
                 onClick={confirmDeleteTreatment}
-                className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#B3261E] text-white text-xs font-semibold hover:bg-[#962018] transition-colors shadow-xs cursor-pointer"
+                className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-status-danger-text text-white text-xs font-semibold hover:bg-status-danger-text transition-colors shadow-xs cursor-pointer dark:text-neutral-bg"
               >
                 <Trash2 className="h-3.5 w-3.5" />
                 Evet, Sil

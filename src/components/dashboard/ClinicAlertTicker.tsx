@@ -43,11 +43,11 @@ const ALERTS: AlertItem[] = [
 
 const pillStyles: Record<AlertItem["type"], string> = {
   financial:
-    "bg-[#FEF3C7] text-[#92400E] dark:bg-[#92400E]/20 dark:text-[#FCD34D] hover:bg-[#FDE68A] dark:hover:bg-[#92400E]/30",
+    "bg-event-yellow-bg text-status-warning-text dark:bg-status-danger-bg/20 hover:bg-event-yellow-border dark:hover:bg-status-danger-bg/30",
   neutral:
-    "bg-[#F3F0EA] text-[#5F665F] dark:bg-[#243B2F] dark:text-[#A2B5A8] hover:bg-[#E6E1D8] dark:hover:bg-[#2F4D3D]",
+    "bg-neutral-bg text-text-secondary hover:bg-neutral-border",
   warning:
-    "bg-[#FEF3C7] text-[#92400E] dark:bg-[#92400E]/20 dark:text-[#FCD34D] hover:bg-[#FDE68A] dark:hover:bg-[#92400E]/30",
+    "bg-event-yellow-bg text-status-warning-text dark:bg-status-danger-bg/20 hover:bg-event-yellow-border dark:hover:bg-status-danger-bg/30",
 };
 
 export default function ClinicAlertTicker() {
@@ -64,10 +64,10 @@ export default function ClinicAlertTicker() {
     <div className="relative">
       {/* Ticker Strip */}
       <div className="flex items-center gap-2 overflow-x-auto scrollbar-hide h-10 px-1 -mx-1">
-        <span className="shrink-0 text-xs font-medium text-[#5F665F] dark:text-[#A2B5A8] select-none">
+        <span className="shrink-0 text-xs font-medium text-text-secondary select-none">
           ⚡ Hatırlatmalar
         </span>
-        <div className="w-px h-4 bg-[#E6E1D8] dark:bg-[#243B2F] shrink-0" />
+        <div className="w-px h-4 bg-neutral-border shrink-0" />
         {ALERTS.map((alert) => (
           <button
             key={alert.id}
@@ -84,7 +84,7 @@ export default function ClinicAlertTicker() {
       {/* Toast Notification */}
       {toast && (
         <div className="absolute top-full left-1/2 -translate-x-1/2 mt-2 z-50 animate-in fade-in slide-in-from-top-1 duration-200">
-          <div className="bg-[#1F3327] dark:bg-[#FBFAF7] text-white dark:text-[#1C211E] text-xs font-medium px-4 py-2 rounded-xl shadow-lg whitespace-nowrap">
+          <div className="bg-green-800 dark:bg-green-50 text-neutral-white text-xs font-medium px-4 py-2 rounded-xl shadow-lg whitespace-nowrap">
             {toast}
           </div>
         </div>

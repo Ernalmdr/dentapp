@@ -161,7 +161,7 @@ export default function FaturaOdemeTab({ value, onChange }: FaturaOdemeTabProps)
           </SettingsField>
         </div>
 
-        <div className="mt-5 pt-2 border-t border-[#ECE8E1] dark:border-[#243B2F]">
+        <div className="mt-5 pt-2 border-t border-neutral-grid">
           <SettingsToggleRow
             title="e-Fatura / e-Arşiv kullan"
             description="Faturalar entegratör üzerinden elektronik olarak kesilir."
@@ -208,8 +208,8 @@ export default function FaturaOdemeTab({ value, onChange }: FaturaOdemeTabProps)
                 className={cn(
                   "inline-flex items-center gap-2.5 rounded-xl border px-3.5 py-2.5 text-xs font-medium cursor-pointer select-none transition-colors",
                   checked
-                    ? "border-[#1F3327] dark:border-[#3F8F55] bg-[#1F3327]/5 dark:bg-[#3F8F55]/15 text-[#1C211E] dark:text-[#ECF3EE]"
-                    : "border-[#E6E1D8] dark:border-[#243B2F] bg-white dark:bg-[#1A2C23] text-[#5F665F] dark:text-[#A2B5A8] hover:border-[#C9C2B6] dark:hover:border-[#345443]"
+                    ? "border-green-800 dark:border-green-400 bg-green-800/5 dark:bg-green-400/15 text-text-primary"
+                    : "border-neutral-border bg-neutral-white text-text-secondary hover:border-neutral-border-strong"
                 )}
               >
                 <input
@@ -223,8 +223,8 @@ export default function FaturaOdemeTab({ value, onChange }: FaturaOdemeTabProps)
                   className={cn(
                     "flex h-4 w-4 items-center justify-center rounded border transition-colors",
                     checked
-                      ? "border-[#1F3327] dark:border-[#3F8F55] bg-[#1F3327] dark:bg-[#3F8F55] text-white"
-                      : "border-[#C9C2B6] dark:border-[#3A5948] bg-white dark:bg-[#15221B]"
+                      ? "border-green-800 dark:border-green-400 bg-green-800 dark:bg-green-400 text-white"
+                      : "border-neutral-border-strong bg-neutral-white"
                   )}
                 >
                   {checked && <Check className="h-3 w-3 stroke-[2.5]" />}

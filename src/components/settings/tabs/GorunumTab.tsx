@@ -76,37 +76,37 @@ export default function GorunumTab({ value, onChange }: GorunumTabProps) {
                 className={cn(
                   "group relative flex flex-col rounded-2xl border p-3 text-left transition-all cursor-pointer",
                   selected
-                    ? "border-[#1F3327] dark:border-[#3F8F55] ring-2 ring-[#1F3327]/15 dark:ring-[#3F8F55]/25 bg-white dark:bg-[#192B21]"
-                    : "border-[#E6E1D8] dark:border-[#243B2F] bg-white/70 dark:bg-[#16251D] hover:border-[#C9C2B5] dark:hover:border-[#355444]"
+                    ? "border-green-800 dark:border-green-400 ring-2 ring-green-800/15 dark:ring-green-400/25 bg-neutral-white"
+                    : "border-neutral-border bg-neutral-white/70 dark:bg-neutral-white hover:border-neutral-border-strong"
                 )}
               >
                 {/* Visual Mini Preview */}
-                <div className="mb-3 h-20 w-full overflow-hidden rounded-xl border border-[#E6E1D8] dark:border-[#243B2F]">
+                <div className="mb-3 h-20 w-full overflow-hidden rounded-xl border border-neutral-border">
                   {option.id === "light" && (
-                    <div className="flex h-full w-full bg-[#F5F2EC] p-2 gap-1.5">
-                      <div className="w-5 rounded-md bg-[#1F3327]" />
+                    <div className="flex h-full w-full bg-neutral-bg p-2 gap-1.5">
+                      <div className="w-5 rounded-md bg-green-800" />
                       <div className="flex-1 space-y-1.5">
-                        <div className="h-3 w-2/3 rounded bg-white border border-[#E6E1D8]" />
-                        <div className="h-8 w-full rounded bg-white border border-[#E6E1D8]" />
+                        <div className="h-3 w-2/3 rounded bg-white border border-neutral-border" />
+                        <div className="h-8 w-full rounded bg-white border border-neutral-border" />
                       </div>
                     </div>
                   )}
                   {option.id === "dark" && (
-                    <div className="flex h-full w-full bg-[#101C16] p-2 gap-1.5">
-                      <div className="w-5 rounded-md bg-[#1D3227]" />
+                    <div className="flex h-full w-full bg-green-900 p-2 gap-1.5">
+                      <div className="w-5 rounded-md bg-green-800" />
                       <div className="flex-1 space-y-1.5">
-                        <div className="h-3 w-2/3 rounded bg-[#182920] border border-[#243B2F]" />
-                        <div className="h-8 w-full rounded bg-[#182920] border border-[#243B2F]" />
+                        <div className="h-3 w-2/3 rounded bg-green-800 border border-green-700" />
+                        <div className="h-8 w-full rounded bg-green-800 border border-green-700" />
                       </div>
                     </div>
                   )}
                   {option.id === "system" && (
                     <div className="flex h-full w-full">
-                      <div className="flex-1 bg-[#F5F2EC] p-2 pr-1">
-                        <div className="h-full rounded bg-white border border-[#E6E1D8]" />
+                      <div className="flex-1 bg-neutral-bg p-2 pr-1">
+                        <div className="h-full rounded bg-white border border-neutral-border" />
                       </div>
-                      <div className="flex-1 bg-[#101C16] p-2 pl-1">
-                        <div className="h-full rounded bg-[#182920] border border-[#243B2F]" />
+                      <div className="flex-1 bg-green-900 p-2 pl-1">
+                        <div className="h-full rounded bg-green-800 border border-green-700" />
                       </div>
                     </div>
                   )}
@@ -114,13 +114,13 @@ export default function GorunumTab({ value, onChange }: GorunumTabProps) {
 
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <Icon className="h-3.5 w-3.5 text-[#5F665F] dark:text-[#A2B5A8]" />
-                    <span className="text-[13px] font-medium text-[#1C211E] dark:text-[#ECF3EE]">
+                    <Icon className="h-3.5 w-3.5 text-text-secondary" />
+                    <span className="text-[13px] font-medium text-text-primary">
                       {option.label}
                     </span>
                   </div>
                   {selected && (
-                    <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#1F3327] dark:bg-[#3F8F55] text-white">
+                    <span className="flex h-5 w-5 items-center justify-center rounded-full bg-green-800 dark:bg-green-400 text-white">
                       <Check className="h-3 w-3 stroke-[2.5]" />
                     </span>
                   )}
@@ -137,10 +137,10 @@ export default function GorunumTab({ value, onChange }: GorunumTabProps) {
       >
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
           <div className="space-y-2">
-            <span className="block text-xs font-medium text-[#3F4540] dark:text-[#C5D4CB]">
+            <span className="block text-xs font-medium text-text-body">
               Yazı Boyutu
             </span>
-            <div className="inline-flex w-full rounded-xl border border-[#E6E1D8] dark:border-[#243B2F] bg-[#F3F0EA] dark:bg-[#111D17] p-1">
+            <div className="inline-flex w-full rounded-xl border border-neutral-border bg-neutral-bg p-1">
               {FONT_SIZES.map((size) => {
                 const active = value.fontSize === size;
                 return (
@@ -151,8 +151,8 @@ export default function GorunumTab({ value, onChange }: GorunumTabProps) {
                     className={cn(
                       "flex-1 rounded-lg py-2 text-xs font-medium transition-all cursor-pointer",
                       active
-                        ? "bg-white dark:bg-[#1F3327] text-[#1C211E] dark:text-[#ECF3EE] shadow-xs"
-                        : "text-[#5F665F] dark:text-[#A2B5A8] hover:text-[#1C211E] dark:hover:text-white"
+                        ? "bg-neutral-white text-text-primary shadow-xs"
+                        : "text-text-secondary hover:text-text-primary"
                     )}
                   >
                     {size}
@@ -163,10 +163,10 @@ export default function GorunumTab({ value, onChange }: GorunumTabProps) {
           </div>
 
           <div className="space-y-2">
-            <span className="block text-xs font-medium text-[#3F4540] dark:text-[#C5D4CB]">
+            <span className="block text-xs font-medium text-text-body">
               Yan Menü
             </span>
-            <div className="inline-flex w-full rounded-xl border border-[#E6E1D8] dark:border-[#243B2F] bg-[#F3F0EA] dark:bg-[#111D17] p-1">
+            <div className="inline-flex w-full rounded-xl border border-neutral-border bg-neutral-bg p-1">
               {SIDEBAR_MODES.map((mode) => {
                 const active = currentSidebarMode === mode;
                 return (
@@ -177,8 +177,8 @@ export default function GorunumTab({ value, onChange }: GorunumTabProps) {
                     className={cn(
                       "flex-1 rounded-lg py-2 text-xs font-medium transition-all cursor-pointer",
                       active
-                        ? "bg-white dark:bg-[#1F3327] text-[#1C211E] dark:text-[#ECF3EE] shadow-xs"
-                        : "text-[#5F665F] dark:text-[#A2B5A8] hover:text-[#1C211E] dark:hover:text-white"
+                        ? "bg-neutral-white text-text-primary shadow-xs"
+                        : "text-text-secondary hover:text-text-primary"
                     )}
                   >
                     {mode}

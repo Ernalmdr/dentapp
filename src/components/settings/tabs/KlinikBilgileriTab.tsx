@@ -54,7 +54,7 @@ export default function KlinikBilgileriTab({
   };
 
   const timeInputClass =
-    "h-9 rounded-xl border border-[#E6E1D8] dark:border-[#243B2F] bg-white dark:bg-[#1A2C23] px-2.5 text-xs text-[#1C211E] dark:text-[#ECF3EE] outline-none focus:border-[#1F3327] dark:focus:border-[#3F8F55] focus:ring-1 focus:ring-[#1F3327]/20 transition-colors";
+    "h-9 rounded-xl border border-neutral-border bg-neutral-white px-2.5 text-xs text-text-primary outline-none focus:border-green-800 dark:focus:border-green-400 focus:ring-1 focus:ring-green-800/20 transition-colors";
 
   return (
     <div className="space-y-6">
@@ -62,9 +62,9 @@ export default function KlinikBilgileriTab({
         title="Klinik Bilgileri"
         description="Faturalarda, reçetelerde ve hasta bilgilendirmelerinde görünecek bilgiler."
       >
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 mb-5 border-b border-[#ECE8E1] dark:border-[#243B2F]">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 mb-5 border-b border-neutral-grid">
           <div className="flex items-center gap-4">
-            <div className="h-16 w-16 rounded-2xl border border-[#E6E1D8] dark:border-[#243B2F] bg-white dark:bg-[#1A2C23] flex items-center justify-center overflow-hidden shrink-0">
+            <div className="h-16 w-16 rounded-2xl border border-neutral-border bg-neutral-white flex items-center justify-center overflow-hidden shrink-0">
               {value.logoUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
@@ -73,14 +73,14 @@ export default function KlinikBilgileriTab({
                   className="h-full w-full object-cover"
                 />
               ) : (
-                <Building2 className="h-7 w-7 text-[#5F665F] dark:text-[#A2B5A8]" />
+                <Building2 className="h-7 w-7 text-text-secondary" />
               )}
             </div>
             <div>
-              <p className="text-[13px] font-medium text-[#1C211E] dark:text-[#ECF3EE]">
+              <p className="text-[13px] font-medium text-text-primary">
                 Klinik Logosu
               </p>
-              <p className="text-xs text-[#5F665F] dark:text-[#A2B5A8] mt-0.5">
+              <p className="text-xs text-text-secondary mt-0.5">
                 PNG veya JPG, en az 256×256 px
               </p>
             </div>
@@ -98,7 +98,7 @@ export default function KlinikBilgileriTab({
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-xl border border-[#E6E1D8] dark:border-[#243B2F] bg-white dark:bg-[#1A2C23] text-xs font-medium text-[#1C211E] dark:text-[#ECF3EE] hover:bg-[#F3EFE8] dark:hover:bg-[#243B2F] transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-xl border border-neutral-border bg-neutral-white text-xs font-medium text-text-primary hover:bg-neutral-bg transition-colors cursor-pointer"
             >
               <Upload className="h-3.5 w-3.5" />
               Değiştir
@@ -107,7 +107,7 @@ export default function KlinikBilgileriTab({
               type="button"
               disabled={!value.logoUrl}
               onClick={() => updateField("logoUrl", null)}
-              className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-xl border border-[#E6E1D8] dark:border-[#243B2F] bg-transparent text-xs font-medium text-[#5F665F] dark:text-[#A2B5A8] hover:text-[#B3261E] dark:hover:text-[#F28B82] hover:border-[#B3261E]/30 disabled:opacity-40 disabled:pointer-events-none transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-xl border border-neutral-border bg-transparent text-xs font-medium text-text-secondary hover:text-status-danger-text hover:border-status-danger-text/30 disabled:opacity-40 disabled:pointer-events-none transition-colors cursor-pointer"
             >
               <Trash2 className="h-3.5 w-3.5" />
               Kaldır
@@ -212,7 +212,7 @@ export default function KlinikBilgileriTab({
         title="Çalışma Saatleri"
         description="Randevu takviminde açık görünecek gün ve saatler."
       >
-        <div className="divide-y divide-[#ECE8E1] dark:divide-[#243B2F]">
+        <div className="divide-y divide-neutral-grid">
           {value.workingHours.map((item, idx) => (
             <div
               key={item.day}
@@ -228,8 +228,8 @@ export default function KlinikBilgileriTab({
                   className={cn(
                     "text-[13px] font-medium",
                     item.enabled
-                      ? "text-[#1C211E] dark:text-[#ECF3EE]"
-                      : "text-[#5F665F] dark:text-[#A2B5A8]"
+                      ? "text-text-primary"
+                      : "text-text-secondary"
                   )}
                 >
                   {item.day}
@@ -247,7 +247,7 @@ export default function KlinikBilgileriTab({
                     aria-label={`${item.day} başlangıç saati`}
                     className={timeInputClass}
                   />
-                  <span className="text-xs text-[#5F665F] dark:text-[#A2B5A8]">
+                  <span className="text-xs text-text-secondary">
                     —
                   </span>
                   <input
@@ -261,7 +261,7 @@ export default function KlinikBilgileriTab({
                   />
                 </div>
               ) : (
-                <span className="inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-medium bg-[#ECE8E1] dark:bg-[#243B2F] text-[#5F665F] dark:text-[#A2B5A8]">
+                <span className="inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-medium bg-neutral-grid text-text-secondary">
                   Kapalı
                 </span>
               )}
@@ -269,12 +269,12 @@ export default function KlinikBilgileriTab({
           ))}
         </div>
 
-        <div className="mt-4 pt-4 border-t border-[#E6E1D8] dark:border-[#243B2F] flex flex-wrap items-center justify-between gap-3">
+        <div className="mt-4 pt-4 border-t border-neutral-border flex flex-wrap items-center justify-between gap-3">
           <div>
-            <p className="text-[13px] font-medium text-[#1C211E] dark:text-[#ECF3EE]">
+            <p className="text-[13px] font-medium text-text-primary">
               Öğle arası
             </p>
-            <p className="text-xs text-[#5F665F] dark:text-[#A2B5A8]">
+            <p className="text-xs text-text-secondary">
               Randevu takviminde mola olarak işaretlenir.
             </p>
           </div>
@@ -286,7 +286,7 @@ export default function KlinikBilgileriTab({
               aria-label="Öğle arası başlangıç saati"
               className={timeInputClass}
             />
-            <span className="text-xs text-[#5F665F] dark:text-[#A2B5A8]">
+            <span className="text-xs text-text-secondary">
               —
             </span>
             <input

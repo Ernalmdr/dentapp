@@ -372,17 +372,17 @@ export default function FinansPage() {
                 <button
                   type="button"
                   onClick={handlePrintGiderKarti}
-                  className="flex items-center gap-1.5 rounded-xl border border-[#E6E1D8] bg-[#EEEBE4] hover:bg-[#E6E1D8] px-3.5 py-2.5 text-xs font-semibold text-[#1C211E] transition-colors shadow-2xs cursor-pointer dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE] dark:hover:bg-[#1E3026]"
+                  className="flex items-center gap-1.5 rounded-xl border border-neutral-border bg-neutral-track hover:bg-neutral-border px-3.5 py-2.5 text-xs font-semibold text-text-primary transition-colors shadow-2xs cursor-pointer"
                 >
-                  <Printer className="h-4 w-4 text-[#5F665F] dark:text-[#A2B5A8]" />
+                  <Printer className="h-4 w-4 text-text-secondary" />
                   Gider Kartı Yazdır
                 </button>
                 <button
                   type="button"
                   onClick={() => setActiveTab("hareketler")}
-                  className="flex items-center gap-1.5 rounded-xl border border-[#E6E1D8] bg-[#FBFAF7] hover:bg-[#EEEBE4] px-3.5 py-2.5 text-xs font-semibold text-[#1C211E] transition-colors shadow-2xs cursor-pointer dark:bg-[#15221B] dark:border-[#243B2F] dark:text-[#ECF3EE] dark:hover:bg-[#1E3026]"
+                  className="flex items-center gap-1.5 rounded-xl border border-neutral-border bg-neutral-surface hover:bg-neutral-soft px-3.5 py-2.5 text-xs font-semibold text-text-primary transition-colors shadow-2xs cursor-pointer"
                 >
-                  <Receipt className="h-4 w-4 text-[#5F665F] dark:text-[#A2B5A8]" />
+                  <Receipt className="h-4 w-4 text-text-secondary" />
                   Hareketleri Gör ({transactions.length})
                 </button>
               </>
@@ -391,9 +391,9 @@ export default function FinansPage() {
                 <button
                   type="button"
                   onClick={handlePrintSummary}
-                  className="flex items-center gap-1.5 rounded-xl border border-[#E6E1D8] bg-[#EEEBE4] hover:bg-[#E6E1D8] px-3.5 py-2.5 text-xs font-semibold text-[#1C211E] transition-colors shadow-2xs cursor-pointer dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE] dark:hover:bg-[#1E3026]"
+                  className="flex items-center gap-1.5 rounded-xl border border-neutral-border bg-neutral-track hover:bg-neutral-border px-3.5 py-2.5 text-xs font-semibold text-text-primary transition-colors shadow-2xs cursor-pointer"
                 >
-                  <Printer className="h-4 w-4 text-[#5F665F] dark:text-[#A2B5A8]" />
+                  <Printer className="h-4 w-4 text-text-secondary" />
                   Kasa Raporu Yazdır
                 </button>
                 <button
@@ -402,7 +402,7 @@ export default function FinansPage() {
                     handleResetForm();
                     setActiveTab("gider-karti");
                   }}
-                  className="flex items-center gap-1.5 rounded-xl bg-[#1F3327] hover:bg-[#2D3A32] px-4 py-2.5 text-xs font-semibold text-white transition-colors shadow-sm cursor-pointer dark:hover:bg-[#285A3B]"
+                  className="flex items-center gap-1.5 rounded-xl bg-green-800 hover:bg-green-700 px-4 py-2.5 text-xs font-semibold text-white transition-colors shadow-sm cursor-pointer dark:hover:bg-green-500"
                 >
                   <Plus className="h-4 w-4" />
                   + Yeni Gider Kartı
@@ -414,7 +414,7 @@ export default function FinansPage() {
       />
 
       {/* Tabs Navigation */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E6E1D8] pb-3 dark:border-[#243B2F]">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-neutral-border pb-3">
         <div className="flex items-center gap-2">
           <button
             type="button"
@@ -422,14 +422,14 @@ export default function FinansPage() {
             className={cn(
               "flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs sm:text-sm font-semibold transition-all cursor-pointer",
               activeTab === "gider-karti"
-                ? "bg-[#1F3327] text-white shadow-xs"
-                : "bg-[#FBFAF7] text-[#5F665F] hover:bg-[#EEEBE4] hover:text-[#1C211E] border border-[#E6E1D8] dark:bg-[#15221B] dark:border-[#243B2F] dark:text-[#A2B5A8] dark:hover:bg-[#1E3026] dark:hover:text-[#ECF3EE]"
+                ? "bg-green-800 text-white shadow-xs"
+                : "bg-neutral-surface text-text-secondary hover:bg-neutral-soft hover:text-text-primary border border-neutral-border"
             )}
           >
             <CreditCard className="h-4 w-4" />
             <span>Gider Kartı (Yeni / Düzenle)</span>
             {editingId && (
-              <span className="rounded-full bg-[#E2EEDD] text-[#2C6A3B] text-[10px] px-2 py-0.5 font-bold dark:bg-[#163321] dark:text-[#76D28F]">
+              <span className="rounded-full bg-status-success-bg text-status-success-text text-[10px] px-2 py-0.5 font-bold">
                 Düzenleniyor
               </span>
             )}
@@ -440,13 +440,13 @@ export default function FinansPage() {
             className={cn(
               "flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs sm:text-sm font-semibold transition-all cursor-pointer",
               activeTab === "hareketler"
-                ? "bg-[#1F3327] text-white shadow-xs"
-                : "bg-[#FBFAF7] text-[#5F665F] hover:bg-[#EEEBE4] hover:text-[#1C211E] border border-[#E6E1D8] dark:bg-[#15221B] dark:border-[#243B2F] dark:text-[#A2B5A8] dark:hover:bg-[#1E3026] dark:hover:text-[#ECF3EE]"
+                ? "bg-green-800 text-white shadow-xs"
+                : "bg-neutral-surface text-text-secondary hover:bg-neutral-soft hover:text-text-primary border border-neutral-border"
             )}
           >
             <Receipt className="h-4 w-4" />
             <span>Gider Hareketleri & Rapor</span>
-            <span className="rounded-full bg-[#EEEBE4] text-[#1C211E] text-[10px] px-2 py-0.5 font-bold dark:bg-[#1A2C23] dark:text-[#ECF3EE]">
+            <span className="rounded-full bg-neutral-track text-text-primary text-[10px] px-2 py-0.5 font-bold">
               {transactions.length}
             </span>
           </button>
@@ -454,13 +454,13 @@ export default function FinansPage() {
 
         {activeTab === "gider-karti" && editingId && (
           <div className="flex items-center gap-2">
-            <span className="text-xs text-[#5F665F] dark:text-[#A2B5A8]">
+            <span className="text-xs text-text-secondary">
               Kayıt Düzenleniyor (ID: #{editingId.slice(-4)})
             </span>
             <button
               type="button"
               onClick={handleResetForm}
-              className="text-xs font-semibold text-[#B3261E] hover:underline cursor-pointer dark:text-[#FF8A80]"
+              className="text-xs font-semibold text-status-danger-text hover:underline cursor-pointer"
             >
               Yeni Kayda Geç
             </button>
@@ -474,22 +474,22 @@ export default function FinansPage() {
       {activeTab === "gider-karti" && (
         <form onSubmit={handleSaveGiderKarti} className="flex flex-col gap-6">
           {/* KART 1: Hesap Bilgileri */}
-          <div className="rounded-2xl bg-[#FBFAF7] p-6 border border-[#E6E1D8] shadow-xs dark:bg-[#15221B] dark:border-[#243B2F]">
-            <div className="flex items-center justify-between pb-4 mb-5 border-b border-[#E6E1D8] dark:border-[#243B2F]">
+          <div className="rounded-2xl bg-neutral-surface p-6 border border-neutral-border shadow-xs">
+            <div className="flex items-center justify-between pb-4 mb-5 border-b border-neutral-border">
               <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#E7EEE6] text-[#1F3327] dark:bg-[#1A2C23] dark:text-[#76D28F]">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-green-50 text-green-800 dark:bg-neutral-white dark:text-status-success-text">
                   <Wallet className="h-5 w-5" />
                 </div>
                 <div>
-                  <h3 className="text-base sm:text-lg font-bold text-[#1C211E] dark:text-[#ECF3EE]">
+                  <h3 className="text-base sm:text-lg font-bold text-text-primary">
                     1. Hesap Bilgileri
                   </h3>
-                  <p className="text-xs text-[#5F665F] dark:text-[#A2B5A8]">
+                  <p className="text-xs text-text-secondary">
                     Firma, fatura ve gider maliyet tanımları
                   </p>
                 </div>
               </div>
-              <span className="text-[11px] font-semibold text-[#5F665F] bg-[#EEEBE4] px-2.5 py-1 rounded-lg dark:bg-[#1A2C23] dark:text-[#A2B5A8]">
+              <span className="text-[11px] font-semibold text-text-secondary bg-neutral-track px-2.5 py-1 rounded-lg">
                 Firma & Vergi
               </span>
             </div>
@@ -497,8 +497,8 @@ export default function FinansPage() {
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               {/* Firma Adı (Ad) */}
               <div className="flex flex-col gap-1.5">
-                <label className="text-xs font-semibold text-[#5F665F] dark:text-[#A2B5A8]">
-                  Firma / Tedarikçi Adı <span className="text-[#B3261E] dark:text-[#FF8A80]">*</span>
+                <label className="text-xs font-semibold text-text-secondary">
+                  Firma / Tedarikçi Adı <span className="text-status-danger-text">*</span>
                 </label>
                 <input
                   type="text"
@@ -510,7 +510,7 @@ export default function FinansPage() {
                     fillSupplier(e.target.value);
                   }}
                   placeholder="Örn: DentLab Protez Ltd."
-                  className="h-10 w-full rounded-xl border border-[#E6E1D8] bg-white px-3.5 text-sm text-[#1C211E] outline-none transition-colors hover:border-[#CFCAC0] focus:border-[#1F3327] focus:ring-1 focus:ring-[#1F3327] dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE] dark:hover:border-[#285A3B] dark:placeholder-[#5F665F]"
+                  className="h-10 w-full rounded-xl border border-neutral-border bg-neutral-white px-3.5 text-sm text-text-primary outline-none transition-colors hover:border-neutral-border-strong focus:border-green-800 focus:ring-1 focus:ring-green-800 dark:placeholder-text-placeholder"
                 />
                 <datalist id="finans-firmalar">
                   {suppliers.map((f) => (
@@ -521,7 +521,7 @@ export default function FinansPage() {
 
               {/* Fatura No (Hesap No) */}
               <div className="flex flex-col gap-1.5">
-                <label className="text-xs font-semibold text-[#5F665F] dark:text-[#A2B5A8]">
+                <label className="text-xs font-semibold text-text-secondary">
                   Fatura No / Belge No
                 </label>
                 <input
@@ -529,19 +529,19 @@ export default function FinansPage() {
                   value={invoiceNo}
                   onChange={(e) => setInvoiceNo(e.target.value)}
                   placeholder="Örn: FT-2026-0842"
-                  className="h-10 w-full rounded-xl border border-[#E6E1D8] bg-white px-3.5 text-sm text-[#1C211E] outline-none transition-colors hover:border-[#CFCAC0] focus:border-[#1F3327] focus:ring-1 focus:ring-[#1F3327] dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE] dark:hover:border-[#285A3B] dark:placeholder-[#5F665F]"
+                  className="h-10 w-full rounded-xl border border-neutral-border bg-neutral-white px-3.5 text-sm text-text-primary outline-none transition-colors hover:border-neutral-border-strong focus:border-green-800 focus:ring-1 focus:ring-green-800 dark:placeholder-text-placeholder"
                 />
               </div>
 
               {/* Masraf Türü (Hesap Tipi) */}
               <div className="flex flex-col gap-1.5">
-                <label className="text-xs font-semibold text-[#5F665F] dark:text-[#A2B5A8]">
+                <label className="text-xs font-semibold text-text-secondary">
                   Masraf Türü
                 </label>
                 <select
                   value={expenseType}
                   onChange={(e) => setExpenseType(e.target.value)}
-                  className="h-10 w-full rounded-xl border border-[#E6E1D8] bg-white px-3.5 text-sm text-[#1C211E] outline-none transition-colors hover:border-[#CFCAC0] focus:border-[#1F3327] focus:ring-1 focus:ring-[#1F3327] dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE] dark:hover:border-[#285A3B]"
+                  className="h-10 w-full rounded-xl border border-neutral-border bg-neutral-white px-3.5 text-sm text-text-primary outline-none transition-colors hover:border-neutral-border-strong focus:border-green-800 focus:ring-1 focus:ring-green-800"
                 >
                   <option value="Laboratuvar & Protez">Laboratuvar & Protez</option>
                   <option value="Anestezi & İğne Uçları">Anestezi & İğne Uçları</option>
@@ -559,21 +559,21 @@ export default function FinansPage() {
 
               {/* Tarih */}
               <div className="flex flex-col gap-1.5">
-                <label className="text-xs font-semibold text-[#5F665F] dark:text-[#A2B5A8]">
+                <label className="text-xs font-semibold text-text-secondary">
                   Fatura / İşlem Tarihi
                 </label>
                 <input
                   type="date"
                   value={expenseDate}
                   onChange={(e) => setExpenseDate(e.target.value)}
-                  className="h-10 w-full rounded-xl border border-[#E6E1D8] bg-white px-3.5 text-sm text-[#1C211E] outline-none transition-colors hover:border-[#CFCAC0] focus:border-[#1F3327] focus:ring-1 focus:ring-[#1F3327] dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE] dark:hover:border-[#285A3B]"
+                  className="h-10 w-full rounded-xl border border-neutral-border bg-neutral-white px-3.5 text-sm text-text-primary outline-none transition-colors hover:border-neutral-border-strong focus:border-green-800 focus:ring-1 focus:ring-green-800"
                 />
               </div>
 
               {/* Tutar */}
               <div className="flex flex-col gap-1.5">
-                <label className="text-xs font-semibold text-[#5F665F] dark:text-[#A2B5A8]">
-                  Toplam Tutar (₺) <span className="text-[#B3261E] dark:text-[#FF8A80]">*</span>
+                <label className="text-xs font-semibold text-text-secondary">
+                  Toplam Tutar (₺) <span className="text-status-danger-text">*</span>
                 </label>
                 <div className="relative">
                   <input
@@ -581,9 +581,9 @@ export default function FinansPage() {
                     required
                     value={amount}
                     onChange={(e) => setAmount(e.target.value)}
-                    className="h-10 w-full rounded-xl border border-[#E6E1D8] bg-white pl-3.5 pr-8 text-sm font-semibold text-[#1C211E] outline-none transition-colors hover:border-[#CFCAC0] focus:border-[#1F3327] focus:ring-1 focus:ring-[#1F3327] dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE] dark:hover:border-[#285A3B] dark:placeholder-[#5F665F]"
+                    className="h-10 w-full rounded-xl border border-neutral-border bg-neutral-white pl-3.5 pr-8 text-sm font-semibold text-text-primary outline-none transition-colors hover:border-neutral-border-strong focus:border-green-800 focus:ring-1 focus:ring-green-800 dark:placeholder-text-placeholder"
                   />
-                  <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-[#5F665F] dark:text-[#A2B5A8]">
+                  <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-text-secondary">
                     ₺
                   </span>
                 </div>
@@ -591,13 +591,13 @@ export default function FinansPage() {
 
               {/* KDV Oranı */}
               <div className="flex flex-col gap-1.5">
-                <label className="text-xs font-semibold text-[#5F665F] dark:text-[#A2B5A8]">
+                <label className="text-xs font-semibold text-text-secondary">
                   KDV Oranı (%)
                 </label>
                 <select
                   value={taxRate}
                   onChange={(e) => setTaxRate(Number(e.target.value))}
-                  className="h-10 w-full rounded-xl border border-[#E6E1D8] bg-white px-3.5 text-sm text-[#1C211E] outline-none transition-colors hover:border-[#CFCAC0] focus:border-[#1F3327] focus:ring-1 focus:ring-[#1F3327] dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE] dark:hover:border-[#285A3B]"
+                  className="h-10 w-full rounded-xl border border-neutral-border bg-neutral-white px-3.5 text-sm text-text-primary outline-none transition-colors hover:border-neutral-border-strong focus:border-green-800 focus:ring-1 focus:ring-green-800"
                 >
                   <option value={0}>%0 (Muaf / İstisna)</option>
                   <option value={1}>%1 (Özel Tıbbi)</option>
@@ -608,13 +608,13 @@ export default function FinansPage() {
 
               {/* Hesap Tipi (Cari / Kasa / Banka) */}
               <div className="flex flex-col gap-1.5">
-                <label className="text-xs font-semibold text-[#5F665F] dark:text-[#A2B5A8]">
+                <label className="text-xs font-semibold text-text-secondary">
                   Hesap Tipi
                 </label>
                 <select
                   value={accountType}
                   onChange={(e) => setAccountType(e.target.value)}
-                  className="h-10 w-full rounded-xl border border-[#E6E1D8] bg-white px-3.5 text-sm text-[#1C211E] outline-none transition-colors hover:border-[#CFCAC0] focus:border-[#1F3327] focus:ring-1 focus:ring-[#1F3327] dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE] dark:hover:border-[#285A3B]"
+                  className="h-10 w-full rounded-xl border border-neutral-border bg-neutral-white px-3.5 text-sm text-text-primary outline-none transition-colors hover:border-neutral-border-strong focus:border-green-800 focus:ring-1 focus:ring-green-800"
                 >
                   <option value="Cari Hesap">Cari Hesap</option>
                   <option value="Kasa (Nakit)">Kasa (Nakit)</option>
@@ -625,13 +625,13 @@ export default function FinansPage() {
 
               {/* Para Birimi */}
               <div className="flex flex-col gap-1.5">
-                <label className="text-xs font-semibold text-[#5F665F] dark:text-[#A2B5A8]">
+                <label className="text-xs font-semibold text-text-secondary">
                   Para Birimi
                 </label>
                 <select
                   value={currency}
                   onChange={(e) => setCurrency(e.target.value)}
-                  className="h-10 w-full rounded-xl border border-[#E6E1D8] bg-white px-3.5 text-sm text-[#1C211E] outline-none transition-colors hover:border-[#CFCAC0] focus:border-[#1F3327] focus:ring-1 focus:ring-[#1F3327] dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE] dark:hover:border-[#285A3B]"
+                  className="h-10 w-full rounded-xl border border-neutral-border bg-neutral-white px-3.5 text-sm text-text-primary outline-none transition-colors hover:border-neutral-border-strong focus:border-green-800 focus:ring-1 focus:ring-green-800"
                 >
                   <option value="TRY">Türk Lirası (TRY)</option>
                   <option value="USD">Amerikan Doları (USD)</option>
@@ -641,7 +641,7 @@ export default function FinansPage() {
 
               {/* Vergi Dairesi & Numarası */}
               <div className="flex flex-col gap-1.5">
-                <label className="text-xs font-semibold text-[#5F665F] dark:text-[#A2B5A8]">
+                <label className="text-xs font-semibold text-text-secondary">
                   Vergi Dairesi / No
                 </label>
                 <div className="grid grid-cols-2 gap-2">
@@ -650,14 +650,14 @@ export default function FinansPage() {
                     value={taxOffice}
                     onChange={(e) => setTaxOffice(e.target.value)}
                     placeholder="Kadıköy V.D."
-                    className="h-10 w-full rounded-xl border border-[#E6E1D8] bg-white px-3 text-xs text-[#1C211E] outline-none transition-colors hover:border-[#CFCAC0] focus:border-[#1F3327] dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE] dark:hover:border-[#285A3B] dark:placeholder-[#5F665F]"
+                    className="h-10 w-full rounded-xl border border-neutral-border bg-neutral-white px-3 text-xs text-text-primary outline-none transition-colors hover:border-neutral-border-strong focus:border-green-800 dark:placeholder-text-placeholder"
                   />
                   <input
                     type="text"
                     value={taxNumber}
                     onChange={(e) => setTaxNumber(e.target.value)}
                     placeholder="Vergi No"
-                    className="h-10 w-full rounded-xl border border-[#E6E1D8] bg-white px-3 text-xs text-[#1C211E] outline-none transition-colors hover:border-[#CFCAC0] focus:border-[#1F3327] dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE] dark:hover:border-[#285A3B] dark:placeholder-[#5F665F]"
+                    className="h-10 w-full rounded-xl border border-neutral-border bg-neutral-white px-3 text-xs text-text-primary outline-none transition-colors hover:border-neutral-border-strong focus:border-green-800 dark:placeholder-text-placeholder"
                   />
                 </div>
               </div>
@@ -665,22 +665,22 @@ export default function FinansPage() {
           </div>
 
           {/* KART 2: İletişim Bilgileri */}
-          <div className="rounded-2xl bg-[#FBFAF7] p-6 border border-[#E6E1D8] shadow-xs dark:bg-[#15221B] dark:border-[#243B2F]">
-            <div className="flex items-center justify-between pb-4 mb-5 border-b border-[#E6E1D8] dark:border-[#243B2F]">
+          <div className="rounded-2xl bg-neutral-surface p-6 border border-neutral-border shadow-xs">
+            <div className="flex items-center justify-between pb-4 mb-5 border-b border-neutral-border">
               <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#E7EEE6] text-[#1F3327] dark:bg-[#1A2C23] dark:text-[#76D28F]">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-green-50 text-green-800 dark:bg-neutral-white dark:text-status-success-text">
                   <Phone className="h-5 w-5" />
                 </div>
                 <div>
-                  <h3 className="text-base sm:text-lg font-bold text-[#1C211E] dark:text-[#ECF3EE]">
+                  <h3 className="text-base sm:text-lg font-bold text-text-primary">
                     2. İletişim Bilgileri
                   </h3>
-                  <p className="text-xs text-[#5F665F] dark:text-[#A2B5A8]">
+                  <p className="text-xs text-text-secondary">
                     Tedarikçi yetkili ve adres iletişim kanalları
                   </p>
                 </div>
               </div>
-              <span className="text-[11px] font-semibold text-[#5F665F] bg-[#EEEBE4] px-2.5 py-1 rounded-lg dark:bg-[#1A2C23] dark:text-[#A2B5A8]">
+              <span className="text-[11px] font-semibold text-text-secondary bg-neutral-track px-2.5 py-1 rounded-lg">
                 İletişim & Lokasyon
               </span>
             </div>
@@ -688,7 +688,7 @@ export default function FinansPage() {
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               {/* Yetkili */}
               <div className="flex flex-col gap-1.5">
-                <label className="text-xs font-semibold text-[#5F665F] dark:text-[#A2B5A8]">
+                <label className="text-xs font-semibold text-text-secondary">
                   Yetkili Ad Soyad
                 </label>
                 <input
@@ -696,13 +696,13 @@ export default function FinansPage() {
                   value={contactPerson}
                   onChange={(e) => setContactPerson(e.target.value)}
                   placeholder="Ahmet Yılmaz"
-                  className="h-10 w-full rounded-xl border border-[#E6E1D8] bg-white px-3.5 text-sm text-[#1C211E] outline-none transition-colors hover:border-[#CFCAC0] focus:border-[#1F3327] focus:ring-1 focus:ring-[#1F3327] dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE] dark:hover:border-[#285A3B] dark:placeholder-[#5F665F]"
+                  className="h-10 w-full rounded-xl border border-neutral-border bg-neutral-white px-3.5 text-sm text-text-primary outline-none transition-colors hover:border-neutral-border-strong focus:border-green-800 focus:ring-1 focus:ring-green-800 dark:placeholder-text-placeholder"
                 />
               </div>
 
               {/* Cep Telefonu */}
               <div className="flex flex-col gap-1.5">
-                <label className="text-xs font-semibold text-[#5F665F] dark:text-[#A2B5A8]">
+                <label className="text-xs font-semibold text-text-secondary">
                   Cep Telefonu
                 </label>
                 <input
@@ -710,13 +710,13 @@ export default function FinansPage() {
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
                   placeholder="0532 XXX XX XX"
-                  className="h-10 w-full rounded-xl border border-[#E6E1D8] bg-white px-3.5 text-sm text-[#1C211E] outline-none transition-colors hover:border-[#CFCAC0] focus:border-[#1F3327] focus:ring-1 focus:ring-[#1F3327] dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE] dark:hover:border-[#285A3B] dark:placeholder-[#5F665F]"
+                  className="h-10 w-full rounded-xl border border-neutral-border bg-neutral-white px-3.5 text-sm text-text-primary outline-none transition-colors hover:border-neutral-border-strong focus:border-green-800 focus:ring-1 focus:ring-green-800 dark:placeholder-text-placeholder"
                 />
               </div>
 
               {/* Sabit Telefon */}
               <div className="flex flex-col gap-1.5">
-                <label className="text-xs font-semibold text-[#5F665F] dark:text-[#A2B5A8]">
+                <label className="text-xs font-semibold text-text-secondary">
                   Sabit Telefon
                 </label>
                 <input
@@ -724,13 +724,13 @@ export default function FinansPage() {
                   value={landlinePhone}
                   onChange={(e) => setLandlinePhone(e.target.value)}
                   placeholder="0216 XXX XX XX"
-                  className="h-10 w-full rounded-xl border border-[#E6E1D8] bg-white px-3.5 text-sm text-[#1C211E] outline-none transition-colors hover:border-[#CFCAC0] focus:border-[#1F3327] focus:ring-1 focus:ring-[#1F3327] dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE] dark:hover:border-[#285A3B] dark:placeholder-[#5F665F]"
+                  className="h-10 w-full rounded-xl border border-neutral-border bg-neutral-white px-3.5 text-sm text-text-primary outline-none transition-colors hover:border-neutral-border-strong focus:border-green-800 focus:ring-1 focus:ring-green-800 dark:placeholder-text-placeholder"
                 />
               </div>
 
               {/* E-posta */}
               <div className="flex flex-col gap-1.5">
-                <label className="text-xs font-semibold text-[#5F665F] dark:text-[#A2B5A8]">
+                <label className="text-xs font-semibold text-text-secondary">
                   E-posta Adresi
                 </label>
                 <input
@@ -738,32 +738,32 @@ export default function FinansPage() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="muhasebe@tedarikci.com"
-                  className="h-10 w-full rounded-xl border border-[#E6E1D8] bg-white px-3.5 text-sm text-[#1C211E] outline-none transition-colors hover:border-[#CFCAC0] focus:border-[#1F3327] focus:ring-1 focus:ring-[#1F3327] dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE] dark:hover:border-[#285A3B] dark:placeholder-[#5F665F]"
+                  className="h-10 w-full rounded-xl border border-neutral-border bg-neutral-white px-3.5 text-sm text-text-primary outline-none transition-colors hover:border-neutral-border-strong focus:border-green-800 focus:ring-1 focus:ring-green-800 dark:placeholder-text-placeholder"
                 />
               </div>
 
               {/* Ülke */}
               <div className="flex flex-col gap-1.5">
-                <label className="text-xs font-semibold text-[#5F665F] dark:text-[#A2B5A8]">
+                <label className="text-xs font-semibold text-text-secondary">
                   Ülke
                 </label>
                 <input
                   type="text"
                   value={country}
                   onChange={(e) => setCountry(e.target.value)}
-                  className="h-10 w-full rounded-xl border border-[#E6E1D8] bg-white px-3.5 text-sm text-[#1C211E] outline-none transition-colors hover:border-[#CFCAC0] focus:border-[#1F3327] dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE] dark:hover:border-[#285A3B]"
+                  className="h-10 w-full rounded-xl border border-neutral-border bg-neutral-white px-3.5 text-sm text-text-primary outline-none transition-colors hover:border-neutral-border-strong focus:border-green-800"
                 />
               </div>
 
               {/* Şehir */}
               <div className="flex flex-col gap-1.5">
-                <label className="text-xs font-semibold text-[#5F665F] dark:text-[#A2B5A8]">
+                <label className="text-xs font-semibold text-text-secondary">
                   Şehir
                 </label>
                 <select
                   value={city}
                   onChange={(e) => setCity(e.target.value)}
-                  className="h-10 w-full rounded-xl border border-[#E6E1D8] bg-white px-3.5 text-sm text-[#1C211E] outline-none transition-colors hover:border-[#CFCAC0] focus:border-[#1F3327] dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE] dark:hover:border-[#285A3B]"
+                  className="h-10 w-full rounded-xl border border-neutral-border bg-neutral-white px-3.5 text-sm text-text-primary outline-none transition-colors hover:border-neutral-border-strong focus:border-green-800"
                 >
                   <option value="İstanbul">İstanbul</option>
                   <option value="Ankara">Ankara</option>
@@ -777,7 +777,7 @@ export default function FinansPage() {
 
               {/* İlçe */}
               <div className="flex flex-col gap-1.5">
-                <label className="text-xs font-semibold text-[#5F665F] dark:text-[#A2B5A8]">
+                <label className="text-xs font-semibold text-text-secondary">
                   İlçe
                 </label>
                 <input
@@ -785,13 +785,13 @@ export default function FinansPage() {
                   value={district}
                   onChange={(e) => setDistrict(e.target.value)}
                   placeholder="Kadıköy"
-                  className="h-10 w-full rounded-xl border border-[#E6E1D8] bg-white px-3.5 text-sm text-[#1C211E] outline-none transition-colors hover:border-[#CFCAC0] focus:border-[#1F3327] dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE] dark:hover:border-[#285A3B] dark:placeholder-[#5F665F]"
+                  className="h-10 w-full rounded-xl border border-neutral-border bg-neutral-white px-3.5 text-sm text-text-primary outline-none transition-colors hover:border-neutral-border-strong focus:border-green-800 dark:placeholder-text-placeholder"
                 />
               </div>
 
               {/* Posta Kodu */}
               <div className="flex flex-col gap-1.5">
-                <label className="text-xs font-semibold text-[#5F665F] dark:text-[#A2B5A8]">
+                <label className="text-xs font-semibold text-text-secondary">
                   Posta Kodu
                 </label>
                 <input
@@ -799,13 +799,13 @@ export default function FinansPage() {
                   value={postalCode}
                   onChange={(e) => setPostalCode(e.target.value)}
                   placeholder="34710"
-                  className="h-10 w-full rounded-xl border border-[#E6E1D8] bg-white px-3.5 text-sm text-[#1C211E] outline-none transition-colors hover:border-[#CFCAC0] focus:border-[#1F3327] dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE] dark:hover:border-[#285A3B] dark:placeholder-[#5F665F]"
+                  className="h-10 w-full rounded-xl border border-neutral-border bg-neutral-white px-3.5 text-sm text-text-primary outline-none transition-colors hover:border-neutral-border-strong focus:border-green-800 dark:placeholder-text-placeholder"
                 />
               </div>
 
               {/* Adres (Tam Satır) */}
               <div className="md:col-span-2 lg:col-span-4 flex flex-col gap-1.5">
-                <label className="text-xs font-semibold text-[#5F665F] dark:text-[#A2B5A8]">
+                <label className="text-xs font-semibold text-text-secondary">
                   Firma / Fatura Açık Adresi
                 </label>
                 <textarea
@@ -813,29 +813,29 @@ export default function FinansPage() {
                   value={address}
                   onChange={(e) => setAddress(e.target.value)}
                   placeholder="Fatura ve teslimat adresi..."
-                  className="w-full rounded-xl border border-[#E6E1D8] bg-white p-3 text-sm text-[#1C211E] outline-none transition-colors hover:border-[#CFCAC0] focus:border-[#1F3327] focus:ring-1 focus:ring-[#1F3327] dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE] dark:hover:border-[#285A3B] dark:placeholder-[#5F665F]"
+                  className="w-full rounded-xl border border-neutral-border bg-neutral-white p-3 text-sm text-text-primary outline-none transition-colors hover:border-neutral-border-strong focus:border-green-800 focus:ring-1 focus:ring-green-800 dark:placeholder-text-placeholder"
                 />
               </div>
             </div>
           </div>
 
           {/* KART 3: Diğer Bilgiler */}
-          <div className="rounded-2xl bg-[#FBFAF7] p-6 border border-[#E6E1D8] shadow-xs dark:bg-[#15221B] dark:border-[#243B2F]">
-            <div className="flex items-center justify-between pb-4 mb-5 border-b border-[#E6E1D8] dark:border-[#243B2F]">
+          <div className="rounded-2xl bg-neutral-surface p-6 border border-neutral-border shadow-xs">
+            <div className="flex items-center justify-between pb-4 mb-5 border-b border-neutral-border">
               <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#E7EEE6] text-[#1F3327] dark:bg-[#1A2C23] dark:text-[#76D28F]">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-green-50 text-green-800 dark:bg-neutral-white dark:text-status-success-text">
                   <FileText className="h-5 w-5" />
                 </div>
                 <div>
-                  <h3 className="text-base sm:text-lg font-bold text-[#1C211E] dark:text-[#ECF3EE]">
+                  <h3 className="text-base sm:text-lg font-bold text-text-primary">
                     3. Diğer Bilgiler
                   </h3>
-                  <p className="text-xs text-[#5F665F] dark:text-[#A2B5A8]">
+                  <p className="text-xs text-text-secondary">
                     Ödeme koşulları, görevliler ve klinik açıklamaları
                   </p>
                 </div>
               </div>
-              <span className="text-[11px] font-semibold text-[#5F665F] bg-[#EEEBE4] px-2.5 py-1 rounded-lg dark:bg-[#1A2C23] dark:text-[#A2B5A8]">
+              <span className="text-[11px] font-semibold text-text-secondary bg-neutral-track px-2.5 py-1 rounded-lg">
                 Koşullar & Notlar
               </span>
             </div>
@@ -843,13 +843,13 @@ export default function FinansPage() {
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-5">
               {/* Çalışma Koşulları */}
               <div className="flex flex-col gap-1.5">
-                <label className="text-xs font-semibold text-[#5F665F] dark:text-[#A2B5A8]">
+                <label className="text-xs font-semibold text-text-secondary">
                   Çalışma Koşulları (Vade)
                 </label>
                 <select
                   value={workingConditions}
                   onChange={(e) => setWorkingConditions(e.target.value)}
-                  className="h-10 w-full rounded-xl border border-[#E6E1D8] bg-white px-3.5 text-sm text-[#1C211E] outline-none transition-colors hover:border-[#CFCAC0] focus:border-[#1F3327] focus:ring-1 focus:ring-[#1F3327] dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE] dark:hover:border-[#285A3B]"
+                  className="h-10 w-full rounded-xl border border-neutral-border bg-neutral-white px-3.5 text-sm text-text-primary outline-none transition-colors hover:border-neutral-border-strong focus:border-green-800 focus:ring-1 focus:ring-green-800"
                 >
                   <option value="Peşin">Peşin Ödeme</option>
                   <option value="15 Gün Vade">15 Gün Vade</option>
@@ -861,13 +861,13 @@ export default function FinansPage() {
 
               {/* Ödeme Şekli */}
               <div className="flex flex-col gap-1.5">
-                <label className="text-xs font-semibold text-[#5F665F] dark:text-[#A2B5A8]">
+                <label className="text-xs font-semibold text-text-secondary">
                   Ödeme Şekli
                 </label>
                 <select
                   value={paymentMethod}
                   onChange={(e) => setPaymentMethod(e.target.value as typeof paymentMethod)}
-                  className="h-10 w-full rounded-xl border border-[#E6E1D8] bg-white px-3.5 text-sm text-[#1C211E] outline-none transition-colors hover:border-[#CFCAC0] focus:border-[#1F3327] focus:ring-1 focus:ring-[#1F3327] dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE] dark:hover:border-[#285A3B]"
+                  className="h-10 w-full rounded-xl border border-neutral-border bg-neutral-white px-3.5 text-sm text-text-primary outline-none transition-colors hover:border-neutral-border-strong focus:border-green-800 focus:ring-1 focus:ring-green-800"
                 >
                   <option value="Havale/EFT">Havale / EFT</option>
                   <option value="Kredi Kartı">Kredi Kartı</option>
@@ -877,13 +877,13 @@ export default function FinansPage() {
 
               {/* Durum */}
               <div className="flex flex-col gap-1.5">
-                <label className="text-xs font-semibold text-[#5F665F] dark:text-[#A2B5A8]">
+                <label className="text-xs font-semibold text-text-secondary">
                   Ödeme Durumu
                 </label>
                 <select
                   value={status}
                   onChange={(e) => setStatus(e.target.value as typeof status)}
-                  className="h-10 w-full rounded-xl border border-[#E6E1D8] bg-white px-3.5 text-sm text-[#1C211E] outline-none transition-colors hover:border-[#CFCAC0] focus:border-[#1F3327] focus:ring-1 focus:ring-[#1F3327] dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE] dark:hover:border-[#285A3B]"
+                  className="h-10 w-full rounded-xl border border-neutral-border bg-neutral-white px-3.5 text-sm text-text-primary outline-none transition-colors hover:border-neutral-border-strong focus:border-green-800 focus:ring-1 focus:ring-green-800"
                 >
                   <option value="Ödendi">Ödendi (Kapalı)</option>
                   <option value="Bekliyor">Ödeme Bekliyor</option>
@@ -894,14 +894,14 @@ export default function FinansPage() {
             </div>
 
             {/* Görevli Personel Bilgileri Tablosu */}
-            <div className="mt-4 rounded-xl border border-[#E6E1D8] bg-white p-4 dark:bg-[#1A2C23] dark:border-[#243B2F]">
-              <span className="text-xs font-bold text-[#1C211E] mb-3 block dark:text-[#ECF3EE]">
+            <div className="mt-4 rounded-xl border border-neutral-border bg-neutral-white p-4">
+              <span className="text-xs font-bold text-text-primary mb-3 block">
                 İlgili Kişiler & Görevliler
               </span>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 text-xs">
                 {/* Yetkili */}
-                <div className="rounded-lg bg-[#FBFAF7] p-3 border border-[#E6E1D8] dark:bg-[#15221B] dark:border-[#243B2F]">
-                  <span className="font-semibold text-[#2F5A3D] block mb-2 dark:text-[#76D28F]">
+                <div className="rounded-lg bg-neutral-surface p-3 border border-neutral-border">
+                  <span className="font-semibold text-green-500 block mb-2 dark:text-status-success-text">
                     Firma Yetkilisi
                   </span>
                   <div className="flex flex-col gap-1.5">
@@ -910,28 +910,28 @@ export default function FinansPage() {
                       value={contactPerson}
                       onChange={(e) => setContactPerson(e.target.value)}
                       placeholder="Ad Soyad"
-                      className="rounded-lg border border-[#E6E1D8] bg-white px-2.5 py-1.5 text-xs text-[#1C211E] outline-none dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE] dark:placeholder-[#5F665F]"
+                      className="rounded-lg border border-neutral-border bg-neutral-white px-2.5 py-1.5 text-xs text-text-primary outline-none dark:placeholder-text-placeholder"
                     />
                     <input
                       type="text"
                       value={phone}
                       onChange={(e) => setPhone(e.target.value)}
                       placeholder="Cep Telefonu"
-                      className="rounded-lg border border-[#E6E1D8] bg-white px-2.5 py-1.5 text-xs text-[#1C211E] outline-none dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE] dark:placeholder-[#5F665F]"
+                      className="rounded-lg border border-neutral-border bg-neutral-white px-2.5 py-1.5 text-xs text-text-primary outline-none dark:placeholder-text-placeholder"
                     />
                     <input
                       type="text"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       placeholder="E-posta"
-                      className="rounded-lg border border-[#E6E1D8] bg-white px-2.5 py-1.5 text-xs text-[#1C211E] outline-none dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE] dark:placeholder-[#5F665F]"
+                      className="rounded-lg border border-neutral-border bg-neutral-white px-2.5 py-1.5 text-xs text-text-primary outline-none dark:placeholder-text-placeholder"
                     />
                   </div>
                 </div>
 
                 {/* Plasiyer */}
-                <div className="rounded-lg bg-[#FBFAF7] p-3 border border-[#E6E1D8] dark:bg-[#15221B] dark:border-[#243B2F]">
-                  <span className="font-semibold text-[#2F5A3D] block mb-2 dark:text-[#76D28F]">
+                <div className="rounded-lg bg-neutral-surface p-3 border border-neutral-border">
+                  <span className="font-semibold text-green-500 block mb-2 dark:text-status-success-text">
                     Plasiyer / Müşteri Temsilcisi
                   </span>
                   <div className="flex flex-col gap-1.5">
@@ -940,28 +940,28 @@ export default function FinansPage() {
                       value={salesRep}
                       onChange={(e) => setSalesRep(e.target.value)}
                       placeholder="Ad Soyad"
-                      className="rounded-lg border border-[#E6E1D8] bg-white px-2.5 py-1.5 text-xs text-[#1C211E] outline-none dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE] dark:placeholder-[#5F665F]"
+                      className="rounded-lg border border-neutral-border bg-neutral-white px-2.5 py-1.5 text-xs text-text-primary outline-none dark:placeholder-text-placeholder"
                     />
                     <input
                       type="text"
                       value={salesRepPhone}
                       onChange={(e) => setSalesRepPhone(e.target.value)}
                       placeholder="Cep Telefonu"
-                      className="rounded-lg border border-[#E6E1D8] bg-white px-2.5 py-1.5 text-xs text-[#1C211E] outline-none dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE] dark:placeholder-[#5F665F]"
+                      className="rounded-lg border border-neutral-border bg-neutral-white px-2.5 py-1.5 text-xs text-text-primary outline-none dark:placeholder-text-placeholder"
                     />
                     <input
                       type="text"
                       value={salesRepEmail}
                       onChange={(e) => setSalesRepEmail(e.target.value)}
                       placeholder="E-posta"
-                      className="rounded-lg border border-[#E6E1D8] bg-white px-2.5 py-1.5 text-xs text-[#1C211E] outline-none dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE] dark:placeholder-[#5F665F]"
+                      className="rounded-lg border border-neutral-border bg-neutral-white px-2.5 py-1.5 text-xs text-text-primary outline-none dark:placeholder-text-placeholder"
                     />
                   </div>
                 </div>
 
                 {/* Teknisyen */}
-                <div className="rounded-lg bg-[#FBFAF7] p-3 border border-[#E6E1D8] dark:bg-[#15221B] dark:border-[#243B2F]">
-                  <span className="font-semibold text-[#2F5A3D] block mb-2 dark:text-[#76D28F]">
+                <div className="rounded-lg bg-neutral-surface p-3 border border-neutral-border">
+                  <span className="font-semibold text-green-500 block mb-2 dark:text-status-success-text">
                     Laboratuvar Teknisyeni
                   </span>
                   <div className="flex flex-col gap-1.5">
@@ -970,21 +970,21 @@ export default function FinansPage() {
                       value={technician}
                       onChange={(e) => setTechnician(e.target.value)}
                       placeholder="Ad Soyad"
-                      className="rounded-lg border border-[#E6E1D8] bg-white px-2.5 py-1.5 text-xs text-[#1C211E] outline-none dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE] dark:placeholder-[#5F665F]"
+                      className="rounded-lg border border-neutral-border bg-neutral-white px-2.5 py-1.5 text-xs text-text-primary outline-none dark:placeholder-text-placeholder"
                     />
                     <input
                       type="text"
                       value={technicianPhone}
                       onChange={(e) => setTechnicianPhone(e.target.value)}
                       placeholder="Cep Telefonu"
-                      className="rounded-lg border border-[#E6E1D8] bg-white px-2.5 py-1.5 text-xs text-[#1C211E] outline-none dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE] dark:placeholder-[#5F665F]"
+                      className="rounded-lg border border-neutral-border bg-neutral-white px-2.5 py-1.5 text-xs text-text-primary outline-none dark:placeholder-text-placeholder"
                     />
                     <input
                       type="text"
                       value={technicianEmail}
                       onChange={(e) => setTechnicianEmail(e.target.value)}
                       placeholder="E-posta"
-                      className="rounded-lg border border-[#E6E1D8] bg-white px-2.5 py-1.5 text-xs text-[#1C211E] outline-none dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE] dark:placeholder-[#5F665F]"
+                      className="rounded-lg border border-neutral-border bg-neutral-white px-2.5 py-1.5 text-xs text-text-primary outline-none dark:placeholder-text-placeholder"
                     />
                   </div>
                 </div>
@@ -993,7 +993,7 @@ export default function FinansPage() {
 
             {/* Açıklama */}
             <div className="mt-4 flex flex-col gap-1.5">
-              <label className="text-xs font-semibold text-[#5F665F] dark:text-[#A2B5A8]">
+              <label className="text-xs font-semibold text-text-secondary">
                 Klinik Açıklama & Fatura Notları
               </label>
               <textarea
@@ -1001,20 +1001,20 @@ export default function FinansPage() {
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 placeholder="Gider kalemi, sipariş veya teslimatla ilgili ek açıklamalar..."
-                className="w-full rounded-xl border border-[#E6E1D8] bg-white p-3.5 text-sm text-[#1C211E] outline-none transition-colors hover:border-[#CFCAC0] focus:border-[#1F3327] focus:ring-1 focus:ring-[#1F3327] dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE] dark:hover:border-[#285A3B] dark:placeholder-[#5F665F]"
+                className="w-full rounded-xl border border-neutral-border bg-neutral-white p-3.5 text-sm text-text-primary outline-none transition-colors hover:border-neutral-border-strong focus:border-green-800 focus:ring-1 focus:ring-green-800 dark:placeholder-text-placeholder"
               />
             </div>
           </div>
 
           {/* Form Actions Bar */}
-          <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-[#FBFAF7] p-4 border border-[#E6E1D8] shadow-xs dark:bg-[#15221B] dark:border-[#243B2F]">
+          <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-neutral-surface p-4 border border-neutral-border shadow-xs">
             <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={handleResetForm}
-                className="flex items-center gap-1.5 rounded-xl border border-[#E6E1D8] bg-[#EEEBE4] hover:bg-[#E6E1D8] px-4 py-2.5 text-xs font-semibold text-[#1C211E] transition-colors shadow-2xs cursor-pointer dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE] dark:hover:bg-[#1E3026]"
+                className="flex items-center gap-1.5 rounded-xl border border-neutral-border bg-neutral-track hover:bg-neutral-border px-4 py-2.5 text-xs font-semibold text-text-primary transition-colors shadow-2xs cursor-pointer"
               >
-                <RotateCcw className="h-4 w-4 text-[#5F665F] dark:text-[#A2B5A8]" />
+                <RotateCcw className="h-4 w-4 text-text-secondary" />
                 Formu Temizle / Yeni
               </button>
               {editingId && (
@@ -1024,7 +1024,7 @@ export default function FinansPage() {
                     handleResetForm();
                     setActiveTab("hareketler");
                   }}
-                  className="rounded-xl border border-[#E6E1D8] bg-white px-3.5 py-2.5 text-xs font-semibold text-[#5F665F] hover:text-[#1C211E] transition-colors cursor-pointer dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#A2B5A8] dark:hover:text-[#ECF3EE]"
+                  className="rounded-xl border border-neutral-border bg-neutral-white px-3.5 py-2.5 text-xs font-semibold text-text-secondary hover:text-text-primary transition-colors cursor-pointer"
                 >
                   Düzenlemeyi Kapat
                 </button>
@@ -1035,14 +1035,14 @@ export default function FinansPage() {
               <button
                 type="button"
                 onClick={handlePrintGiderKarti}
-                className="flex items-center gap-1.5 rounded-xl border border-[#E6E1D8] bg-[#EEEBE4] hover:bg-[#E6E1D8] px-4 py-2.5 text-xs font-semibold text-[#1C211E] transition-colors shadow-2xs cursor-pointer dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE] dark:hover:bg-[#1E3026]"
+                className="flex items-center gap-1.5 rounded-xl border border-neutral-border bg-neutral-track hover:bg-neutral-border px-4 py-2.5 text-xs font-semibold text-text-primary transition-colors shadow-2xs cursor-pointer"
               >
-                <Printer className="h-4 w-4 text-[#5F665F] dark:text-[#A2B5A8]" />
+                <Printer className="h-4 w-4 text-text-secondary" />
                 Kartı Yazdır
               </button>
               <button
                 type="submit"
-                className="flex items-center gap-2 rounded-xl bg-[#1F3327] hover:bg-[#2D3A32] px-6 py-2.5 text-xs sm:text-sm font-semibold text-white transition-colors shadow-sm cursor-pointer dark:hover:bg-[#285A3B]"
+                className="flex items-center gap-2 rounded-xl bg-green-800 hover:bg-green-700 px-6 py-2.5 text-xs sm:text-sm font-semibold text-white transition-colors shadow-sm cursor-pointer dark:hover:bg-green-500"
               >
                 <Check className="h-4 w-4" />
                 {editingId ? "Gider Kartını Güncelle" : "Gider Kartını Kaydet"}
@@ -1060,61 +1060,61 @@ export default function FinansPage() {
           {/* 4 Stat Cards */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {/* Net Kasa */}
-            <div className="rounded-2xl bg-gradient-to-br from-[#1F3327] to-[#121815] p-5 text-white shadow-sm border border-[#1F3327]/50">
-              <span className="text-xs font-medium text-[#C9DDC3]">Net Kasa</span>
+            <div className="rounded-2xl bg-gradient-to-br from-green-800 to-green-900 p-5 text-white shadow-sm border border-green-800/50">
+              <span className="text-xs font-medium text-green-200">Net Kasa</span>
               <div className="mt-2 flex items-baseline justify-between">
                 <span className="text-2xl font-bold font-mono tracking-tight">
                   {formatCurrency(netKasa)} ₺
                 </span>
               </div>
-              <p className="mt-2 text-[11px] text-[#C9DDC3]/80">Tüm nakit ve kart akışı dahil</p>
+              <p className="mt-2 text-[11px] text-green-200/80">Tüm nakit ve kart akışı dahil</p>
             </div>
 
             {/* Toplam Gelir */}
-            <div className="rounded-2xl bg-[#FBFAF7] p-5 shadow-xs border border-[#E6E1D8] dark:bg-[#15221B] dark:border-[#243B2F]">
-              <span className="text-xs font-medium text-[#5F665F] dark:text-[#A2B5A8]">Toplam Tahsilat</span>
+            <div className="rounded-2xl bg-neutral-surface p-5 shadow-xs border border-neutral-border">
+              <span className="text-xs font-medium text-text-secondary">Toplam Tahsilat</span>
               <div className="mt-2 flex items-baseline justify-between">
-                <span className="text-2xl font-bold font-mono tracking-tight text-[#2C6A3B] dark:text-[#76D28F]">
+                <span className="text-2xl font-bold font-mono tracking-tight text-status-success-text">
                   +{formatCurrency(totalGelir)} ₺
                 </span>
-                <span className="text-xs font-semibold text-[#2C6A3B] bg-[#E2EEDD] px-2 py-0.5 rounded-full dark:bg-[#163321] dark:text-[#76D28F]">
+                <span className="text-xs font-semibold text-status-success-text bg-status-success-bg px-2 py-0.5 rounded-full">
                   Gelir
                 </span>
               </div>
-              <p className="mt-2 text-[11px] text-[#5F665F] dark:text-[#A2B5A8]">Hasta ödemeleri & POS akışı</p>
+              <p className="mt-2 text-[11px] text-text-secondary">Hasta ödemeleri & POS akışı</p>
             </div>
 
             {/* Toplam Gider */}
-            <div className="rounded-2xl bg-[#FBFAF7] p-5 shadow-xs border border-[#E6E1D8] dark:bg-[#15221B] dark:border-[#243B2F]">
-              <span className="text-xs font-medium text-[#5F665F] dark:text-[#A2B5A8]">Klinik Giderleri</span>
+            <div className="rounded-2xl bg-neutral-surface p-5 shadow-xs border border-neutral-border">
+              <span className="text-xs font-medium text-text-secondary">Klinik Giderleri</span>
               <div className="mt-2 flex items-baseline justify-between">
-                <span className="text-2xl font-bold font-mono tracking-tight text-[#B3261E] dark:text-[#FF8A80]">
+                <span className="text-2xl font-bold font-mono tracking-tight text-status-danger-text">
                   -{formatCurrency(totalGider)} ₺
                 </span>
-                <span className="text-xs font-semibold text-[#B3261E] bg-[#FBE9E7] px-2 py-0.5 rounded-full dark:bg-[#3D1A1A] dark:text-[#FF8A80]">
+                <span className="text-xs font-semibold text-status-danger-text bg-status-danger-bg px-2 py-0.5 rounded-full">
                   Gider
                 </span>
               </div>
-              <p className="mt-2 text-[11px] text-[#5F665F] dark:text-[#A2B5A8]">Laboratuvar & malzeme alımları</p>
+              <p className="mt-2 text-[11px] text-text-secondary">Laboratuvar & malzeme alımları</p>
             </div>
 
             {/* Bekleyen Alacaklar */}
-            <div className="rounded-2xl bg-[#FBFAF7] p-5 shadow-xs border border-[#E6E1D8] dark:bg-[#15221B] dark:border-[#243B2F]">
-              <span className="text-xs font-medium text-[#5F665F] dark:text-[#A2B5A8]">Bekleyen Alacaklar</span>
+            <div className="rounded-2xl bg-neutral-surface p-5 shadow-xs border border-neutral-border">
+              <span className="text-xs font-medium text-text-secondary">Bekleyen Alacaklar</span>
               <div className="mt-2 flex items-baseline justify-between">
-                <span className="text-2xl font-bold font-mono tracking-tight text-[#7A5320] dark:text-[#E8BA73]">
+                <span className="text-2xl font-bold font-mono tracking-tight text-status-warning-text">
                   {formatCurrency(overview.receivables)} ₺
                 </span>
-                <span className="text-xs font-semibold text-[#7A5320] bg-[#F3EADB] px-2 py-0.5 rounded-full dark:bg-[#2C2415] dark:text-[#E8BA73]">
+                <span className="text-xs font-semibold text-status-warning-text bg-status-warning-bg px-2 py-0.5 rounded-full">
                   Alacak
                 </span>
               </div>
-              <p className="mt-2 text-[11px] text-[#5F665F] dark:text-[#A2B5A8]">Hastaların açık hesap bakiyeleri</p>
+              <p className="mt-2 text-[11px] text-text-secondary">Hastaların açık hesap bakiyeleri</p>
             </div>
           </div>
 
           {/* Filter Tabs & Search */}
-          <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-[#FBFAF7] p-4 border border-[#E6E1D8] shadow-xs dark:bg-[#15221B] dark:border-[#243B2F]">
+          <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-neutral-surface p-4 border border-neutral-border shadow-xs">
             <div className="flex items-center gap-2">
               {["Tümü", "Gelir", "Gider"].map((t) => (
                 <button
@@ -1124,8 +1124,8 @@ export default function FinansPage() {
                   className={cn(
                     "rounded-xl px-3.5 py-1.5 text-xs font-semibold transition-all cursor-pointer",
                     filterType === t
-                      ? "bg-[#1F3327] text-white shadow-2xs"
-                      : "bg-[#EEEBE4] text-[#5F665F] hover:bg-[#E6E1D8] hover:text-[#1C211E] dark:bg-[#1A2C23] dark:text-[#A2B5A8] dark:hover:bg-[#1E3026] dark:hover:text-[#ECF3EE]"
+                      ? "bg-green-800 text-white shadow-2xs"
+                      : "bg-neutral-track text-text-secondary hover:bg-neutral-border hover:text-text-primary"
                   )}
                 >
                   {t}
@@ -1136,11 +1136,11 @@ export default function FinansPage() {
             <div className="flex flex-wrap items-center gap-3">
               {/* Method filter */}
               <div className="flex items-center gap-1.5">
-                <Filter className="h-3.5 w-3.5 text-[#5F665F] dark:text-[#A2B5A8]" />
+                <Filter className="h-3.5 w-3.5 text-text-secondary" />
                 <select
                   value={filterMethod}
                   onChange={(e) => setFilterMethod(e.target.value)}
-                  className="rounded-xl border border-[#E6E1D8] bg-white px-2.5 py-1.5 text-xs text-[#1C211E] outline-none focus:border-[#1F3327] dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE]"
+                  className="rounded-xl border border-neutral-border bg-neutral-white px-2.5 py-1.5 text-xs text-text-primary outline-none focus:border-green-800"
                 >
                   <option value="Tümü">Tüm Ödeme Yöntemleri</option>
                   <option value="Kredi Kartı">Kredi Kartı</option>
@@ -1151,13 +1151,13 @@ export default function FinansPage() {
 
               {/* Search input */}
               <div className="relative">
-                <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#5F665F] dark:text-[#A2B5A8]" />
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-text-secondary" />
                 <input
                   type="text"
                   placeholder="Kayıt veya firma ara..."
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  className="h-8 w-48 sm:w-60 rounded-xl border border-[#E6E1D8] bg-white pl-8 pr-3 text-xs text-[#1C211E] outline-none placeholder:text-[#5F665F]/60 focus:border-[#1F3327] dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE] dark:placeholder-[#5F665F]"
+                  className="h-8 w-48 sm:w-60 rounded-xl border border-neutral-border bg-neutral-white pl-8 pr-3 text-xs text-text-primary outline-none placeholder:text-text-secondary/60 focus:border-green-800 dark:placeholder-text-placeholder"
                 />
               </div>
 
@@ -1165,10 +1165,10 @@ export default function FinansPage() {
           </div>
 
           {/* Transactions Table */}
-          <div className="rounded-2xl bg-[#FBFAF7] border border-[#E6E1D8] overflow-hidden shadow-xs dark:bg-[#15221B] dark:border-[#243B2F]">
+          <div className="rounded-2xl bg-neutral-surface border border-neutral-border overflow-hidden shadow-xs">
             <div className="overflow-x-auto">
               <table className="w-full min-w-[800px] text-left text-xs">
-                <thead className="bg-[#EEEBE4] border-b border-[#E6E1D8] text-[#5F665F] font-semibold dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#A2B5A8]">
+                <thead className="bg-neutral-track border-b border-neutral-border text-text-secondary font-semibold">
                   <tr>
                     <th className="py-3 px-4">Tarih</th>
                     <th className="py-3 px-4">Açıklama / Kişi / Firma</th>
@@ -1180,10 +1180,10 @@ export default function FinansPage() {
                     <th className="py-3 px-4 text-center">İşlem</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#E6E1D8] dark:divide-[#243B2F]">
+                <tbody className="divide-y divide-neutral-border">
                   {filtered.length === 0 ? (
                     <tr>
-                      <td colSpan={8} className="py-12 text-center text-[#5F665F] dark:text-[#A2B5A8]">
+                      <td colSpan={8} className="py-12 text-center text-text-secondary">
                         Filtrelere uygun kayıt bulunamadı.
                       </td>
                     </tr>
@@ -1191,18 +1191,18 @@ export default function FinansPage() {
                     filtered.map((t) => (
                       <tr
                         key={t.id}
-                        className="hover:bg-[#F3F0EA]/70 transition-colors group cursor-default dark:hover:bg-[#1A2C23]/60"
+                        className="hover:bg-neutral-bg/70 transition-colors group cursor-default dark:hover:bg-neutral-bg/60"
                       >
-                        <td className="py-3 px-4 font-mono text-[#5F665F] whitespace-nowrap dark:text-[#A2B5A8]">
+                        <td className="py-3 px-4 font-mono text-text-secondary whitespace-nowrap">
                           {t.date}
                         </td>
                         <td className="py-3 px-4">
                           <div className="flex flex-col">
-                            <span className="font-semibold text-[#1C211E] dark:text-[#ECF3EE]">
+                            <span className="font-semibold text-text-primary">
                               {t.patientName}
                             </span>
                             {t.invoiceNo && (
-                              <span className="text-[10px] text-[#5F665F] font-mono dark:text-[#A2B5A8]">
+                              <span className="text-[10px] text-text-secondary font-mono">
                                 Fatura: {t.invoiceNo}
                               </span>
                             )}
@@ -1213,26 +1213,26 @@ export default function FinansPage() {
                             className={cn(
                               "inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold",
                               t.type === "Gelir"
-                                ? "bg-[#E2EEDD] text-[#2C6A3B] dark:bg-[#163321] dark:text-[#76D28F]"
-                                : "bg-[#FBE9E7] text-[#B3261E] dark:bg-[#3D1A1A] dark:text-[#FF8A80]"
+                                ? "bg-status-success-bg text-status-success-text"
+                                : "bg-status-danger-bg text-status-danger-text"
                             )}
                           >
                             {t.type === "Gelir" ? "+ Gelir" : "- Gider"}
                           </span>
                         </td>
-                        <td className="py-3 px-4 text-[#1C211E] font-medium dark:text-[#ECF3EE]">
+                        <td className="py-3 px-4 text-text-primary font-medium">
                           {t.category}
                         </td>
-                        <td className="py-3 px-4 text-[#5F665F] whitespace-nowrap dark:text-[#A2B5A8]">
+                        <td className="py-3 px-4 text-text-secondary whitespace-nowrap">
                           {t.method}
                         </td>
-                        <td className="py-3 px-4 text-[#5F665F] whitespace-nowrap dark:text-[#A2B5A8]">
+                        <td className="py-3 px-4 text-text-secondary whitespace-nowrap">
                           {t.dentist}
                         </td>
                         <td
                           className={cn(
                             "py-3 px-4 text-right font-mono font-bold whitespace-nowrap text-sm",
-                            t.type === "Gelir" ? "text-[#2C6A3B] dark:text-[#76D28F]" : "text-[#B3261E] dark:text-[#FF8A80]"
+                            t.type === "Gelir" ? "text-status-success-text" : "text-status-danger-text"
                           )}
                         >
                           {t.type === "Gelir" ? "+" : "-"}
@@ -1244,7 +1244,7 @@ export default function FinansPage() {
                             <button
                               type="button"
                               onClick={() => handleLoadTransactionToForm(t)}
-                              className="rounded-lg p-1.5 text-[#5F665F] hover:bg-[#EEEBE4] hover:text-[#1C211E] transition-colors cursor-pointer dark:text-[#A2B5A8] dark:hover:bg-[#1E3026] dark:hover:text-[#ECF3EE]"
+                              className="rounded-lg p-1.5 text-text-secondary hover:bg-neutral-soft hover:text-text-primary transition-colors cursor-pointer"
                               title="Gider Kartında Düzenle"
                             >
                               <Pencil className="h-3.5 w-3.5" />
@@ -1252,7 +1252,7 @@ export default function FinansPage() {
                             <button
                               type="button"
                               onClick={() => setTransactionToDelete(t)}
-                              className="rounded-lg p-1.5 text-[#5F665F] hover:bg-[#FBE9E7] hover:text-[#B3261E] transition-colors cursor-pointer dark:text-[#A2B5A8] dark:hover:bg-[#3D1A1A] dark:hover:text-[#FF8A80]"
+                              className="rounded-lg p-1.5 text-text-secondary hover:bg-status-danger-bg hover:text-status-danger-text transition-colors cursor-pointer"
                               title="Kaydı Sil"
                             >
                               <Trash2 className="h-3.5 w-3.5" />
@@ -1273,34 +1273,34 @@ export default function FinansPage() {
       {/* Delete Confirmation Modal */}
       {transactionToDelete && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs p-4 animate-in fade-in duration-200">
-          <div className="w-full max-w-md rounded-2xl bg-[#FBFAF7] p-6 shadow-xl border border-[#E6E1D8] dark:bg-[#15221B] dark:border-[#243B2F]">
-            <div className="flex items-center gap-3 text-[#B3261E] mb-3 dark:text-[#FF8A80]">
-              <div className="rounded-xl bg-[#FBE9E7] p-2.5 dark:bg-[#3D1A1A]">
+          <div className="w-full max-w-md rounded-2xl bg-neutral-surface p-6 shadow-xl border border-neutral-border">
+            <div className="flex items-center gap-3 text-status-danger-text mb-3">
+              <div className="rounded-xl bg-status-danger-bg p-2.5">
                 <AlertTriangle className="h-6 w-6" />
               </div>
               <div>
-                <h3 className="text-base font-bold text-[#1C211E] dark:text-[#ECF3EE]">
+                <h3 className="text-base font-bold text-text-primary">
                   Kayıt Silinecek
                 </h3>
-                <p className="text-xs text-[#5F665F] dark:text-[#A2B5A8]">
+                <p className="text-xs text-text-secondary">
                   Bu işlem finansal raporlardan bu kaydı kaldırır.
                 </p>
               </div>
             </div>
 
-            <div className="my-4 rounded-xl bg-white p-3.5 border border-[#E6E1D8] text-xs dark:bg-[#1A2C23] dark:border-[#243B2F]">
-              <p className="font-semibold text-[#1C211E] dark:text-[#ECF3EE]">
+            <div className="my-4 rounded-xl bg-neutral-white p-3.5 border border-neutral-border text-xs">
+              <p className="font-semibold text-text-primary">
                 {transactionToDelete.patientName}
               </p>
-              <p className="text-[#5F665F] mt-1 dark:text-[#A2B5A8]">
+              <p className="text-text-secondary mt-1">
                 {transactionToDelete.category} • {transactionToDelete.date}
               </p>
               <p
                 className={cn(
                   "font-mono font-bold mt-2 text-sm",
                   transactionToDelete.type === "Gelir"
-                    ? "text-[#2C6A3B] dark:text-[#76D28F]"
-                    : "text-[#B3261E] dark:text-[#FF8A80]"
+                    ? "text-status-success-text"
+                    : "text-status-danger-text"
                 )}
               >
                 {transactionToDelete.type === "Gelir" ? "+" : "-"}
@@ -1312,14 +1312,14 @@ export default function FinansPage() {
               <button
                 type="button"
                 onClick={() => setTransactionToDelete(null)}
-                className="rounded-xl border border-[#E6E1D8] bg-[#EEEBE4] hover:bg-[#E6E1D8] px-4 py-2 text-xs font-semibold text-[#1C211E] transition-colors cursor-pointer dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE] dark:hover:bg-[#1E3026]"
+                className="rounded-xl border border-neutral-border bg-neutral-track hover:bg-neutral-border px-4 py-2 text-xs font-semibold text-text-primary transition-colors cursor-pointer"
               >
                 Vazgeç
               </button>
               <button
                 type="button"
                 onClick={confirmDelete}
-                className="rounded-xl bg-[#B3261E] hover:bg-[#9B1C1C] px-4 py-2 text-xs font-semibold text-white transition-colors cursor-pointer dark:bg-[#D32F2F] dark:hover:bg-[#B71C1C]"
+                className="rounded-xl bg-status-danger-text hover:bg-status-danger-text px-4 py-2 text-xs font-semibold text-white transition-colors cursor-pointer dark:hover:bg-status-danger-bg dark:text-neutral-bg"
               >
                 Evet, Sil
               </button>

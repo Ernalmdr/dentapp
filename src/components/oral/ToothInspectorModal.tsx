@@ -179,26 +179,26 @@ export function ToothInspectorModal({
         onClick={(e) => e.stopPropagation()}
         className={cn(
           "relative w-full max-w-4xl max-h-[92vh] flex flex-col rounded-2xl shadow-2xl overflow-hidden",
-          "bg-[#FAF8F5] border border-[#E6E1D8] text-[#1C211E]",
-          "dark:bg-[#15221B] dark:border-[#243B2F] dark:text-[#ECF3EE]"
+          "bg-neutral-surface border border-neutral-border text-text-primary",
+          "dark:bg-neutral-surface dark:border-neutral-border dark:text-text-primary"
         )}
       >
         {/* ================= MODAL HEADER ================= */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-[#E6E1D8] dark:border-[#243B2F] bg-white/70 dark:bg-[#121E17]/80 backdrop-blur-sm">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-neutral-border bg-neutral-white/70 dark:bg-neutral-white/80 backdrop-blur-sm">
           <div className="flex items-center gap-3">
-            <div className="flex items-center justify-center h-10 w-10 rounded-xl bg-[#1F3327]/10 text-[#1F3327] dark:bg-[#2F5A3D]/25 dark:text-[#76D28F] font-bold text-lg">
+            <div className="flex items-center justify-center h-10 w-10 rounded-xl bg-green-800/10 text-green-800 dark:bg-green-500/25 dark:text-status-success-text font-bold text-lg">
               #{toothNumber}
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h2 className="text-base sm:text-lg font-bold tracking-tight text-[#1C211E] dark:text-[#ECF3EE]">
+                <h2 className="text-base sm:text-lg font-bold tracking-tight text-text-primary">
                   {toothInfo.shortName}
                 </h2>
-                <span className="text-xs px-2 py-0.5 rounded-full font-medium bg-[#E7EEE6] text-[#2F5A3D] dark:bg-[#1E3026] dark:text-[#A2B5A8] border border-[#DDEBD8] dark:border-[#285A3B]/40">
+                <span className="text-xs px-2 py-0.5 rounded-full font-medium bg-green-50 text-green-500 dark:bg-neutral-soft dark:text-text-secondary border border-green-100 dark:border-green-500/40">
                   {toothInfo.groupTR}
                 </span>
               </div>
-              <p className="text-xs text-[#5F665F] dark:text-[#9EB1A4]">
+              <p className="text-xs text-text-secondary">
                 {toothInfo.quadrant} • FDI Kodu: <span className="font-semibold">{toothNumber}</span>
               </p>
             </div>
@@ -207,7 +207,7 @@ export function ToothInspectorModal({
           <div className="flex items-center gap-2">
             <button
               onClick={onClose}
-              className="p-2 rounded-xl text-[#5F665F] hover:text-[#1C211E] hover:bg-[#EEEBE4] dark:text-[#9EB1A4] dark:hover:text-[#ECF3EE] dark:hover:bg-[#1F3327] transition-colors"
+              className="p-2 rounded-xl text-text-secondary hover:text-text-primary hover:bg-neutral-soft transition-colors"
               title="Kapat (ESC)"
             >
               <X className="w-5 h-5" />
@@ -216,26 +216,26 @@ export function ToothInspectorModal({
         </div>
 
         {/* ================= MODAL BODY ================= */}
-        <div className="flex-1 overflow-y-auto grid grid-cols-1 md:grid-cols-12 divide-y md:divide-y-0 md:divide-x divide-[#E6E1D8] dark:divide-[#243B2F]">
+        <div className="flex-1 overflow-y-auto grid grid-cols-1 md:grid-cols-12 divide-y md:divide-y-0 md:divide-x divide-neutral-border">
           {/* ================= LEFT COLUMN: 3D REALISTIC VIEW & BEFORE/AFTER ================= */}
-          <div className="md:col-span-5 p-5 flex flex-col items-center justify-between bg-[#F5F2EA]/60 dark:bg-[#101A14]/50">
+          <div className="md:col-span-5 p-5 flex flex-col items-center justify-between bg-neutral-bg/60 dark:bg-neutral-bg/50">
             {/* Top Switcher: Before vs After */}
             <div className="w-full flex items-center justify-between mb-3">
-              <span className="text-xs font-semibold text-[#5F665F] dark:text-[#9EB1A4] flex items-center gap-1.5">
+              <span className="text-xs font-semibold text-text-secondary flex items-center gap-1.5">
                 <Eye className="w-3.5 h-3.5" />
                 Görsel Simülasyon
               </span>
 
               {/* Mode Toggle Pill */}
-              <div className="inline-flex p-0.5 rounded-lg bg-[#E6E1D8] dark:bg-[#1E3026] border border-[#D9D3C7] dark:border-[#285A3B]/40">
+              <div className="inline-flex p-0.5 rounded-lg bg-neutral-border border border-neutral-border-strong dark:border-green-500/40">
                 <button
                   type="button"
                   onClick={() => setMode("before")}
                   className={cn(
                     "px-3 py-1 text-xs font-semibold rounded-md transition-all",
                     mode === "before"
-                      ? "bg-white dark:bg-[#2D4536] text-[#1C211E] dark:text-white shadow-xs"
-                      : "text-[#5F665F] dark:text-[#9EB1A4] hover:text-[#1C211E]"
+                      ? "bg-neutral-white text-text-primary shadow-xs"
+                      : "text-text-secondary hover:text-text-primary"
                   )}
                 >
                   Mevcut (Öncesi)
@@ -246,18 +246,18 @@ export function ToothInspectorModal({
                   className={cn(
                     "px-3 py-1 text-xs font-semibold rounded-md transition-all flex items-center gap-1",
                     mode === "after"
-                      ? "bg-[#2F5A3D] text-white dark:bg-[#3F8F55] shadow-xs"
-                      : "text-[#5F665F] dark:text-[#9EB1A4] hover:text-[#1C211E]"
+                      ? "bg-green-500 text-white dark:bg-green-400 shadow-xs"
+                      : "text-text-secondary hover:text-text-primary"
                   )}
                 >
-                  <Sparkles className="w-3 h-3 text-[#A7F3D0]" />
+                  <Sparkles className="w-3 h-3 text-green-200" />
                   Hedef (Sonrası)
                 </button>
               </div>
             </div>
 
             {/* 3D Visualizer Canvas Box */}
-            <div className="relative w-full aspect-[4/5] max-w-[280px] my-2 flex items-center justify-center rounded-2xl bg-gradient-to-b from-white/90 to-[#EDE8DE]/90 dark:from-[#16251D] dark:to-[#0D1510] border border-[#E6E1D8] dark:border-[#243B2F] shadow-inner p-4 overflow-hidden">
+            <div className="relative w-full aspect-[4/5] max-w-[280px] my-2 flex items-center justify-center rounded-2xl bg-gradient-to-b from-neutral-white/90 to-neutral-bg/90 dark:from-neutral-white dark:to-neutral-bg border border-neutral-border shadow-inner p-4 overflow-hidden">
               {/* Subtle radial ambient glow behind tooth */}
               <div
                 className={cn(
@@ -291,11 +291,11 @@ export function ToothInspectorModal({
                     "inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold tracking-wide backdrop-blur-md shadow-xs border",
                     mode === "before"
                       ? hasCaries || hasEndo
-                        ? "bg-amber-500/15 border-amber-500/30 text-amber-800 dark:text-amber-300"
+                        ? "bg-event-yellow-border/15 border-event-yellow-border/30 text-status-danger-text dark:text-status-warning-text"
                         : isMissing
-                        ? "bg-slate-500/15 border-slate-500/30 text-slate-700 dark:text-slate-300"
-                        : "bg-emerald-500/15 border-emerald-500/30 text-emerald-800 dark:text-emerald-300"
-                      : "bg-[#2F5A3D]/20 border-[#3F8F55]/40 text-[#2F5A3D] dark:text-[#76D28F]"
+                        ? "bg-status-info-dot/15 border-status-info-dot/30 text-text-body"
+                        : "bg-status-success-dot/15 border-status-success-dot/30 text-green-500 dark:text-status-success-dot"
+                      : "bg-green-500/20 border-green-400/40 text-green-500 dark:text-status-success-text"
                   )}
                 >
                   {mode === "before" ? (
@@ -313,7 +313,7 @@ export function ToothInspectorModal({
                     </>
                   ) : (
                     <>
-                      <CheckCircle2 className="w-3 h-3 text-[#3F8F55]" />
+                      <CheckCircle2 className="w-3 h-3 text-green-400" />
                       {hasEndo
                         ? "Hermetik Kanal & Zirkon"
                         : hasImplant || isMissing
@@ -341,15 +341,15 @@ export function ToothInspectorModal({
 
             {/* Quick 3D View Angle Controls */}
             <div className="w-full flex items-center justify-center gap-1.5 pt-2">
-              <span className="text-[11px] text-[#5F665F] dark:text-[#9EB1A4] mr-1">3D Açı:</span>
+              <span className="text-[11px] text-text-secondary mr-1">3D Açı:</span>
               <button
                 type="button"
                 onClick={() => setViewAngle(0, 0)}
                 className={cn(
                   "px-2.5 py-1 text-[11px] font-medium rounded-lg border transition-all",
                   rotX === 0 && rotY === 0
-                    ? "bg-[#1F3327] text-white border-[#1F3327] dark:bg-[#285A3B] dark:border-[#3F8F55]"
-                    : "bg-white dark:bg-[#1E3026] border-[#E6E1D8] dark:border-[#243B2F] text-[#5F665F] dark:text-[#9EB1A4]"
+                    ? "bg-green-800 text-white border-green-800 dark:bg-green-500 dark:border-green-400"
+                    : "bg-neutral-white border-neutral-border text-text-secondary"
                 )}
               >
                 Ön Yüz
@@ -360,8 +360,8 @@ export function ToothInspectorModal({
                 className={cn(
                   "px-2.5 py-1 text-[11px] font-medium rounded-lg border transition-all",
                   rotY === -20
-                    ? "bg-[#1F3327] text-white border-[#1F3327] dark:bg-[#285A3B] dark:border-[#3F8F55]"
-                    : "bg-white dark:bg-[#1E3026] border-[#E6E1D8] dark:border-[#243B2F] text-[#5F665F] dark:text-[#9EB1A4]"
+                    ? "bg-green-800 text-white border-green-800 dark:bg-green-500 dark:border-green-400"
+                    : "bg-neutral-white border-neutral-border text-text-secondary"
                 )}
               >
                 Çapraz (3D)
@@ -372,8 +372,8 @@ export function ToothInspectorModal({
                 className={cn(
                   "px-2.5 py-1 text-[11px] font-medium rounded-lg border transition-all",
                   rotX !== 0 && rotY === 0
-                    ? "bg-[#1F3327] text-white border-[#1F3327] dark:bg-[#285A3B] dark:border-[#3F8F55]"
-                    : "bg-white dark:bg-[#1E3026] border-[#E6E1D8] dark:border-[#243B2F] text-[#5F665F] dark:text-[#9EB1A4]"
+                    ? "bg-green-800 text-white border-green-800 dark:bg-green-500 dark:border-green-400"
+                    : "bg-neutral-white border-neutral-border text-text-secondary"
                 )}
               >
                 Çiğneme / Oklüzal
@@ -382,17 +382,17 @@ export function ToothInspectorModal({
           </div>
 
           {/* ================= RIGHT COLUMN: CLINICAL DETAILS & TABS ================= */}
-          <div className="md:col-span-7 flex flex-col justify-between bg-white dark:bg-[#15221B]">
+          <div className="md:col-span-7 flex flex-col justify-between bg-neutral-white">
             {/* Tab navigation header */}
-            <div className="flex border-b border-[#E6E1D8] dark:border-[#243B2F] px-5 pt-3 gap-2 bg-[#FAF8F5]/80 dark:bg-[#121E17]/60">
+            <div className="flex border-b border-neutral-border px-5 pt-3 gap-2 bg-neutral-surface/80 dark:bg-neutral-surface/60">
               <button
                 type="button"
                 onClick={() => setActiveTab("diagnosis")}
                 className={cn(
                   "pb-2.5 px-3 text-xs sm:text-sm font-semibold border-b-2 transition-all flex items-center gap-1.5",
                   activeTab === "diagnosis"
-                    ? "border-[#2F5A3D] text-[#2F5A3D] dark:border-[#76D28F] dark:text-[#76D28F]"
-                    : "border-transparent text-[#5F665F] dark:text-[#9EB1A4] hover:text-[#1C211E]"
+                    ? "border-green-500 text-green-500 dark:border-status-success-text dark:text-status-success-text"
+                    : "border-transparent text-text-secondary hover:text-text-primary"
                 )}
               >
                 <Activity className="w-3.5 h-3.5" />
@@ -404,8 +404,8 @@ export function ToothInspectorModal({
                 className={cn(
                   "pb-2.5 px-3 text-xs sm:text-sm font-semibold border-b-2 transition-all flex items-center gap-1.5",
                   activeTab === "treatment"
-                    ? "border-[#2F5A3D] text-[#2F5A3D] dark:border-[#76D28F] dark:text-[#76D28F]"
-                    : "border-transparent text-[#5F665F] dark:text-[#9EB1A4] hover:text-[#1C211E]"
+                    ? "border-green-500 text-green-500 dark:border-status-success-text dark:text-status-success-text"
+                    : "border-transparent text-text-secondary hover:text-text-primary"
                 )}
               >
                 <Stethoscope className="w-3.5 h-3.5" />
@@ -417,8 +417,8 @@ export function ToothInspectorModal({
                 className={cn(
                   "pb-2.5 px-3 text-xs sm:text-sm font-semibold border-b-2 transition-all flex items-center gap-1.5",
                   activeTab === "prognosis"
-                    ? "border-[#2F5A3D] text-[#2F5A3D] dark:border-[#76D28F] dark:text-[#76D28F]"
-                    : "border-transparent text-[#5F665F] dark:text-[#9EB1A4] hover:text-[#1C211E]"
+                    ? "border-green-500 text-green-500 dark:border-status-success-text dark:text-status-success-text"
+                    : "border-transparent text-text-secondary hover:text-text-primary"
                 )}
               >
                 <ShieldCheck className="w-3.5 h-3.5" />
@@ -432,27 +432,27 @@ export function ToothInspectorModal({
               {activeTab === "diagnosis" && (
                 <div className="space-y-4">
                   {/* Depth Progress Card */}
-                  <div className="p-4 rounded-xl bg-[#F7F5EE] dark:bg-[#1B2B21] border border-[#E6E1D8] dark:border-[#285A3B]/40">
+                  <div className="p-4 rounded-xl bg-neutral-track border border-neutral-border dark:border-neutral-border/40">
                     <div className="flex items-center justify-between text-xs mb-1.5">
-                      <span className="font-semibold text-[#1C211E] dark:text-[#ECF3EE]">
+                      <span className="font-semibold text-text-primary">
                         Patolojik Derinlik Derecesi
                       </span>
-                      <span className="font-bold text-amber-700 dark:text-amber-400">
+                      <span className="font-bold text-status-danger-text dark:text-status-warning-text">
                         {hasEndo ? "%85 (Pulpa İntikamı)" : hasCaries ? "%60 (Dentin Kavitasyonu)" : "%0 (Sağlıklı)"}
                       </span>
                     </div>
 
                     {/* Multi-stage anatomical depth bar */}
-                    <div className="w-full h-3 rounded-full bg-[#E0DDD5] dark:bg-[#121E17] overflow-hidden flex">
+                    <div className="w-full h-3 rounded-full bg-neutral-glass dark:bg-neutral-surface overflow-hidden flex">
                       <div
                         className={cn(
                           "h-full transition-all duration-500",
-                          hasEndo ? "w-full bg-rose-500" : hasCaries ? "w-3/5 bg-amber-500" : "w-1/10 bg-emerald-500"
+                          hasEndo ? "w-full bg-status-danger-text" : hasCaries ? "w-3/5 bg-event-yellow-border" : "w-1/10 bg-status-success-dot"
                         )}
                       />
                     </div>
 
-                    <div className="flex justify-between text-[10px] text-[#5F665F] dark:text-[#9EB1A4] mt-1.5">
+                    <div className="flex justify-between text-[10px] text-text-secondary mt-1.5">
                       <span>Mine Tabakası</span>
                       <span>Dentin Kanalları</span>
                       <span>Pulpa & Kök</span>
@@ -461,40 +461,40 @@ export function ToothInspectorModal({
 
                   {/* Diagnostic details grid */}
                   <div className="grid grid-cols-2 gap-3">
-                    <div className="p-3 rounded-xl bg-white dark:bg-[#1A2920] border border-[#E6E1D8] dark:border-[#243B2F]">
-                      <div className="text-[11px] text-[#5F665F] dark:text-[#9EB1A4]">Vitalite & Termal Test</div>
-                      <div className="text-sm font-semibold mt-0.5 text-[#1C211E] dark:text-[#ECF3EE] flex items-center gap-1.5">
-                        <HeartPulse className="w-4 h-4 text-rose-500" />
+                    <div className="p-3 rounded-xl bg-neutral-white border border-neutral-border">
+                      <div className="text-[11px] text-text-secondary">Vitalite & Termal Test</div>
+                      <div className="text-sm font-semibold mt-0.5 text-text-primary flex items-center gap-1.5">
+                        <HeartPulse className="w-4 h-4 text-status-danger-text" />
                         {hasEndo ? "Hipersensitif / Nekroz" : hasCaries ? "Hafif Hassasiyet (+)" : "Normoreaktif (+)"}
                       </div>
                     </div>
 
-                    <div className="p-3 rounded-xl bg-white dark:bg-[#1A2920] border border-[#E6E1D8] dark:border-[#243B2F]">
-                      <div className="text-[11px] text-[#5F665F] dark:text-[#9EB1A4]">Periapikal Kemik Durumu</div>
-                      <div className="text-sm font-semibold mt-0.5 text-[#1C211E] dark:text-[#ECF3EE] flex items-center gap-1.5">
-                        <ShieldCheck className="w-4 h-4 text-[#3F8F55]" />
+                    <div className="p-3 rounded-xl bg-neutral-white border border-neutral-border">
+                      <div className="text-[11px] text-text-secondary">Periapikal Kemik Durumu</div>
+                      <div className="text-sm font-semibold mt-0.5 text-text-primary flex items-center gap-1.5">
+                        <ShieldCheck className="w-4 h-4 text-green-400" />
                         {hasEndo ? "Hafif PDL Genişlemesi" : "Normal Lamina Dura"}
                       </div>
                     </div>
 
-                    <div className="p-3 rounded-xl bg-white dark:bg-[#1A2920] border border-[#E6E1D8] dark:border-[#243B2F]">
-                      <div className="text-[11px] text-[#5F665F] dark:text-[#9EB1A4]">Çiğneme / Perküsyon</div>
-                      <div className="text-sm font-semibold mt-0.5 text-[#1C211E] dark:text-[#ECF3EE]">
+                    <div className="p-3 rounded-xl bg-neutral-white border border-neutral-border">
+                      <div className="text-[11px] text-text-secondary">Çiğneme / Perküsyon</div>
+                      <div className="text-sm font-semibold mt-0.5 text-text-primary">
                         {hasEndo ? "Aksiyal Hassasiyet Var" : "Asemptomatik (Ağrısız)"}
                       </div>
                     </div>
 
-                    <div className="p-3 rounded-xl bg-white dark:bg-[#1A2920] border border-[#E6E1D8] dark:border-[#243B2F]">
-                      <div className="text-[11px] text-[#5F665F] dark:text-[#9EB1A4]">Klinik Teşhis Kodu</div>
-                      <div className="text-sm font-semibold mt-0.5 text-[#2F5A3D] dark:text-[#76D28F]">
+                    <div className="p-3 rounded-xl bg-neutral-white border border-neutral-border">
+                      <div className="text-[11px] text-text-secondary">Klinik Teşhis Kodu</div>
+                      <div className="text-sm font-semibold mt-0.5 text-green-500 dark:text-status-success-text">
                         {hasEndo ? "K04.0 (Akut Pulpitis)" : hasCaries ? "K02.1 (Dentin Çürüğü)" : "K00.0 (Sağlıklı)"}
                       </div>
                     </div>
                   </div>
 
                   {/* Doctor's clinical observation note */}
-                  <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/20 text-xs text-amber-900 dark:text-amber-200 flex items-start gap-2.5">
-                    <Info className="w-4 h-4 shrink-0 text-amber-600 dark:text-amber-400 mt-0.5" />
+                  <div className="p-3.5 rounded-xl bg-event-yellow-border/10 border border-event-yellow-border/20 text-xs text-status-warning-text flex items-start gap-2.5">
+                    <Info className="w-4 h-4 shrink-0 text-status-warning-dot dark:text-status-warning-text mt-0.5" />
                     <div>
                       <p className="font-semibold">Klinik Hekim Görüşü:</p>
                       <p className="mt-0.5 leading-relaxed text-[11px] opacity-90">
@@ -514,10 +514,10 @@ export function ToothInspectorModal({
               {/* TAB 2: RECOMMENDED TREATMENT PROTOCOL */}
               {activeTab === "treatment" && (
                 <div className="space-y-3">
-                  <div className="p-3 rounded-xl bg-[#2F5A3D]/10 dark:bg-[#285A3B]/25 border border-[#2F5A3D]/30 dark:border-[#3F8F55]/40 flex items-center justify-between">
+                  <div className="p-3 rounded-xl bg-green-500/10 dark:bg-green-500/25 border border-green-500/30 dark:border-green-400/40 flex items-center justify-between">
                     <div>
-                      <div className="text-[11px] text-[#5F665F] dark:text-[#A2B5A8]">Önerilen Ana Tedavi</div>
-                      <div className="text-sm font-bold text-[#1C211E] dark:text-[#ECF3EE]">
+                      <div className="text-[11px] text-text-secondary">Önerilen Ana Tedavi</div>
+                      <div className="text-sm font-bold text-text-primary">
                         {hasEndo
                           ? "Mikroskobik Kök Kanal Tedavisi + Zirkonyum Kron"
                           : hasImplant || isMissing
@@ -527,14 +527,14 @@ export function ToothInspectorModal({
                           : "Mikrohibrit Kompozit Dolgu (Estelite)"}
                       </div>
                     </div>
-                    <span className="text-xs px-2.5 py-1 rounded-lg font-bold bg-[#2F5A3D] text-white dark:bg-[#3F8F55]">
+                    <span className="text-xs px-2.5 py-1 rounded-lg font-bold bg-green-500 text-white dark:bg-green-400">
                       1 Seans • ~45 Dk
                     </span>
                   </div>
 
                   {/* Step by step treatment procedure */}
                   <div className="space-y-2">
-                    <div className="text-xs font-bold text-[#1C211E] dark:text-[#ECF3EE]">
+                    <div className="text-xs font-bold text-text-primary">
                       Adım Adım Tedavi Akışı:
                     </div>
 
@@ -548,14 +548,14 @@ export function ToothInspectorModal({
                       ].map((item) => (
                         <div
                           key={item.step}
-                          className="flex items-start gap-2.5 p-2 rounded-lg bg-[#FAF8F5] dark:bg-[#1A2920] border border-[#E6E1D8]/60 dark:border-[#243B2F]/60"
+                          className="flex items-start gap-2.5 p-2 rounded-lg bg-neutral-white border border-neutral-border/60"
                         >
-                          <div className="h-5 w-5 rounded-full bg-[#1F3327] dark:bg-[#3F8F55] text-white flex items-center justify-center font-bold text-[10px] shrink-0 mt-0.5">
+                          <div className="h-5 w-5 rounded-full bg-green-800 dark:bg-green-400 text-white flex items-center justify-center font-bold text-[10px] shrink-0 mt-0.5">
                             {item.step}
                           </div>
                           <div className="flex-1">
-                            <span className="font-semibold text-[#1C211E] dark:text-[#ECF3EE]">{item.title}: </span>
-                            <span className="text-[#5F665F] dark:text-[#9EB1A4] text-[11px]">{item.desc}</span>
+                            <span className="font-semibold text-text-primary">{item.title}: </span>
+                            <span className="text-text-secondary text-[11px]">{item.desc}</span>
                           </div>
                         </div>
                       ))}
@@ -568,43 +568,43 @@ export function ToothInspectorModal({
               {activeTab === "prognosis" && (
                 <div className="space-y-4">
                   <div className="grid grid-cols-2 gap-3">
-                    <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-center">
-                      <div className="text-2xl font-black text-emerald-800 dark:text-emerald-300">%98.4</div>
-                      <div className="text-xs font-semibold text-emerald-900 dark:text-emerald-200 mt-0.5">
+                    <div className="p-4 rounded-xl bg-status-success-dot/10 border border-status-success-dot/20 text-center">
+                      <div className="text-2xl font-black text-green-500 dark:text-status-success-dot">%98.4</div>
+                      <div className="text-xs font-semibold text-green-600 dark:text-green-200 mt-0.5">
                         Klinik Başarı Oranı
                       </div>
-                      <div className="text-[10px] text-emerald-700 dark:text-emerald-400 mt-1">
+                      <div className="text-[10px] text-status-success-text dark:text-status-success-dot mt-1">
                         10 Yıllık literatür takibi
                       </div>
                     </div>
 
-                    <div className="p-4 rounded-xl bg-blue-500/10 border border-blue-500/20 text-center">
-                      <div className="text-2xl font-black text-blue-800 dark:text-blue-300">9.8 / 10</div>
-                      <div className="text-xs font-semibold text-blue-900 dark:text-blue-200 mt-0.5">
+                    <div className="p-4 rounded-xl bg-status-info-dot/10 border border-status-info-dot/20 text-center">
+                      <div className="text-2xl font-black text-status-info-text">9.8 / 10</div>
+                      <div className="text-xs font-semibold text-status-info-text dark:text-text-body mt-0.5">
                         Estetik Memnuniyet
                       </div>
-                      <div className="text-[10px] text-blue-700 dark:text-blue-400 mt-1">
+                      <div className="text-[10px] text-status-info-dot mt-1">
                         VITA A2 doğal ışık uyumu
                       </div>
                     </div>
                   </div>
 
-                  <div className="p-3.5 rounded-xl bg-white dark:bg-[#1A2920] border border-[#E6E1D8] dark:border-[#243B2F] space-y-2">
-                    <div className="text-xs font-bold text-[#1C211E] dark:text-[#ECF3EE] flex items-center gap-1.5">
-                      <ShieldCheck className="w-4 h-4 text-[#3F8F55]" />
+                  <div className="p-3.5 rounded-xl bg-neutral-white border border-neutral-border space-y-2">
+                    <div className="text-xs font-bold text-text-primary flex items-center gap-1.5">
+                      <ShieldCheck className="w-4 h-4 text-green-400" />
                       Hastaya Sağlanan Avantajlar:
                     </div>
-                    <ul className="text-xs space-y-1.5 text-[#5F665F] dark:text-[#9EB1A4]">
+                    <ul className="text-xs space-y-1.5 text-text-secondary">
                       <li className="flex items-center gap-2">
-                        <Check className="w-3.5 h-3.5 text-[#3F8F55] shrink-0" />
+                        <Check className="w-3.5 h-3.5 text-green-400 shrink-0" />
                         Doğal çiğneme kuvvetine %100 dayanıklı biyomekanik direnç.
                       </li>
                       <li className="flex items-center gap-2">
-                        <Check className="w-3.5 h-3.5 text-[#3F8F55] shrink-0" />
+                        <Check className="w-3.5 h-3.5 text-green-400 shrink-0" />
                         Sıcak/soğuk hassasiyetini tamamen ortadan kaldıran sızdırmaz mühürleme.
                       </li>
                       <li className="flex items-center gap-2">
-                        <Check className="w-3.5 h-3.5 text-[#3F8F55] shrink-0" />
+                        <Check className="w-3.5 h-3.5 text-green-400 shrink-0" />
                         Renk değiştirmez nano-dolgulu estetik yüzey cilası.
                       </li>
                     </ul>
@@ -614,13 +614,13 @@ export function ToothInspectorModal({
             </div>
 
             {/* ================= MODAL FOOTER ACTIONS ================= */}
-            <div className="p-4 border-t border-[#E6E1D8] dark:border-[#243B2F] bg-[#FAF8F5] dark:bg-[#121E17]/90 flex items-center justify-between gap-3">
+            <div className="p-4 border-t border-neutral-border bg-neutral-surface dark:bg-neutral-surface/90 flex items-center justify-between gap-3">
               <div className="flex items-center gap-2">
                 {onPrintPatientForm && (
                   <button
                     type="button"
                     onClick={() => onPrintPatientForm(toothNumber)}
-                    className="px-3 py-2 text-xs font-medium rounded-xl border border-[#D9D3C7] dark:border-[#285A3B] text-[#5F665F] dark:text-[#A2B5A8] hover:bg-white dark:hover:bg-[#1E3026] transition-colors flex items-center gap-1.5"
+                    className="px-3 py-2 text-xs font-medium rounded-xl border border-neutral-border-strong dark:border-green-500 text-text-secondary hover:bg-neutral-white transition-colors flex items-center gap-1.5"
                   >
                     <FileText className="w-3.5 h-3.5" />
                     <span className="hidden sm:inline">Hasta Bilgilendirme</span> Formu
@@ -632,7 +632,7 @@ export function ToothInspectorModal({
                 <button
                   type="button"
                   onClick={onClose}
-                  className="px-4 py-2 text-xs font-semibold rounded-xl border border-[#D9D3C7] dark:border-[#243B2F] text-[#5F665F] dark:text-[#9EB1A4] hover:bg-white dark:hover:bg-[#1E3026] transition-colors"
+                  className="px-4 py-2 text-xs font-semibold rounded-xl border border-neutral-border text-text-secondary hover:bg-neutral-white transition-colors"
                 >
                   Kapat
                 </button>
@@ -644,8 +644,8 @@ export function ToothInspectorModal({
                   className={cn(
                     "px-4 py-2 text-xs font-bold rounded-xl text-white transition-all shadow-sm flex items-center gap-1.5",
                     isConfirmed
-                      ? "bg-emerald-600 text-white"
-                      : "bg-[#1F3327] hover:bg-[#2D4536] dark:bg-[#2F5A3D] dark:hover:bg-[#3F8F55]"
+                      ? "bg-status-success-dot text-white dark:text-neutral-bg"
+                      : "bg-green-800 hover:bg-green-600 dark:bg-green-500 dark:hover:bg-green-400"
                   )}
                 >
                   {isConfirmed ? (
@@ -655,7 +655,7 @@ export function ToothInspectorModal({
                     </>
                   ) : (
                     <>
-                      <Sparkles className="w-3.5 h-3.5 text-[#A7F3D0]" />
+                      <Sparkles className="w-3.5 h-3.5 text-green-200" />
                       Tedaviyi Planla & Onayla
                     </>
                   )}

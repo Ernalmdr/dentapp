@@ -45,7 +45,7 @@ import { useClinicToday, type ClinicToday } from "@/lib/use-clinic-today";
 export default function RandevularPage() {
   const today = useClinicToday();
   // The calendar depends on today's date, which is only known in the browser.
-  if (!today) return <div className="p-6 text-sm text-[#5F665F] dark:text-[#A2B5A8]">Takvim yükleniyor...</div>;
+  if (!today) return <div className="p-6 text-sm text-text-secondary">Takvim yükleniyor...</div>;
   return <RandevularCalendar today={today} />;
 }
 
@@ -117,17 +117,17 @@ function RandevularCalendar({ today }: { today: ClinicToday }) {
     switch (status) {
       case "Tamamlandı":
         // Event/Green: #DDE7D9 / #C5D6C0 -> dark: #173022 / #26533B
-        return "bg-[#DDE7D9] border-[#C5D6C0] text-[#1F3327] dark:bg-[#173022] dark:border-[#26533B] dark:text-[#A7F3D0]";
+        return "bg-event-green-bg border-event-green-border text-green-800 dark:text-green-200";
       case "Devam Ediyor":
         // Event/Purple: #E6DFF1 / #D3C7E6 -> dark: #241E38 / #3D325C
-        return "bg-[#E6DFF1] border-[#D3C7E6] text-[#2C5282] dark:bg-[#241E38] dark:border-[#3D325C] dark:text-[#C4B5FD]";
+        return "bg-event-purple-bg border-event-purple-border text-status-info-text";
       case "İptal":
         // Event/Red: #F4D9D6 / #E8BFBA -> dark: #341818 / #572727
-        return "bg-[#F4D9D6] border-[#E8BFBA] text-[#B3261E] dark:bg-[#341818] dark:border-[#572727] dark:text-[#FCA5A5] opacity-80";
+        return "bg-event-red-bg border-event-red-border text-status-danger-text opacity-80";
       case "Bekliyor":
       default:
         // Event/Yellow: #F7E9C9 / #E9D3A0 -> dark: #332514 / #573F22
-        return "bg-[#F7E9C9] border-[#E9D3A0] text-[#7A5320] dark:bg-[#332514] dark:border-[#573F22] dark:text-[#FDE68A]";
+        return "bg-event-yellow-bg border-event-yellow-border text-status-warning-text";
     }
   };
 
@@ -136,27 +136,27 @@ function RandevularCalendar({ today }: { today: ClinicToday }) {
       case "Tamamlandı":
         return (
           <span
-            className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold shadow-2xs shrink-0 bg-[#E2EEDD] text-[#2C6A3B] border border-[#C9DDC3] dark:bg-[#1A3324] dark:text-[#4ADE80] dark:border-[#2D5A3C]"
+            className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold shadow-2xs shrink-0 bg-status-success-bg text-status-success-text border border-green-200 dark:border-green-500"
           >
-            <span className="h-1.5 w-1.5 rounded-full bg-[#3F8F55] shrink-0" />
+            <span className="h-1.5 w-1.5 rounded-full bg-green-400 shrink-0" />
             Tamamlandı
           </span>
         );
       case "Devam Ediyor":
         return (
           <span
-            className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold shadow-2xs shrink-0 bg-[#E3ECF7] text-[#2C5282] border border-[#C5D6E8] dark:bg-[#172B3C] dark:text-[#7BAEF0] dark:border-[#23425E]"
+            className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold shadow-2xs shrink-0 bg-status-info-bg text-status-info-text border border-event-purple-border"
           >
-            <span className="h-1.5 w-1.5 rounded-full bg-[#4A78B5] animate-pulse shrink-0" />
+            <span className="h-1.5 w-1.5 rounded-full bg-status-info-dot animate-pulse shrink-0" />
             Devam Ediyor
           </span>
         );
       case "İptal":
         return (
           <span
-            className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold shrink-0 bg-[#FBE9E7] text-[#B3261E] border border-[#F3D0CC] dark:bg-[#3B1C1B] dark:text-[#F87171] dark:border-[#5A2422]"
+            className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold shrink-0 bg-status-danger-bg text-status-danger-text border border-status-danger-border"
           >
-            <span className="h-1.5 w-1.5 rounded-full bg-[#B3261E] shrink-0" />
+            <span className="h-1.5 w-1.5 rounded-full bg-status-danger-text shrink-0" />
             İptal
           </span>
         );
@@ -164,9 +164,9 @@ function RandevularCalendar({ today }: { today: ClinicToday }) {
       default:
         return (
           <span
-            className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold shadow-2xs shrink-0 bg-[#F3EADB] text-[#7A5320] border border-[#EADFC8] dark:bg-[#342817] dark:text-[#E2B77A] dark:border-[#523E23]"
+            className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold shadow-2xs shrink-0 bg-status-warning-bg text-status-warning-text border border-highlight-price-border"
           >
-            <span className="h-1.5 w-1.5 rounded-full bg-[#B07D47] shrink-0" />
+            <span className="h-1.5 w-1.5 rounded-full bg-status-warning-dot shrink-0" />
             Bekliyor
           </span>
         );
@@ -317,7 +317,7 @@ function RandevularCalendar({ today }: { today: ClinicToday }) {
           <div className="flex items-center gap-2">
             <button
               onClick={() => handleOpenSlotCreate("Per", "10:30")}
-              className="flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold text-white transition-all shadow-xs hover:shadow-md cursor-pointer bg-[#1F3327] hover:bg-[#2D3A32] dark:bg-[#2D4C3C] dark:hover:bg-[#345844]"
+              className="flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold text-white transition-all shadow-xs hover:shadow-md cursor-pointer bg-green-800 hover:bg-green-700 dark:bg-neutral-border-strong dark:hover:bg-green-500"
             >
               <Plus className="h-4 w-4" />
               + Yeni Randevu
@@ -328,22 +328,22 @@ function RandevularCalendar({ today }: { today: ClinicToday }) {
 
       {/* Calendar Controls */}
       <div
-        className="flex flex-wrap items-center justify-between gap-4 rounded-2xl p-4 shadow-xs bg-[#FBFAF7] border border-[#E6E1D8] dark:bg-[#15221B] dark:border-[#243B2F]"
+        className="flex flex-wrap items-center justify-between gap-4 rounded-2xl p-4 shadow-xs bg-neutral-surface border border-neutral-border"
       >
         {/* Period navigation */}
         <div className="flex items-center gap-3 flex-wrap">
           <div
-            className="flex items-center rounded-xl overflow-hidden shadow-2xs bg-white dark:bg-[#1A2B21] border border-[#E6E1D8] dark:border-[#243B2F]"
+            className="flex items-center rounded-xl overflow-hidden shadow-2xs bg-neutral-white border border-neutral-border"
           >
             <button
               type="button"
               onClick={handlePrevPeriod}
-              className="p-2 transition-colors cursor-pointer hover:bg-[#EEEBE4] dark:hover:bg-[#243B2F] text-[#1C211E] dark:text-[#ECF3EE]"
+              className="p-2 transition-colors cursor-pointer hover:bg-neutral-soft text-text-primary"
             >
               <ChevronLeft className="h-4 w-4" />
             </button>
             <span
-              className="px-3 text-xs font-bold select-none text-[#1C211E] dark:text-[#ECF3EE] min-w-[140px] text-center"
+              className="px-3 text-xs font-bold select-none text-text-primary min-w-[140px] text-center"
             >
               {desktopViewMode === "month"
                 ? activeMonthLabel
@@ -354,7 +354,7 @@ function RandevularCalendar({ today }: { today: ClinicToday }) {
             <button
               type="button"
               onClick={handleNextPeriod}
-              className="p-2 transition-colors cursor-pointer hover:bg-[#EEEBE4] dark:hover:bg-[#243B2F] text-[#1C211E] dark:text-[#ECF3EE]"
+              className="p-2 transition-colors cursor-pointer hover:bg-neutral-soft text-text-primary"
             >
               <ChevronRight className="h-4 w-4" />
             </button>
@@ -363,13 +363,13 @@ function RandevularCalendar({ today }: { today: ClinicToday }) {
           <button
             type="button"
             onClick={handleGoToday}
-            className="text-xs font-bold px-3 py-1.5 rounded-xl bg-[#DDEBD8] border border-[#C9DDC3] text-[#1F3327] hover:bg-[#C9DDC3]/70 dark:bg-[#1E3527] dark:border-[#2D4C3C] dark:text-[#9AB395] transition-colors cursor-pointer"
+            className="text-xs font-bold px-3 py-1.5 rounded-xl bg-green-100 border border-green-200 text-green-800 hover:bg-green-200/70 dark:bg-neutral-soft dark:border-neutral-border-strong dark:text-text-secondary transition-colors cursor-pointer"
           >
             Bugün
           </button>
 
           {/* Desktop View Mode Switcher (Ay / Hafta / Gün) */}
-          <div className="hidden md:flex items-center p-1 rounded-xl bg-[#EEEBE4] border border-[#E6E1D8] dark:bg-[#1A2B21] dark:border-[#243B2F]">
+          <div className="hidden md:flex items-center p-1 rounded-xl bg-neutral-track border border-neutral-border">
             {(
               [
                 { id: "month", label: "Ay" },
@@ -383,8 +383,8 @@ function RandevularCalendar({ today }: { today: ClinicToday }) {
                 onClick={() => setDesktopViewMode(mode.id)}
                 className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                   desktopViewMode === mode.id
-                    ? "bg-[#1F3327] text-white shadow-xs dark:bg-[#2D4C3C]"
-                    : "text-[#5F665F] dark:text-[#A2B5A8] hover:text-[#1C211E] dark:hover:text-[#ECF3EE]"
+                    ? "bg-green-800 text-white shadow-xs dark:bg-neutral-border-strong"
+                    : "text-text-secondary hover:text-text-primary"
                 }`}
               >
                 {mode.label}
@@ -395,7 +395,7 @@ function RandevularCalendar({ today }: { today: ClinicToday }) {
           <button
             onClick={handleRefresh}
             title="Randevuları veritabanından yenile"
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer bg-[#EEEBE4] border border-[#E6E1D8] text-[#1C211E] hover:bg-[#E6E1D8] dark:bg-[#1A2B21] dark:border-[#243B2F] dark:text-[#ECF3EE] dark:hover:bg-[#243B2F]"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer bg-neutral-track border border-neutral-border text-text-primary hover:bg-neutral-border"
           >
             <RotateCcw className="h-3 w-3" />
             Yenile
@@ -403,14 +403,14 @@ function RandevularCalendar({ today }: { today: ClinicToday }) {
         </div>
 
         {/* Mobile View Toggle Buttons (< md) */}
-        <div className="flex md:hidden items-center w-full sm:w-auto p-1 rounded-xl bg-[#EEEBE4] border border-[#E6E1D8] dark:bg-[#1A2B21] dark:border-[#243B2F]">
+        <div className="flex md:hidden items-center w-full sm:w-auto p-1 rounded-xl bg-neutral-track border border-neutral-border">
           <button
             type="button"
             onClick={() => setMobileViewMode("agenda")}
             className={`flex-1 sm:flex-none flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
               mobileViewMode === "agenda"
-                ? "bg-[#1F3327] text-white shadow-xs dark:bg-[#2D4C3C]"
-                : "text-[#5F665F] dark:text-[#A2B5A8] hover:text-[#1C211E] dark:hover:text-[#ECF3EE]"
+                ? "bg-green-800 text-white shadow-xs dark:bg-neutral-border-strong"
+                : "text-text-secondary hover:text-text-primary"
             }`}
           >
             <List className="h-3.5 w-3.5" />
@@ -421,8 +421,8 @@ function RandevularCalendar({ today }: { today: ClinicToday }) {
             onClick={() => setMobileViewMode("grid")}
             className={`flex-1 sm:flex-none flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
               mobileViewMode === "grid"
-                ? "bg-[#1F3327] text-white shadow-xs dark:bg-[#2D4C3C]"
-                : "text-[#5F665F] dark:text-[#A2B5A8] hover:text-[#1C211E] dark:hover:text-[#ECF3EE]"
+                ? "bg-green-800 text-white shadow-xs dark:bg-neutral-border-strong"
+                : "text-text-secondary hover:text-text-primary"
             }`}
           >
             <CalendarDays className="h-3.5 w-3.5" />
@@ -432,13 +432,13 @@ function RandevularCalendar({ today }: { today: ClinicToday }) {
 
         {/* Filters */}
         <div className="flex flex-wrap items-center gap-3">
-          <div className="flex items-center gap-2 text-xs font-medium text-[#5F665F] dark:text-[#A2B5A8]">
+          <div className="flex items-center gap-2 text-xs font-medium text-text-secondary">
             <Filter className="h-3.5 w-3.5" />
             <span>Hekim:</span>
             <select
               value={selectedDentist}
               onChange={(e) => setSelectedDentist(e.target.value)}
-              className="h-9 rounded-xl px-3 text-xs font-semibold outline-none bg-white dark:bg-[#1A2B21] border border-[#E6E1D8] dark:border-[#243B2F] text-[#1C211E] dark:text-[#ECF3EE]"
+              className="h-9 rounded-xl px-3 text-xs font-semibold outline-none bg-neutral-white border border-neutral-border text-text-primary"
             >
               <option value="Tüm Hekimler">Tüm Hekimler</option>
               <option value="Dr. Selin Yılmaz">Dr. Selin Yılmaz</option>
@@ -446,12 +446,12 @@ function RandevularCalendar({ today }: { today: ClinicToday }) {
             </select>
           </div>
 
-          <div className="flex items-center gap-2 text-xs font-medium text-[#5F665F] dark:text-[#A2B5A8]">
+          <div className="flex items-center gap-2 text-xs font-medium text-text-secondary">
             <span>Durum:</span>
             <select
               value={selectedStatus}
               onChange={(e) => setSelectedStatus(e.target.value)}
-              className="h-9 rounded-xl px-3 text-xs font-semibold outline-none bg-white dark:bg-[#1A2B21] border border-[#E6E1D8] dark:border-[#243B2F] text-[#1C211E] dark:text-[#ECF3EE]"
+              className="h-9 rounded-xl px-3 text-xs font-semibold outline-none bg-neutral-white border border-neutral-border text-text-primary"
             >
               <option value="Tümü">Tüm Durumlar</option>
               <option value="Bekliyor">Bekliyor</option>
@@ -480,15 +480,15 @@ function RandevularCalendar({ today }: { today: ClinicToday }) {
                     onClick={() => setMobileDay(day.key)}
                     className={`flex flex-col items-center justify-center flex-1 min-w-[50px] py-2 px-1 rounded-2xl transition-all cursor-pointer border ${
                       isSelected
-                        ? "bg-[#1F3327] text-white border-[#1F3327] shadow-sm dark:bg-[#2D4C3C] dark:border-[#345844]"
+                        ? "bg-green-800 text-white border-green-800 shadow-sm dark:bg-neutral-border-strong dark:border-green-500"
                         : day.isToday
-                        ? "bg-[#DDEBD8]/60 border-[#C9DDC3] text-[#1F3327] dark:bg-[#1E3527] dark:border-[#2D4C3C] dark:text-[#9AB395]"
-                        : "bg-[#FBFAF7] border-[#E6E1D8] text-[#1C211E] dark:bg-[#15221B] dark:border-[#243B2F] dark:text-[#ECF3EE] hover:bg-[#EEEBE4] dark:hover:bg-[#1A2B21]"
+                        ? "bg-green-100/60 border-green-200 text-green-800 dark:bg-neutral-soft dark:border-neutral-border-strong dark:text-text-secondary"
+                        : "bg-neutral-surface border-neutral-border text-text-primary hover:bg-neutral-track"
                     }`}
                   >
                     <span
                       className={`text-[10px] font-bold uppercase tracking-wider ${
-                        isSelected ? "text-white/80" : "text-[#8A8F89] dark:text-[#A2B5A8]"
+                        isSelected ? "text-white/80" : "text-text-placeholder"
                       }`}
                     >
                       {day.key}
@@ -502,7 +502,7 @@ function RandevularCalendar({ today }: { today: ClinicToday }) {
                           className={`text-[9px] font-bold px-1 rounded ${
                             isSelected
                               ? "bg-white/20 text-white"
-                              : "bg-[#2C6A3B]/10 text-[#2C6A3B] dark:text-[#4ADE80]"
+                              : "bg-status-success-text/10 text-status-success-text"
                           }`}
                         >
                           Bugün
@@ -511,7 +511,7 @@ function RandevularCalendar({ today }: { today: ClinicToday }) {
                       {dayApts.length > 0 && !day.isToday && (
                         <span
                           className={`h-1.5 w-1.5 rounded-full ${
-                            isSelected ? "bg-white" : "bg-[#2C6A3B] dark:bg-[#4ADE80]"
+                            isSelected ? "bg-white" : "bg-status-success-text"
                           }`}
                         />
                       )}
@@ -524,20 +524,20 @@ function RandevularCalendar({ today }: { today: ClinicToday }) {
             {/* Seçili Gün Başlığı & Randevu Özeti */}
             <div className="flex items-center justify-between px-1 text-xs">
               <div className="flex items-center gap-2">
-                <span className="font-serif font-bold text-sm text-[#1C211E] dark:text-[#ECF3EE]">
+                <span className="font-serif font-bold text-sm text-text-primary">
                   {days.find((d) => d.key === mobileDay)?.label}
                 </span>
-                <span className="text-[#8A8F89] dark:text-[#A2B5A8]">
+                <span className="text-text-placeholder">
                   • {days.find((d) => d.key === mobileDay)?.date} {weekYear}
                 </span>
               </div>
-              <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-[#EEEBE4] border border-[#E6E1D8] text-[#5F665F] dark:bg-[#1A2B21] dark:border-[#243B2F] dark:text-[#A2B5A8]">
+              <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-neutral-track border border-neutral-border text-text-secondary">
                 {filtered.filter((a) => a.day === mobileDay).length} Randevu
               </span>
             </div>
 
             {/* Altta seçili günün dikey saat ajandası */}
-            <div className="flex flex-col gap-2 rounded-2xl p-3 bg-[#FBFAF7] border border-[#E6E1D8] dark:bg-[#15221B] dark:border-[#243B2F]">
+            <div className="flex flex-col gap-2 rounded-2xl p-3 bg-neutral-surface border border-neutral-border">
               {timeSlots.map((time) => {
                 const appointment = filtered.find((a) => a.day === mobileDay && a.time === time);
 
@@ -545,7 +545,7 @@ function RandevularCalendar({ today }: { today: ClinicToday }) {
                   <div key={time} className="flex items-start gap-3 py-1">
                     {/* Sol tarafta saat damgası */}
                     <div className="w-12 pt-2 shrink-0 text-right">
-                      <span className="font-mono text-xs font-bold text-[#8A8F89] dark:text-[#A2B5A8]">
+                      <span className="font-mono text-xs font-bold text-text-placeholder">
                         {time}
                       </span>
                     </div>
@@ -568,7 +568,7 @@ function RandevularCalendar({ today }: { today: ClinicToday }) {
                           <p className="text-xs font-medium opacity-90 truncate">
                             {appointment.treatment}
                           </p>
-                          <div className="flex items-center justify-between mt-2 pt-1.5 border-t border-black/10 dark:border-white/10 text-[11px] opacity-80">
+                          <div className="flex items-center justify-between mt-2 pt-1.5 border-t border-sidebar-img-dark/10 dark:border-green-50/10 text-[11px] opacity-80">
                             <span className="flex items-center gap-1 font-semibold">
                               <User className="h-3 w-3" />
                               {appointment.dentist}
@@ -580,12 +580,12 @@ function RandevularCalendar({ today }: { today: ClinicToday }) {
                         <button
                           type="button"
                           onClick={() => handleOpenSlotCreate(mobileDay, time)}
-                          className="w-full py-2.5 px-3 rounded-xl border border-dashed border-[#E6E1D8] dark:border-[#243B2F] bg-white/50 dark:bg-[#1A2B21]/30 hover:bg-[#EEEBE4] dark:hover:bg-[#1A2B21] transition-colors flex items-center justify-between text-xs text-[#8A8F89] dark:text-[#A2B5A8] group cursor-pointer"
+                          className="w-full py-2.5 px-3 rounded-xl border border-dashed border-neutral-border bg-neutral-white/50 dark:bg-neutral-white/30 hover:bg-neutral-track transition-colors flex items-center justify-between text-xs text-text-placeholder group cursor-pointer"
                         >
-                          <span className="text-[11px] font-medium group-hover:text-[#1C211E] dark:group-hover:text-[#ECF3EE]">
+                          <span className="text-[11px] font-medium group-hover:text-text-primary">
                             Boş Saat Dilimi
                           </span>
-                          <span className="flex items-center gap-1 text-[11px] font-bold text-[#1F3327] dark:text-[#4ADE80]">
+                          <span className="flex items-center gap-1 text-[11px] font-bold text-green-800 dark:text-status-success-dot">
                             <Plus className="h-3 w-3" /> Ekle
                           </span>
                         </button>
@@ -598,8 +598,8 @@ function RandevularCalendar({ today }: { today: ClinicToday }) {
           </div>
         ) : (
           /* Haftalık Izgara Modu (Mobilde kaydırmalı) */
-          <div className="rounded-2xl shadow-xs overflow-x-auto bg-[#FBFAF7] border border-[#E6E1D8] dark:bg-[#15221B] dark:border-[#243B2F]">
-            <div className="p-2.5 text-center text-[11px] font-medium text-[#8A8F89] dark:text-[#A2B5A8] border-b border-[#ECE8E1] dark:border-[#182A20] flex items-center justify-center gap-2">
+          <div className="rounded-2xl shadow-xs overflow-x-auto bg-neutral-surface border border-neutral-border">
+            <div className="p-2.5 text-center text-[11px] font-medium text-text-placeholder border-b border-neutral-grid flex items-center justify-center gap-2">
               <ChevronLeft className="h-3.5 w-3.5" />
               <span>Haftalık tabloyu sağa-sola kaydırarak görüntüleyebilirsiniz</span>
               <ChevronRight className="h-3.5 w-3.5" />
@@ -607,30 +607,30 @@ function RandevularCalendar({ today }: { today: ClinicToday }) {
             <div className="min-w-[760px]">
               {/* Day Headers */}
               <div
-                className="grid grid-cols-7 border-b border-[#ECE8E1] dark:border-[#182A20] bg-[#FBFAF7] dark:bg-[#15221B]"
+                className="grid grid-cols-7 border-b border-neutral-grid bg-neutral-surface"
               >
                 <div
-                  className="p-3 text-center text-xs font-bold flex items-center justify-center border-r border-[#ECE8E1] dark:border-[#182A20] text-[#8A8F89] dark:text-[#A2B5A8]"
+                  className="p-3 text-center text-xs font-bold flex items-center justify-center border-r border-neutral-grid text-text-placeholder"
                 >
                   Saat
                 </div>
                 {days.map((day) => (
                   <div
                     key={day.key}
-                    className={`p-3 text-center border-r border-[#ECE8E1] dark:border-[#182A20] ${
+                    className={`p-3 text-center border-r border-neutral-grid ${
                       day.isToday ? "bg-[rgba(221,235,216,0.4)] dark:bg-[rgba(31,51,39,0.5)]" : "bg-transparent"
                     }`}
                   >
                     <p
                       className={`text-xs ${
-                        day.isToday ? "font-serif text-sm font-bold text-[#1F3327] dark:text-[#4ADE80]" : "font-bold text-[#1C211E] dark:text-[#ECF3EE]"
+                        day.isToday ? "font-serif text-sm font-bold text-green-800 dark:text-status-success-dot" : "font-bold text-text-primary"
                       }`}
                     >
                       {day.label}
                     </p>
                     <p
                       className={`text-[11px] font-medium mt-0.5 ${
-                        day.isToday ? "text-[#2F5A3D] dark:text-[#9AB395]" : "text-[#8A8F89] dark:text-[#A2B5A8]"
+                        day.isToday ? "text-green-500 dark:text-text-secondary" : "text-text-placeholder"
                       }`}
                     >
                       {day.date}
@@ -645,12 +645,12 @@ function RandevularCalendar({ today }: { today: ClinicToday }) {
                   <div
                     key={time}
                     className={`grid grid-cols-7 min-h-[68px] ${
-                      rowIdx < timeSlots.length - 1 ? "border-b border-[#ECE8E1] dark:border-[#182A20]" : ""
+                      rowIdx < timeSlots.length - 1 ? "border-b border-neutral-grid" : ""
                     }`}
                   >
                     {/* Time Column */}
                     <div
-                      className="p-2.5 text-center text-xs font-mono font-semibold flex items-center justify-center select-none border-r border-[#ECE8E1] dark:border-[#182A20] text-[#8A8F89] dark:text-[#A2B5A8] bg-[#FBFAF7] dark:bg-[#15221B]"
+                      className="p-2.5 text-center text-xs font-mono font-semibold flex items-center justify-center select-none border-r border-neutral-grid text-text-placeholder bg-neutral-surface"
                     >
                       {time}
                     </div>
@@ -663,7 +663,7 @@ function RandevularCalendar({ today }: { today: ClinicToday }) {
                         <div
                           key={day.key}
                           onClick={() => !appointment && handleOpenSlotCreate(day.key, time)}
-                          className={`p-1 transition-colors relative group border-r border-[#ECE8E1] dark:border-[#182A20] ${
+                          className={`p-1 transition-colors relative group border-r border-neutral-grid ${
                             day.isToday
                               ? "bg-[rgba(221,235,216,0.15)] dark:bg-[rgba(31,51,39,0.2)]"
                               : "bg-transparent"
@@ -694,8 +694,8 @@ function RandevularCalendar({ today }: { today: ClinicToday }) {
                               </span>
                             </div>
                           ) : (
-                            <div className="h-full w-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity rounded-lg hover:bg-[#F3F0EA] dark:hover:bg-[#1A2B21] cursor-pointer">
-                              <span className="text-[9px] font-semibold flex items-center gap-1 text-[#5F665F] dark:text-[#A2B5A8]">
+                            <div className="h-full w-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity rounded-lg hover:bg-neutral-bg cursor-pointer">
+                              <span className="text-[9px] font-semibold flex items-center gap-1 text-text-secondary">
                                 <Plus className="h-2.5 w-2.5" /> Ekle
                               </span>
                             </div>
@@ -714,35 +714,35 @@ function RandevularCalendar({ today }: { today: ClinicToday }) {
       {/* MASAÜSTÜ GÖRÜNÜM (md: ve üzeri) - Ay / Hafta / Gün */}
       {desktopViewMode === "week" && (
       <div
-        className="hidden md:block rounded-2xl shadow-xs overflow-x-auto bg-[#FBFAF7] border border-[#E6E1D8] dark:bg-[#15221B] dark:border-[#243B2F]"
+        className="hidden md:block rounded-2xl shadow-xs overflow-x-auto bg-neutral-surface border border-neutral-border"
       >
         <div className="min-w-[850px]">
           {/* Day Headers */}
           <div
-            className="grid grid-cols-7 border-b border-[#ECE8E1] dark:border-[#182A20] bg-[#FBFAF7] dark:bg-[#15221B]"
+            className="grid grid-cols-7 border-b border-neutral-grid bg-neutral-surface"
           >
             <div
-              className="p-3 text-center text-xs font-bold flex items-center justify-center border-r border-[#ECE8E1] dark:border-[#182A20] text-[#8A8F89] dark:text-[#A2B5A8]"
+              className="p-3 text-center text-xs font-bold flex items-center justify-center border-r border-neutral-grid text-text-placeholder"
             >
               Saat
             </div>
             {days.map((day) => (
               <div
                 key={day.key}
-                className={`p-3 text-center border-r border-[#ECE8E1] dark:border-[#182A20] ${
+                className={`p-3 text-center border-r border-neutral-grid ${
                   day.isToday ? "bg-[rgba(221,235,216,0.4)] dark:bg-[rgba(31,51,39,0.5)]" : "bg-transparent"
                 }`}
               >
                 <p
                   className={`text-xs ${
-                    day.isToday ? "font-serif text-sm font-bold text-[#1F3327] dark:text-[#4ADE80]" : "font-bold text-[#1C211E] dark:text-[#ECF3EE]"
+                    day.isToday ? "font-serif text-sm font-bold text-green-800 dark:text-status-success-dot" : "font-bold text-text-primary"
                   }`}
                 >
                   {day.label}
                 </p>
                 <p
                   className={`text-[11px] font-medium mt-0.5 ${
-                    day.isToday ? "text-[#2F5A3D] dark:text-[#9AB395]" : "text-[#8A8F89] dark:text-[#A2B5A8]"
+                    day.isToday ? "text-green-500 dark:text-text-secondary" : "text-text-placeholder"
                   }`}
                 >
                   {day.date}
@@ -757,12 +757,12 @@ function RandevularCalendar({ today }: { today: ClinicToday }) {
               <div
                 key={time}
                 className={`grid grid-cols-7 min-h-[72px] ${
-                  rowIdx < timeSlots.length - 1 ? "border-b border-[#ECE8E1] dark:border-[#182A20]" : ""
+                  rowIdx < timeSlots.length - 1 ? "border-b border-neutral-grid" : ""
                 }`}
               >
                 {/* Time Column */}
                 <div
-                  className="p-3 text-center text-xs font-mono font-semibold flex items-center justify-center select-none border-r border-[#ECE8E1] dark:border-[#182A20] text-[#8A8F89] dark:text-[#A2B5A8] bg-[#FBFAF7] dark:bg-[#15221B]"
+                  className="p-3 text-center text-xs font-mono font-semibold flex items-center justify-center select-none border-r border-neutral-grid text-text-placeholder bg-neutral-surface"
                 >
                   {time}
                 </div>
@@ -775,7 +775,7 @@ function RandevularCalendar({ today }: { today: ClinicToday }) {
                     <div
                       key={day.key}
                       onClick={() => !appointment && handleOpenSlotCreate(day.key, time)}
-                      className={`p-1.5 transition-colors relative group border-r border-[#ECE8E1] dark:border-[#182A20] ${
+                      className={`p-1.5 transition-colors relative group border-r border-neutral-grid ${
                         day.isToday
                           ? "bg-[rgba(221,235,216,0.15)] dark:bg-[rgba(31,51,39,0.2)]"
                           : "bg-transparent"
@@ -807,9 +807,9 @@ function RandevularCalendar({ today }: { today: ClinicToday }) {
                           </span>
                         </div>
                       ) : (
-                        <div className="h-full w-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity rounded-lg hover:bg-[#F3F0EA] dark:hover:bg-[#1A2B21] cursor-pointer">
+                        <div className="h-full w-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity rounded-lg hover:bg-neutral-bg cursor-pointer">
                           <span
-                            className="text-[10px] font-semibold flex items-center gap-1 text-[#5F665F] dark:text-[#A2B5A8]"
+                            className="text-[10px] font-semibold flex items-center gap-1 text-text-secondary"
                           >
                             <Plus className="h-3 w-3" /> Ekle
                           </span>
@@ -827,12 +827,12 @@ function RandevularCalendar({ today }: { today: ClinicToday }) {
 
       {/* MASAÜSTÜ AY GÖRÜNÜMÜ (Google Takvim Tarzı) */}
       {desktopViewMode === "month" && (
-        <div className="hidden md:block rounded-2xl shadow-xs overflow-hidden bg-[#FBFAF7] border border-[#E6E1D8] dark:bg-[#15221B] dark:border-[#243B2F]">
-          <div className="grid grid-cols-7 border-b border-[#ECE8E1] dark:border-[#182A20] bg-[#EEEBE4]/50 dark:bg-[#1A2B21]/60">
+        <div className="hidden md:block rounded-2xl shadow-xs overflow-hidden bg-neutral-surface border border-neutral-border">
+          <div className="grid grid-cols-7 border-b border-neutral-grid bg-neutral-track/50 dark:bg-neutral-track/60">
             {["Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi", "Pazar"].map((d) => (
               <div
                 key={d}
-                className="py-2.5 px-3 text-center text-xs font-bold text-[#5F665F] dark:text-[#A2B5A8] border-r last:border-r-0 border-[#ECE8E1] dark:border-[#182A20]"
+                className="py-2.5 px-3 text-center text-xs font-bold text-text-secondary border-r last:border-r-0 border-neutral-grid"
               >
                 {d}
               </div>
@@ -858,18 +858,18 @@ function RandevularCalendar({ today }: { today: ClinicToday }) {
                       );
                     }
                   }}
-                  className={`min-h-[124px] p-2 border-b border-r border-[#ECE8E1] dark:border-[#182A20] flex flex-col gap-1.5 transition-colors group ${
+                  className={`min-h-[124px] p-2 border-b border-r border-neutral-grid flex flex-col gap-1.5 transition-colors group ${
                     cell.inMonth
-                      ? "bg-transparent hover:bg-[#EEEBE4]/40 dark:hover:bg-[#1A2B21]/40 cursor-pointer"
-                      : "bg-[#F3F0EA]/60 dark:bg-[#0E1511]/40 opacity-55"
+                      ? "bg-transparent hover:bg-neutral-track/40 cursor-pointer"
+                      : "bg-neutral-bg/60 dark:bg-neutral-bg/40 opacity-55"
                   } ${cell.isToday ? "bg-[rgba(221,235,216,0.22)] dark:bg-[rgba(31,51,39,0.28)]" : ""}`}
                 >
                   <div className="flex items-center justify-between">
                     <span
                       className={`inline-flex items-center justify-center h-6 w-6 rounded-full text-xs font-bold ${
                         cell.isToday
-                          ? "bg-[#1F3327] text-white dark:bg-[#3F8F55]"
-                          : "text-[#1C211E] dark:text-[#ECF3EE]"
+                          ? "bg-green-800 text-white dark:bg-green-400"
+                          : "text-text-primary"
                       }`}
                     >
                       {cell.dayNum}
@@ -885,7 +885,7 @@ function RandevularCalendar({ today }: { today: ClinicToday }) {
                           );
                         }}
                         title="Bu güne randevu ekle"
-                        className="opacity-0 group-hover:opacity-100 h-5 w-5 rounded-md flex items-center justify-center bg-[#EEEBE4] dark:bg-[#243B2F] text-[#1F3327] dark:text-[#9AB395] transition-opacity cursor-pointer"
+                        className="opacity-0 group-hover:opacity-100 h-5 w-5 rounded-md flex items-center justify-center bg-neutral-soft text-green-800 dark:text-text-secondary transition-opacity cursor-pointer"
                       >
                         <Plus className="h-3 w-3" />
                       </button>
@@ -910,7 +910,7 @@ function RandevularCalendar({ today }: { today: ClinicToday }) {
                       </button>
                     ))}
                     {cellApts.length > 3 && (
-                      <span className="text-[10px] font-bold text-[#2F5A3D] dark:text-[#4ADE80] px-1">
+                      <span className="text-[10px] font-bold text-green-500 dark:text-status-success-dot px-1">
                         +{cellApts.length - 3} randevu daha
                       </span>
                     )}
@@ -936,14 +936,14 @@ function RandevularCalendar({ today }: { today: ClinicToday }) {
                   onClick={() => setMobileDay(day.key)}
                   className={`flex items-center justify-between px-4 py-3 rounded-2xl border transition-all cursor-pointer ${
                     isSelected
-                      ? "bg-[#1F3327] text-white border-[#1F3327] shadow-sm dark:bg-[#2D4C3C] dark:border-[#345844]"
+                      ? "bg-green-800 text-white border-green-800 shadow-sm dark:bg-neutral-border-strong dark:border-green-500"
                       : day.isToday
-                      ? "bg-[#DDEBD8]/60 border-[#C9DDC3] text-[#1F3327] dark:bg-[#1E3527] dark:border-[#2D4C3C] dark:text-[#9AB395]"
-                      : "bg-[#FBFAF7] border-[#E6E1D8] text-[#1C211E] dark:bg-[#15221B] dark:border-[#243B2F] dark:text-[#ECF3EE] hover:bg-[#EEEBE4] dark:hover:bg-[#1A2B21]"
+                      ? "bg-green-100/60 border-green-200 text-green-800 dark:bg-neutral-soft dark:border-neutral-border-strong dark:text-text-secondary"
+                      : "bg-neutral-surface border-neutral-border text-text-primary hover:bg-neutral-track"
                   }`}
                 >
                   <div className="text-left">
-                    <p className={`text-[11px] font-bold uppercase tracking-wider ${isSelected ? "text-white/80" : "text-[#8A8F89] dark:text-[#A2B5A8]"}`}>
+                    <p className={`text-[11px] font-bold uppercase tracking-wider ${isSelected ?"text-white/80" :"text-text-placeholder"}`}>
                       {day.label.replace(" (Bugün)", "")}
                     </p>
                     <p className="text-sm font-serif font-bold mt-0.5">{day.date}</p>
@@ -952,7 +952,7 @@ function RandevularCalendar({ today }: { today: ClinicToday }) {
                     className={`text-[11px] font-bold px-2 py-0.5 rounded-full ${
                       isSelected
                         ? "bg-white/20 text-white"
-                        : "bg-[#EEEBE4] dark:bg-[#1A2B21] text-[#5F665F] dark:text-[#A2B5A8]"
+                        : "bg-neutral-track text-text-secondary"
                     }`}
                   >
                     {dayApts.length}
@@ -962,26 +962,26 @@ function RandevularCalendar({ today }: { today: ClinicToday }) {
             })}
           </div>
 
-          <div className="rounded-2xl shadow-xs bg-[#FBFAF7] border border-[#E6E1D8] dark:bg-[#15221B] dark:border-[#243B2F] p-5">
-            <div className="flex items-center justify-between pb-4 mb-4 border-b border-[#ECE8E1] dark:border-[#182A20]">
+          <div className="rounded-2xl shadow-xs bg-neutral-surface border border-neutral-border p-5">
+            <div className="flex items-center justify-between pb-4 mb-4 border-b border-neutral-grid">
               <div className="flex items-center gap-2.5">
-                <CalendarIcon className="h-4 w-4 text-[#1F3327] dark:text-[#4ADE80]" />
-                <h3 className="font-serif text-base font-bold text-[#1C211E] dark:text-[#ECF3EE]">
+                <CalendarIcon className="h-4 w-4 text-green-800 dark:text-status-success-dot" />
+                <h3 className="font-serif text-base font-bold text-text-primary">
                   {activeDayObj.label} — {activeDayObj.date} {weekYear}
                 </h3>
               </div>
-              <span className="text-xs font-semibold px-3 py-1 rounded-full bg-[#EEEBE4] border border-[#E6E1D8] text-[#5F665F] dark:bg-[#1A2B21] dark:border-[#243B2F] dark:text-[#A2B5A8]">
+              <span className="text-xs font-semibold px-3 py-1 rounded-full bg-neutral-track border border-neutral-border text-text-secondary">
                 {filtered.filter((a) => a.day === mobileDay).length} Randevu
               </span>
             </div>
 
-            <div className="divide-y divide-[#ECE8E1] dark:divide-[#182A20]">
+            <div className="divide-y divide-neutral-grid">
               {timeSlots.map((time) => {
                 const slotApts = filtered.filter((a) => a.day === mobileDay && a.time === time);
                 return (
                   <div key={time} className="flex items-stretch gap-4 py-3">
                     <div className="w-16 pt-2 shrink-0 text-right">
-                      <span className="font-mono text-xs font-bold text-[#8A8F89] dark:text-[#A2B5A8]">
+                      <span className="font-mono text-xs font-bold text-text-placeholder">
                         {time}
                       </span>
                     </div>
@@ -1022,12 +1022,12 @@ function RandevularCalendar({ today }: { today: ClinicToday }) {
                         <button
                           type="button"
                           onClick={() => handleOpenSlotCreate(mobileDay, time)}
-                          className="w-full py-2.5 px-4 rounded-xl border border-dashed border-[#E6E1D8] dark:border-[#243B2F] bg-white/50 dark:bg-[#1A2B21]/30 hover:bg-[#EEEBE4] dark:hover:bg-[#1A2B21] transition-colors flex items-center justify-between text-xs text-[#8A8F89] dark:text-[#A2B5A8] group cursor-pointer"
+                          className="w-full py-2.5 px-4 rounded-xl border border-dashed border-neutral-border bg-neutral-white/50 dark:bg-neutral-white/30 hover:bg-neutral-track transition-colors flex items-center justify-between text-xs text-text-placeholder group cursor-pointer"
                         >
-                          <span className="font-medium group-hover:text-[#1C211E] dark:group-hover:text-[#ECF3EE]">
+                          <span className="font-medium group-hover:text-text-primary">
                             Boş Saat Dilimi
                           </span>
-                          <span className="flex items-center gap-1 font-bold text-[#1F3327] dark:text-[#4ADE80]">
+                          <span className="flex items-center gap-1 font-bold text-green-800 dark:text-status-success-dot">
                             <Plus className="h-3.5 w-3.5" /> Randevu Ekle
                           </span>
                         </button>
@@ -1048,26 +1048,26 @@ function RandevularCalendar({ today }: { today: ClinicToday }) {
           onClick={() => setSelectedApt(null)}
         >
           <div
-            className="w-full max-w-md rounded-[20px] p-6 shadow-2xl space-y-4 bg-[#FBFAF7] border border-[#E6E1D8] dark:bg-[#15221B] dark:border-[#243B2F]"
+            className="w-full max-w-md rounded-[20px] p-6 shadow-2xl space-y-4 bg-neutral-surface border border-neutral-border"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Header */}
             <div
-              className="flex items-center justify-between pb-3 border-b border-[#E6E1D8] dark:border-[#243B2F]"
+              className="flex items-center justify-between pb-3 border-b border-neutral-border"
             >
               <div className="flex items-center gap-3">
                 <div
-                  className="h-9 w-9 rounded-xl flex items-center justify-center shadow-2xs bg-[#E7EEE6] border border-[#C9DDC3] text-[#1F3327] dark:bg-[#1A2B21] dark:border-[#243B2F] dark:text-[#9AB395]"
+                  className="h-9 w-9 rounded-xl flex items-center justify-center shadow-2xs bg-green-50 border border-green-200 text-green-800 dark:bg-neutral-track dark:border-neutral-border dark:text-text-secondary"
                 >
                   <CalendarIcon className="h-4 w-4" />
                 </div>
                 <div>
                   <h3
-                    className="text-base font-normal tracking-tight font-serif text-[#1C211E] dark:text-[#ECF3EE]"
+                    className="text-base font-normal tracking-tight font-serif text-text-primary"
                   >
                     Randevu Kartı & Durumu
                   </h3>
-                  <p className="text-xs font-mono font-medium text-[#5F665F] dark:text-[#A2B5A8]">
+                  <p className="text-xs font-mono font-medium text-text-secondary">
                     {selectedApt.day} {selectedApt.time} • {selectedApt.dentist}
                   </p>
                 </div>
@@ -1075,7 +1075,7 @@ function RandevularCalendar({ today }: { today: ClinicToday }) {
               <button
                 type="button"
                 onClick={() => setSelectedApt(null)}
-                className="p-1 rounded-lg text-stone-400 hover:text-stone-800 dark:hover:text-[#ECF3EE] transition-colors cursor-pointer"
+                className="p-1 rounded-lg text-text-icon-muted hover:text-text-primary transition-colors cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -1083,7 +1083,7 @@ function RandevularCalendar({ today }: { today: ClinicToday }) {
 
             {/* Quick 1-Click Status Switcher */}
             <div>
-              <label className="block text-xs font-bold mb-2 text-[#3F4540] dark:text-[#CDD5CF]">
+              <label className="block text-xs font-bold mb-2 text-text-body">
                 Randevu Durumu:
               </label>
               <div className="grid grid-cols-2 gap-2">
@@ -1098,25 +1098,25 @@ function RandevularCalendar({ today }: { today: ClinicToday }) {
                       className={`py-2 px-3 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 shadow-2xs border ${
                         isSelected
                           ? st === "Tamamlandı"
-                            ? "bg-[#2C6A3B] border-[#2C6A3B] text-white dark:bg-[#2C6A3B] dark:border-[#3F8F55]"
+                            ? "bg-status-success-text border-status-success-text text-white dark:text-neutral-bg"
                             : st === "Devam Ediyor"
-                            ? "bg-[#2C5282] border-[#2C5282] text-white dark:bg-[#2C5282] dark:border-[#4A78B5]"
+                            ? "bg-status-info-text border-status-info-text text-white dark:text-neutral-bg"
                             : st === "Bekliyor"
-                            ? "bg-[#7A5320] border-[#7A5320] text-white dark:bg-[#7A5320] dark:border-[#B07D47]"
-                            : "bg-[#B3261E] border-[#B3261E] text-white dark:bg-[#B3261E] dark:border-[#E53E3E]"
+                            ? "bg-status-warning-text border-status-warning-text text-white dark:text-neutral-bg"
+                            : "bg-status-danger-text border-status-danger-text text-white dark:text-neutral-bg"
                           : st === "Tamamlandı"
-                          ? "bg-[#E2EEDD] border-[#C9DDC3] text-[#2C6A3B] dark:bg-[#1A3324] dark:border-[#2D5A3C] dark:text-[#4ADE80]"
+                          ? "bg-status-success-bg border-green-200 text-status-success-text dark:border-green-500"
                           : st === "Devam Ediyor"
-                          ? "bg-[#E3ECF7] border-[#C5D6E8] text-[#2C5282] dark:bg-[#172B3C] dark:border-[#23425E] dark:text-[#7BAEF0]"
+                          ? "bg-status-info-bg border-event-purple-border text-status-info-text"
                           : st === "Bekliyor"
-                          ? "bg-[#F3EADB] border-[#EADFC8] text-[#7A5320] dark:bg-[#342817] dark:border-[#523E23] dark:text-[#E2B77A]"
-                          : "bg-[#FBE9E7] border-[#F3D0CC] text-[#B3261E] dark:bg-[#3B1C1B] dark:border-[#5A2422] dark:text-[#F87171]"
+                          ? "bg-status-warning-bg border-highlight-price-border text-status-warning-text"
+                          : "bg-status-danger-bg border-status-danger-border text-status-danger-text"
                       }`}
                     >
                       {st === "Tamamlandı" && <CheckCircle2 className="h-3.5 w-3.5" />}
                       {st === "Devam Ediyor" && (
                         <span className="relative flex h-2 w-2">
-                          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-300 opacity-75"></span>
+                          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-event-purple-border opacity-75"></span>
                           <span className="relative inline-flex rounded-full h-2 w-2 bg-white"></span>
                         </span>
                       )}
@@ -1132,16 +1132,16 @@ function RandevularCalendar({ today }: { today: ClinicToday }) {
             {/* Editable Details Form */}
             <form
               onSubmit={handleSaveSelected}
-              className="space-y-3 pt-2 text-xs border-t border-[#E6E1D8] dark:border-[#243B2F]"
+              className="space-y-3 pt-2 text-xs border-t border-neutral-border"
             >
               <span
-                className="block font-bold uppercase tracking-wider text-[10px] text-[#8A8F89] dark:text-[#A2B5A8]"
+                className="block font-bold uppercase tracking-wider text-[10px] text-text-placeholder"
               >
                 Randevu Bilgilerini Düzenle
               </span>
 
               <div>
-                <label className="block font-semibold mb-1 text-[#3F4540] dark:text-[#CDD5CF]">
+                <label className="block font-semibold mb-1 text-text-body">
                   Hasta Adı Soyadı
                 </label>
                 <input
@@ -1149,13 +1149,13 @@ function RandevularCalendar({ today }: { today: ClinicToday }) {
                   required
                   value={editPatient}
                   onChange={(e) => setEditPatient(e.target.value)}
-                  className="w-full h-10 rounded-xl px-3 outline-none transition-all focus:ring-1 focus:ring-[#1F3327] dark:focus:ring-[#3F8F55] bg-white border border-[#E6E1D8] text-[#1C211E] dark:bg-[#1A2B21] dark:border-[#243B2F] dark:text-[#ECF3EE]"
+                  className="w-full h-10 rounded-xl px-3 outline-none transition-all focus:ring-1 focus:ring-green-800 dark:focus:ring-green-400 bg-neutral-white border border-neutral-border text-text-primary"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-semibold mb-1 text-[#3F4540] dark:text-[#CDD5CF]">
+                  <label className="block font-semibold mb-1 text-text-body">
                     Tedavi / İşlem
                   </label>
                   <input
@@ -1163,18 +1163,18 @@ function RandevularCalendar({ today }: { today: ClinicToday }) {
                     required
                     value={editTreatment}
                     onChange={(e) => setEditTreatment(e.target.value)}
-                    className="w-full h-10 rounded-xl px-3 outline-none transition-all focus:ring-1 focus:ring-[#1F3327] dark:focus:ring-[#3F8F55] bg-white border border-[#E6E1D8] text-[#1C211E] dark:bg-[#1A2B21] dark:border-[#243B2F] dark:text-[#ECF3EE]"
+                    className="w-full h-10 rounded-xl px-3 outline-none transition-all focus:ring-1 focus:ring-green-800 dark:focus:ring-green-400 bg-neutral-white border border-neutral-border text-text-primary"
                   />
                 </div>
 
                 <div>
-                  <label className="block font-semibold mb-1 text-[#3F4540] dark:text-[#CDD5CF]">
+                  <label className="block font-semibold mb-1 text-text-body">
                     Diş Hekimi
                   </label>
                   <select
                     value={editDentist}
                     onChange={(e) => setEditDentist(e.target.value)}
-                    className="w-full h-10 rounded-xl px-2.5 outline-none transition-all focus:ring-1 focus:ring-[#1F3327] dark:focus:ring-[#3F8F55] bg-white border border-[#E6E1D8] text-[#1C211E] dark:bg-[#1A2B21] dark:border-[#243B2F] dark:text-[#ECF3EE]"
+                    className="w-full h-10 rounded-xl px-2.5 outline-none transition-all focus:ring-1 focus:ring-green-800 dark:focus:ring-green-400 bg-neutral-white border border-neutral-border text-text-primary"
                   >
                     <option value="Dr. Selin Yılmaz">Dr. Selin Yılmaz</option>
                     <option value="Dr. Mahir Açıkkalın">Dr. Mahir Açıkkalın</option>
@@ -1184,13 +1184,13 @@ function RandevularCalendar({ today }: { today: ClinicToday }) {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-semibold mb-1 text-[#3F4540] dark:text-[#CDD5CF]">
+                  <label className="block font-semibold mb-1 text-text-body">
                     Gün
                   </label>
                   <select
                     value={editDay}
                     onChange={(e) => setEditDay(e.target.value)}
-                    className="w-full h-10 rounded-xl px-2.5 outline-none font-bold transition-all focus:ring-1 focus:ring-[#1F3327] dark:focus:ring-[#3F8F55] bg-white border border-[#E6E1D8] text-[#1C211E] dark:bg-[#1A2B21] dark:border-[#243B2F] dark:text-[#ECF3EE]"
+                    className="w-full h-10 rounded-xl px-2.5 outline-none font-bold transition-all focus:ring-1 focus:ring-green-800 dark:focus:ring-green-400 bg-neutral-white border border-neutral-border text-text-primary"
                   >
                     {days.map((d) => (
                       <option key={d.key} value={d.key}>
@@ -1201,13 +1201,13 @@ function RandevularCalendar({ today }: { today: ClinicToday }) {
                 </div>
 
                 <div>
-                  <label className="block font-semibold mb-1 text-[#3F4540] dark:text-[#CDD5CF]">
+                  <label className="block font-semibold mb-1 text-text-body">
                     Saat
                   </label>
                   <select
                     value={editTime}
                     onChange={(e) => setEditTime(e.target.value)}
-                    className="w-full h-10 rounded-xl px-2.5 outline-none font-mono font-bold transition-all focus:ring-1 focus:ring-[#1F3327] dark:focus:ring-[#3F8F55] bg-white border border-[#E6E1D8] text-[#1C211E] dark:bg-[#1A2B21] dark:border-[#243B2F] dark:text-[#ECF3EE]"
+                    className="w-full h-10 rounded-xl px-2.5 outline-none font-mono font-bold transition-all focus:ring-1 focus:ring-green-800 dark:focus:ring-green-400 bg-neutral-white border border-neutral-border text-text-primary"
                   >
                     {timeSlots.map((ts) => (
                       <option key={ts} value={ts}>
@@ -1219,7 +1219,7 @@ function RandevularCalendar({ today }: { today: ClinicToday }) {
               </div>
 
               <div>
-                <label className="block font-semibold mb-1 text-[#3F4540] dark:text-[#CDD5CF]">
+                <label className="block font-semibold mb-1 text-text-body">
                   Klinik Notu / Detay
                 </label>
                 <input
@@ -1227,18 +1227,18 @@ function RandevularCalendar({ today }: { today: ClinicToday }) {
                   value={editNotes}
                   onChange={(e) => setEditNotes(e.target.value)}
                   placeholder="Seans açıklaması..."
-                  className="w-full h-10 rounded-xl px-3 outline-none transition-all focus:ring-1 focus:ring-[#1F3327] dark:focus:ring-[#3F8F55] bg-white border border-[#E6E1D8] text-[#1C211E] dark:bg-[#1A2B21] dark:border-[#243B2F] dark:text-[#ECF3EE]"
+                  className="w-full h-10 rounded-xl px-3 outline-none transition-all focus:ring-1 focus:ring-green-800 dark:focus:ring-green-400 bg-neutral-white border border-neutral-border text-text-primary"
                 />
               </div>
 
               {/* Action Buttons */}
               <div
-                className="flex items-center justify-between pt-3 border-t border-[#E6E1D8] dark:border-[#243B2F]"
+                className="flex items-center justify-between pt-3 border-t border-neutral-border"
               >
                 <button
                   type="button"
                   onClick={() => setAptToDelete(selectedApt)}
-                  className="flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1.5 rounded-lg transition-colors cursor-pointer text-[#B3261E] dark:text-[#F87171] hover:bg-[#FBE9E7] dark:hover:bg-[#3B1C1B]"
+                  className="flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1.5 rounded-lg transition-colors cursor-pointer text-status-danger-text hover:bg-status-danger-bg"
                 >
                   <Trash2 className="h-3.5 w-3.5" /> Randevuyu Sil
                 </button>
@@ -1246,13 +1246,13 @@ function RandevularCalendar({ today }: { today: ClinicToday }) {
                   <button
                     type="button"
                     onClick={() => setSelectedApt(null)}
-                    className="px-4 py-2 rounded-xl text-xs font-medium transition-colors cursor-pointer bg-[#EEEBE4] border border-[#E6E1D8] text-[#1C211E] hover:bg-[#E6E1D8] dark:bg-[#1A2B21] dark:border-[#243B2F] dark:text-[#ECF3EE] dark:hover:bg-[#243B2F]"
+                    className="px-4 py-2 rounded-xl text-xs font-medium transition-colors cursor-pointer bg-neutral-track border border-neutral-border text-text-primary hover:bg-neutral-border"
                   >
                     Kapat
                   </button>
                   <button
                     type="submit"
-                    className="px-5 py-2 rounded-xl text-white text-xs font-bold transition-colors cursor-pointer shadow-xs bg-[#1F3327] hover:bg-[#2D3A32] dark:bg-[#2D4C3C] dark:hover:bg-[#345844]"
+                    className="px-5 py-2 rounded-xl text-white text-xs font-bold transition-colors cursor-pointer shadow-xs bg-green-800 hover:bg-green-700 dark:bg-neutral-border-strong dark:hover:bg-green-500"
                   >
                     Güncelle
                   </button>
@@ -1270,26 +1270,26 @@ function RandevularCalendar({ today }: { today: ClinicToday }) {
           onClick={() => setIsCreateOpen(false)}
         >
           <div
-            className="w-full max-w-sm rounded-[20px] p-6 shadow-2xl space-y-4 bg-[#FBFAF7] border border-[#E6E1D8] dark:bg-[#15221B] dark:border-[#243B2F]"
+            className="w-full max-w-sm rounded-[20px] p-6 shadow-2xl space-y-4 bg-neutral-surface border border-neutral-border"
             onClick={(e) => e.stopPropagation()}
           >
             <div
-              className="flex items-center justify-between pb-3 border-b border-[#E6E1D8] dark:border-[#243B2F]"
+              className="flex items-center justify-between pb-3 border-b border-neutral-border"
             >
               <div>
                 <h3
-                  className="text-base font-normal tracking-tight font-serif text-[#1C211E] dark:text-[#ECF3EE]"
+                  className="text-base font-normal tracking-tight font-serif text-text-primary"
                 >
                   Yeni Randevu Ekle
                 </h3>
-                <p className="text-xs font-mono font-medium text-[#5F665F] dark:text-[#A2B5A8]">
+                <p className="text-xs font-mono font-medium text-text-secondary">
                   {days.find((d) => d.key === createDay)?.label} • {createTime}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setIsCreateOpen(false)}
-                className="p-1 rounded-lg text-stone-400 hover:text-stone-800 dark:hover:text-[#ECF3EE] transition-colors cursor-pointer"
+                className="p-1 rounded-lg text-text-icon-muted hover:text-text-primary transition-colors cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -1297,8 +1297,8 @@ function RandevularCalendar({ today }: { today: ClinicToday }) {
 
             <form onSubmit={handleCreateAppointment} className="space-y-3.5 text-xs">
               <div>
-                <label className="block font-semibold mb-1 text-[#3F4540] dark:text-[#CDD5CF]">
-                  Hasta Adı Soyadı <span className="text-[#B3261E] dark:text-[#F87171]">*</span>
+                <label className="block font-semibold mb-1 text-text-body">
+                  Hasta Adı Soyadı <span className="text-status-danger-text">*</span>
                 </label>
                 <input
                   type="text"
@@ -1306,19 +1306,19 @@ function RandevularCalendar({ today }: { today: ClinicToday }) {
                   placeholder="Örn: Tuğçe Üngör..."
                   value={createPatient}
                   onChange={(e) => setCreatePatient(e.target.value)}
-                  className="w-full h-10 rounded-xl px-3 outline-none transition-all focus:ring-1 focus:ring-[#1F3327] dark:focus:ring-[#3F8F55] bg-white border border-[#E6E1D8] text-[#1C211E] dark:bg-[#1A2B21] dark:border-[#243B2F] dark:text-[#ECF3EE]"
+                  className="w-full h-10 rounded-xl px-3 outline-none transition-all focus:ring-1 focus:ring-green-800 dark:focus:ring-green-400 bg-neutral-white border border-neutral-border text-text-primary"
                   autoFocus
                 />
               </div>
 
               <div>
-                <label className="block font-semibold mb-1 text-[#3F4540] dark:text-[#CDD5CF]">
+                <label className="block font-semibold mb-1 text-text-body">
                   Tedavi / İşlem
                 </label>
                 <select
                   value={createTreatment}
                   onChange={(e) => setCreateTreatment(e.target.value)}
-                  className="w-full h-10 rounded-xl px-2.5 outline-none transition-all focus:ring-1 focus:ring-[#1F3327] dark:focus:ring-[#3F8F55] bg-white border border-[#E6E1D8] text-[#1C211E] dark:bg-[#1A2B21] dark:border-[#243B2F] dark:text-[#ECF3EE]"
+                  className="w-full h-10 rounded-xl px-2.5 outline-none transition-all focus:ring-1 focus:ring-green-800 dark:focus:ring-green-400 bg-neutral-white border border-neutral-border text-text-primary"
                 >
                   <option value="Kontrol & Muayene">Kontrol & Muayene</option>
                   <option value="Kompozit Dolgu">Kompozit Dolgu</option>
@@ -1332,13 +1332,13 @@ function RandevularCalendar({ today }: { today: ClinicToday }) {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-semibold mb-1 text-[#3F4540] dark:text-[#CDD5CF]">
+                  <label className="block font-semibold mb-1 text-text-body">
                     Diş Hekimi
                   </label>
                   <select
                     value={createDentist}
                     onChange={(e) => setCreateDentist(e.target.value)}
-                    className="w-full h-10 rounded-xl px-2.5 outline-none transition-all focus:ring-1 focus:ring-[#1F3327] dark:focus:ring-[#3F8F55] bg-white border border-[#E6E1D8] text-[#1C211E] dark:bg-[#1A2B21] dark:border-[#243B2F] dark:text-[#ECF3EE]"
+                    className="w-full h-10 rounded-xl px-2.5 outline-none transition-all focus:ring-1 focus:ring-green-800 dark:focus:ring-green-400 bg-neutral-white border border-neutral-border text-text-primary"
                   >
                     <option value="Dr. Selin Yılmaz">Dr. Selin Yılmaz</option>
                     <option value="Dr. Mahir Açıkkalın">Dr. Mahir Açıkkalın</option>
@@ -1346,31 +1346,31 @@ function RandevularCalendar({ today }: { today: ClinicToday }) {
                 </div>
 
                 <div>
-                  <label className="block font-semibold mb-1 text-[#3F4540] dark:text-[#CDD5CF]">
+                  <label className="block font-semibold mb-1 text-text-body">
                     Telefon No
                   </label>
                   <input
                     type="text"
                     value={createPhone}
                     onChange={(e) => setCreatePhone(e.target.value)}
-                    className="w-full h-10 rounded-xl px-3 outline-none font-mono transition-all focus:ring-1 focus:ring-[#1F3327] dark:focus:ring-[#3F8F55] bg-white border border-[#E6E1D8] text-[#1C211E] dark:bg-[#1A2B21] dark:border-[#243B2F] dark:text-[#ECF3EE]"
+                    className="w-full h-10 rounded-xl px-3 outline-none font-mono transition-all focus:ring-1 focus:ring-green-800 dark:focus:ring-green-400 bg-neutral-white border border-neutral-border text-text-primary"
                   />
                 </div>
               </div>
 
               <div
-                className="flex items-center justify-end gap-2 pt-3 border-t border-[#E6E1D8] dark:border-[#243B2F]"
+                className="flex items-center justify-end gap-2 pt-3 border-t border-neutral-border"
               >
                 <button
                   type="button"
                   onClick={() => setIsCreateOpen(false)}
-                  className="px-4 py-2 rounded-xl font-medium transition-colors cursor-pointer bg-[#EEEBE4] border border-[#E6E1D8] text-[#1C211E] hover:bg-[#E6E1D8] dark:bg-[#1A2B21] dark:border-[#243B2F] dark:text-[#ECF3EE] dark:hover:bg-[#243B2F]"
+                  className="px-4 py-2 rounded-xl font-medium transition-colors cursor-pointer bg-neutral-track border border-neutral-border text-text-primary hover:bg-neutral-border"
                 >
                   İptal
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-xl text-white font-bold transition-colors cursor-pointer shadow-xs bg-[#1F3327] hover:bg-[#2D3A32] dark:bg-[#2D4C3C] dark:hover:bg-[#345844]"
+                  className="px-5 py-2 rounded-xl text-white font-bold transition-colors cursor-pointer shadow-xs bg-green-800 hover:bg-green-700 dark:bg-neutral-border-strong dark:hover:bg-green-500"
                 >
                   Randevuyu Kaydet
                 </button>
@@ -1387,46 +1387,46 @@ function RandevularCalendar({ today }: { today: ClinicToday }) {
           onClick={() => setAptToDelete(null)}
         >
           <div
-            className="w-full max-w-sm rounded-[20px] p-6 shadow-2xl space-y-4 bg-[#FBFAF7] border border-[#E6E1D8] dark:bg-[#15221B] dark:border-[#243B2F]"
+            className="w-full max-w-sm rounded-[20px] p-6 shadow-2xl space-y-4 bg-neutral-surface border border-neutral-border"
           >
             <div className="flex items-center gap-3">
               <div
-                className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#FBE9E7] dark:bg-[#3B1C1B] text-[#B3261E] dark:text-[#F87171]"
+                className="flex h-10 w-10 items-center justify-center rounded-xl bg-status-danger-bg text-status-danger-text"
               >
                 <AlertTriangle className="h-5 w-5" />
               </div>
               <div>
                 <h3
-                  className="text-base font-normal tracking-tight font-serif text-[#1C211E] dark:text-[#ECF3EE]"
+                  className="text-base font-normal tracking-tight font-serif text-text-primary"
                 >
                   Randevuyu Silmek İstiyor musunuz?
                 </h3>
-                <p className="text-xs text-[#5F665F] dark:text-[#A2B5A8]">
+                <p className="text-xs text-text-secondary">
                   Bu randevu takvimden kalıcı olarak kaldırılacaktır.
                 </p>
               </div>
             </div>
 
             <p
-              className="text-xs font-semibold p-3 rounded-xl bg-[#EEEBE4] border border-[#E6E1D8] text-[#1C211E] dark:bg-[#1A2B21] dark:border-[#243B2F] dark:text-[#ECF3EE]"
+              className="text-xs font-semibold p-3 rounded-xl bg-neutral-track border border-neutral-border text-text-primary"
             >
               {aptToDelete.patientName} — {aptToDelete.treatment} ({aptToDelete.day} {aptToDelete.time})
             </p>
 
             <div
-              className="flex items-center justify-end gap-2 pt-3 border-t border-[#E6E1D8] dark:border-[#243B2F]"
+              className="flex items-center justify-end gap-2 pt-3 border-t border-neutral-border"
             >
               <button
                 type="button"
                 onClick={() => setAptToDelete(null)}
-                className="px-4 py-2 rounded-xl text-xs font-medium transition-colors cursor-pointer bg-[#EEEBE4] border border-[#E6E1D8] text-[#1C211E] hover:bg-[#E6E1D8] dark:bg-[#1A2B21] dark:border-[#243B2F] dark:text-[#ECF3EE] dark:hover:bg-[#243B2F]"
+                className="px-4 py-2 rounded-xl text-xs font-medium transition-colors cursor-pointer bg-neutral-track border border-neutral-border text-text-primary hover:bg-neutral-border"
               >
                 Vazgeç
               </button>
               <button
                 type="button"
                 onClick={confirmDelete}
-                className="px-5 py-2 rounded-xl text-white text-xs font-bold transition-colors cursor-pointer shadow-xs bg-[#B3261E] hover:bg-[#991B1B] dark:bg-[#C53030] dark:hover:bg-[#9B2C2C]"
+                className="px-5 py-2 rounded-xl text-white text-xs font-bold transition-colors cursor-pointer shadow-xs bg-status-danger-text hover:bg-status-danger-text dark:hover:bg-event-red-border dark:text-neutral-bg"
               >
                 Evet, Sil
               </button>

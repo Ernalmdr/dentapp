@@ -60,7 +60,7 @@ export default function RaporlarPage() {
           <div className="flex items-center gap-2">
             <button
               onClick={handleExport}
-              className="flex items-center gap-2 rounded-xl bg-[#1F3327] hover:bg-[#2D3A32] dark:bg-[#2D4C3C] dark:hover:bg-[#345844] px-4 py-2.5 text-xs font-semibold text-white transition-colors shadow-sm cursor-pointer"
+              className="flex items-center gap-2 rounded-xl bg-green-800 hover:bg-green-700 dark:bg-neutral-border-strong dark:hover:bg-green-500 px-4 py-2.5 text-xs font-semibold text-white transition-colors shadow-sm cursor-pointer"
             >
               <Printer className="h-4 w-4" />
               Resmi Raporu Yazdır / PDF
@@ -70,7 +70,7 @@ export default function RaporlarPage() {
       />
 
       {/* Period Filter Tabs */}
-      <div className="flex items-center justify-between p-2.5 rounded-2xl bg-[#FBFAF7] border border-[#E6E1D8] dark:bg-[#15221B] dark:border-[#243B2F] shadow-xs">
+      <div className="flex items-center justify-between p-2.5 rounded-2xl bg-neutral-surface border border-neutral-border shadow-xs">
         <div className="flex items-center gap-1.5">
           {(["month", "quarter", "year"] as const).map((p) => (
             <button
@@ -78,91 +78,91 @@ export default function RaporlarPage() {
               onClick={() => setPeriod(p)}
               className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
                 period === p
-                  ? "bg-[#1F3327] dark:bg-[#233C2F] text-white shadow-2xs"
-                  : "bg-[#EEEBE4] hover:bg-[#E6E1D8] text-[#1C211E] dark:bg-[#1A2B21] dark:hover:bg-[#243B2F] dark:text-[#ECF3EE]"
+                  ? "bg-green-800 text-white shadow-2xs"
+                  : "bg-neutral-track hover:bg-neutral-border text-text-primary"
               }`}
             >
               {p === "month" ? "Bu Ay" : p === "quarter" ? "Son 3 Ay (Çeyrek)" : "Bu Yıl (2026)"}
             </button>
           ))}
         </div>
-        <span className="text-xs text-[#5F665F] dark:text-[#A2B5A8] font-mono pr-2">
+        <span className="text-xs text-text-secondary font-mono pr-2">
           Veri Güncelleme: 21.11.2026 14:30
         </span>
       </div>
 
       {/* 4 KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="rounded-2xl bg-[#FBFAF7] p-5 shadow-xs border border-[#E6E1D8] dark:bg-[#15221B] dark:border-[#243B2F]">
+        <div className="rounded-2xl bg-neutral-surface p-5 shadow-xs border border-neutral-border">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-[#5F665F] dark:text-[#A2B5A8]">Aktif Hasta Portföyü</span>
-            <div className="h-8 w-8 rounded-xl bg-[#E2EEDD] text-[#2C6A3B] dark:bg-[#1A3324] dark:text-[#4ADE80] flex items-center justify-center">
+            <span className="text-xs font-medium text-text-secondary">Aktif Hasta Portföyü</span>
+            <div className="h-8 w-8 rounded-xl bg-status-success-bg text-status-success-text flex items-center justify-center">
               <Users className="h-4 w-4" />
             </div>
           </div>
           <div className="mt-2 flex items-baseline justify-between">
-            <span className="text-2xl font-bold font-mono tracking-tight text-[#1C211E] dark:text-[#ECF3EE]">
+            <span className="text-2xl font-bold font-mono tracking-tight text-text-primary">
               {period === "month" ? "348" : period === "quarter" ? "892" : "2.410"}
             </span>
-            <span className="text-xs font-semibold text-[#2C6A3B] bg-[#E2EEDD] dark:bg-[#1A3324] dark:text-[#4ADE80] px-2 py-0.5 rounded-full">
+            <span className="text-xs font-semibold text-status-success-text bg-status-success-bg px-2 py-0.5 rounded-full">
               +%12.4
             </span>
           </div>
-          <p className="mt-1 text-[11px] text-[#5F665F] dark:text-[#A2B5A8]">Tekil kayıtlı hasta</p>
+          <p className="mt-1 text-[11px] text-text-secondary">Tekil kayıtlı hasta</p>
         </div>
 
-        <div className="rounded-2xl bg-[#FBFAF7] p-5 shadow-xs border border-[#E6E1D8] dark:bg-[#15221B] dark:border-[#243B2F]">
+        <div className="rounded-2xl bg-neutral-surface p-5 shadow-xs border border-neutral-border">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-[#5F665F] dark:text-[#A2B5A8]">Tedavi Başarı Oranı</span>
-            <div className="h-8 w-8 rounded-xl bg-[#E3ECF7] text-[#2C5282] dark:bg-[#172B3C] dark:text-[#7BAEF0] flex items-center justify-center">
+            <span className="text-xs font-medium text-text-secondary">Tedavi Başarı Oranı</span>
+            <div className="h-8 w-8 rounded-xl bg-status-info-bg text-status-info-text flex items-center justify-center">
               <Award className="h-4 w-4" />
             </div>
           </div>
           <div className="mt-2 flex items-baseline justify-between">
-            <span className="text-2xl font-bold font-mono tracking-tight text-[#2C5282] dark:text-[#7BAEF0]">
+            <span className="text-2xl font-bold font-mono tracking-tight text-status-info-text">
               %96.8
             </span>
-            <span className="text-xs font-semibold text-[#2C5282] bg-[#E3ECF7] dark:bg-[#172B3C] dark:text-[#7BAEF0] px-2 py-0.5 rounded-full">
+            <span className="text-xs font-semibold text-status-info-text bg-status-info-bg px-2 py-0.5 rounded-full">
               Yüksek
             </span>
           </div>
-          <p className="mt-1 text-[11px] text-[#5F665F] dark:text-[#A2B5A8]">Komplikasyonsuz iyileşme</p>
+          <p className="mt-1 text-[11px] text-text-secondary">Komplikasyonsuz iyileşme</p>
         </div>
 
-        <div className="rounded-2xl bg-[#FBFAF7] p-5 shadow-xs border border-[#E6E1D8] dark:bg-[#15221B] dark:border-[#243B2F]">
+        <div className="rounded-2xl bg-neutral-surface p-5 shadow-xs border border-neutral-border">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-[#5F665F] dark:text-[#A2B5A8]">Koltuk Doluluk Oranı</span>
-            <div className="h-8 w-8 rounded-xl bg-[#F3EADB] text-[#7A5320] dark:bg-[#342817] dark:text-[#E2B77A] flex items-center justify-center">
+            <span className="text-xs font-medium text-text-secondary">Koltuk Doluluk Oranı</span>
+            <div className="h-8 w-8 rounded-xl bg-status-warning-bg text-status-warning-text flex items-center justify-center">
               <Calendar className="h-4 w-4" />
             </div>
           </div>
           <div className="mt-2 flex items-baseline justify-between">
-            <span className="text-2xl font-bold font-mono tracking-tight text-[#7A5320] dark:text-[#E2B77A]">
+            <span className="text-2xl font-bold font-mono tracking-tight text-status-warning-text">
               %82.4
             </span>
-            <span className="text-xs font-semibold text-[#7A5320] bg-[#F3EADB] dark:bg-[#342817] dark:text-[#E2B77A] px-2 py-0.5 rounded-full">
+            <span className="text-xs font-semibold text-status-warning-text bg-status-warning-bg px-2 py-0.5 rounded-full">
               Optimum
             </span>
           </div>
-          <p className="mt-1 text-[11px] text-[#5F665F] dark:text-[#A2B5A8]">3 Ünite randevu kapasitesi</p>
+          <p className="mt-1 text-[11px] text-text-secondary">3 Ünite randevu kapasitesi</p>
         </div>
 
-        <div className="rounded-2xl bg-[#FBFAF7] p-5 shadow-xs border border-[#E6E1D8] dark:bg-[#15221B] dark:border-[#243B2F]">
+        <div className="rounded-2xl bg-neutral-surface p-5 shadow-xs border border-neutral-border">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-[#5F665F] dark:text-[#A2B5A8]">Ortalama Hasta Ciro</span>
-            <div className="h-8 w-8 rounded-xl bg-[#ECEAE5] text-[#4F544F] dark:bg-[#1A2B21] dark:text-[#A2B5A8] flex items-center justify-center">
+            <span className="text-xs font-medium text-text-secondary">Ortalama Hasta Ciro</span>
+            <div className="h-8 w-8 rounded-xl bg-neutral-track text-status-neutral-text flex items-center justify-center">
               <DollarSign className="h-4 w-4" />
             </div>
           </div>
           <div className="mt-2 flex items-baseline justify-between">
-            <span className="text-2xl font-bold font-mono tracking-tight text-[#1C211E] dark:text-[#ECF3EE]">
+            <span className="text-2xl font-bold font-mono tracking-tight text-text-primary">
               4.850 ₺
             </span>
-            <span className="text-xs font-semibold text-[#4F544F] bg-[#ECEAE5] dark:bg-[#1A2B21] dark:text-[#A2B5A8] px-2 py-0.5 rounded-full">
+            <span className="text-xs font-semibold text-status-neutral-text bg-neutral-track px-2 py-0.5 rounded-full">
               TRY
             </span>
           </div>
-          <p className="mt-1 text-[11px] text-[#5F665F] dark:text-[#A2B5A8]">Protokol başına ortalama</p>
+          <p className="mt-1 text-[11px] text-text-secondary">Protokol başına ortalama</p>
         </div>
       </div>
 
@@ -177,20 +177,20 @@ export default function RaporlarPage() {
       </div>
 
       {/* Dentist Performance Table */}
-      <div className="rounded-2xl bg-[#FBFAF7] p-6 border border-[#E6E1D8] dark:bg-[#15221B] dark:border-[#243B2F] shadow-xs space-y-4">
-        <div className="flex items-center justify-between pb-3 border-b border-[#E6E1D8] dark:border-[#243B2F]">
+      <div className="rounded-2xl bg-neutral-surface p-6 border border-neutral-border shadow-xs space-y-4">
+        <div className="flex items-center justify-between pb-3 border-b border-neutral-border">
           <div className="flex items-center gap-2">
-            <Stethoscope className="h-4 w-4 text-[#1F3327] dark:text-[#4ADE80]" />
-            <h3 className="text-sm font-serif font-bold text-[#1C211E] dark:text-[#ECF3EE]">
+            <Stethoscope className="h-4 w-4 text-green-800 dark:text-status-success-dot" />
+            <h3 className="text-sm font-serif font-bold text-text-primary">
               Hekim Bazlı Tedavi & Verimlilik Analizi
             </h3>
           </div>
-          <span className="text-xs text-[#5F665F] dark:text-[#A2B5A8]">Dönem Toplamı: 3 Hekim</span>
+          <span className="text-xs text-text-secondary">Dönem Toplamı: 3 Hekim</span>
         </div>
 
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="bg-[#EEEBE4]/70 dark:bg-[#1A2B21] text-[#5F665F] dark:text-[#A2B5A8] uppercase text-[11px] font-bold border-b border-[#E6E1D8] dark:border-[#243B2F]">
+            <thead className="bg-neutral-track/70 dark:bg-neutral-track text-text-secondary uppercase text-[11px] font-bold border-b border-neutral-border">
               <tr>
                 <th className="py-3 px-4">Hekim Adı & Uzmanlık</th>
                 <th className="py-3 px-4 text-center">Baktığı Hasta</th>
@@ -199,21 +199,21 @@ export default function RaporlarPage() {
                 <th className="py-3 px-4 text-right">Üretilen Ciro</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E6E1D8] dark:divide-[#243B2F] text-[#1C211E] dark:text-[#ECF3EE]">
+            <tbody className="divide-y divide-neutral-border text-text-primary">
               {doctorPerformances.map((doc, idx) => (
-                <tr key={idx} className="hover:bg-[#EEEBE4]/40 dark:hover:bg-[#1A2B21]/50 transition-colors">
+                <tr key={idx} className="hover:bg-neutral-track/40 dark:hover:bg-neutral-track/50 transition-colors">
                   <td className="py-3.5 px-4 font-bold">
-                    <span className="block text-[#1C211E] dark:text-[#ECF3EE]">{doc.name}</span>
-                    <span className="text-[11px] font-normal text-[#5F665F] dark:text-[#A2B5A8]">{doc.role}</span>
+                    <span className="block text-text-primary">{doc.name}</span>
+                    <span className="text-[11px] font-normal text-text-secondary">{doc.role}</span>
                   </td>
                   <td className="py-3.5 px-4 text-center font-mono font-semibold">{doc.patients}</td>
                   <td className="py-3.5 px-4 text-center font-mono font-semibold">{doc.treatments}</td>
                   <td className="py-3.5 px-4 text-center">
-                    <span className="px-2.5 py-0.5 rounded-full bg-[#E2EEDD] text-[#2C6A3B] dark:bg-[#1A3324] dark:text-[#4ADE80] font-bold text-[11px]">
+                    <span className="px-2.5 py-0.5 rounded-full bg-status-success-bg text-status-success-text font-bold text-[11px]">
                       {doc.satisfaction}
                     </span>
                   </td>
-                  <td className="py-3.5 px-4 text-right font-mono font-bold text-sm text-[#1F3327] dark:text-[#4ADE80]">
+                  <td className="py-3.5 px-4 text-right font-mono font-bold text-sm text-green-800 dark:text-status-success-dot">
                     {doc.revenue.toLocaleString("tr-TR")} ₺
                   </td>
                 </tr>

@@ -31,9 +31,9 @@ export default function EmptyState({
     switch (icon) {
       case "image":
         return (
-          <div className="mb-4 rounded-xl border-2 border-dashed border-gray-200 p-6">
+          <div className="mb-4 rounded-xl border-2 border-dashed border-status-neutral-bg p-6">
             <svg
-              className="h-12 w-12 text-gray-300"
+              className="h-12 w-12 text-sidebar-text"
               fill="none"
               viewBox="0 0 24 24"
               stroke="currentColor"
@@ -51,9 +51,9 @@ export default function EmptyState({
       case "clipboard":
         return (
           <div className="mb-4 flex items-center justify-center">
-            <div className="relative rounded-2xl border-2 border-gray-300/80 p-5 bg-white shadow-sm">
+            <div className="relative rounded-2xl border-2 border-sidebar-text/80 p-5 bg-white shadow-sm">
               <svg
-                className="h-12 w-12 text-gray-400"
+                className="h-12 w-12 text-text-icon-muted"
                 viewBox="0 0 48 48"
                 fill="none"
                 stroke="currentColor"
@@ -78,9 +78,9 @@ export default function EmptyState({
       case "wallet":
         return (
           <div className="mb-4 flex items-center justify-center">
-            <div className="relative rounded-2xl border-2 border-gray-300/80 p-5 bg-white shadow-sm">
+            <div className="relative rounded-2xl border-2 border-sidebar-text/80 p-5 bg-white shadow-sm">
               <svg
-                className="h-12 w-12 text-gray-400"
+                className="h-12 w-12 text-text-icon-muted"
                 viewBox="0 0 48 48"
                 fill="none"
                 stroke="currentColor"
@@ -103,9 +103,9 @@ export default function EmptyState({
       case "receipt":
         return (
           <div className="mb-4 flex items-center justify-center">
-            <div className="relative rounded-2xl border-2 border-gray-300/80 p-5 bg-white shadow-sm">
+            <div className="relative rounded-2xl border-2 border-sidebar-text/80 p-5 bg-white shadow-sm">
               <svg
-                className="h-12 w-12 text-gray-400"
+                className="h-12 w-12 text-text-icon-muted"
                 viewBox="0 0 48 48"
                 fill="none"
                 stroke="currentColor"
@@ -131,7 +131,7 @@ export default function EmptyState({
           <div className="mb-4 flex items-center justify-center">
             <div className="relative p-2">
               <svg
-                className="h-16 w-16 text-[#4A7C68]/60 transform -rotate-45"
+                className="h-16 w-16 text-text-secondary/60 transform -rotate-45"
                 viewBox="0 0 48 48"
                 fill="none"
                 stroke="currentColor"
@@ -150,14 +150,14 @@ export default function EmptyState({
       case "table":
         return (
           <div className="mb-4">
-            <ClipboardList className="h-12 w-12 text-gray-300" />
+            <ClipboardList className="h-12 w-12 text-sidebar-text" />
           </div>
         );
 
       default:
         return (
           <div className="mb-4">
-            <FileX className="h-12 w-12 text-gray-300" />
+            <FileX className="h-12 w-12 text-sidebar-text" />
           </div>
         );
     }
@@ -165,14 +165,14 @@ export default function EmptyState({
 
   return (
     <div
-      className={`flex flex-col items-center justify-center py-12 px-4 text-center text-gray-400 ${
+      className={`flex flex-col items-center justify-center py-12 px-4 text-center text-text-icon-muted ${
         className || ""
       }`}
     >
       {renderIcon()}
-      <p className="text-sm font-medium text-gray-500">{message}</p>
+      <p className="text-sm font-medium text-text-secondary">{message}</p>
       {subMessage && (
-        <div className="mt-2 text-xs text-gray-400 max-w-md">{subMessage}</div>
+        <div className="mt-2 text-xs text-text-icon-muted max-w-md">{subMessage}</div>
       )}
     </div>
   );

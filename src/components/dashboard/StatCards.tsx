@@ -7,25 +7,25 @@ export default function StatCards() {
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
       {/* 1. Bugünkü Randevular (Figma Green/800 #1F3327 Koyu Kart) */}
       <div
-        className="relative overflow-hidden rounded-[20px] p-5 text-white shadow-xs transition-all hover:shadow-md bg-[#1F3327] border border-[#1F3327] dark:bg-[#15221B] dark:border-[#243B2F] dark:text-[#ECF3EE]"
+        className="relative overflow-hidden rounded-[20px] p-5 text-neutral-white shadow-xs transition-all hover:shadow-md bg-green-800 border border-green-800 dark:bg-neutral-surface"
       >
         <div className="flex items-center justify-between">
           <div
-            className="flex h-10 w-10 items-center justify-center rounded-full bg-[#34483B] dark:bg-[#1A2B21]"
+            className="flex h-10 w-10 items-center justify-center rounded-full bg-green-600 dark:bg-neutral-track"
           >
-            <Calendar className="h-5 w-5 text-[#9AB395]" />
+            <Calendar className="h-5 w-5 text-sidebar-img-hl" />
           </div>
-          <span className="text-[13px] font-medium text-[#CDD5CF] dark:text-[#A2B5A8]">
+          <span className="text-[13px] font-medium text-sidebar-text dark:text-text-secondary">
             Bugünkü Randevular
           </span>
         </div>
 
         <div className="mt-4 flex items-baseline justify-between">
           <div className="flex items-baseline gap-2">
-            <span className="text-4xl font-normal tracking-tight font-serif text-white dark:text-[#ECF3EE]">
+            <span className="text-4xl font-normal tracking-tight font-serif text-neutral-white">
               12
             </span>
-            <span className="inline-flex items-center text-xs font-semibold text-[#9AB395]">
+            <span className="inline-flex items-center text-xs font-semibold text-sidebar-img-hl">
               <ArrowUpRight className="h-3.5 w-3.5" />
               %20
             </span>
@@ -47,25 +47,25 @@ export default function StatCards() {
 
       {/* 2. Bekleyen Onaylar (Figma Neutral/Surface #FBFAF7) */}
       <div
-        className="relative overflow-hidden rounded-[20px] p-5 shadow-xs transition-all hover:shadow-md bg-[#FBFAF7] border border-[#E6E1D8] dark:bg-[#15221B] dark:border-[#243B2F] dark:text-[#ECF3EE]"
+        className="relative overflow-hidden rounded-[20px] p-5 shadow-xs transition-all hover:shadow-md bg-neutral-surface border border-neutral-border dark:text-text-primary"
       >
         <div className="flex items-center justify-between">
           <div
-            className="flex h-10 w-10 items-center justify-center rounded-full bg-[#EEEBE4] dark:bg-[#1A2B21]"
+            className="flex h-10 w-10 items-center justify-center rounded-full bg-neutral-track"
           >
-            <Clock className="h-5 w-5 text-[#5F665F] dark:text-[#A2B5A8]" />
+            <Clock className="h-5 w-5 text-text-secondary" />
           </div>
-          <span className="text-[13px] font-medium text-[#5F665F] dark:text-[#A2B5A8]">
+          <span className="text-[13px] font-medium text-text-secondary">
             Bekleyen Onaylar
           </span>
         </div>
 
         <div className="mt-4 flex items-baseline justify-between">
           <div className="flex items-baseline gap-2">
-            <span className="text-4xl font-normal tracking-tight font-serif text-[#1C211E] dark:text-[#ECF3EE]">
+            <span className="text-4xl font-normal tracking-tight font-serif text-text-primary">
               4
             </span>
-            <span className="inline-flex items-center text-xs font-semibold text-[#5F665F] dark:text-[#A2B5A8]">
+            <span className="inline-flex items-center text-xs font-semibold text-text-secondary">
               <ArrowDownRight className="h-3.5 w-3.5" />
               %25
             </span>
@@ -87,25 +87,25 @@ export default function StatCards() {
 
       {/* 3. Tamamlanan İşlemler (Figma Neutral/Surface #FBFAF7) */}
       <div
-        className="relative overflow-hidden rounded-[20px] p-5 shadow-xs transition-all hover:shadow-md bg-[#FBFAF7] border border-[#E6E1D8] dark:bg-[#15221B] dark:border-[#243B2F] dark:text-[#ECF3EE]"
+        className="relative overflow-hidden rounded-[20px] p-5 shadow-xs transition-all hover:shadow-md bg-neutral-surface border border-neutral-border dark:text-text-primary"
       >
         <div className="flex items-center justify-between">
           <div
-            className="flex h-10 w-10 items-center justify-center rounded-full bg-[#EEEBE4] dark:bg-[#1A2B21]"
+            className="flex h-10 w-10 items-center justify-center rounded-full bg-neutral-track"
           >
-            <CheckCircle2 className="h-5 w-5 text-[#2F5A3D] dark:text-[#4ADE80]" />
+            <CheckCircle2 className="h-5 w-5 text-green-500 dark:text-status-success-dot" />
           </div>
-          <span className="text-[13px] font-medium text-[#5F665F] dark:text-[#A2B5A8]">
+          <span className="text-[13px] font-medium text-text-secondary">
             Tamamlanan İşlemler
           </span>
         </div>
 
         <div className="mt-4 flex items-baseline justify-between">
           <div className="flex items-baseline gap-2">
-            <span className="text-4xl font-normal tracking-tight font-serif text-[#1C211E] dark:text-[#ECF3EE]">
+            <span className="text-4xl font-normal tracking-tight font-serif text-text-primary">
               8
             </span>
-            <span className="inline-flex items-center text-xs font-semibold text-[#2C6A3B] dark:text-[#4ADE80]">
+            <span className="inline-flex items-center text-xs font-semibold text-status-success-text">
               <ArrowUpRight className="h-3.5 w-3.5" />
               + %33
             </span>
@@ -127,35 +127,35 @@ export default function StatCards() {
 
       {/* 4. Depolama Kullanımı (Figma Neutral/Surface #FBFAF7) */}
       <div
-        className="relative overflow-hidden rounded-[20px] p-5 shadow-xs transition-all hover:shadow-md bg-[#FBFAF7] border border-[#E6E1D8] dark:bg-[#15221B] dark:border-[#243B2F] dark:text-[#ECF3EE]"
+        className="relative overflow-hidden rounded-[20px] p-5 shadow-xs transition-all hover:shadow-md bg-neutral-surface border border-neutral-border dark:text-text-primary"
       >
         <div className="flex items-center justify-between">
           <div
-            className="flex h-10 w-10 items-center justify-center rounded-full bg-[#EEEBE4] dark:bg-[#1A2B21]"
+            className="flex h-10 w-10 items-center justify-center rounded-full bg-neutral-track"
           >
-            <HardDrive className="h-5 w-5 text-[#5F665F] dark:text-[#A2B5A8]" />
+            <HardDrive className="h-5 w-5 text-text-secondary" />
           </div>
-          <span className="text-[13px] font-medium text-[#5F665F] dark:text-[#A2B5A8]">
+          <span className="text-[13px] font-medium text-text-secondary">
             Depolama Kullanımı
           </span>
         </div>
 
         <div className="mt-3">
           <div className="flex items-baseline justify-between">
-            <span className="text-4xl font-normal tracking-tight font-serif text-[#1C211E] dark:text-[#ECF3EE]">
+            <span className="text-4xl font-normal tracking-tight font-serif text-text-primary">
               %68
             </span>
-            <span className="text-xs font-medium text-[#5F665F] dark:text-[#A2B5A8]">
+            <span className="text-xs font-medium text-text-secondary">
               10.2 GB / 15 GB
             </span>
           </div>
 
           {/* Horizontal Progress Bar — Neutral/Track #EDEAE4, Fill #34483B */}
           <div
-            className="mt-3.5 h-2 w-full overflow-hidden rounded-full bg-[#EDEAE4] dark:bg-[#1A2B21]"
+            className="mt-3.5 h-2 w-full overflow-hidden rounded-full bg-neutral-track"
           >
             <div
-              className="h-full rounded-full transition-all duration-500 bg-[#34483B] dark:bg-[#3F8F55]"
+              className="h-full rounded-full transition-all duration-500 bg-green-600 dark:bg-green-400"
               style={{
                 width: "68%",
               }}

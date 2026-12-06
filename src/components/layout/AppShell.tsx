@@ -17,14 +17,14 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
 
   if (isAuthPage) {
     return (
-      <div className="min-h-screen w-full flex-1 bg-[#F3F0EA] dark:bg-[#0F1612] text-[#1C211E] dark:text-[#F0F5F2]">
+      <div className="min-h-screen w-full flex-1 bg-neutral-bg text-text-primary">
         {children}
       </div>
     );
   }
 
   return (
-    <div className="flex h-full min-h-screen w-full bg-[#F3F0EA] dark:bg-[#0F1612] overflow-x-hidden">
+    <div className="flex h-full min-h-screen w-full bg-neutral-bg overflow-x-hidden">
       {/* Mobile Backdrop Overlay */}
       {isMobileOpen && (
         <div
@@ -70,7 +70,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       <SidebarProvider>
         <Suspense
           fallback={
-            <div className="flex h-full min-h-screen w-full bg-[#F3F0EA] dark:bg-[#0F1612]">
+            <div className="flex h-full min-h-screen w-full bg-neutral-bg">
               {children}
             </div>
           }

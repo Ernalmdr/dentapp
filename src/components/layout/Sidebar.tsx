@@ -121,14 +121,14 @@ export default function Sidebar() {
             type="button"
             onClick={toggleCollapse}
             className={cn(
-              "hidden md:flex size-8 items-center justify-center rounded-lg text-[#CDD5CF] hover:text-white hover:bg-[#2D3A32] transition-colors cursor-pointer",
+              "hidden md:flex size-8 items-center justify-center rounded-lg text-sidebar-text hover:text-white hover:bg-green-700 transition-colors cursor-pointer",
               isCollapsed ? "mt-1" : ""
             )}
             title={isCollapsed ? "Menüyü Genişlet (Ctrl+B)" : "Menüyü Daralt (Ctrl+B)"}
             aria-label="Menü Daralt / Genişlet"
           >
             {isCollapsed ? (
-              <PanelLeftOpen className="size-4 text-[#9AB395]" />
+              <PanelLeftOpen className="size-4 text-sidebar-img-hl" />
             ) : (
               <PanelLeftClose className="size-4" />
             )}
@@ -168,8 +168,8 @@ export default function Sidebar() {
                     ? "justify-center w-[46px] mx-auto px-0"
                     : "px-4",
                   isActive
-                    ? "bg-[#2d3a32] text-white font-medium"
-                    : "text-[#cdd5cf] hover:text-white hover:bg-[#2d3a32]/40"
+                    ? "bg-green-700 text-white font-medium"
+                    : "text-sidebar-text hover:text-white hover:bg-green-700/40"
                 )}
               >
                 {/* SVG Icon or Lucide Icon */}
@@ -192,7 +192,7 @@ export default function Sidebar() {
                     <LucideIcon
                       className={cn(
                         "size-[18px] transition-colors",
-                        isActive ? "text-[#9ab395]" : "text-[#cdd5cf] group-hover:text-white"
+                        isActive ? "text-sidebar-img-hl" : "text-sidebar-text group-hover:text-white"
                       )}
                       strokeWidth={isActive ? 2.2 : 1.8}
                     />
@@ -255,9 +255,9 @@ export default function Sidebar() {
                 setMenuOpen(false);
                 openProfileModal();
               }}
-              className="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-left hover:bg-[#2d3a32] text-[#cdd5cf] hover:text-white transition-colors cursor-pointer"
+              className="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-left hover:bg-green-700 text-sidebar-text hover:text-white transition-colors cursor-pointer"
             >
-              <Pencil className="h-3.5 w-3.5 text-[#9ab395]" />
+              <Pencil className="h-3.5 w-3.5 text-sidebar-img-hl" />
               Doktor & Klinik Bilgilerini Düzenle
             </button>
 
@@ -278,12 +278,12 @@ export default function Sidebar() {
                     className={cn(
                       "w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-left text-xs transition-colors cursor-pointer",
                       u.id === user.id
-                        ? "bg-[#2d3a32] text-white font-semibold"
-                        : "text-[#cdd5cf] hover:bg-[#1f3327]"
+                        ? "bg-green-700 text-white font-semibold"
+                        : "text-sidebar-text hover:bg-green-800"
                     )}
                   >
                     <span className="truncate">{u.name}</span>
-                    {u.id === user.id && <span className="text-[10px] text-[#9ab395] font-bold">Aktif</span>}
+                    {u.id === user.id && <span className="text-[10px] text-sidebar-img-hl font-bold">Aktif</span>}
                   </button>
                 ))}
               </div>
@@ -294,7 +294,7 @@ export default function Sidebar() {
               <Link
                 href="/login"
                 onClick={() => setMenuOpen(false)}
-                className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-[#cdd5cf] hover:bg-[#2d3a32] hover:text-white transition-colors"
+                className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-sidebar-text hover:bg-green-700 hover:text-white transition-colors"
               >
                 <LogIn className="h-3.5 w-3.5" />
                 Farklı Hesapla Giriş Yap
@@ -302,7 +302,7 @@ export default function Sidebar() {
               <button
                 type="button"
                 onClick={handleLogout}
-                className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-red-400 hover:bg-red-950/40 hover:text-red-300 transition-colors cursor-pointer"
+                className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-status-warning-dot hover:bg-sidebar-bg/40 hover:text-sidebar-text-muted transition-colors cursor-pointer"
               >
                 <LogOut className="h-3.5 w-3.5" />
                 Çıkış Yap
@@ -331,7 +331,7 @@ export default function Sidebar() {
           {/* Clinic Logo Image */}
           <div
             className={cn(
-              "rounded-[8px] overflow-hidden shrink-0 bg-[#0f110b]",
+              "rounded-[8px] overflow-hidden shrink-0 bg-sidebar-img-dark",
               isCollapsed ? "size-[36px]" : "size-[40px]"
             )}
           >
@@ -351,7 +351,7 @@ export default function Sidebar() {
                 >
                   {user.clinicName || "Açıkkalın Diş Kliniği"}
                 </p>
-                <p className="text-[12px] font-normal text-[#c3ccc5] truncate leading-normal">
+                <p className="text-[12px] font-normal text-sidebar-text-muted truncate leading-normal">
                   Klinik Yönetimi
                 </p>
               </div>

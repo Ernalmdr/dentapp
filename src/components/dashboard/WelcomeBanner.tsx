@@ -12,7 +12,7 @@ export default function WelcomeBanner() {
       {/* Left: Greeting & Description */}
       <div className="z-10 max-w-xl">
         <h1
-          className="text-3xl lg:text-[42px] leading-[1.12] tracking-tight font-serif text-[#1C211E] dark:text-[#ECF3EE]"
+          className="text-3xl lg:text-[42px] leading-[1.12] tracking-tight font-serif text-text-primary"
         >
           Hoş Geldiniz, <br />
           <span className="font-semibold inline-flex items-center gap-2 group">
@@ -21,7 +21,7 @@ export default function WelcomeBanner() {
               type="button"
               onClick={openProfileModal}
               title="Doktor ismini değiştir"
-              className="inline-flex items-center justify-center h-7 w-7 rounded-lg transition-all opacity-60 group-hover:opacity-100 cursor-pointer bg-[#EEEBE4] border border-[#E6E1D8] dark:bg-[#1A2B21] dark:border-[#243B2F] text-[#1C211E] dark:text-[#ECF3EE]"
+              className="inline-flex items-center justify-center h-7 w-7 rounded-lg transition-all opacity-60 group-hover:opacity-100 cursor-pointer bg-neutral-track border border-neutral-border text-text-primary"
             >
               <Pencil className="h-3.5 w-3.5" />
             </button>
@@ -29,7 +29,7 @@ export default function WelcomeBanner() {
         </h1>
         <p
           suppressHydrationWarning
-          className="mt-2.5 text-[14px] leading-relaxed max-w-md font-medium text-[#5F665F] dark:text-[#A2B5A8]"
+          className="mt-2.5 text-[14px] leading-relaxed max-w-md font-medium text-text-secondary"
         >
           Bugün 12 randevunuz ve bekleyen 4 onayınız var. {user.clinicName} klinik süreçlerinizi buradan yönetebilirsiniz.
         </p>
@@ -39,18 +39,18 @@ export default function WelcomeBanner() {
       <div className="relative z-10 mt-4 md:mt-0 flex items-center gap-4 self-start md:self-auto">
         {/* Date Badge — Figma Neutral/Surface #FBFAF7 */}
         <div
-          className="flex items-center gap-3 px-4 py-2.5 rounded-2xl shadow-2xs bg-[#FBFAF7] border border-[#E6E1D8] dark:bg-[#15221B] dark:border-[#243B2F]"
+          className="flex items-center gap-3 px-4 py-2.5 rounded-2xl shadow-2xs bg-neutral-surface border border-neutral-border"
         >
           <div className="text-right">
-            <p className="text-[11px] font-medium text-[#5F665F] dark:text-[#A2B5A8]">
+            <p className="text-[11px] font-medium text-text-secondary">
               Perşembe
             </p>
-            <p className="text-sm font-bold tracking-tight font-serif text-[#1C211E] dark:text-[#ECF3EE]">
+            <p className="text-sm font-bold tracking-tight font-serif text-text-primary">
               27 Ekim 2026
             </p>
           </div>
           <div
-            className="flex h-9 w-9 items-center justify-center rounded-xl shadow-2xs bg-[#E7EEE6] border border-[#C9DDC3] text-[#1F3327] dark:bg-[#1A2B21] dark:border-[#243B2F] dark:text-[#9AB395]"
+            className="flex h-9 w-9 items-center justify-center rounded-xl shadow-2xs bg-green-50 border border-green-200 text-green-800 dark:bg-neutral-track dark:border-neutral-border dark:text-text-secondary"
           >
             <Calendar className="h-4 w-4" />
           </div>

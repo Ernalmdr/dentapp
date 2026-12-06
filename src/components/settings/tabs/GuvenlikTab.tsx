@@ -108,7 +108,7 @@ export default function GuvenlikTab({
           />
         </div>
 
-        <div className="pt-3 border-t border-[#ECE8E1] dark:border-[#243B2F] max-w-xs">
+        <div className="pt-3 border-t border-neutral-grid max-w-xs">
           <SettingsField label="Oturum Zaman Aşımı">
             <select
               value={value.sessionTimeout}
@@ -133,7 +133,7 @@ export default function GuvenlikTab({
           <button
             type="button"
             onClick={() => setShowPasswords((prev) => !prev)}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-[#E6E1D8] dark:border-[#243B2F] bg-white dark:bg-[#1A2C23] px-3 py-1.5 text-xs font-medium text-[#3F4540] dark:text-[#C5D4CB] hover:bg-[#F3F0EA] dark:hover:bg-[#22382C] transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-neutral-border bg-neutral-white px-3 py-1.5 text-xs font-medium text-text-body hover:bg-neutral-bg transition-colors cursor-pointer"
           >
             {showPasswords ? (
               <>
@@ -184,7 +184,7 @@ export default function GuvenlikTab({
           </div>
 
           {passwordError && (
-            <p className="text-xs font-medium text-[#B3261E] dark:text-[#F28B82]">
+            <p className="text-xs font-medium text-status-danger-text">
               {passwordError}
             </p>
           )}
@@ -192,7 +192,7 @@ export default function GuvenlikTab({
           <div className="flex justify-end">
             <button
               type="submit"
-              className="inline-flex items-center gap-2 rounded-xl bg-[#1F3327] dark:bg-[#3F8F55] px-4 py-2 text-xs font-medium text-white hover:bg-[#17261D] dark:hover:bg-[#357A48] transition-colors cursor-pointer"
+              className="inline-flex items-center gap-2 rounded-xl bg-green-800 dark:bg-green-400 px-4 py-2 text-xs font-medium text-white hover:bg-text-primary dark:hover:bg-green-400 transition-colors cursor-pointer"
             >
               <ShieldCheck className="h-3.5 w-3.5" />
               Şifreyi Güncelle
@@ -202,7 +202,7 @@ export default function GuvenlikTab({
       </SettingsCard>
 
       <SettingsCard title="Aktif Oturumlar">
-        <div className="divide-y divide-[#ECE8E1] dark:divide-[#243B2F]">
+        <div className="divide-y divide-neutral-grid">
           {sessions.map((session) => {
             const DeviceIcon = session.device === "Bilgisayar" ? Monitor : Smartphone;
             const lastActive = session.lastActive.toISOString();
@@ -213,14 +213,14 @@ export default function GuvenlikTab({
                 className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 py-3.5 first:pt-0 last:pb-0"
               >
                 <div className="flex items-center gap-3">
-                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#F1EEE7] dark:bg-[#1D3025] text-[#1F3327] dark:text-[#A2B5A8]">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-neutral-soft text-green-800 dark:text-text-secondary">
                     <DeviceIcon className="h-4 w-4" />
                   </div>
                   <div>
-                    <p className="text-[13px] font-medium text-[#1C211E] dark:text-[#ECF3EE]">
+                    <p className="text-[13px] font-medium text-text-primary">
                       {session.device} · {session.browser}
                     </p>
-                    <p className="text-xs text-[#5F665F] dark:text-[#A2B5A8]">
+                    <p className="text-xs text-text-secondary">
                       Son etkinlik: {toTrDate(lastActive)} {toDayAndTime(session.lastActive).time}
                     </p>
                   </div>
@@ -228,14 +228,14 @@ export default function GuvenlikTab({
 
                 <div className="flex items-center gap-2">
                   {session.isCurrent ? (
-                    <span className="inline-flex items-center rounded-full bg-[#E6F4EA] dark:bg-[#1D3B28] px-2.5 py-1 text-[11px] font-medium text-[#1E6F3D] dark:text-[#7CD99A]">
+                    <span className="inline-flex items-center rounded-full bg-neutral-bg dark:bg-neutral-border px-2.5 py-1 text-[11px] font-medium text-status-success-text">
                       Şu an aktif
                     </span>
                   ) : (
                     <button
                       type="button"
                       onClick={() => handleTerminateSession(session.token)}
-                      className="inline-flex items-center gap-1.5 rounded-xl border border-[#E6E1D8] dark:border-[#243B2F] bg-white dark:bg-[#1A2C23] px-3 py-1.5 text-xs font-medium text-[#B3261E] dark:text-[#F28B82] hover:bg-[#FDF2F2] dark:hover:bg-[#2F1B1A] transition-colors cursor-pointer"
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-neutral-border bg-neutral-white px-3 py-1.5 text-xs font-medium text-status-danger-text hover:bg-neutral-bg dark:hover:bg-event-red-bg transition-colors cursor-pointer"
                     >
                       <LogOut className="h-3.5 w-3.5" />
                       Oturumu Kapat

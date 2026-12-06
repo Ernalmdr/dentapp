@@ -60,21 +60,21 @@ export function CommandPalette() {
       onClick={closeCommandPalette}
     >
       <div
-        className="w-[94%] max-h-[90vh] overflow-y-auto sm:max-w-lg md:max-w-xl mx-auto rounded-2xl bg-white dark:bg-[#15221B] shadow-2xl border border-stone-200 dark:border-[#243B2F] text-stone-900 dark:text-[#ECF3EE]"
+        className="w-[94%] max-h-[90vh] overflow-y-auto sm:max-w-lg md:max-w-xl mx-auto rounded-2xl bg-neutral-white shadow-2xl border border-neutral-border text-text-primary"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Search Bar */}
-        <div className="flex items-center gap-3 px-4 py-3.5 border-b border-stone-200 dark:border-[#243B2F]">
-          <Search className="h-5 w-5 text-stone-400 dark:text-[#6C8578]" />
+        <div className="flex items-center gap-3 px-4 py-3.5 border-b border-neutral-border">
+          <Search className="h-5 w-5 text-text-icon-muted" />
           <input
             ref={inputRef}
             type="text"
             placeholder="Hasta adı, TC, telefon veya gitmek istediğiniz sayfa..."
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            className="flex-1 bg-transparent text-sm outline-none placeholder-stone-400 dark:placeholder-[#5E7569] dark:text-[#ECF3EE]"
+            className="flex-1 bg-transparent text-sm outline-none placeholder-text-icon-muted dark:placeholder-text-placeholder dark:text-text-primary"
           />
-          <kbd className="hidden sm:inline-block rounded border border-stone-200 dark:border-[#243B2F] bg-stone-100 dark:bg-[#1A2C23] px-2 py-0.5 text-[11px] font-medium text-stone-500 dark:text-[#A2B5A8]">
+          <kbd className="hidden sm:inline-block rounded border border-neutral-border bg-neutral-white px-2 py-0.5 text-[11px] font-medium text-status-neutral-dot dark:text-text-secondary">
             ESC
           </kbd>
         </div>
@@ -84,7 +84,7 @@ export function CommandPalette() {
           {/* Patients Section */}
           {filteredPatients.length > 0 && (
             <div>
-              <p className="px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-stone-400 dark:text-[#6C8578]">
+              <p className="px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-text-icon-muted">
                 Hastalar ({filteredPatients.length})
               </p>
               <div className="space-y-0.5 mt-1">
@@ -92,18 +92,18 @@ export function CommandPalette() {
                   <div
                     key={p.id}
                     onClick={() => navigateTo(`/hastalar/${p.id}`)}
-                    className="flex items-center justify-between px-3 py-2 rounded-xl hover:bg-stone-100 dark:hover:bg-[#1D3328] cursor-pointer transition-colors group"
+                    className="flex items-center justify-between px-3 py-2 rounded-xl hover:bg-neutral-soft cursor-pointer transition-colors group"
                   >
                     <div className="flex items-center gap-3">
-                      <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[#2D4A3E]/10 dark:bg-[#1D3328] text-[#2D4A3E] dark:text-[#7CC9A6] text-xs font-bold">
+                      <div className="flex h-8 w-8 items-center justify-center rounded-full bg-green-600/10 dark:bg-neutral-soft text-green-600 dark:text-status-success-text text-xs font-bold">
                         {p.firstName[0]}{p.lastName[0]}
                       </div>
                       <div>
                         <p className="text-xs font-semibold">{p.firstName} {p.lastName}</p>
-                        <p className="text-[11px] text-stone-500 dark:text-[#A2B5A8]">{p.hsNo} • {p.phone}</p>
+                        <p className="text-[11px] text-status-neutral-dot dark:text-text-secondary">{p.hsNo} • {p.phone}</p>
                       </div>
                     </div>
-                    <ArrowRight className="h-4 w-4 text-stone-400 opacity-0 group-hover:opacity-100 transition-opacity" />
+                    <ArrowRight className="h-4 w-4 text-text-icon-muted opacity-0 group-hover:opacity-100 transition-opacity" />
                   </div>
                 ))}
               </div>
@@ -112,7 +112,7 @@ export function CommandPalette() {
 
           {/* Quick Actions / Links */}
           <div>
-            <p className="px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-stone-400 dark:text-[#6C8578]">
+            <p className="px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-text-icon-muted">
               Hızlı Sayfalar
             </p>
             <div className="space-y-0.5 mt-1">
@@ -122,15 +122,15 @@ export function CommandPalette() {
                   <div
                     key={item.name}
                     onClick={() => navigateTo(item.href)}
-                    className="flex items-center justify-between px-3 py-2 rounded-xl hover:bg-stone-100 dark:hover:bg-[#1D3328] cursor-pointer transition-colors group"
+                    className="flex items-center justify-between px-3 py-2 rounded-xl hover:bg-neutral-soft cursor-pointer transition-colors group"
                   >
                     <div className="flex items-center gap-3">
-                      <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-stone-100 dark:bg-[#1A2C23] text-stone-600 dark:text-[#A2B5A8]">
+                      <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-neutral-white text-status-neutral-text">
                         <Icon className="h-3.5 w-3.5" />
                       </div>
                       <span className="text-xs font-medium">{item.name}</span>
                     </div>
-                    <CornerDownLeft className="h-3.5 w-3.5 text-stone-400 opacity-0 group-hover:opacity-100 transition-opacity" />
+                    <CornerDownLeft className="h-3.5 w-3.5 text-text-icon-muted opacity-0 group-hover:opacity-100 transition-opacity" />
                   </div>
                 );
               })}
@@ -139,14 +139,14 @@ export function CommandPalette() {
         </div>
 
         {/* Footer */}
-        <div className="px-4 py-2.5 bg-stone-50 dark:bg-[#15221B] border-t border-stone-200 dark:border-[#243B2F] flex items-center justify-between text-[11px] text-stone-500 dark:text-[#A2B5A8]">
-          <span>Öneri: <strong className="text-stone-700 dark:text-[#ECF3EE]">Ctrl + K</strong> ile istediğiniz zaman açabilirsiniz</span>
+        <div className="px-4 py-2.5 bg-neutral-surface border-t border-neutral-border flex items-center justify-between text-[11px] text-status-neutral-dot dark:text-text-secondary">
+          <span>Öneri: <strong className="text-text-body dark:text-text-primary">Ctrl + K</strong> ile istediğiniz zaman açabilirsiniz</span>
           <button
             onClick={() => {
               closeCommandPalette();
               openAppointmentModal();
             }}
-            className="font-semibold text-[#2D4A3E] dark:text-[#7CC9A6] hover:underline"
+            className="font-semibold text-green-600 dark:text-status-success-text hover:underline"
           >
             + Yeni Randevu Aç
           </button>
