@@ -210,8 +210,8 @@ export function RealisticTooth3D({
         sizeClasses,
         interactive && "hover:-translate-y-0.5 active:translate-y-0",
         isSelected
-          ? "ring-2 ring-[#2F5A3D] dark:ring-[#44A066] bg-[#1F3327]/10 dark:bg-[#1E3026] shadow-md shadow-[#2F5A3D]/20"
-          : "hover:bg-[#EFECE6]/70 dark:hover:bg-[#1A2920]/60",
+          ? "ring-2 ring-green-500 dark:ring-green-400 bg-green-800/10 dark:bg-green-800 shadow-md shadow-green-500/20"
+          : "hover:bg-neutral-soft/70 dark:hover:bg-neutral-soft/60",
         className
       )}
       style={{
@@ -644,18 +644,18 @@ export function RealisticTooth3D({
             {(parsedStatus.hasEndo || parsedStatus.hasImplant || parsedStatus.hasCrown || parsedStatus.hasCaries || parsedStatus.hasFilling) && (
               <span
                 className={cn(
-                  "absolute top-0 right-0 h-2.5 w-2.5 rounded-full ring-2 ring-white dark:ring-[#15221B] shadow-xs",
+                  "absolute top-0 right-0 h-2.5 w-2.5 rounded-full ring-2 ring-neutral-white shadow-xs",
                   showImplantInMode
-                    ? "bg-[#2563EB]"
+                    ? "bg-status-info-dot"
                     : showCrownInMode
-                    ? "bg-[#06B6D4]"
+                    ? "bg-sidebar-img-hl"
                     : showCaries
-                    ? "bg-[#DC2626]"
+                    ? "bg-status-danger-text"
                     : showRestoredFilling
-                    ? "bg-[#10B981]"
+                    ? "bg-status-success-dot"
                     : showEndoInMode
-                    ? "bg-[#F97316]"
-                    : "bg-[#64748B]"
+                    ? "bg-status-warning-dot"
+                    : "bg-status-neutral-dot"
                 )}
               />
             )}
@@ -667,8 +667,8 @@ export function RealisticTooth3D({
               className={cn(
                 "mt-0.5 font-bold tracking-tight transition-colors",
                 isSelected
-                  ? "text-[#1F3327] dark:text-[#76D28F]"
-                  : "text-[#5F665F] dark:text-[#9EB1A4] group-hover:text-[#1C211E] dark:group-hover:text-[#ECF3EE]"
+                  ? "text-green-800 dark:text-status-success-text"
+                  : "text-text-secondary group-hover:text-text-primary"
               )}
             >
               {num}
@@ -684,8 +684,8 @@ export function RealisticTooth3D({
               className={cn(
                 "mb-0.5 font-bold tracking-tight transition-colors",
                 isSelected
-                  ? "text-[#1F3327] dark:text-[#76D28F]"
-                  : "text-[#5F665F] dark:text-[#9EB1A4] group-hover:text-[#1C211E] dark:group-hover:text-[#ECF3EE]"
+                  ? "text-green-800 dark:text-status-success-text"
+                  : "text-text-secondary group-hover:text-text-primary"
               )}
             >
               {num}
@@ -1074,18 +1074,18 @@ export function RealisticTooth3D({
             {(parsedStatus.hasEndo || parsedStatus.hasImplant || parsedStatus.hasCrown || parsedStatus.hasCaries || parsedStatus.hasFilling) && (
               <span
                 className={cn(
-                  "absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full ring-2 ring-white dark:ring-[#15221B] shadow-xs",
+                  "absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full ring-2 ring-neutral-white shadow-xs",
                   showImplantInMode
-                    ? "bg-[#2563EB]"
+                    ? "bg-status-info-dot"
                     : showCrownInMode
-                    ? "bg-[#06B6D4]"
+                    ? "bg-sidebar-img-hl"
                     : showCaries
-                    ? "bg-[#DC2626]"
+                    ? "bg-status-danger-text"
                     : showRestoredFilling
-                    ? "bg-[#10B981]"
+                    ? "bg-status-success-dot"
                     : showEndoInMode
-                    ? "bg-[#F97316]"
-                    : "bg-[#64748B]"
+                    ? "bg-status-warning-dot"
+                    : "bg-status-neutral-dot"
                 )}
               />
             )}

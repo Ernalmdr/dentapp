@@ -208,7 +208,7 @@ export default function RandevuAyarlariTab({
           </SettingsField>
         </div>
 
-        <div className="mt-5 pt-2 border-t border-[#ECE8E1] dark:border-[#243B2F]">
+        <div className="mt-5 pt-2 border-t border-neutral-grid">
           <SettingsToggleRow
             title="Çakışan randevulara izin verme"
             description="Aynı hekim ve ünit için aynı saate ikinci randevu eklenemez."
@@ -270,12 +270,12 @@ export default function RandevuAyarlariTab({
                 onChange({ ...value, reminderTemplate: e.target.value })
               }
               placeholder="Hatırlatma mesajınızı yazın..."
-              className="w-full rounded-xl border border-[#E6E1D8] dark:border-[#243B2F] bg-white dark:bg-[#1A2C23] p-3 text-xs text-[#1C211E] dark:text-[#ECF3EE] placeholder:text-[#8A8F89] outline-none focus:border-[#1F3327] dark:focus:border-[#3F8F55] focus:ring-1 focus:ring-[#1F3327]/20 transition-colors resize-y"
+              className="w-full rounded-xl border border-neutral-border bg-neutral-white p-3 text-xs text-text-primary placeholder:text-text-placeholder outline-none focus:border-green-800 dark:focus:border-green-400 focus:ring-1 focus:ring-green-800/20 transition-colors resize-y"
             />
           </SettingsField>
 
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-[11px] font-medium text-[#5F665F] dark:text-[#A2B5A8]">
+            <span className="text-[11px] font-medium text-text-secondary">
               Değişken ekle:
             </span>
             {TEMPLATE_VARIABLES.map((variable) => (
@@ -283,7 +283,7 @@ export default function RandevuAyarlariTab({
                 key={variable}
                 type="button"
                 onClick={() => appendTemplateVariable(variable)}
-                className="rounded-lg border border-[#E6E1D8] dark:border-[#243B2F] bg-white dark:bg-[#1A2C23] px-2.5 py-1 text-[11px] font-mono text-[#1F3327] dark:text-[#A8D5B5] hover:bg-[#F3EFE7] dark:hover:bg-[#22382C] transition-colors cursor-pointer"
+                className="rounded-lg border border-neutral-border bg-neutral-white px-2.5 py-1 text-[11px] font-mono text-green-800 dark:text-text-body hover:bg-neutral-bg transition-colors cursor-pointer"
               >
                 {variable}
               </button>
@@ -299,7 +299,7 @@ export default function RandevuAyarlariTab({
           <button
             type="button"
             onClick={openAddForm}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-[#1F3327] dark:bg-[#3F8F55] px-3.5 py-2 text-xs font-medium text-white hover:opacity-90 transition-opacity cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-green-800 dark:bg-green-400 px-3.5 py-2 text-xs font-medium text-white hover:opacity-90 transition-opacity cursor-pointer"
           >
             <Plus className="h-3.5 w-3.5" />
             Yeni Tür
@@ -307,9 +307,9 @@ export default function RandevuAyarlariTab({
         }
       >
         {formMode !== "closed" && (
-          <div className="mb-5 rounded-xl border border-[#E6E1D8] dark:border-[#243B2F] bg-white dark:bg-[#1A2C23] p-4 space-y-3">
+          <div className="mb-5 rounded-xl border border-neutral-border bg-neutral-white p-4 space-y-3">
             <div className="flex items-center justify-between">
-              <p className="text-xs font-semibold text-[#1C211E] dark:text-[#ECF3EE]">
+              <p className="text-xs font-semibold text-text-primary">
                 {formMode === "add"
                   ? "Yeni Randevu Türü Ekle"
                   : "Randevu Türünü Düzenle"}
@@ -318,7 +318,7 @@ export default function RandevuAyarlariTab({
                 type="button"
                 onClick={closeForm}
                 aria-label="Formu kapat"
-                className="text-[#5F665F] hover:text-[#1C211E] dark:text-[#A2B5A8] dark:hover:text-[#ECF3EE] cursor-pointer"
+                className="text-text-secondary hover:text-text-primary cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -349,7 +349,7 @@ export default function RandevuAyarlariTab({
 
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-xs font-medium text-[#3F4540] dark:text-[#C5D4CB] mr-1">
+                <span className="text-xs font-medium text-text-body mr-1">
                   Renk:
                 </span>
                 {PRESET_COLORS.map((color) => (
@@ -361,7 +361,7 @@ export default function RandevuAyarlariTab({
                     className={cn(
                       "h-6 w-6 rounded-full transition-transform cursor-pointer flex items-center justify-center",
                       draftColor === color
-                        ? "ring-2 ring-offset-2 ring-[#1F3327] dark:ring-[#ECF3EE] dark:ring-offset-[#1A2C23] scale-110"
+                        ? "ring-2 ring-offset-2 ring-green-800 dark:ring-green-50 dark:ring-offset-neutral-white scale-110"
                         : "hover:scale-105"
                     )}
                     style={{ backgroundColor: color }}
@@ -376,7 +376,7 @@ export default function RandevuAyarlariTab({
                   aria-label="Özel renk seç"
                   value={draftColor}
                   onChange={(e) => setDraftColor(e.target.value)}
-                  className="h-6 w-8 rounded border border-[#E6E1D8] dark:border-[#243B2F] bg-transparent cursor-pointer"
+                  className="h-6 w-8 rounded border border-neutral-border bg-transparent cursor-pointer"
                 />
               </div>
 
@@ -384,7 +384,7 @@ export default function RandevuAyarlariTab({
                 <button
                   type="button"
                   onClick={closeForm}
-                  className="rounded-xl border border-[#E6E1D8] dark:border-[#243B2F] px-3 py-1.5 text-xs font-medium text-[#5F665F] dark:text-[#A2B5A8] hover:bg-[#F5F2EC] dark:hover:bg-[#22382C] cursor-pointer"
+                  className="rounded-xl border border-neutral-border px-3 py-1.5 text-xs font-medium text-text-secondary hover:bg-neutral-soft cursor-pointer"
                 >
                   İptal
                 </button>
@@ -392,7 +392,7 @@ export default function RandevuAyarlariTab({
                   type="button"
                   onClick={handleSaveType}
                   disabled={!draftName.trim()}
-                  className="rounded-xl bg-[#1F3327] dark:bg-[#3F8F55] px-3.5 py-1.5 text-xs font-medium text-white hover:opacity-90 disabled:opacity-50 cursor-pointer"
+                  className="rounded-xl bg-green-800 dark:bg-green-400 px-3.5 py-1.5 text-xs font-medium text-white hover:opacity-90 disabled:opacity-50 cursor-pointer"
                 >
                   {formMode === "add" ? "Ekle" : "Güncelle"}
                 </button>
@@ -404,18 +404,18 @@ export default function RandevuAyarlariTab({
         <div className="overflow-x-auto -mx-1 px-1">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="border-b border-[#E6E1D8] dark:border-[#243B2F] text-[11px] font-semibold uppercase tracking-wider text-[#5F665F] dark:text-[#A2B5A8]">
+              <tr className="border-b border-neutral-border text-[11px] font-semibold uppercase tracking-wider text-text-secondary">
                 <th className="py-2.5 pr-4">Tür</th>
                 <th className="py-2.5 px-4 w-28">Süre</th>
                 <th className="py-2.5 pl-4 text-right w-24">İşlemler</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#ECE8E1] dark:divide-[#243B2F]">
+            <tbody className="divide-y divide-neutral-grid">
               {value.appointmentTypes.length === 0 ? (
                 <tr>
                   <td
                     colSpan={3}
-                    className="py-6 text-center text-xs text-[#5F665F] dark:text-[#A2B5A8]"
+                    className="py-6 text-center text-xs text-text-secondary"
                   >
                     Henüz randevu türü eklenmemiş.
                   </td>
@@ -424,7 +424,7 @@ export default function RandevuAyarlariTab({
                 value.appointmentTypes.map((item) => (
                   <tr
                     key={item.id}
-                    className="hover:bg-[#F5F2EC]/60 dark:hover:bg-[#1A2C23]/60 transition-colors"
+                    className="hover:bg-neutral-track/60 transition-colors"
                   >
                     <td className="py-3 pr-4">
                       <div className="flex items-center gap-2.5">
@@ -432,12 +432,12 @@ export default function RandevuAyarlariTab({
                           className="h-3 w-3 rounded-full shrink-0"
                           style={{ backgroundColor: item.color }}
                         />
-                        <span className="text-[13px] font-medium text-[#1C211E] dark:text-[#ECF3EE]">
+                        <span className="text-[13px] font-medium text-text-primary">
                           {item.name}
                         </span>
                       </div>
                     </td>
-                    <td className="py-3 px-4 text-xs text-[#5F665F] dark:text-[#A2B5A8]">
+                    <td className="py-3 px-4 text-xs text-text-secondary">
                       {item.duration} dk
                     </td>
                     <td className="py-3 pl-4">
@@ -446,7 +446,7 @@ export default function RandevuAyarlariTab({
                           type="button"
                           onClick={() => openEditForm(item)}
                           aria-label={`${item.name} düzenle`}
-                          className="rounded-lg p-1.5 text-[#5F665F] hover:text-[#1C211E] hover:bg-[#ECE8E1] dark:text-[#A2B5A8] dark:hover:text-[#ECF3EE] dark:hover:bg-[#243B2F] transition-colors cursor-pointer"
+                          className="rounded-lg p-1.5 text-text-secondary hover:text-text-primary hover:bg-neutral-grid transition-colors cursor-pointer"
                         >
                           <Pencil className="h-3.5 w-3.5" />
                         </button>
@@ -454,7 +454,7 @@ export default function RandevuAyarlariTab({
                           type="button"
                           onClick={() => handleDeleteType(item.id)}
                           aria-label={`${item.name} sil`}
-                          className="rounded-lg p-1.5 text-[#5F665F] hover:text-[#B3261E] hover:bg-[#FCE8E6] dark:text-[#A2B5A8] dark:hover:text-[#F2B8B5] dark:hover:bg-[#3B1E1E] transition-colors cursor-pointer"
+                          className="rounded-lg p-1.5 text-text-secondary hover:text-status-danger-text hover:bg-status-danger-bg transition-colors cursor-pointer"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>

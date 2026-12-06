@@ -212,52 +212,52 @@ export default function PatientHesapPage() {
       {/* ============================================================ */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         {/* Toplam Ücret */}
-        <div className="rounded-[16px] border border-[#E6E1D8] bg-[#FBFAF7] p-5 shadow-2xs flex flex-col justify-between dark:bg-[#15221B] dark:border-[#243B2F]">
-          <div className="flex items-center justify-between text-xs font-medium text-[#5F665F] dark:text-[#A2B5A8]">
+        <div className="rounded-[16px] border border-neutral-border bg-neutral-surface p-5 shadow-2xs flex flex-col justify-between">
+          <div className="flex items-center justify-between text-xs font-medium text-text-secondary">
             <span>Toplam Ücret</span>
-            <span className="rounded-full bg-[#EEEBE4] px-2.5 py-0.5 text-[11px] font-semibold text-[#3F4540] dark:bg-[#1A2C23] dark:text-[#ECF3EE]">
+            <span className="rounded-full bg-neutral-track px-2.5 py-0.5 text-[11px] font-semibold text-text-body">
               {treatments.filter((t) => CHARGED_STATUSES.includes(t.status)).length} Tedavi
             </span>
           </div>
           <div className="mt-3">
-            <div className="text-2xl lg:text-3xl font-serif font-bold text-[#1C211E] tracking-tight dark:text-[#ECF3EE]">
-              {formatCurrency(totalFee)} <span className="text-base font-normal font-sans text-[#5F665F] dark:text-[#A2B5A8]">TL</span>
+            <div className="text-2xl lg:text-3xl font-serif font-bold text-text-primary tracking-tight">
+              {formatCurrency(totalFee)} <span className="text-base font-normal font-sans text-text-secondary">TL</span>
             </div>
-            <p className="mt-1 text-xs text-[#5F665F] dark:text-[#A2B5A8]">Kayıtlı toplam tedavi bedeli</p>
+            <p className="mt-1 text-xs text-text-secondary">Kayıtlı toplam tedavi bedeli</p>
           </div>
         </div>
 
         {/* Ödenen Tutar */}
-        <div className="rounded-[16px] border border-[#E6E1D8] bg-[#FBFAF7] p-5 shadow-2xs flex flex-col justify-between dark:bg-[#15221B] dark:border-[#243B2F]">
-          <div className="flex items-center justify-between text-xs font-medium text-[#5F665F] dark:text-[#A2B5A8]">
+        <div className="rounded-[16px] border border-neutral-border bg-neutral-surface p-5 shadow-2xs flex flex-col justify-between">
+          <div className="flex items-center justify-between text-xs font-medium text-text-secondary">
             <span>Ödenen Tutar</span>
-            <span className="rounded-full bg-[#E2EEDD] border border-[#C5D6C0] px-2.5 py-0.5 text-[11px] font-semibold text-[#2C6A3B] dark:bg-[#163321] dark:border-[#285A3B] dark:text-[#76D28F]">
+            <span className="rounded-full bg-status-success-bg border border-event-green-border px-2.5 py-0.5 text-[11px] font-semibold text-status-success-text">
               {payments.length} Tahsilat
             </span>
           </div>
           <div className="mt-3">
-            <div className="text-2xl lg:text-3xl font-serif font-bold text-[#2C6A3B] tracking-tight dark:text-[#76D28F]">
-              {formatCurrency(totalPaid)} <span className="text-base font-normal font-sans text-[#5F665F] dark:text-[#A2B5A8]">TL</span>
+            <div className="text-2xl lg:text-3xl font-serif font-bold text-status-success-text tracking-tight">
+              {formatCurrency(totalPaid)} <span className="text-base font-normal font-sans text-text-secondary">TL</span>
             </div>
-            <p className="mt-1 text-xs text-[#5F665F] dark:text-[#A2B5A8]">Alınan nakit & kart tahsilatları</p>
+            <p className="mt-1 text-xs text-text-secondary">Alınan nakit & kart tahsilatları</p>
           </div>
         </div>
 
         {/* Kalan Bakiye */}
-        <div className="rounded-[16px] border border-[#E6E1D8] bg-[#FBFAF7] p-5 shadow-2xs flex flex-col justify-between dark:bg-[#15221B] dark:border-[#243B2F]">
-          <div className="flex items-center justify-between text-xs font-medium text-[#5F665F] dark:text-[#A2B5A8]">
+        <div className="rounded-[16px] border border-neutral-border bg-neutral-surface p-5 shadow-2xs flex flex-col justify-between">
+          <div className="flex items-center justify-between text-xs font-medium text-text-secondary">
             <span>Kalan Bakiye</span>
             {discount > 0 && (
-              <span className="rounded-full bg-[#F6EEDC] border border-[#EADFC8] px-2.5 py-0.5 text-[11px] font-semibold text-[#7A5320] dark:bg-[#2C2415] dark:border-[#523E1E] dark:text-[#E8BA73]">
+              <span className="rounded-full bg-highlight-price-bg border border-highlight-price-border px-2.5 py-0.5 text-[11px] font-semibold text-status-warning-text">
                 {formatCurrency(discount)} TL İndirim
               </span>
             )}
           </div>
           <div className="mt-3">
-            <div className={`text-2xl lg:text-3xl font-serif font-bold tracking-tight ${remainingBalance > 0 ? "text-[#B3261E] dark:text-[#FF8B8B]" : "text-[#2C6A3B] dark:text-[#76D28F]"}`}>
-              {formatCurrency(remainingBalance)} <span className="text-base font-normal font-sans text-[#5F665F] dark:text-[#A2B5A8]">TL</span>
+            <div className={`text-2xl lg:text-3xl font-serif font-bold tracking-tight ${remainingBalance > 0 ?"text-status-danger-text" :"text-status-success-text"}`}>
+              {formatCurrency(remainingBalance)} <span className="text-base font-normal font-sans text-text-secondary">TL</span>
             </div>
-            <p className="mt-1 text-xs text-[#5F665F] dark:text-[#A2B5A8]">
+            <p className="mt-1 text-xs text-text-secondary">
               {remainingBalance > 0 ? "Ödenmesi gereken açık hesap bakiye" : "Hesap tamamen kapatılmıştır"}
             </p>
           </div>
@@ -265,9 +265,9 @@ export default function PatientHesapPage() {
       </div>
 
       {/* Action Buttons Row */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-[16px] border border-[#E6E1D8] bg-[#FBFAF7] p-4 shadow-2xs dark:bg-[#15221B] dark:border-[#243B2F]">
-        <div className="flex items-center gap-2 text-sm font-serif font-bold text-[#1C211E] dark:text-[#ECF3EE]">
-          <Receipt className="h-4 w-4 text-[#1F3327] dark:text-[#76D28F]" />
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-[16px] border border-neutral-border bg-neutral-surface p-4 shadow-2xs">
+        <div className="flex items-center gap-2 text-sm font-serif font-bold text-text-primary">
+          <Receipt className="h-4 w-4 text-green-800 dark:text-status-success-text" />
           <span>Hızlı Kasa İşlemleri</span>
         </div>
 
@@ -276,9 +276,9 @@ export default function PatientHesapPage() {
           <button
             type="button"
             onClick={() => handleOpenPayment("Nakit")}
-            className="flex items-center gap-2 rounded-xl border border-[#E6E1D8] bg-white px-4 py-2 text-sm font-medium text-[#1C211E] shadow-2xs transition-colors hover:bg-[#F3F0EA] cursor-pointer dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE] dark:hover:bg-[#1E3026]"
+            className="flex items-center gap-2 rounded-xl border border-neutral-border bg-neutral-white px-4 py-2 text-sm font-medium text-text-primary shadow-2xs transition-colors hover:bg-neutral-bg cursor-pointer"
           >
-            <Banknote className="h-4 w-4 text-[#5F665F] dark:text-[#A2B5A8]" />
+            <Banknote className="h-4 w-4 text-text-secondary" />
             <span>Nakit Tahsilat</span>
           </button>
 
@@ -286,9 +286,9 @@ export default function PatientHesapPage() {
           <button
             type="button"
             onClick={() => handleOpenPayment("Kredi Kartı")}
-            className="flex items-center gap-2 rounded-xl border border-[#E6E1D8] bg-white px-4 py-2 text-sm font-medium text-[#1C211E] shadow-2xs transition-colors hover:bg-[#F3F0EA] cursor-pointer dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE] dark:hover:bg-[#1E3026]"
+            className="flex items-center gap-2 rounded-xl border border-neutral-border bg-neutral-white px-4 py-2 text-sm font-medium text-text-primary shadow-2xs transition-colors hover:bg-neutral-bg cursor-pointer"
           >
-            <CreditCard className="h-4 w-4 text-[#5F665F] dark:text-[#A2B5A8]" />
+            <CreditCard className="h-4 w-4 text-text-secondary" />
             <span>Kart Tahsilat</span>
           </button>
 
@@ -296,9 +296,9 @@ export default function PatientHesapPage() {
           <button
             type="button"
             onClick={() => setIsDiscountModalOpen(true)}
-            className="flex items-center gap-2 rounded-xl border border-[#E6E1D8] bg-white px-4 py-2 text-sm font-medium text-[#1C211E] shadow-2xs transition-colors hover:bg-[#F3F0EA] cursor-pointer dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE] dark:hover:bg-[#1E3026]"
+            className="flex items-center gap-2 rounded-xl border border-neutral-border bg-neutral-white px-4 py-2 text-sm font-medium text-text-primary shadow-2xs transition-colors hover:bg-neutral-bg cursor-pointer"
           >
-            <Tag className="h-4 w-4 text-[#5F665F] dark:text-[#A2B5A8]" />
+            <Tag className="h-4 w-4 text-text-secondary" />
             <span>İndirim Yap</span>
           </button>
 
@@ -306,7 +306,7 @@ export default function PatientHesapPage() {
           <button
             type="button"
             onClick={() => setIsTreatmentModalOpen(true)}
-            className="flex items-center gap-2 rounded-xl bg-[#1F3327] px-4 py-2 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-[#2D3A32] cursor-pointer"
+            className="flex items-center gap-2 rounded-xl bg-green-800 px-4 py-2 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-green-700 cursor-pointer"
           >
             <Plus className="h-4 w-4 text-white" />
             <span>Tedavi Ekle</span>
@@ -319,15 +319,15 @@ export default function PatientHesapPage() {
       {/* ========================================================= */}
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 items-start">
         {/* LEFT PANEL: Tedaviler */}
-        <div className="flex flex-col justify-between rounded-[16px] bg-[#FBFAF7] p-5 shadow-xs border border-[#E6E1D8] min-h-[460px] dark:bg-[#15221B] dark:border-[#243B2F]">
+        <div className="flex flex-col justify-between rounded-[16px] bg-neutral-surface p-5 shadow-xs border border-neutral-border min-h-[460px]">
           <div>
             {/* Header: Title + Toolbar */}
-            <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[#E6E1D8] dark:border-[#243B2F]">
+            <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-neutral-border">
               <div className="flex items-center gap-2.5">
-                <h2 className="text-xl font-serif font-bold text-[#1C211E] tracking-tight dark:text-[#ECF3EE]">
+                <h2 className="text-xl font-serif font-bold text-text-primary tracking-tight">
                   Tedaviler
                 </h2>
-                <span className="rounded-full bg-[#EEEBE4] px-2.5 py-0.5 text-xs font-semibold text-[#3F4540] dark:bg-[#1A2C23] dark:text-[#ECF3EE]">
+                <span className="rounded-full bg-neutral-track px-2.5 py-0.5 text-xs font-semibold text-text-body">
                   {treatments.length}
                 </span>
               </div>
@@ -338,23 +338,23 @@ export default function PatientHesapPage() {
                   type="button"
                   title="Örnek Tedavileri Yükle"
                   onClick={reloadSamples}
-                  className="rounded-lg border border-[#E6E1D8] bg-white p-2 text-[#3F4540] shadow-2xs hover:bg-[#F3F0EA] transition-colors cursor-pointer dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE] dark:hover:bg-[#1E3026]"
+                  className="rounded-lg border border-neutral-border bg-neutral-white p-2 text-text-body shadow-2xs hover:bg-neutral-bg transition-colors cursor-pointer"
                 >
-                  <Eye className="h-4 w-4 text-[#5F665F] dark:text-[#A2B5A8]" />
+                  <Eye className="h-4 w-4 text-text-secondary" />
                 </button>
                 <button
                   type="button"
                   title="Ayarlar & Tarife"
                   onClick={() => showToast("Fiyat tarifesi: TDB 2026 Asgari Ücret Tarifesi geçerlidir.", "info")}
-                  className="rounded-lg border border-[#E6E1D8] bg-white p-2 text-[#3F4540] shadow-2xs hover:bg-[#F3F0EA] transition-colors cursor-pointer dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE] dark:hover:bg-[#1E3026]"
+                  className="rounded-lg border border-neutral-border bg-neutral-white p-2 text-text-body shadow-2xs hover:bg-neutral-bg transition-colors cursor-pointer"
                 >
-                  <Settings className="h-4 w-4 text-[#5F665F] dark:text-[#A2B5A8]" />
+                  <Settings className="h-4 w-4 text-text-secondary" />
                 </button>
                 <button
                   type="button"
                   title="E-Fatura / Muhasebeye Gönder"
                   onClick={() => showToast("✓ Seçili tedaviler fatura modülüne aktarıldı.", "success")}
-                  className="rounded-lg bg-[#1F3327] p-2 text-white shadow-2xs hover:bg-[#2D3A32] transition-colors cursor-pointer"
+                  className="rounded-lg bg-green-800 p-2 text-white shadow-2xs hover:bg-green-700 transition-colors cursor-pointer"
                 >
                   <Send className="h-4 w-4 text-white" />
                 </button>
@@ -362,9 +362,9 @@ export default function PatientHesapPage() {
                   type="button"
                   title="Hastaya Bakiye SMS Hatırlatması"
                   onClick={() => showToast("✓ Hastaya kalan bakiye hatırlatma SMS'i iletildi.", "success")}
-                  className="rounded-lg border border-[#E6E1D8] bg-white p-2 text-[#3F4540] shadow-2xs hover:bg-[#F3F0EA] transition-colors cursor-pointer dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE] dark:hover:bg-[#1E3026]"
+                  className="rounded-lg border border-neutral-border bg-neutral-white p-2 text-text-body shadow-2xs hover:bg-neutral-bg transition-colors cursor-pointer"
                 >
-                  <Bell className="h-4 w-4 text-[#5F665F] dark:text-[#A2B5A8]" />
+                  <Bell className="h-4 w-4 text-text-secondary" />
                 </button>
                 <button
                   type="button"
@@ -373,7 +373,7 @@ export default function PatientHesapPage() {
                     // Account records are not bulk-deleted; each one is cancelled from its row.
                     showToast("Toplu silme kapalı. Kayıtları satırdan tek tek iptal edebilirsiniz.", "info");
                   }}
-                  className="rounded-lg border border-[#E6E1D8] bg-white p-2 text-[#B3261E] shadow-2xs hover:bg-[#FBE9E7] transition-colors cursor-pointer dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#FF8B8B] dark:hover:bg-[#2C1919]"
+                  className="rounded-lg border border-neutral-border bg-neutral-white p-2 text-status-danger-text shadow-2xs hover:bg-status-danger-bg transition-colors cursor-pointer"
                 >
                   <Trash2 className="h-4 w-4" />
                 </button>
@@ -381,7 +381,7 @@ export default function PatientHesapPage() {
                   type="button"
                   title="Yeni Tedavi Ekle"
                   onClick={() => setIsTreatmentModalOpen(true)}
-                  className="rounded-lg bg-[#1F3327] p-2 text-white shadow-2xs hover:bg-[#2D3A32] transition-colors cursor-pointer"
+                  className="rounded-lg bg-green-800 p-2 text-white shadow-2xs hover:bg-green-700 transition-colors cursor-pointer"
                 >
                   <Plus className="h-4 w-4" />
                 </button>
@@ -392,7 +392,7 @@ export default function PatientHesapPage() {
             <div className="overflow-x-auto mt-3">
               <table className="w-full min-w-[760px] text-left text-xs sm:text-sm">
                 <thead>
-                  <tr className="border-b border-[#E6E1D8] text-[#5F665F] bg-[#EEEBE4]/60 dark:border-[#243B2F] dark:bg-[#1A2C23]/80 dark:text-[#A2B5A8]">
+                  <tr className="border-b border-neutral-border text-text-secondary bg-neutral-track/60 dark:bg-neutral-track/80">
                     <th className="py-2.5 px-3 w-8">
                       <input
                         type="checkbox"
@@ -401,7 +401,7 @@ export default function PatientHesapPage() {
                           selectedTreatments.length === treatments.length
                         }
                         onChange={toggleSelectAll}
-                        className="h-4 w-4 rounded border-[#E6E1D8] accent-[#1F3327] text-[#1F3327] dark:border-[#243B2F]"
+                        className="h-4 w-4 rounded border-neutral-border accent-green-800 text-green-800 dark:text-status-success-text"
                       />
                     </th>
                     <th className="py-2.5 px-3 font-semibold">Tarih</th>
@@ -419,19 +419,19 @@ export default function PatientHesapPage() {
                     treatments.map((t) => (
                       <tr
                         key={t.id}
-                        className="border-b border-[#E6E1D8] hover:bg-[#F6EEDC]/40 transition-colors text-[#3F4540] dark:border-[#243B2F] dark:hover:bg-[#1E3026]/50 dark:text-[#ECF3EE]"
+                        className="border-b border-neutral-border hover:bg-highlight-price-bg/40 transition-colors text-text-body dark:hover:bg-highlight-price-bg/50"
                       >
                         <td className="py-2.5 px-3">
                           <input
                             type="checkbox"
                             checked={selectedTreatments.includes(t.id)}
                             onChange={() => toggleSelectTreatment(t.id)}
-                            className="h-4 w-4 rounded border-[#E6E1D8] accent-[#1F3327] text-[#1F3327] dark:border-[#243B2F]"
+                            className="h-4 w-4 rounded border-neutral-border accent-green-800 text-green-800 dark:text-status-success-text"
                           />
                         </td>
-                        <td className="py-2.5 px-3 text-[#5F665F] whitespace-nowrap dark:text-[#A2B5A8]">{t.date}</td>
-                        <td className="py-2.5 px-2 font-semibold text-[#1C211E] dark:text-[#ECF3EE]">{t.toothNo || "-"}</td>
-                        <td className="py-2.5 px-3 font-medium text-[#1C211E] dark:text-[#ECF3EE]">{t.treatment}</td>
+                        <td className="py-2.5 px-3 text-text-secondary whitespace-nowrap">{t.date}</td>
+                        <td className="py-2.5 px-2 font-semibold text-text-primary">{t.toothNo || "-"}</td>
+                        <td className="py-2.5 px-3 font-medium text-text-primary">{t.treatment}</td>
                         <td className="py-2.5 px-3">
                           <div className="flex flex-wrap items-center gap-1.5">
                             <StatusBadge status={t.status} />
@@ -442,23 +442,23 @@ export default function PatientHesapPage() {
                                   key={next}
                                   type="button"
                                   onClick={() => changeStatus(t.id, next)}
-                                  className="rounded-lg px-2 py-0.5 text-xs font-semibold text-[#2F5A3D] hover:bg-[#EEEBE4] transition-colors cursor-pointer dark:text-[#7CC9A6] dark:hover:bg-[#1A2C23]"
+                                  className="rounded-lg px-2 py-0.5 text-xs font-semibold text-green-500 hover:bg-neutral-track transition-colors cursor-pointer dark:text-status-success-text"
                                 >
                                   {t.status === "Tamamlandı" ? "Yeniden Aç" : STATUS_ACTIONS[next]}
                                 </button>
                               ))}
                           </div>
                         </td>
-                        <td className="py-2.5 px-3 text-[#5F665F] dark:text-[#A2B5A8]">{t.dentist}</td>
-                        <td className="py-2.5 px-3 font-bold text-[#1C211E] text-right whitespace-nowrap dark:text-[#ECF3EE]">
+                        <td className="py-2.5 px-3 text-text-secondary">{t.dentist}</td>
+                        <td className="py-2.5 px-3 font-bold text-text-primary text-right whitespace-nowrap">
                           {formatCurrency(t.total)}
                         </td>
-                        <td className="py-2.5 px-2 text-[#5F665F] dark:text-[#A2B5A8]">{t.currency}</td>
+                        <td className="py-2.5 px-2 text-text-secondary">{t.currency}</td>
                         <td className="py-2.5 px-2 text-center">
                           <button
                             type="button"
                             onClick={() => removeTreatment(t.id)}
-                            className="text-[#8A8F89] hover:text-[#B3261E] transition-colors cursor-pointer dark:hover:text-[#FF8B8B]"
+                            className="text-text-placeholder hover:text-status-danger-text transition-colors cursor-pointer"
                           >
                             <Trash2 className="h-3.5 w-3.5 inline" />
                           </button>
@@ -483,13 +483,13 @@ export default function PatientHesapPage() {
 
           {/* Table Footer */}
           {treatments.length > 0 && (
-            <div className="mt-4 pt-3 border-t border-[#E6E1D8] flex items-center justify-between text-xs text-[#5F665F] dark:border-[#243B2F] dark:text-[#A2B5A8]">
+            <div className="mt-4 pt-3 border-t border-neutral-border flex items-center justify-between text-xs text-text-secondary">
               <span>
                 {selectedTreatments.length > 0
                   ? `${selectedTreatments.length} tedavi seçili`
                   : `Toplam ${treatments.length} tedavi kaydı`}
               </span>
-              <span className="font-serif font-bold text-[#1C211E] text-sm dark:text-[#ECF3EE]">
+              <span className="font-serif font-bold text-text-primary text-sm">
                 Ara Toplam: {formatCurrency(totalFee)} TL
               </span>
             </div>
@@ -497,15 +497,15 @@ export default function PatientHesapPage() {
         </div>
 
         {/* RIGHT PANEL: Alınan Paralar */}
-        <div className="flex flex-col justify-between rounded-[16px] bg-[#FBFAF7] p-5 shadow-xs border border-[#E6E1D8] min-h-[460px] dark:bg-[#15221B] dark:border-[#243B2F]">
+        <div className="flex flex-col justify-between rounded-[16px] bg-neutral-surface p-5 shadow-xs border border-neutral-border min-h-[460px]">
           <div>
             {/* Header: Title + Toolbar */}
-            <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[#E6E1D8] dark:border-[#243B2F]">
+            <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-neutral-border">
               <div className="flex items-center gap-2.5">
-                <h2 className="text-xl font-serif font-bold text-[#1C211E] tracking-tight dark:text-[#ECF3EE]">
+                <h2 className="text-xl font-serif font-bold text-text-primary tracking-tight">
                   Alınan Paralar
                 </h2>
-                <span className="rounded-full bg-[#E2EEDD] border border-[#C5D6C0] px-2.5 py-0.5 text-xs font-semibold text-[#2C6A3B] dark:bg-[#163321] dark:border-[#285A3B] dark:text-[#76D28F]">
+                <span className="rounded-full bg-status-success-bg border border-event-green-border px-2.5 py-0.5 text-xs font-semibold text-status-success-text">
                   {payments.length}
                 </span>
               </div>
@@ -516,7 +516,7 @@ export default function PatientHesapPage() {
                   type="button"
                   title="Yeni Tahsilat Ekle"
                   onClick={() => handleOpenPayment("Nakit")}
-                  className="rounded-lg bg-[#1F3327] p-2 text-white shadow-2xs hover:bg-[#2D3A32] transition-colors cursor-pointer"
+                  className="rounded-lg bg-green-800 p-2 text-white shadow-2xs hover:bg-green-700 transition-colors cursor-pointer"
                 >
                   <Plus className="h-4 w-4" />
                 </button>
@@ -524,7 +524,7 @@ export default function PatientHesapPage() {
                   type="button"
                   title="POS / Kart Tahsilat"
                   onClick={() => handleOpenPayment("Kredi Kartı")}
-                  className="rounded-lg border border-[#C5D6C0] bg-[#E2EEDD] p-2 text-[#2C6A3B] shadow-2xs hover:bg-[#E2EEDD]/80 transition-colors cursor-pointer dark:bg-[#163321] dark:border-[#285A3B] dark:text-[#76D28F] dark:hover:bg-[#1E3026]"
+                  className="rounded-lg border border-event-green-border bg-status-success-bg p-2 text-status-success-text shadow-2xs hover:bg-status-success-bg/80 transition-colors cursor-pointer dark:hover:bg-status-success-bg"
                 >
                   <CreditCard className="h-4 w-4" />
                 </button>
@@ -532,9 +532,9 @@ export default function PatientHesapPage() {
                   type="button"
                   title="Nakit Tahsilat"
                   onClick={() => handleOpenPayment("Nakit")}
-                  className="rounded-lg border border-[#E6E1D8] bg-white p-2 text-[#3F4540] shadow-2xs hover:bg-[#F3F0EA] transition-colors cursor-pointer dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE] dark:hover:bg-[#1E3026]"
+                  className="rounded-lg border border-neutral-border bg-neutral-white p-2 text-text-body shadow-2xs hover:bg-neutral-bg transition-colors cursor-pointer"
                 >
-                  <Banknote className="h-4 w-4 text-[#5F665F] dark:text-[#A2B5A8]" />
+                  <Banknote className="h-4 w-4 text-text-secondary" />
                 </button>
                 <button
                   type="button"
@@ -542,7 +542,7 @@ export default function PatientHesapPage() {
                   onClick={() => {
                     showToast("Toplu silme kapalı. Tahsilatları satırdan tek tek silebilirsiniz.", "info");
                   }}
-                  className="rounded-lg border border-[#E6E1D8] bg-white p-2 text-[#B3261E] shadow-2xs hover:bg-[#FBE9E7] transition-colors cursor-pointer dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#FF8B8B] dark:hover:bg-[#2C1919]"
+                  className="rounded-lg border border-neutral-border bg-neutral-white p-2 text-status-danger-text shadow-2xs hover:bg-status-danger-bg transition-colors cursor-pointer"
                 >
                   <Trash2 className="h-4 w-4" />
                 </button>
@@ -564,9 +564,9 @@ export default function PatientHesapPage() {
                       })) : undefined,
                     });
                   }}
-                  className="rounded-lg border border-[#E6E1D8] bg-white p-2 text-[#3F4540] shadow-2xs hover:bg-[#F3F0EA] transition-colors cursor-pointer dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE] dark:hover:bg-[#1E3026]"
+                  className="rounded-lg border border-neutral-border bg-neutral-white p-2 text-text-body shadow-2xs hover:bg-neutral-bg transition-colors cursor-pointer"
                 >
-                  <Printer className="h-4 w-4 text-[#5F665F] dark:text-[#A2B5A8]" />
+                  <Printer className="h-4 w-4 text-text-secondary" />
                 </button>
               </div>
             </div>
@@ -575,7 +575,7 @@ export default function PatientHesapPage() {
             <div className="overflow-x-auto mt-3">
               <table className="w-full min-w-[760px] text-left text-xs sm:text-sm">
                 <thead>
-                  <tr className="border-b border-[#E6E1D8] text-[#5F665F] bg-[#EEEBE4]/60 dark:border-[#243B2F] dark:bg-[#1A2C23]/80 dark:text-[#A2B5A8]">
+                  <tr className="border-b border-neutral-border text-text-secondary bg-neutral-track/60 dark:bg-neutral-track/80">
                     <th className="py-2.5 px-3 font-semibold">Tarih</th>
                     <th className="py-2.5 px-3 font-semibold">Ödeme Tipi</th>
                     <th className="py-2.5 px-3 font-semibold">Dişhekimi</th>
@@ -590,24 +590,24 @@ export default function PatientHesapPage() {
                     payments.map((p) => (
                       <tr
                         key={p.id}
-                        className="border-b border-[#E6E1D8] hover:bg-[#F6EEDC]/40 transition-colors text-[#3F4540] dark:border-[#243B2F] dark:hover:bg-[#1E3026]/50 dark:text-[#ECF3EE]"
+                        className="border-b border-neutral-border hover:bg-highlight-price-bg/40 transition-colors text-text-body dark:hover:bg-highlight-price-bg/50"
                       >
-                        <td className="py-2.5 px-3 text-[#5F665F] whitespace-nowrap dark:text-[#A2B5A8]">{p.date}</td>
-                        <td className="py-2.5 px-3 font-medium text-[#1C211E] dark:text-[#ECF3EE]">
+                        <td className="py-2.5 px-3 text-text-secondary whitespace-nowrap">{p.date}</td>
+                        <td className="py-2.5 px-3 font-medium text-text-primary">
                           <span className="inline-flex items-center gap-1">
                             {p.paymentType === "Nakit" ? (
-                              <Banknote className="h-3.5 w-3.5 text-[#2C6A3B] dark:text-[#76D28F]" />
+                              <Banknote className="h-3.5 w-3.5 text-status-success-text" />
                             ) : (
-                              <CreditCard className="h-3.5 w-3.5 text-[#1F3327] dark:text-[#76D28F]" />
+                              <CreditCard className="h-3.5 w-3.5 text-green-800 dark:text-status-success-text" />
                             )}
                             {p.paymentType}
                           </span>
                         </td>
-                        <td className="py-2.5 px-3 text-[#5F665F] dark:text-[#A2B5A8]">{p.dentist}</td>
-                        <td className="py-2.5 px-3 font-bold text-[#2C6A3B] text-right whitespace-nowrap dark:text-[#76D28F]">
+                        <td className="py-2.5 px-3 text-text-secondary">{p.dentist}</td>
+                        <td className="py-2.5 px-3 font-bold text-status-success-text text-right whitespace-nowrap">
                           {formatCurrency(p.amount)}
                         </td>
-                        <td className="py-2.5 px-2 text-[#5F665F] dark:text-[#A2B5A8]">{p.currency}</td>
+                        <td className="py-2.5 px-2 text-text-secondary">{p.currency}</td>
                         <td className="py-2.5 px-2 text-center">
                           <button
                             type="button"
@@ -629,7 +629,7 @@ export default function PatientHesapPage() {
                                 ],
                               });
                             }}
-                            className="text-[#5F665F] hover:text-[#1C211E] transition-colors cursor-pointer dark:text-[#A2B5A8] dark:hover:text-[#ECF3EE]"
+                            className="text-text-secondary hover:text-text-primary transition-colors cursor-pointer"
                           >
                             <Printer className="h-4 w-4 inline" />
                           </button>
@@ -638,7 +638,7 @@ export default function PatientHesapPage() {
                           <button
                             type="button"
                             onClick={() => removePayment(p.id)}
-                            className="text-[#8A8F89] hover:text-[#B3261E] transition-colors cursor-pointer dark:hover:text-[#FF8B8B]"
+                            className="text-text-placeholder hover:text-status-danger-text transition-colors cursor-pointer"
                           >
                             <Trash2 className="h-3.5 w-3.5 inline" />
                           </button>
@@ -663,9 +663,9 @@ export default function PatientHesapPage() {
 
           {/* Table Footer */}
           {payments.length > 0 && (
-            <div className="mt-4 pt-3 border-t border-[#E6E1D8] flex items-center justify-between text-xs text-[#5F665F] dark:border-[#243B2F] dark:text-[#A2B5A8]">
+            <div className="mt-4 pt-3 border-t border-neutral-border flex items-center justify-between text-xs text-text-secondary">
               <span>Toplam {payments.length} tahsilat kaydı</span>
-              <span className="font-serif font-bold text-[#2C6A3B] text-sm dark:text-[#76D28F]">
+              <span className="font-serif font-bold text-status-success-text text-sm">
                 Tahsil Edilen: {formatCurrency(totalPaid)} TL
               </span>
             </div>
@@ -679,14 +679,14 @@ export default function PatientHesapPage() {
       {/* 1. Tahsilat Girişi Modalı */}
       {isPaymentModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-          <div className="w-full max-w-md rounded-2xl bg-[#FBFAF7] p-6 shadow-2xl border border-[#E6E1D8] text-[#1C211E] dark:bg-[#15221B] dark:border-[#243B2F] dark:text-[#ECF3EE]">
-            <div className="flex items-center justify-between pb-3 border-b border-[#E6E1D8] dark:border-[#243B2F]">
-              <h3 className="text-lg font-serif font-bold text-[#1C211E] dark:text-[#ECF3EE]">
+          <div className="w-full max-w-md rounded-2xl bg-neutral-surface p-6 shadow-2xl border border-neutral-border text-text-primary">
+            <div className="flex items-center justify-between pb-3 border-b border-neutral-border">
+              <h3 className="text-lg font-serif font-bold text-text-primary">
                 {payMethod} Tahsilat Girişi
               </h3>
               <button
                 onClick={() => setIsPaymentModalOpen(false)}
-                className="text-[#5F665F] hover:text-[#1C211E] cursor-pointer dark:text-[#A2B5A8] dark:hover:text-[#ECF3EE]"
+                className="text-text-secondary hover:text-text-primary cursor-pointer"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -694,23 +694,23 @@ export default function PatientHesapPage() {
 
             <form onSubmit={handleAddPayment} className="mt-4 space-y-4 text-xs sm:text-sm">
               <div>
-                <label className="block font-semibold mb-1.5 text-[#5F665F] dark:text-[#A2B5A8]">Tahsil Edilen Tutar (₺)</label>
+                <label className="block font-semibold mb-1.5 text-text-secondary">Tahsil Edilen Tutar (₺)</label>
                 <input
                   {...amountInputProps}
                   value={payAmount}
                   onChange={(e) => setPayAmount(e.target.value)}
-                  className="w-full h-11 rounded-xl border border-[#E6E1D8] bg-white px-3 font-mono font-bold text-base text-[#1C211E] outline-none focus:border-[#1F3327] dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE]"
+                  className="w-full h-11 rounded-xl border border-neutral-border bg-neutral-white px-3 font-mono font-bold text-base text-text-primary outline-none focus:border-green-800"
                   autoFocus
                   required
                 />
               </div>
 
               <div>
-                <label className="block font-semibold mb-1.5 text-[#5F665F] dark:text-[#A2B5A8]">Ödeme Yöntemi</label>
+                <label className="block font-semibold mb-1.5 text-text-secondary">Ödeme Yöntemi</label>
                 <select
                   value={payMethod}
                   onChange={(e) => setPayMethod(e.target.value as typeof payMethod)}
-                  className="w-full h-11 rounded-xl border border-[#E6E1D8] bg-white px-3 text-[#3F4540] outline-none focus:border-[#1F3327] dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE]"
+                  className="w-full h-11 rounded-xl border border-neutral-border bg-neutral-white px-3 text-text-body outline-none focus:border-green-800"
                 >
                   <option value="Nakit">Nakit</option>
                   <option value="Kredi Kartı">Kredi Kartı / POS</option>
@@ -719,11 +719,11 @@ export default function PatientHesapPage() {
               </div>
 
               <div>
-                <label className="block font-semibold mb-1.5 text-[#5F665F] dark:text-[#A2B5A8]">Tahsilatı Alan Hekim</label>
+                <label className="block font-semibold mb-1.5 text-text-secondary">Tahsilatı Alan Hekim</label>
                 <select
                   value={payDentist || user.id}
                   onChange={(e) => setPayDentist(e.target.value)}
-                  className="w-full h-11 rounded-xl border border-[#E6E1D8] bg-white px-3 text-[#3F4540] outline-none focus:border-[#1F3327] dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE]"
+                  className="w-full h-11 rounded-xl border border-neutral-border bg-neutral-white px-3 text-text-body outline-none focus:border-green-800"
                 >
                   {staff.map((m) => (
                     <option key={m.id} value={m.id}>
@@ -737,13 +737,13 @@ export default function PatientHesapPage() {
                 <button
                   type="button"
                   onClick={() => setIsPaymentModalOpen(false)}
-                  className="px-4 py-2.5 rounded-xl border border-[#E6E1D8] bg-white text-[#3F4540] hover:bg-[#F3F0EA] font-medium cursor-pointer dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE]"
+                  className="px-4 py-2.5 rounded-xl border border-neutral-border bg-neutral-white text-text-body hover:bg-neutral-bg font-medium cursor-pointer"
                 >
                   İptal
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2.5 rounded-xl bg-[#1F3327] hover:bg-[#2D3A32] text-white font-semibold cursor-pointer shadow-xs"
+                  className="px-5 py-2.5 rounded-xl bg-green-800 hover:bg-green-700 text-white font-semibold cursor-pointer shadow-xs"
                 >
                   Tahsilatı Onayla
                 </button>
@@ -756,14 +756,14 @@ export default function PatientHesapPage() {
       {/* 2. Tedavi Ekleme Modalı */}
       {isTreatmentModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-          <div className="w-full max-w-md rounded-2xl bg-[#FBFAF7] p-6 shadow-2xl border border-[#E6E1D8] text-[#1C211E] dark:bg-[#15221B] dark:border-[#243B2F] dark:text-[#ECF3EE]">
-            <div className="flex items-center justify-between pb-3 border-b border-[#E6E1D8] dark:border-[#243B2F]">
-              <h3 className="text-lg font-serif font-bold text-[#1C211E] dark:text-[#ECF3EE]">
+          <div className="w-full max-w-md rounded-2xl bg-neutral-surface p-6 shadow-2xl border border-neutral-border text-text-primary">
+            <div className="flex items-center justify-between pb-3 border-b border-neutral-border">
+              <h3 className="text-lg font-serif font-bold text-text-primary">
                 Yeni Tedavi Kaydı Ekle
               </h3>
               <button
                 onClick={() => setIsTreatmentModalOpen(false)}
-                className="text-[#5F665F] hover:text-[#1C211E] cursor-pointer dark:text-[#A2B5A8] dark:hover:text-[#ECF3EE]"
+                className="text-text-secondary hover:text-text-primary cursor-pointer"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -772,45 +772,45 @@ export default function PatientHesapPage() {
             <form onSubmit={handleAddTreatment} className="mt-4 space-y-4 text-xs sm:text-sm">
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-semibold mb-1.5 text-[#5F665F] dark:text-[#A2B5A8]">Diş Numarası</label>
+                  <label className="block font-semibold mb-1.5 text-text-secondary">Diş Numarası</label>
                   <input
                     type="number"
                     placeholder="ör. 16, 21, 36"
                     value={treatmentTooth}
                     onChange={(e) => setTreatmentTooth(e.target.value)}
-                    className="w-full h-11 rounded-xl border border-[#E6E1D8] bg-white px-3 font-mono font-medium text-[#1C211E] outline-none focus:border-[#1F3327] dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE]"
+                    className="w-full h-11 rounded-xl border border-neutral-border bg-neutral-white px-3 font-mono font-medium text-text-primary outline-none focus:border-green-800"
                   />
                 </div>
                 <div>
-                  <label className="block font-semibold mb-1.5 text-[#5F665F] dark:text-[#A2B5A8]">Tedavi Bedeli (₺)</label>
+                  <label className="block font-semibold mb-1.5 text-text-secondary">Tedavi Bedeli (₺)</label>
                   <input
                     {...amountInputProps}
                     value={treatmentFee}
                     onChange={(e) => setTreatmentFee(e.target.value)}
-                    className="w-full h-11 rounded-xl border border-[#E6E1D8] bg-white px-3 font-mono font-bold text-[#1C211E] outline-none focus:border-[#1F3327] dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE]"
+                    className="w-full h-11 rounded-xl border border-neutral-border bg-neutral-white px-3 font-mono font-bold text-text-primary outline-none focus:border-green-800"
                     required
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block font-semibold mb-1.5 text-[#5F665F] dark:text-[#A2B5A8]">Tedavi Adı</label>
+                <label className="block font-semibold mb-1.5 text-text-secondary">Tedavi Adı</label>
                 <input
                   type="text"
                   placeholder="ör. Kompozit Dolgu, Kanal Tedavisi, Zirkonyum..."
                   value={treatmentName}
                   onChange={(e) => setTreatmentName(e.target.value)}
-                  className="w-full h-11 rounded-xl border border-[#E6E1D8] bg-white px-3 text-[#1C211E] outline-none focus:border-[#1F3327] dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE]"
+                  className="w-full h-11 rounded-xl border border-neutral-border bg-neutral-white px-3 text-text-primary outline-none focus:border-green-800"
                   required
                 />
               </div>
 
               <div>
-                <label className="block font-semibold mb-1.5 text-[#5F665F] dark:text-[#A2B5A8]">Uygulayan Dişhekimi</label>
+                <label className="block font-semibold mb-1.5 text-text-secondary">Uygulayan Dişhekimi</label>
                 <select
                   value={treatmentDoctor || user.id}
                   onChange={(e) => setTreatmentDoctor(e.target.value)}
-                  className="w-full h-11 rounded-xl border border-[#E6E1D8] bg-white px-3 text-[#3F4540] outline-none focus:border-[#1F3327] dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE]"
+                  className="w-full h-11 rounded-xl border border-neutral-border bg-neutral-white px-3 text-text-body outline-none focus:border-green-800"
                 >
                   {staff.map((m) => (
                     <option key={m.id} value={m.id}>
@@ -824,13 +824,13 @@ export default function PatientHesapPage() {
                 <button
                   type="button"
                   onClick={() => setIsTreatmentModalOpen(false)}
-                  className="px-4 py-2.5 rounded-xl border border-[#E6E1D8] bg-white text-[#3F4540] hover:bg-[#F3F0EA] font-medium cursor-pointer dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE]"
+                  className="px-4 py-2.5 rounded-xl border border-neutral-border bg-neutral-white text-text-body hover:bg-neutral-bg font-medium cursor-pointer"
                 >
                   İptal
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2.5 rounded-xl bg-[#1F3327] hover:bg-[#2D3A32] text-white font-semibold cursor-pointer shadow-xs"
+                  className="px-5 py-2.5 rounded-xl bg-green-800 hover:bg-green-700 text-white font-semibold cursor-pointer shadow-xs"
                 >
                   Tedaviyi Kaydet
                 </button>
@@ -843,14 +843,14 @@ export default function PatientHesapPage() {
       {/* 3. İndirim Modalı */}
       {isDiscountModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-          <div className="w-full max-w-sm rounded-2xl bg-[#FBFAF7] p-6 shadow-2xl border border-[#E6E1D8] text-[#1C211E] dark:bg-[#15221B] dark:border-[#243B2F] dark:text-[#ECF3EE]">
-            <div className="flex items-center justify-between pb-3 border-b border-[#E6E1D8] dark:border-[#243B2F]">
-              <h3 className="text-lg font-serif font-bold text-[#1C211E] dark:text-[#ECF3EE]">
+          <div className="w-full max-w-sm rounded-2xl bg-neutral-surface p-6 shadow-2xl border border-neutral-border text-text-primary">
+            <div className="flex items-center justify-between pb-3 border-b border-neutral-border">
+              <h3 className="text-lg font-serif font-bold text-text-primary">
                 Özel İndirim Uygula
               </h3>
               <button
                 onClick={() => setIsDiscountModalOpen(false)}
-                className="text-[#5F665F] hover:text-[#1C211E] cursor-pointer dark:text-[#A2B5A8] dark:hover:text-[#ECF3EE]"
+                className="text-text-secondary hover:text-text-primary cursor-pointer"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -858,16 +858,16 @@ export default function PatientHesapPage() {
 
             <form onSubmit={handleApplyDiscount} className="mt-4 space-y-4 text-xs sm:text-sm">
               <div>
-                <label className="block font-semibold mb-1.5 text-[#5F665F] dark:text-[#A2B5A8]">İndirim Tutarı (₺)</label>
+                <label className="block font-semibold mb-1.5 text-text-secondary">İndirim Tutarı (₺)</label>
                 <input
                   {...amountInputProps}
                   value={discountInput}
                   onChange={(e) => setDiscountInput(e.target.value)}
-                  className="w-full h-11 rounded-xl border border-[#E6E1D8] bg-white px-3 font-mono font-bold text-[#1C211E] outline-none focus:border-[#1F3327] dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE]"
+                  className="w-full h-11 rounded-xl border border-neutral-border bg-neutral-white px-3 font-mono font-bold text-text-primary outline-none focus:border-green-800"
                   autoFocus
                   required
                 />
-                <p className="mt-1.5 text-xs text-[#5F665F] dark:text-[#A2B5A8]">
+                <p className="mt-1.5 text-xs text-text-secondary">
                   Mevcut İndirim: {formatCurrency(discount)} TL
                 </p>
               </div>
@@ -876,13 +876,13 @@ export default function PatientHesapPage() {
                 <button
                   type="button"
                   onClick={() => setIsDiscountModalOpen(false)}
-                  className="px-4 py-2.5 rounded-xl border border-[#E6E1D8] bg-white text-[#3F4540] hover:bg-[#F3F0EA] font-medium cursor-pointer dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE]"
+                  className="px-4 py-2.5 rounded-xl border border-neutral-border bg-neutral-white text-text-body hover:bg-neutral-bg font-medium cursor-pointer"
                 >
                   İptal
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2.5 rounded-xl bg-[#1F3327] hover:bg-[#2D3A32] text-white font-semibold cursor-pointer shadow-xs"
+                  className="px-5 py-2.5 rounded-xl bg-green-800 hover:bg-green-700 text-white font-semibold cursor-pointer shadow-xs"
                 >
                   İndirimi Uygula
                 </button>

@@ -50,7 +50,7 @@ export default function BildirimlerTab({
         title="Bildirim Kanalları"
         description="Bildirimleri hangi yollarla almak istediğinizi seçin."
       >
-        <div className="divide-y divide-[#ECE8E1] dark:divide-[#243B2F]">
+        <div className="divide-y divide-neutral-grid">
           <SettingsToggleRow
             title="Uygulama içi bildirimler"
             description="Sağ üstteki zil simgesinde görünür."
@@ -82,20 +82,20 @@ export default function BildirimlerTab({
         <div className="overflow-x-auto -mx-1 px-1">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="border-b border-[#E6E1D8] dark:border-[#243B2F] text-[11px] font-semibold uppercase tracking-wider text-[#5F665F] dark:text-[#A2B5A8]">
+              <tr className="border-b border-neutral-border text-[11px] font-semibold uppercase tracking-wider text-text-secondary">
                 <th className="py-2.5 pr-4">Olay</th>
                 <th className="py-2.5 px-3 text-center w-24">Uygulama</th>
                 <th className="py-2.5 px-3 text-center w-24">E-posta</th>
                 <th className="py-2.5 pl-3 text-center w-20">SMS</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#ECE8E1] dark:divide-[#243B2F]">
+            <tbody className="divide-y divide-neutral-grid">
               {value.preferences.map((row) => (
                 <tr
                   key={row.id}
-                  className="hover:bg-[#F5F2EC]/60 dark:hover:bg-[#1A2C23]/60 transition-colors"
+                  className="hover:bg-neutral-track/60 transition-colors"
                 >
-                  <td className="py-3 pr-4 text-[13px] font-medium text-[#1C211E] dark:text-[#ECF3EE]">
+                  <td className="py-3 pr-4 text-[13px] font-medium text-text-primary">
                     {row.event}
                   </td>
                   <td className="py-3 px-3 text-center">
@@ -106,7 +106,7 @@ export default function BildirimlerTab({
                         updatePreference(row.id, "inApp", e.target.checked)
                       }
                       aria-label={`${row.event} - Uygulama`}
-                      className="h-4 w-4 rounded border-[#D5D0C5] dark:border-[#2A3F33] text-[#1F3327] accent-[#1F3327] dark:accent-[#3F8F55] cursor-pointer focus:ring-2 focus:ring-[#1F3327]/30"
+                      className="h-4 w-4 rounded border-neutral-border-strong dark:border-neutral-border text-green-800 dark:text-status-success-text accent-green-800 dark:accent-green-400 cursor-pointer focus:ring-2 focus:ring-green-800/30"
                     />
                   </td>
                   <td className="py-3 px-3 text-center">
@@ -117,7 +117,7 @@ export default function BildirimlerTab({
                         updatePreference(row.id, "email", e.target.checked)
                       }
                       aria-label={`${row.event} - E-posta`}
-                      className="h-4 w-4 rounded border-[#D5D0C5] dark:border-[#2A3F33] text-[#1F3327] accent-[#1F3327] dark:accent-[#3F8F55] cursor-pointer focus:ring-2 focus:ring-[#1F3327]/30"
+                      className="h-4 w-4 rounded border-neutral-border-strong dark:border-neutral-border text-green-800 dark:text-status-success-text accent-green-800 dark:accent-green-400 cursor-pointer focus:ring-2 focus:ring-green-800/30"
                     />
                   </td>
                   <td className="py-3 pl-3 text-center">
@@ -128,7 +128,7 @@ export default function BildirimlerTab({
                         updatePreference(row.id, "sms", e.target.checked)
                       }
                       aria-label={`${row.event} - SMS`}
-                      className="h-4 w-4 rounded border-[#D5D0C5] dark:border-[#2A3F33] text-[#1F3327] accent-[#1F3327] dark:accent-[#3F8F55] cursor-pointer focus:ring-2 focus:ring-[#1F3327]/30"
+                      className="h-4 w-4 rounded border-neutral-border-strong dark:border-neutral-border text-green-800 dark:text-status-success-text accent-green-800 dark:accent-green-400 cursor-pointer focus:ring-2 focus:ring-green-800/30"
                     />
                   </td>
                 </tr>
@@ -156,7 +156,7 @@ export default function BildirimlerTab({
             !value.quietHoursEnabled && "opacity-50 pointer-events-none"
           )}
         >
-          <span className="text-[13px] font-medium text-[#1C211E] dark:text-[#ECF3EE]">
+          <span className="text-[13px] font-medium text-text-primary">
             Saat aralığı
           </span>
           <div className="flex items-center gap-2.5">
@@ -170,7 +170,7 @@ export default function BildirimlerTab({
               }
               className={cn(settingsInputClass, "w-32")}
             />
-            <span className="text-xs text-[#5F665F] dark:text-[#A2B5A8]">-</span>
+            <span className="text-xs text-text-secondary">-</span>
             <input
               type="time"
               aria-label="Sessiz saat bitişi"

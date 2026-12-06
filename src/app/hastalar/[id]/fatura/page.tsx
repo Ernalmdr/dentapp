@@ -199,10 +199,10 @@ function PatientFaturaPageContent() {
   const totalAmount = items.reduce((sum, item) => sum + item.total, 0);
 
   return (
-    <div className="rounded-xl bg-[#FBFAF7] p-6 shadow-xs border border-[#E6E1D8] space-y-8 dark:bg-[#15221B] dark:border-[#243B2F]">
+    <div className="rounded-xl bg-neutral-surface p-6 shadow-xs border border-neutral-border space-y-8">
       {/* Top Header Row: Title + Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-4 pb-5 border-b border-[#E6E1D8] dark:border-[#243B2F]">
-        <h2 className="text-xl sm:text-2xl font-serif font-bold text-[#1C211E] tracking-tight dark:text-[#ECF3EE]">
+      <div className="flex flex-wrap items-center justify-between gap-4 pb-5 border-b border-neutral-border">
+        <h2 className="text-xl sm:text-2xl font-serif font-bold text-text-primary tracking-tight">
           Fatura
         </h2>
 
@@ -216,7 +216,7 @@ function PatientFaturaPageContent() {
               showInvoice(-1);
               showToast("Fatura kalemleri sıfırlandı.", "info");
             }}
-            className="rounded-lg border border-[#E6E1D8] bg-[#EEEBE4] p-2 text-[#3F4540] shadow-2xs hover:bg-[#EADFC8] hover:text-[#1C211E] transition-colors cursor-pointer dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE] dark:hover:bg-[#1E3026]"
+            className="rounded-lg border border-neutral-border bg-neutral-track p-2 text-text-body shadow-2xs hover:bg-highlight-price-border hover:text-text-primary transition-colors cursor-pointer"
           >
             <RotateCcw className="h-4 w-4" />
           </button>
@@ -224,7 +224,7 @@ function PatientFaturaPageContent() {
             type="button"
             onClick={addItem}
             title="Yeni Kalem Ekle"
-            className="rounded-lg bg-[#1F3327] p-2 text-white shadow-2xs hover:bg-[#2D3A32] transition-colors cursor-pointer dark:hover:bg-[#285A3B]"
+            className="rounded-lg bg-green-800 p-2 text-white shadow-2xs hover:bg-green-700 transition-colors cursor-pointer dark:hover:bg-green-500"
           >
             <Plus className="h-4 w-4" />
           </button>
@@ -232,7 +232,7 @@ function PatientFaturaPageContent() {
             type="button"
             title="Faturayı Kaydet"
             onClick={saveInvoice}
-            className="rounded-lg border border-[#E6E1D8] bg-[#EEEBE4] p-2 text-[#3F4540] shadow-2xs hover:bg-[#EADFC8] hover:text-[#1C211E] transition-colors cursor-pointer dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE] dark:hover:bg-[#1E3026]"
+            className="rounded-lg border border-neutral-border bg-neutral-track p-2 text-text-body shadow-2xs hover:bg-highlight-price-border hover:text-text-primary transition-colors cursor-pointer"
           >
             <Save className="h-4 w-4" />
           </button>
@@ -240,7 +240,7 @@ function PatientFaturaPageContent() {
             type="button"
             title="Düzenle"
             onClick={() => showToast("Fatura düzenleme modu açık.", "info")}
-            className="rounded-lg border border-[#E6E1D8] bg-[#EEEBE4] p-2 text-[#3F4540] shadow-2xs hover:bg-[#EADFC8] hover:text-[#1C211E] transition-colors cursor-pointer dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE] dark:hover:bg-[#1E3026]"
+            className="rounded-lg border border-neutral-border bg-neutral-track p-2 text-text-body shadow-2xs hover:bg-highlight-price-border hover:text-text-primary transition-colors cursor-pointer"
           >
             <Pencil className="h-4 w-4" />
           </button>
@@ -252,7 +252,7 @@ function PatientFaturaPageContent() {
                 ? showInvoice(viewIndex + 1)
                 : showToast("Daha eski fatura yok.", "info")
             }
-            className="rounded-lg border border-[#E6E1D8] bg-[#EEEBE4] p-2 text-[#3F4540] shadow-2xs hover:bg-[#EADFC8] hover:text-[#1C211E] transition-colors cursor-pointer dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE] dark:hover:bg-[#1E3026]"
+            className="rounded-lg border border-neutral-border bg-neutral-track p-2 text-text-body shadow-2xs hover:bg-highlight-price-border hover:text-text-primary transition-colors cursor-pointer"
           >
             <ArrowLeft className="h-4 w-4" />
           </button>
@@ -260,7 +260,7 @@ function PatientFaturaPageContent() {
             type="button"
             title="Sonraki"
             onClick={() => (viewIndex >= 0 ? showInvoice(viewIndex - 1) : showToast("Taslaktasınız.", "info"))}
-            className="rounded-lg border border-[#E6E1D8] bg-[#EEEBE4] p-2 text-[#3F4540] shadow-2xs hover:bg-[#EADFC8] hover:text-[#1C211E] transition-colors cursor-pointer dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE] dark:hover:bg-[#1E3026]"
+            className="rounded-lg border border-neutral-border bg-neutral-track p-2 text-text-body shadow-2xs hover:bg-highlight-price-border hover:text-text-primary transition-colors cursor-pointer"
           >
             <ArrowRight className="h-4 w-4" />
           </button>
@@ -290,7 +290,7 @@ function PatientFaturaPageContent() {
                 },
               });
             }}
-            className="rounded-lg border border-[#E6E1D8] bg-[#EEEBE4] p-2 text-[#3F4540] shadow-2xs hover:bg-[#EADFC8] hover:text-[#1C211E] transition-colors cursor-pointer dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE] dark:hover:bg-[#1E3026]"
+            className="rounded-lg border border-neutral-border bg-neutral-track p-2 text-text-body shadow-2xs hover:bg-highlight-price-border hover:text-text-primary transition-colors cursor-pointer"
           >
             <Printer className="h-4 w-4" />
           </button>
@@ -298,7 +298,7 @@ function PatientFaturaPageContent() {
             type="button"
             title="Fatura Ayarları"
             onClick={() => showToast("GİB Entegratör ve E-Arşiv parametreleri aktif.", "info")}
-            className="rounded-lg bg-[#2D3A32] p-2 text-white shadow-2xs hover:bg-[#1F3327] transition-colors cursor-pointer dark:bg-[#1F3327] dark:hover:bg-[#285A3B]"
+            className="rounded-lg bg-green-700 p-2 text-white shadow-2xs hover:bg-green-800 transition-colors cursor-pointer dark:hover:bg-green-500"
           >
             <Settings className="h-4 w-4" />
           </button>
@@ -312,10 +312,10 @@ function PatientFaturaPageContent() {
           {/* Faturayı Kesen - VURGU: #2F5A3D */}
           <div>
             <div className="flex items-center gap-2 mb-1.5">
-              <label className="text-xs font-semibold text-[#2F5A3D] dark:text-[#76D28F]">
+              <label className="text-xs font-semibold text-green-500 dark:text-status-success-text">
                 Faturayı Kesen
               </label>
-              <span className="rounded-md bg-[#2F5A3D]/10 px-2 py-0.5 text-[10px] font-bold text-[#2F5A3D] dark:bg-[#163321] dark:text-[#76D28F]">
+              <span className="rounded-md bg-green-500/10 px-2 py-0.5 text-[10px] font-bold text-green-500 dark:bg-neutral-soft dark:text-status-success-text">
                 Yetkili Hekim
               </span>
             </div>
@@ -323,46 +323,46 @@ function PatientFaturaPageContent() {
               type="text"
               value={faturayiKesen}
               onChange={(e) => setFaturayiKesen(e.target.value)}
-              className="h-10 w-full rounded-lg border border-[#E6E1D8] bg-white px-3 text-sm text-[#3F4540] placeholder-[#5F665F] outline-none focus:border-[#2F5A3D] focus:ring-1 focus:ring-[#2F5A3D] transition-colors dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE] dark:placeholder-[#5F665F]"
+              className="h-10 w-full rounded-lg border border-neutral-border bg-neutral-white px-3 text-sm text-text-body placeholder-text-secondary outline-none focus:border-green-500 focus:ring-1 focus:ring-green-500 transition-colors"
             />
           </div>
 
           {/* Tarih & Saat side by side */}
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-medium text-[#5F665F] mb-1.5 dark:text-[#A2B5A8]">
+              <label className="block text-xs font-medium text-text-secondary mb-1.5">
                 Tarih
               </label>
               <input
                 type="date"
                 value={tarih}
                 onChange={(e) => setTarih(e.target.value)}
-                className="h-10 w-full rounded-lg border border-[#E6E1D8] bg-white px-3 text-sm text-[#3F4540] outline-none focus:border-[#1F3327] focus:ring-1 focus:ring-[#1F3327] transition-colors dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE]"
+                className="h-10 w-full rounded-lg border border-neutral-border bg-neutral-white px-3 text-sm text-text-body outline-none focus:border-green-800 focus:ring-1 focus:ring-green-800 transition-colors"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-[#5F665F] mb-1.5 dark:text-[#A2B5A8]">
+              <label className="block text-xs font-medium text-text-secondary mb-1.5">
                 Saat
               </label>
               <input
                 type="time"
                 value={saat}
                 onChange={(e) => setSaat(e.target.value)}
-                className="h-10 w-full rounded-lg border border-[#E6E1D8] bg-white px-3 text-sm text-[#3F4540] outline-none focus:border-[#1F3327] focus:ring-1 focus:ring-[#1F3327] transition-colors dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE]"
+                className="h-10 w-full rounded-lg border border-neutral-border bg-neutral-white px-3 text-sm text-text-body outline-none focus:border-green-800 focus:ring-1 focus:ring-green-800 transition-colors"
               />
             </div>
           </div>
 
           {/* Alıcı Subheader */}
           <div className="pt-2">
-            <span className="text-xs font-serif font-bold uppercase tracking-wider text-[#1C211E] dark:text-[#ECF3EE]">
+            <span className="text-xs font-serif font-bold uppercase tracking-wider text-text-primary">
               Alıcı
             </span>
           </div>
 
           {/* Sayın */}
           <div>
-            <label className="block text-xs font-medium text-[#5F665F] mb-1.5 dark:text-[#A2B5A8]">
+            <label className="block text-xs font-medium text-text-secondary mb-1.5">
               Sayın
             </label>
             <input
@@ -370,13 +370,13 @@ function PatientFaturaPageContent() {
               value={sayin}
               onChange={(e) => setSayin(e.target.value)}
               placeholder="Sayın"
-              className="h-10 w-full rounded-lg border border-[#E6E1D8] bg-white px-3 text-sm text-[#3F4540] placeholder-[#5F665F] outline-none focus:border-[#1F3327] focus:ring-1 focus:ring-[#1F3327] transition-colors dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE] dark:placeholder-[#5F665F]"
+              className="h-10 w-full rounded-lg border border-neutral-border bg-neutral-white px-3 text-sm text-text-body placeholder-text-secondary outline-none focus:border-green-800 focus:ring-1 focus:ring-green-800 transition-colors"
             />
           </div>
 
           {/* Adres */}
           <div>
-            <label className="block text-xs font-medium text-[#5F665F] mb-1.5 dark:text-[#A2B5A8]">
+            <label className="block text-xs font-medium text-text-secondary mb-1.5">
               Adres
             </label>
             <input
@@ -384,21 +384,21 @@ function PatientFaturaPageContent() {
               value={adres}
               onChange={(e) => setAdres(e.target.value)}
               placeholder="Adres"
-              className="h-10 w-full rounded-lg border border-[#E6E1D8] bg-white px-3 text-sm text-[#3F4540] placeholder-[#5F665F] outline-none focus:border-[#1F3327] focus:ring-1 focus:ring-[#1F3327] transition-colors dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE] dark:placeholder-[#5F665F]"
+              className="h-10 w-full rounded-lg border border-neutral-border bg-neutral-white px-3 text-sm text-text-body placeholder-text-secondary outline-none focus:border-green-800 focus:ring-1 focus:ring-green-800 transition-colors"
             />
           </div>
 
           {/* Şehir & İlçe side by side */}
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-medium text-[#5F665F] mb-1.5 dark:text-[#A2B5A8]">
+              <label className="block text-xs font-medium text-text-secondary mb-1.5">
                 Şehir
               </label>
               <div className="relative">
                 <select
                   value={sehir}
                   onChange={(e) => setSehir(e.target.value)}
-                  className="h-10 w-full appearance-none rounded-lg border border-[#E6E1D8] bg-white px-3 pr-8 text-sm text-[#3F4540] outline-none focus:border-[#1F3327] focus:ring-1 focus:ring-[#1F3327] transition-colors dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE]"
+                  className="h-10 w-full appearance-none rounded-lg border border-neutral-border bg-neutral-white px-3 pr-8 text-sm text-text-body outline-none focus:border-green-800 focus:ring-1 focus:ring-green-800 transition-colors"
                 >
                   <option value="İZMİR">İZMİR</option>
                   <option value="İSTANBUL">İSTANBUL</option>
@@ -406,19 +406,19 @@ function PatientFaturaPageContent() {
                   <option value="BURSA">BURSA</option>
                   <option value="ANTALYA">ANTALYA</option>
                 </select>
-                <ChevronDown className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#5F665F] dark:text-[#A2B5A8]" />
+                <ChevronDown className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-text-secondary" />
               </div>
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#5F665F] mb-1.5 dark:text-[#A2B5A8]">
+              <label className="block text-xs font-medium text-text-secondary mb-1.5">
                 İlçe
               </label>
               <div className="relative">
                 <select
                   value={ilce}
                   onChange={(e) => setIlce(e.target.value)}
-                  className="h-10 w-full appearance-none rounded-lg border border-[#E6E1D8] bg-white px-3 pr-8 text-sm text-[#3F4540] outline-none focus:border-[#1F3327] focus:ring-1 focus:ring-[#1F3327] transition-colors dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE]"
+                  className="h-10 w-full appearance-none rounded-lg border border-neutral-border bg-neutral-white px-3 pr-8 text-sm text-text-body outline-none focus:border-green-800 focus:ring-1 focus:ring-green-800 transition-colors"
                 >
                   <option value="KARŞIYAKA">KARŞIYAKA</option>
                   <option value="KONAK">KONAK</option>
@@ -426,7 +426,7 @@ function PatientFaturaPageContent() {
                   <option value="KADIKÖY">KADIKÖY</option>
                   <option value="BEŞİKTAŞ">BEŞİKTAŞ</option>
                 </select>
-                <ChevronDown className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#5F665F] dark:text-[#A2B5A8]" />
+                <ChevronDown className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-text-secondary" />
               </div>
             </div>
           </div>
@@ -436,26 +436,26 @@ function PatientFaturaPageContent() {
         <div className="space-y-4">
           {/* Fatura Türü */}
           <div>
-            <label className="block text-xs font-medium text-[#5F665F] mb-1.5 dark:text-[#A2B5A8]">
+            <label className="block text-xs font-medium text-text-secondary mb-1.5">
               Fatura Türü
             </label>
             <div className="relative">
               <select
                 value={faturaTuru}
                 onChange={(e) => setFaturaTuru(e.target.value)}
-                className="h-10 w-full appearance-none rounded-lg border border-[#E6E1D8] bg-white px-3 pr-8 text-sm text-[#3F4540] outline-none focus:border-[#1F3327] focus:ring-1 focus:ring-[#1F3327] transition-colors dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE]"
+                className="h-10 w-full appearance-none rounded-lg border border-neutral-border bg-neutral-white px-3 pr-8 text-sm text-text-body outline-none focus:border-green-800 focus:ring-1 focus:ring-green-800 transition-colors"
               >
                 <option value="Eski Tip / Basılı">Eski Tip / Basılı</option>
                 <option value="E-Fatura">E-Fatura</option>
                 <option value="E-Arşiv Fatura">E-Arşiv Fatura</option>
               </select>
-              <ChevronDown className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#5F665F] dark:text-[#A2B5A8]" />
+              <ChevronDown className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-text-secondary" />
             </div>
           </div>
 
           {/* Fatura No */}
           <div>
-            <label className="block text-xs font-medium text-[#5F665F] mb-1.5 dark:text-[#A2B5A8]">
+            <label className="block text-xs font-medium text-text-secondary mb-1.5">
               Fatura No
             </label>
             <input
@@ -463,14 +463,14 @@ function PatientFaturaPageContent() {
               value={faturaNo}
               onChange={(e) => setFaturaNo(e.target.value)}
               placeholder="Fatura No"
-              className="h-10 w-full rounded-lg border border-[#E6E1D8] bg-white px-3 text-sm text-[#3F4540] placeholder-[#5F665F] outline-none focus:border-[#1F3327] focus:ring-1 focus:ring-[#1F3327] transition-colors dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE] dark:placeholder-[#5F665F]"
+              className="h-10 w-full rounded-lg border border-neutral-border bg-neutral-white px-3 text-sm text-text-body placeholder-text-secondary outline-none focus:border-green-800 focus:ring-1 focus:ring-green-800 transition-colors"
             />
           </div>
 
           {/* Vergi Dairesi & Vergi/TC No side by side */}
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-medium text-[#5F665F] mb-1.5 dark:text-[#A2B5A8]">
+              <label className="block text-xs font-medium text-text-secondary mb-1.5">
                 Vergi Dairesi
               </label>
               <input
@@ -478,12 +478,12 @@ function PatientFaturaPageContent() {
                 value={vergiDairesi}
                 onChange={(e) => setVergiDairesi(e.target.value)}
                 placeholder="Vergi Dairesi"
-                className="h-10 w-full rounded-lg border border-[#E6E1D8] bg-white px-3 text-sm text-[#3F4540] placeholder-[#5F665F] outline-none focus:border-[#1F3327] focus:ring-1 focus:ring-[#1F3327] transition-colors dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE] dark:placeholder-[#5F665F]"
+                className="h-10 w-full rounded-lg border border-neutral-border bg-neutral-white px-3 text-sm text-text-body placeholder-text-secondary outline-none focus:border-green-800 focus:ring-1 focus:ring-green-800 transition-colors"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#5F665F] mb-1.5 dark:text-[#A2B5A8]">
+              <label className="block text-xs font-medium text-text-secondary mb-1.5">
                 Vergi/TC No
               </label>
               <input
@@ -491,7 +491,7 @@ function PatientFaturaPageContent() {
                 value={vergiNo}
                 onChange={(e) => setVergiNo(e.target.value)}
                 placeholder="Vergi Numarası"
-                className="h-10 w-full rounded-lg border border-[#E6E1D8] bg-white px-3 font-mono text-sm text-[#3F4540] placeholder-[#5F665F] outline-none focus:border-[#1F3327] focus:ring-1 focus:ring-[#1F3327] transition-colors dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE] dark:placeholder-[#5F665F]"
+                className="h-10 w-full rounded-lg border border-neutral-border bg-neutral-white px-3 font-mono text-sm text-text-body placeholder-text-secondary outline-none focus:border-green-800 focus:ring-1 focus:ring-green-800 transition-colors"
               />
             </div>
           </div>
@@ -499,19 +499,19 @@ function PatientFaturaPageContent() {
           {/* Ülke & Empty space */}
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-medium text-[#5F665F] mb-1.5 dark:text-[#A2B5A8]">
+              <label className="block text-xs font-medium text-text-secondary mb-1.5">
                 Ülke
               </label>
               <div className="relative">
                 <select
                   value={ulke}
                   onChange={(e) => setUlke(e.target.value)}
-                  className="h-10 w-full appearance-none rounded-lg border border-[#E6E1D8] bg-white px-3 pr-8 text-sm text-[#3F4540] outline-none focus:border-[#1F3327] focus:ring-1 focus:ring-[#1F3327] transition-colors dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE]"
+                  className="h-10 w-full appearance-none rounded-lg border border-neutral-border bg-neutral-white px-3 pr-8 text-sm text-text-body outline-none focus:border-green-800 focus:ring-1 focus:ring-green-800 transition-colors"
                 >
                   <option value="TÜRKİYE">TÜRKİYE</option>
                   <option value="DİĞER">DİĞER</option>
                 </select>
-                <ChevronDown className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#5F665F] dark:text-[#A2B5A8]" />
+                <ChevronDown className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-text-secondary" />
               </div>
             </div>
             <div />
@@ -519,7 +519,7 @@ function PatientFaturaPageContent() {
 
           {/* E-posta with mail icon */}
           <div>
-            <label className="block text-xs font-medium text-[#5F665F] mb-1.5 dark:text-[#A2B5A8]">
+            <label className="block text-xs font-medium text-text-secondary mb-1.5">
               E-posta
             </label>
             <div className="relative">
@@ -528,11 +528,11 @@ function PatientFaturaPageContent() {
                 value={eposta}
                 onChange={(e) => setEposta(e.target.value)}
                 placeholder="E-posta"
-                className="h-10 w-full rounded-lg border border-[#E6E1D8] bg-white pl-10 pr-3 text-sm text-[#3F4540] placeholder-[#5F665F] outline-none focus:border-[#1F3327] focus:ring-1 focus:ring-[#1F3327] transition-colors dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE] dark:placeholder-[#5F665F]"
+                className="h-10 w-full rounded-lg border border-neutral-border bg-neutral-white pl-10 pr-3 text-sm text-text-body placeholder-text-secondary outline-none focus:border-green-800 focus:ring-1 focus:ring-green-800 transition-colors"
               />
               <button
                 type="button"
-                className="absolute left-3 top-1/2 -translate-y-1/2 text-[#5F665F] hover:text-[#1C211E] transition-colors dark:text-[#A2B5A8] dark:hover:text-[#ECF3EE]"
+                className="absolute left-3 top-1/2 -translate-y-1/2 text-text-secondary hover:text-text-primary transition-colors"
               >
                 <Mail className="h-4 w-4" />
               </button>
@@ -542,9 +542,9 @@ function PatientFaturaPageContent() {
       </div>
 
       {/* Fatura Kalemleri Section */}
-      <div className="pt-6 border-t border-[#E6E1D8] dark:border-[#243B2F]">
+      <div className="pt-6 border-t border-neutral-border">
         <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-          <h3 className="text-base font-serif font-bold text-[#1C211E] tracking-tight dark:text-[#ECF3EE]">
+          <h3 className="text-base font-serif font-bold text-text-primary tracking-tight">
             Fatura Kalemleri
           </h3>
 
@@ -554,14 +554,14 @@ function PatientFaturaPageContent() {
               type="button"
               onClick={addItem}
               title="Kalem Ekle"
-              className="rounded-lg bg-[#1F3327] p-2 text-white shadow-2xs hover:bg-[#2D3A32] transition-colors cursor-pointer dark:hover:bg-[#285A3B]"
+              className="rounded-lg bg-green-800 p-2 text-white shadow-2xs hover:bg-green-700 transition-colors cursor-pointer dark:hover:bg-green-500"
             >
               <Plus className="h-4 w-4" />
             </button>
             <button
               type="button"
               title="Düzenle"
-              className="rounded-lg border border-[#E6E1D8] bg-[#EEEBE4] p-2 text-[#3F4540] shadow-2xs hover:bg-[#EADFC8] hover:text-[#1C211E] transition-colors cursor-pointer dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE] dark:hover:bg-[#1E3026]"
+              className="rounded-lg border border-neutral-border bg-neutral-track p-2 text-text-body shadow-2xs hover:bg-highlight-price-border hover:text-text-primary transition-colors cursor-pointer"
             >
               <Pencil className="h-4 w-4" />
             </button>
@@ -569,7 +569,7 @@ function PatientFaturaPageContent() {
               type="button"
               onClick={removeItem}
               title="Kaldır"
-              className="rounded-lg border border-[#E6E1D8] bg-[#EEEBE4] p-2 text-[#3F4540] shadow-2xs hover:bg-[#EADFC8] hover:text-[#1C211E] transition-colors cursor-pointer dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE] dark:hover:bg-[#1E3026]"
+              className="rounded-lg border border-neutral-border bg-neutral-track p-2 text-text-body shadow-2xs hover:bg-highlight-price-border hover:text-text-primary transition-colors cursor-pointer"
             >
               <Minus className="h-4 w-4" />
             </button>
@@ -580,7 +580,7 @@ function PatientFaturaPageContent() {
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead>
-              <tr className="border-b border-[#E6E1D8] text-[#5F665F] bg-[#EEEBE4]/60 dark:border-[#243B2F] dark:text-[#A2B5A8] dark:bg-[#1A2C23]">
+              <tr className="border-b border-neutral-border text-text-secondary bg-neutral-track/60 dark:bg-neutral-track">
                 <th className="py-3 px-2 w-8">
                   <input
                     type="checkbox"
@@ -588,7 +588,7 @@ function PatientFaturaPageContent() {
                       items.length > 0 && selectedItems.length === items.length
                     }
                     onChange={toggleSelectAll}
-                    className="h-3.5 w-3.5 rounded border-[#E6E1D8] accent-[#1F3327] text-[#1F3327] dark:border-[#243B2F]"
+                    className="h-3.5 w-3.5 rounded border-neutral-border accent-green-800 text-green-800 dark:text-status-success-text"
                   />
                 </th>
                 <th className="py-3 px-2 font-semibold">Tarih</th>
@@ -611,31 +611,31 @@ function PatientFaturaPageContent() {
                 items.map((item) => (
                   <tr
                     key={item.id}
-                    className="border-b border-[#E6E1D8] hover:bg-[#F6EEDC]/40 transition-colors text-[#3F4540] dark:border-[#243B2F] dark:text-[#ECF3EE] dark:hover:bg-[#1A2C23]/60"
+                    className="border-b border-neutral-border hover:bg-highlight-price-bg/40 transition-colors text-text-body dark:hover:bg-highlight-price-bg/60"
                   >
                     <td className="py-2.5 px-2">
                       <input
                         type="checkbox"
                         checked={selectedItems.includes(item.id)}
                         onChange={() => toggleSelectItem(item.id)}
-                        className="h-3.5 w-3.5 rounded border-[#E6E1D8] accent-[#1F3327] text-[#1F3327] dark:border-[#243B2F]"
+                        className="h-3.5 w-3.5 rounded border-neutral-border accent-green-800 text-green-800 dark:text-status-success-text"
                       />
                     </td>
-                    <td className="py-2.5 px-2 text-[#5F665F] dark:text-[#A2B5A8]">{item.date}</td>
-                    <td className="py-2.5 px-2 font-medium text-[#1C211E] dark:text-[#ECF3EE]">{item.toothNo}</td>
-                    <td className="py-2.5 px-2 text-[#3F4540] dark:text-[#ECF3EE]">{item.treatment}</td>
-                    <td className="py-2.5 px-2 text-[#5F665F] dark:text-[#A2B5A8]">{item.dentist}</td>
-                    <td className="py-2.5 px-2 text-[#3F4540] dark:text-[#ECF3EE]">{formatCurrency(item.amount)}</td>
-                    <td className="py-2.5 px-2 text-[#5F665F] dark:text-[#A2B5A8]">%{item.discountPercent}</td>
-                    <td className="py-2.5 px-2 text-[#5F665F] dark:text-[#A2B5A8]">{formatCurrency(item.discount)}</td>
-                    <td className="py-2.5 px-2 text-[#5F665F] dark:text-[#A2B5A8]">%{item.withholdingPercent}</td>
-                    <td className="py-2.5 px-2 text-[#5F665F] dark:text-[#A2B5A8]">{formatCurrency(item.withholding)}</td>
-                    <td className="py-2.5 px-2 text-[#5F665F] dark:text-[#A2B5A8]">%{item.vatPercent}</td>
-                    <td className="py-2.5 px-2 text-[#5F665F] dark:text-[#A2B5A8]">{formatCurrency(item.vat)}</td>
-                    <td className="py-2.5 px-2 font-bold text-[#1C211E] dark:text-[#ECF3EE]">
+                    <td className="py-2.5 px-2 text-text-secondary">{item.date}</td>
+                    <td className="py-2.5 px-2 font-medium text-text-primary">{item.toothNo}</td>
+                    <td className="py-2.5 px-2 text-text-body">{item.treatment}</td>
+                    <td className="py-2.5 px-2 text-text-secondary">{item.dentist}</td>
+                    <td className="py-2.5 px-2 text-text-body">{formatCurrency(item.amount)}</td>
+                    <td className="py-2.5 px-2 text-text-secondary">%{item.discountPercent}</td>
+                    <td className="py-2.5 px-2 text-text-secondary">{formatCurrency(item.discount)}</td>
+                    <td className="py-2.5 px-2 text-text-secondary">%{item.withholdingPercent}</td>
+                    <td className="py-2.5 px-2 text-text-secondary">{formatCurrency(item.withholding)}</td>
+                    <td className="py-2.5 px-2 text-text-secondary">%{item.vatPercent}</td>
+                    <td className="py-2.5 px-2 text-text-secondary">{formatCurrency(item.vat)}</td>
+                    <td className="py-2.5 px-2 font-bold text-text-primary">
                       {formatCurrency(item.total)}
                     </td>
-                    <td className="py-2.5 px-2 text-[#5F665F] dark:text-[#A2B5A8]">{item.currency}</td>
+                    <td className="py-2.5 px-2 text-text-secondary">{item.currency}</td>
                   </tr>
                 ))
               ) : null}
@@ -655,11 +655,11 @@ function PatientFaturaPageContent() {
       </div>
 
       {/* Bottom Summary Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-4 pt-6 border-t border-[#E6E1D8] dark:border-[#243B2F]">
-        <div className="text-sm font-semibold text-[#5F665F] dark:text-[#A2B5A8]">
-          Toplam: <span className="text-[#1C211E] font-bold dark:text-[#ECF3EE]">{formatCurrency(totalAmount)}</span>
+      <div className="flex flex-wrap items-center justify-between gap-4 pt-6 border-t border-neutral-border">
+        <div className="text-sm font-semibold text-text-secondary">
+          Toplam: <span className="text-text-primary font-bold">{formatCurrency(totalAmount)}</span>
         </div>
-        <div className="rounded-xl bg-[#F6EEDC] border border-[#EADFC8] px-6 py-2.5 text-base font-serif font-bold text-[#1C211E] shadow-2xs dark:bg-[#2C2415] dark:border-[#523E1E] dark:text-[#E8BA73]">
+        <div className="rounded-xl bg-highlight-price-bg border border-highlight-price-border px-6 py-2.5 text-base font-serif font-bold text-text-primary shadow-2xs">
           Genel Toplam: {formatCurrency(totalAmount)}
         </div>
       </div>

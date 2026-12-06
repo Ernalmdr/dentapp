@@ -100,7 +100,7 @@ export default function YedeklemeVeriTab({
           />
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-3 border-t border-[#ECE8E1] dark:border-[#243B2F]">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-3 border-t border-neutral-grid">
           <SettingsField label="Sıklık">
             <select
               value={value.frequency}
@@ -143,17 +143,17 @@ export default function YedeklemeVeriTab({
           </SettingsField>
         </div>
 
-        <div className="mt-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-4 border-t border-[#ECE8E1] dark:border-[#243B2F]">
-          <p className="text-xs text-[#5F665F] dark:text-[#A2B5A8]">
+        <div className="mt-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-4 border-t border-neutral-grid">
+          <p className="text-xs text-text-secondary">
             Son yedek:{" "}
-            <span className="font-medium text-[#1C211E] dark:text-[#ECF3EE]">
+            <span className="font-medium text-text-primary">
               {value.lastBackupAt}
             </span>
           </p>
           <button
             type="button"
             onClick={handleBackupNow}
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#1F3327] dark:bg-[#3F8F55] px-4 py-2 text-xs font-medium text-white hover:bg-[#17261D] dark:hover:bg-[#357A48] transition-colors cursor-pointer"
+            className="inline-flex items-center justify-center gap-2 rounded-xl bg-green-800 dark:bg-green-400 px-4 py-2 text-xs font-medium text-white hover:bg-text-primary dark:hover:bg-green-400 transition-colors cursor-pointer"
           >
             <DatabaseBackup className="h-3.5 w-3.5" />
             Şimdi Yedekle
@@ -171,8 +171,8 @@ export default function YedeklemeVeriTab({
                 className={cn(
                   "flex items-center gap-3 rounded-xl border px-3.5 py-2.5 cursor-pointer transition-colors",
                   checked
-                    ? "border-[#1F3327]/40 dark:border-[#3F8F55]/50 bg-[#F3F1EC] dark:bg-[#1A2C23]"
-                    : "border-[#E6E1D8] dark:border-[#243B2F] bg-white dark:bg-[#17261E] hover:border-[#C9C2B5] dark:hover:border-[#355444]"
+                    ? "border-green-800/40 dark:border-green-400/50 bg-neutral-bg"
+                    : "border-neutral-border bg-neutral-white hover:border-neutral-border-strong"
                 )}
               >
                 <input
@@ -186,13 +186,13 @@ export default function YedeklemeVeriTab({
                   className={cn(
                     "flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded-md border transition-colors",
                     checked
-                      ? "border-[#1F3327] bg-[#1F3327] text-white dark:border-[#3F8F55] dark:bg-[#3F8F55]"
-                      : "border-[#C7C1B5] dark:border-[#385245] bg-white dark:bg-[#15221B]"
+                      ? "border-green-800 bg-green-800 text-white dark:border-green-400 dark:bg-green-400"
+                      : "border-neutral-border-strong bg-neutral-white"
                   )}
                 >
                   {checked && <Check className="h-3 w-3 stroke-[2.5]" />}
                 </span>
-                <span className="text-[13px] font-medium text-[#1C211E] dark:text-[#ECF3EE]">
+                <span className="text-[13px] font-medium text-text-primary">
                   {mod.label}
                 </span>
               </label>
@@ -200,7 +200,7 @@ export default function YedeklemeVeriTab({
           })}
         </div>
 
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pt-3 border-t border-[#ECE8E1] dark:border-[#243B2F]">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pt-3 border-t border-neutral-grid">
           <SettingsField label="Dosya Biçimi" className="w-full sm:w-64">
             <select
               value={value.exportFormat}
@@ -218,7 +218,7 @@ export default function YedeklemeVeriTab({
           <button
             type="button"
             onClick={handleExport}
-            className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#1F3327] dark:border-[#3F8F55] bg-white dark:bg-[#1A2C23] px-4 py-2.5 text-xs font-medium text-[#1F3327] dark:text-[#7CD99A] hover:bg-[#F3F1EC] dark:hover:bg-[#21382C] transition-colors cursor-pointer"
+            className="inline-flex items-center justify-center gap-2 rounded-xl border border-green-800 dark:border-green-400 bg-neutral-white px-4 py-2.5 text-xs font-medium text-green-800 dark:text-status-success-text hover:bg-neutral-bg transition-colors cursor-pointer"
           >
             <Download className="h-3.5 w-3.5" />
             Dışa Aktar
@@ -241,17 +241,17 @@ export default function YedeklemeVeriTab({
           className={cn(
             "flex flex-col items-center justify-center rounded-2xl border-2 border-dashed px-6 py-8 text-center transition-colors",
             isDragging
-              ? "border-[#1F3327] dark:border-[#3F8F55] bg-[#F1F5F2] dark:bg-[#192B21]"
-              : "border-[#D7D1C5] dark:border-[#2D4739] bg-white/60 dark:bg-[#132019]"
+              ? "border-green-800 dark:border-green-400 bg-neutral-track"
+              : "border-neutral-border-strong dark:border-green-600 bg-neutral-white/60 dark:bg-neutral-white"
           )}
         >
-          <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-2xl bg-[#F1EEE7] dark:bg-[#1D3025] text-[#1F3327] dark:text-[#7CD99A]">
+          <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-2xl bg-neutral-soft text-green-800 dark:text-status-success-text">
             <UploadCloud className="h-5 w-5" />
           </div>
-          <p className="text-[13px] font-medium text-[#1C211E] dark:text-[#ECF3EE]">
+          <p className="text-[13px] font-medium text-text-primary">
             Dosyayı buraya sürükleyin veya seçin
           </p>
-          <p className="mt-1 text-xs text-[#5F665F] dark:text-[#A2B5A8]">
+          <p className="mt-1 text-xs text-text-secondary">
             Excel (.xlsx) veya CSV
           </p>
 
@@ -266,13 +266,13 @@ export default function YedeklemeVeriTab({
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            className="mt-4 inline-flex items-center gap-2 rounded-xl border border-[#E6E1D8] dark:border-[#243B2F] bg-white dark:bg-[#1A2C23] px-4 py-2 text-xs font-medium text-[#1C211E] dark:text-[#ECF3EE] hover:bg-[#F3F0EA] dark:hover:bg-[#22382C] transition-colors cursor-pointer"
+            className="mt-4 inline-flex items-center gap-2 rounded-xl border border-neutral-border bg-neutral-white px-4 py-2 text-xs font-medium text-text-primary hover:bg-neutral-bg transition-colors cursor-pointer"
           >
             Dosya Seç
           </button>
 
           {selectedFileName && (
-            <div className="mt-4 inline-flex items-center gap-2 rounded-xl border border-[#DCE5DE] dark:border-[#294435] bg-[#F1F5F2] dark:bg-[#182920] px-3 py-1.5 text-xs text-[#1F3327] dark:text-[#BCE3C8]">
+            <div className="mt-4 inline-flex items-center gap-2 rounded-xl border border-neutral-border bg-neutral-track px-3 py-1.5 text-xs text-green-800 dark:text-green-200">
               <FileSpreadsheet className="h-3.5 w-3.5 shrink-0" />
               <span className="font-medium">{selectedFileName}</span>
               <button
@@ -282,7 +282,7 @@ export default function YedeklemeVeriTab({
                   setSelectedFileName(null);
                   if (fileInputRef.current) fileInputRef.current.value = "";
                 }}
-                className="ml-1 rounded p-0.5 hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer"
+                className="ml-1 rounded p-0.5 hover:bg-sidebar-img-dark/5 dark:hover:bg-green-50/10 cursor-pointer"
               >
                 <X className="h-3 w-3" />
               </button>

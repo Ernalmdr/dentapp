@@ -91,8 +91,8 @@ export default function AiDestekTab({ value, onChange }: AiDestekTabProps) {
                 className={cn(
                   "flex items-center gap-3 rounded-xl border px-3.5 py-3 cursor-pointer transition-colors",
                   checked
-                    ? "border-[#1F3327]/40 dark:border-[#3F8F55]/50 bg-[#F3F1EC] dark:bg-[#1A2C23]"
-                    : "border-[#E6E1D8] dark:border-[#243B2F] bg-white dark:bg-[#17261E] hover:border-[#C9C2B5] dark:hover:border-[#355444]"
+                    ? "border-green-800/40 dark:border-green-400/50 bg-neutral-bg"
+                    : "border-neutral-border bg-neutral-white hover:border-neutral-border-strong"
                 )}
               >
                 <input
@@ -106,13 +106,13 @@ export default function AiDestekTab({ value, onChange }: AiDestekTabProps) {
                   className={cn(
                     "flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded-md border transition-colors",
                     checked
-                      ? "border-[#1F3327] bg-[#1F3327] text-white dark:border-[#3F8F55] dark:bg-[#3F8F55]"
-                      : "border-[#C7C1B5] dark:border-[#385245] bg-white dark:bg-[#15221B]"
+                      ? "border-green-800 bg-green-800 text-white dark:border-green-400 dark:bg-green-400"
+                      : "border-neutral-border-strong bg-neutral-white"
                   )}
                 >
                   {checked && <Check className="h-3 w-3 stroke-[2.5]" />}
                 </span>
-                <span className="text-[13px] font-medium text-[#1C211E] dark:text-[#ECF3EE]">
+                <span className="text-[13px] font-medium text-text-primary">
                   {item.label}
                 </span>
               </label>
@@ -145,9 +145,9 @@ export default function AiDestekTab({ value, onChange }: AiDestekTabProps) {
           />
         </div>
 
-        <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-[#DCE5DE] dark:border-[#294435] bg-[#F1F5F2] dark:bg-[#182920] px-3.5 py-3">
-          <Info className="h-4 w-4 shrink-0 text-[#1F3327] dark:text-[#78C28E] mt-0.5" />
-          <p className="text-xs leading-relaxed text-[#3F4A42] dark:text-[#B9CCC0]">
+        <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-neutral-border bg-neutral-track px-3.5 py-3">
+          <Info className="h-4 w-4 shrink-0 text-green-800 dark:text-status-success-text mt-0.5" />
+          <p className="text-xs leading-relaxed text-text-body">
             AI sonuçları yardımcı bilgidir; teşhis ve tedavi kararı her zaman hekime aittir.
           </p>
         </div>

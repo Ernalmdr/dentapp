@@ -14,9 +14,9 @@ import { invitationPath, type InvitationPreview } from "@/lib/team";
 const roleLabel = (role: string) => (isClinicRole(role) ? ROLE_LABELS[role] : role);
 
 const primaryButton =
-  "w-full flex items-center justify-center gap-2 rounded-xl bg-[#2D4A3E] py-3 text-sm font-semibold text-white hover:bg-[#3A5F50] transition-colors shadow-md disabled:opacity-60 cursor-pointer";
+  "w-full flex items-center justify-center gap-2 rounded-xl bg-green-600 py-3 text-sm font-semibold text-white hover:bg-sidebar-img-wave transition-colors shadow-md disabled:opacity-60 cursor-pointer";
 const secondaryButton =
-  "w-full flex items-center justify-center gap-2 rounded-xl bg-[#EEEBE4] px-4 py-2.5 text-sm font-medium text-[#1C211E] transition-colors hover:bg-[#E6E1D8] dark:bg-[#1A2C23] dark:text-[#ECF3EE] dark:hover:bg-[#243B2F] cursor-pointer";
+  "w-full flex items-center justify-center gap-2 rounded-xl bg-neutral-track px-4 py-2.5 text-sm font-medium text-text-primary transition-colors hover:bg-neutral-border cursor-pointer";
 
 /** Invitation link (Ayarlar > Kullanıcılar): join the clinic, signing up or in first if needed. */
 export default function InvitationPage() {
@@ -58,23 +58,23 @@ function Invitation() {
   const sameAccount = invite && user.email.toLowerCase() === invite.email.toLowerCase();
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-6 bg-[#F5F0EB] dark:bg-[#0B130F]">
-      <div className="w-full max-w-md rounded-2xl border border-[#E6E1D8] bg-[#FBFAF7] p-8 shadow-xs space-y-6 dark:bg-[#15221B] dark:border-[#243B2F]">
+    <div className="min-h-screen flex items-center justify-center p-6 bg-neutral-bg">
+      <div className="w-full max-w-md rounded-2xl border border-neutral-border bg-neutral-surface p-8 shadow-xs space-y-6">
         <div className="flex items-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#2D4A3E] text-white">
+          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-green-600 text-white">
             <span className="font-serif text-2xl font-bold">D</span>
           </div>
           <div>
-            <h1 className="font-serif text-lg font-bold text-[#1C211E] dark:text-[#ECF3EE]">Klinik Daveti</h1>
-            <p className="text-xs text-[#5F665F] dark:text-[#A2B5A8]">DentaSphere Klinik Yönetim Sistemi</p>
+            <h1 className="font-serif text-lg font-bold text-text-primary">Klinik Daveti</h1>
+            <p className="text-xs text-text-secondary">DentaSphere Klinik Yönetim Sistemi</p>
           </div>
         </div>
 
         {invite === undefined || isPending ? (
-          <p className="text-sm text-[#5F665F] dark:text-[#A2B5A8]">Davet yükleniyor...</p>
+          <p className="text-sm text-text-secondary">Davet yükleniyor...</p>
         ) : !invite || !invite.valid ? (
           <div className="space-y-4">
-            <p className="text-sm text-[#1C211E] dark:text-[#ECF3EE]">
+            <p className="text-sm text-text-primary">
               Bu davet bağlantısı geçersiz ya da süresi dolmuş. Klinik yöneticinizden yeni bir davet isteyin.
             </p>
             <Link href="/login" className={secondaryButton}>
@@ -83,12 +83,12 @@ function Invitation() {
           </div>
         ) : (
           <div className="space-y-5">
-            <div className="rounded-xl border border-[#E6E1D8] bg-white p-4 space-y-2 dark:bg-[#1A2C23] dark:border-[#243B2F]">
-              <p className="flex items-center gap-2 text-sm font-semibold text-[#1C211E] dark:text-[#ECF3EE]">
-                <Building2 className="h-4 w-4 text-[#2F5A3D] dark:text-[#7CC9A6]" />
+            <div className="rounded-xl border border-neutral-border bg-neutral-white p-4 space-y-2">
+              <p className="flex items-center gap-2 text-sm font-semibold text-text-primary">
+                <Building2 className="h-4 w-4 text-green-500 dark:text-status-success-text" />
                 {invite.clinicName}
               </p>
-              <p className="flex items-center gap-2 text-xs text-[#5F665F] dark:text-[#A2B5A8]">
+              <p className="flex items-center gap-2 text-xs text-text-secondary">
                 <MailCheck className="h-4 w-4" />
                 {invite.email} · {roleLabel(invite.role)}
               </p>
@@ -96,7 +96,7 @@ function Invitation() {
 
             {!isAuthenticated ? (
               <>
-                <p className="text-sm text-[#3F4540] dark:text-[#C5D4CB]">
+                <p className="text-sm text-text-body">
                   Kliniğe katılmak için bu e-posta ile hesap oluşturun ya da hesabınız varsa giriş yapın.
                 </p>
                 <Link
@@ -115,7 +115,7 @@ function Invitation() {
               </button>
             ) : (
               <>
-                <p className="text-sm text-[#3F4540] dark:text-[#C5D4CB]">
+                <p className="text-sm text-text-body">
                   Bu davet {invite.email} içindir. Şu an {user.email} ile giriş yaptınız. Çıkış yapıp davetli e-posta ile giriş yapın.
                 </p>
                 <button

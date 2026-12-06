@@ -170,63 +170,63 @@ const STATUS_CONFIG: Record<
 > = {
   saglam: {
     label: "Sağlam",
-    bgLight: "bg-[#E2EEDD]",
-    textLight: "text-[#2C6A3B]",
-    borderLight: "border-[#C5D6C0]",
-    bgDark: "dark:bg-[#1A3324]",
-    textDark: "dark:text-[#76D28F]",
-    borderDark: "dark:border-[#28523A]",
-    dotColor: "bg-[#3F8F55]",
+    bgLight: "bg-status-success-bg",
+    textLight: "text-status-success-text",
+    borderLight: "border-event-green-border",
+    bgDark: "dark:bg-neutral-soft",
+    textDark: "dark:text-status-success-text",
+    borderDark: "dark:border-event-green-border",
+    dotColor: "bg-green-400",
   },
   dolgu: {
     label: "Dolgu",
-    bgLight: "bg-[#E3ECF7]",
-    textLight: "text-[#2C5282]",
-    borderLight: "border-[#C3D7EE]",
-    bgDark: "dark:bg-[#16273B]",
-    textDark: "dark:text-[#93C5FD]",
-    borderDark: "dark:border-[#203D5E]",
-    dotColor: "bg-[#2C5282]",
+    bgLight: "bg-status-info-bg",
+    textLight: "text-status-info-text",
+    borderLight: "border-event-purple-border",
+    bgDark: "dark:bg-neutral-glass",
+    textDark: "dark:text-status-info-text",
+    borderDark: "dark:border-event-purple-border",
+    dotColor: "bg-status-info-text",
   },
   kanal: {
     label: "Kanal",
-    bgLight: "bg-[#F3EADB]",
-    textLight: "text-[#7A5320]",
-    borderLight: "border-[#E5D2BA]",
-    bgDark: "dark:bg-[#2F2414]",
-    textDark: "dark:text-[#FCD34D]",
-    borderDark: "dark:border-[#523E1E]",
-    dotColor: "bg-[#B07D47]",
+    bgLight: "bg-status-warning-bg",
+    textLight: "text-status-warning-text",
+    borderLight: "border-status-danger-border",
+    bgDark: "dark:bg-event-yellow-bg",
+    textDark: "dark:text-status-warning-text",
+    borderDark: "dark:border-event-yellow-border",
+    dotColor: "bg-status-warning-dot",
   },
   implant: {
     label: "İmplant",
-    bgLight: "bg-[#DDEBD8]",
-    textLight: "text-[#1F3327]",
-    borderLight: "border-[#B7C4B9]",
-    bgDark: "dark:bg-[#163321]",
-    textDark: "dark:text-[#A7F3D0]",
-    borderDark: "dark:border-[#285A3B]",
-    dotColor: "bg-[#2F5A3D]",
+    bgLight: "bg-green-100",
+    textLight: "text-green-800 dark:text-status-success-text",
+    borderLight: "border-green-300",
+    bgDark: "dark:bg-neutral-soft",
+    textDark: "dark:text-green-200",
+    borderDark: "dark:border-green-500",
+    dotColor: "bg-green-500",
   },
   eksik: {
     label: "Eksik",
-    bgLight: "bg-[#ECEAE5]",
-    textLight: "text-[#5F665F]",
-    borderLight: "border-[#D8D4CC]",
-    bgDark: "dark:bg-[#1D3328]",
-    textDark: "dark:text-[#A2B5A8]",
-    borderDark: "dark:border-[#2A4436]",
-    dotColor: "bg-[#7C817C]",
+    bgLight: "bg-status-neutral-bg",
+    textLight: "text-text-secondary",
+    borderLight: "border-canvas",
+    bgDark: "dark:bg-neutral-soft",
+    textDark: "dark:text-text-secondary",
+    borderDark: "dark:border-green-600",
+    dotColor: "bg-status-neutral-dot",
   },
   curuk: {
     label: "Çürük",
-    bgLight: "bg-[#FBE9E7]",
-    textLight: "text-[#B3261E]",
-    borderLight: "border-[#F3D0CC]",
-    bgDark: "dark:bg-[#3D1D1C]",
-    textDark: "dark:text-[#FCA5A5]",
-    borderDark: "dark:border-[#5E2B2A]",
-    dotColor: "bg-[#B3261E]",
+    bgLight: "bg-status-danger-bg",
+    textLight: "text-status-danger-text",
+    borderLight: "border-status-danger-border",
+    bgDark: "dark:bg-event-red-bg",
+    textDark: "dark:text-status-danger-text",
+    borderDark: "dark:border-event-red-border",
+    dotColor: "bg-status-danger-text",
   },
 };
 
@@ -437,7 +437,7 @@ export default function SchematicOdontogram({
       fdiRange: dentitionType === "daimi" ? "18 - 11" : "55 - 51",
       jaw: "Üst Çene (Maksilla)",
       teeth: q1Teeth,
-      borderClass: "border-b border-r border-[#E6E1D8] dark:border-[#243B2F]",
+      borderClass: "border-b border-r border-neutral-border",
     },
     {
       id: 2 as const,
@@ -445,7 +445,7 @@ export default function SchematicOdontogram({
       fdiRange: dentitionType === "daimi" ? "21 - 28" : "61 - 65",
       jaw: "Üst Çene (Maksilla)",
       teeth: q2Teeth,
-      borderClass: "border-b border-[#E6E1D8] dark:border-[#243B2F]",
+      borderClass: "border-b border-neutral-border",
     },
     {
       id: 4 as const,
@@ -453,7 +453,7 @@ export default function SchematicOdontogram({
       fdiRange: dentitionType === "daimi" ? "48 - 41" : "85 - 81",
       jaw: "Alt Çene (Mandibula)",
       teeth: q4Teeth,
-      borderClass: "border-r border-[#E6E1D8] dark:border-[#243B2F]",
+      borderClass: "border-r border-neutral-border",
     },
     {
       id: 3 as const,
@@ -473,27 +473,27 @@ export default function SchematicOdontogram({
   return (
     <div className={cn("space-y-4", className)}>
       {/* Top Clinical Filter & Quadrant Selector */}
-      <div className="flex flex-wrap items-center justify-between gap-2.5 pb-2 border-b border-[#E6E1D8] dark:border-[#243B2F]">
+      <div className="flex flex-wrap items-center justify-between gap-2.5 pb-2 border-b border-neutral-border">
         <div className="flex items-center gap-1.5">
-          <Stethoscope className="w-4 h-4 text-[#1F3327] dark:text-[#76D28F]" />
-          <span className="text-xs font-serif font-bold text-[#1C211E] uppercase tracking-wider dark:text-[#ECF3EE]">
+          <Stethoscope className="w-4 h-4 text-green-800 dark:text-status-success-text" />
+          <span className="text-xs font-serif font-bold text-text-primary uppercase tracking-wider">
             Şematik Klinik Blok Odontogramı
           </span>
-          <span className="text-[11px] text-[#5F665F] dark:text-[#A2B5A8]">
+          <span className="text-[11px] text-text-secondary">
             (4 Kadran & PPD/Mobilite)
           </span>
         </div>
 
         {/* Quadrant Quick Filter Tabs */}
-        <div className="flex items-center gap-1 rounded-lg bg-[#EEEBE4] p-1 dark:bg-[#1A2C23]">
+        <div className="flex items-center gap-1 rounded-lg bg-neutral-track p-1">
           <button
             type="button"
             onClick={() => setActiveQuadrantTab("all")}
             className={cn(
               "px-2.5 py-1 text-[11px] font-semibold rounded-md transition-all cursor-pointer",
               activeQuadrantTab === "all"
-                ? "bg-[#1F3327] text-white shadow-2xs dark:bg-[#285A3B]"
-                : "text-[#3F4540] hover:text-[#1C211E] dark:text-[#A2B5A8] dark:hover:text-[#ECF3EE]"
+                ? "bg-green-800 text-white shadow-2xs dark:bg-green-500"
+                : "text-text-body hover:text-text-primary"
             )}
           >
             Tüm Kadranlar
@@ -506,8 +506,8 @@ export default function SchematicOdontogram({
               className={cn(
                 "px-2 py-1 text-[11px] font-medium rounded-md transition-all cursor-pointer",
                 activeQuadrantTab === q
-                  ? "bg-[#1F3327] text-white shadow-2xs dark:bg-[#285A3B]"
-                  : "text-[#3F4540] hover:text-[#1C211E] dark:text-[#A2B5A8] dark:hover:text-[#ECF3EE]"
+                  ? "bg-green-800 text-white shadow-2xs dark:bg-green-500"
+                  : "text-text-body hover:text-text-primary"
               )}
             >
               {q}. Kadran
@@ -518,17 +518,17 @@ export default function SchematicOdontogram({
 
       {/* Selected Tooth Quick Banner in Schematic Mode */}
       {activeToothData && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#EADFC8] bg-[#F6EEDC] p-3 text-xs dark:border-[#523E1E] dark:bg-[#2C2415]">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-highlight-price-border bg-highlight-price-bg p-3 text-xs">
           <div className="flex items-center gap-3">
-            <span className="inline-flex items-center gap-1.5 rounded-md bg-[#1F3327] px-2.5 py-1 font-mono font-bold text-white shadow-2xs dark:bg-[#2F5A3D]">
+            <span className="inline-flex items-center gap-1.5 rounded-md bg-green-800 px-2.5 py-1 font-mono font-bold text-white shadow-2xs dark:bg-green-500">
               #{activeToothData.toothNo}
             </span>
             <div className="flex flex-col">
-              <span className="font-semibold text-[#1C211E] dark:text-[#E8BA73]">
+              <span className="font-semibold text-text-primary">
                 {getToothTypeLabel(activeToothData.type)} Diş —{" "}
                 {STATUS_CONFIG[activeToothData.status]?.label}
               </span>
-              <span className="text-[11px] text-[#5F665F] dark:text-[#C5D4CB]">
+              <span className="text-[11px] text-text-secondary">
                 {activeToothData.diagnosisTags.join(" • ")}
               </span>
             </div>
@@ -536,15 +536,15 @@ export default function SchematicOdontogram({
 
           <div className="flex items-center gap-4 text-[11px]">
             <div className="flex items-center gap-1.5">
-              <span className="text-[#5F665F] dark:text-[#A2B5A8]">PPD:</span>
+              <span className="text-text-secondary">PPD:</span>
               <span
                 className={cn(
                   "font-bold font-mono px-1.5 py-0.5 rounded",
                   activeToothData.ppd <= 3
-                    ? "bg-[#E2EEDD] text-[#2C6A3B] dark:bg-[#163321] dark:text-[#76D28F]"
+                    ? "bg-status-success-bg text-status-success-text"
                     : activeToothData.ppd <= 5
-                    ? "bg-[#F3EADB] text-[#7A5320] dark:bg-[#2F2414] dark:text-[#FCD34D]"
-                    : "bg-[#FBE9E7] text-[#B3261E] dark:bg-[#3D1D1C] dark:text-[#FCA5A5]"
+                    ? "bg-status-warning-bg text-status-warning-text"
+                    : "bg-status-danger-bg text-status-danger-text"
                 )}
               >
                 {activeToothData.ppd} mm
@@ -552,20 +552,20 @@ export default function SchematicOdontogram({
             </div>
 
             <div className="flex items-center gap-1.5">
-              <span className="text-[#5F665F] dark:text-[#A2B5A8]">Mobilite:</span>
-              <span className="font-bold font-mono px-1.5 py-0.5 rounded bg-[#EEEBE4] text-[#3F4540] dark:bg-[#1A2C23] dark:text-[#ECF3EE]">
+              <span className="text-text-secondary">Mobilite:</span>
+              <span className="font-bold font-mono px-1.5 py-0.5 rounded bg-neutral-track text-text-body">
                 Derece {activeToothData.mobility}
               </span>
             </div>
 
             <div className="flex items-center gap-1.5">
-              <span className="text-[#5F665F] dark:text-[#A2B5A8]">Vitalite:</span>
+              <span className="text-text-secondary">Vitalite:</span>
               <span
                 className={cn(
                   "font-semibold text-[10px] uppercase px-1.5 py-0.5 rounded",
                   activeToothData.vitality === "vital"
-                    ? "bg-[#E2EEDD] text-[#2C6A3B] dark:bg-[#163321] dark:text-[#76D28F]"
-                    : "bg-[#F3EADB] text-[#7A5320] dark:bg-[#2F2414] dark:text-[#FCD34D]"
+                    ? "bg-status-success-bg text-status-success-text"
+                    : "bg-status-warning-bg text-status-warning-text"
                 )}
               >
                 {activeToothData.vitality}
@@ -585,24 +585,24 @@ export default function SchematicOdontogram({
             return (
               <div
                 key={quadrant.id}
-                className="rounded-xl border border-[#E6E1D8] bg-[#FFFFFF] p-3.5 shadow-2xs dark:border-[#243B2F] dark:bg-[#15221B]/80"
+                className="rounded-xl border border-neutral-border bg-neutral-white p-3.5 shadow-2xs dark:bg-neutral-white/80"
               >
                 {/* Quadrant Header */}
-                <div className="mb-3 flex items-center justify-between border-b border-[#E6E1D8] pb-2 dark:border-[#243B2F]">
+                <div className="mb-3 flex items-center justify-between border-b border-neutral-border pb-2">
                   <div className="flex items-center gap-2">
-                    <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#1F3327] text-[10px] font-bold text-white dark:bg-[#2F5A3D]">
+                    <span className="flex h-5 w-5 items-center justify-center rounded-full bg-green-800 text-[10px] font-bold text-white dark:bg-green-500">
                       {quadrant.id}
                     </span>
                     <div>
-                      <h3 className="text-xs font-bold text-[#1C211E] dark:text-[#ECF3EE]">
+                      <h3 className="text-xs font-bold text-text-primary">
                         {quadrant.title}
                       </h3>
-                      <p className="text-[10px] text-[#5F665F] dark:text-[#A2B5A8]">
+                      <p className="text-[10px] text-text-secondary">
                         {quadrant.jaw} • ({quadrant.fdiRange})
                       </p>
                     </div>
                   </div>
-                  <span className="text-[10px] font-mono text-[#5F665F] dark:text-[#A2B5A8]">
+                  <span className="text-[10px] font-mono text-text-secondary">
                     {quadrant.teeth.length} Diş
                   </span>
                 </div>
@@ -623,13 +623,13 @@ export default function SchematicOdontogram({
                         className={cn(
                           "group relative flex flex-col justify-between rounded-lg border p-2.5 transition-all duration-150 cursor-pointer select-none",
                           isSelected
-                            ? "border-[#1F3327] bg-[#1F3327]/10 ring-2 ring-[#1F3327] shadow-xs dark:border-[#76D28F] dark:bg-[#163321] dark:ring-[#76D28F]"
-                            : "border-[#E6E1D8] bg-[#FBFAF7] hover:border-[#1F3327]/50 hover:bg-[#EEEBE4]/60 dark:border-[#243B2F] dark:bg-[#1A2C23]/60 dark:hover:border-[#3F8F55] dark:hover:bg-[#1E3026]"
+                            ? "border-green-800 bg-green-800/10 ring-2 ring-green-800 shadow-xs dark:border-status-success-text dark:bg-green-800 dark:ring-status-success-text"
+                            : "border-neutral-border bg-neutral-surface hover:border-green-800/50 hover:bg-neutral-soft/60 dark:bg-neutral-surface/60 dark:hover:border-green-400 dark:hover:bg-neutral-soft"
                         )}
                       >
                         {/* Selected Indicator Checkmark */}
                         {isSelected && (
-                          <div className="absolute top-1.5 right-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-[#1F3327] text-white shadow-2xs dark:bg-[#3F8F55]">
+                          <div className="absolute top-1.5 right-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-green-800 text-white shadow-2xs dark:bg-green-400">
                             <Check className="h-2.5 w-2.5 stroke-[3]" />
                           </div>
                         )}
@@ -640,8 +640,8 @@ export default function SchematicOdontogram({
                             className={cn(
                               "font-mono text-sm font-bold transition-colors",
                               isSelected
-                                ? "text-[#1F3327] dark:text-[#76D28F]"
-                                : "text-[#1C211E] dark:text-[#ECF3EE] group-hover:text-[#1F3327] dark:group-hover:text-[#76D28F]"
+                                ? "text-green-800 dark:text-status-success-text"
+                                : "text-text-primary group-hover:text-green-800 dark:group-hover:text-status-success-text"
                             )}
                           >
                             #{data.toothNo}
@@ -649,8 +649,8 @@ export default function SchematicOdontogram({
 
                           <div
                             className={cn(
-                              "flex items-center gap-1 text-[#5F665F] dark:text-[#A2B5A8]",
-                              isSelected && "text-[#1F3327] dark:text-[#76D28F]"
+                              "flex items-center gap-1 text-text-secondary",
+                              isSelected && "text-green-800 dark:text-status-success-text"
                             )}
                           >
                             <ToothTypeIcon type={data.type} />
@@ -686,7 +686,7 @@ export default function SchematicOdontogram({
                         {/* Clinical Diagnosis Tags */}
                         <div className="min-h-[28px] my-1">
                           <p
-                            className="text-[10px] font-medium text-[#3F4540] dark:text-[#C5D4CB] line-clamp-2 leading-tight"
+                            className="text-[10px] font-medium text-text-body line-clamp-2 leading-tight"
                             title={data.diagnosisTags.join(", ")}
                           >
                             {data.diagnosisTags[0] || "Normal"}
@@ -694,16 +694,16 @@ export default function SchematicOdontogram({
                         </div>
 
                         {/* Bottom: PPD & Mobility Bar */}
-                        <div className="mt-1.5 pt-1.5 border-t border-[#E6E1D8]/60 dark:border-[#243B2F]/60 flex items-center justify-between text-[9px] font-mono text-[#5F665F] dark:text-[#A2B5A8]">
+                        <div className="mt-1.5 pt-1.5 border-t border-neutral-border/60 flex items-center justify-between text-[9px] font-mono text-text-secondary">
                           {/* PPD Badge */}
                           <span
                             className={cn(
                               "px-1 py-0.5 rounded font-bold",
                               data.ppd <= 3
-                                ? "bg-[#E2EEDD] text-[#2C6A3B] dark:bg-[#163321] dark:text-[#76D28F]"
+                                ? "bg-status-success-bg text-status-success-text"
                                 : data.ppd <= 5
-                                ? "bg-[#F3EADB] text-[#7A5320] dark:bg-[#2F2414] dark:text-[#FCD34D]"
-                                : "bg-[#FBE9E7] text-[#B3261E] dark:bg-[#3D1D1C] dark:text-[#FCA5A5]"
+                                ? "bg-status-warning-bg text-status-warning-text"
+                                : "bg-status-danger-bg text-status-danger-text"
                             )}
                             title={`Periodontal Cep Derinliği: ${data.ppd}mm`}
                           >
@@ -715,8 +715,8 @@ export default function SchematicOdontogram({
                             className={cn(
                               "px-1 py-0.5 rounded",
                               data.mobility > 0
-                                ? "bg-[#FBE9E7] text-[#B3261E] font-bold dark:bg-[#3D1D1C] dark:text-[#FCA5A5]"
-                                : "text-[#5F665F] dark:text-[#A2B5A8]"
+                                ? "bg-status-danger-bg text-status-danger-text font-bold"
+                                : "text-text-secondary"
                             )}
                             title={`Mobilite: Derece ${data.mobility}`}
                           >
@@ -733,33 +733,33 @@ export default function SchematicOdontogram({
       </div>
 
       {/* Bottom Legend */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#E6E1D8] bg-[#FBFAF7] px-3.5 py-2 text-xs text-[#5F665F] dark:border-[#243B2F] dark:bg-[#15221B] dark:text-[#A2B5A8]">
-        <div className="flex items-center gap-1 font-semibold text-[#1C211E] dark:text-[#ECF3EE]">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-neutral-border bg-neutral-surface px-3.5 py-2 text-xs text-text-secondary">
+        <div className="flex items-center gap-1 font-semibold text-text-primary">
           <span>Klinik Renk Kodları:</span>
         </div>
         <div className="flex flex-wrap items-center gap-3 text-[11px]">
           <span className="flex items-center gap-1">
-            <span className="h-2 w-2 rounded-full bg-[#3F8F55]" />
+            <span className="h-2 w-2 rounded-full bg-green-400" />
             Sağlam
           </span>
           <span className="flex items-center gap-1">
-            <span className="h-2 w-2 rounded-full bg-[#2C5282]" />
+            <span className="h-2 w-2 rounded-full bg-status-info-text" />
             Dolgu
           </span>
           <span className="flex items-center gap-1">
-            <span className="h-2 w-2 rounded-full bg-[#B07D47]" />
+            <span className="h-2 w-2 rounded-full bg-status-warning-dot" />
             Kanal
           </span>
           <span className="flex items-center gap-1">
-            <span className="h-2 w-2 rounded-full bg-[#2F5A3D]" />
+            <span className="h-2 w-2 rounded-full bg-green-500" />
             İmplant
           </span>
           <span className="flex items-center gap-1">
-            <span className="h-2 w-2 rounded-full bg-[#B3261E]" />
+            <span className="h-2 w-2 rounded-full bg-status-danger-text" />
             Çürük
           </span>
           <span className="flex items-center gap-1">
-            <span className="h-2 w-2 rounded-full bg-[#7C817C]" />
+            <span className="h-2 w-2 rounded-full bg-status-neutral-dot" />
             Eksik
           </span>
         </div>

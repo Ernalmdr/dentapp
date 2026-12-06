@@ -72,20 +72,20 @@ export function DoctorProfileModal() {
       onClick={closeProfileModal}
     >
       <div
-        className="w-[94%] max-h-[90vh] overflow-y-auto sm:max-w-lg md:max-w-xl mx-auto rounded-2xl bg-white dark:bg-[#15221B] border border-stone-200 dark:border-[#243B2F] p-4 sm:p-6 shadow-2xl space-y-5 text-stone-900 dark:text-[#ECF3EE]"
+        className="w-[94%] max-h-[90vh] overflow-y-auto sm:max-w-lg md:max-w-xl mx-auto rounded-2xl bg-neutral-white border border-neutral-border p-4 sm:p-6 shadow-2xl space-y-5 text-text-primary"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-stone-100 dark:border-[#243B2F] pb-4">
+        <div className="flex items-center justify-between border-b border-status-danger-bg dark:border-neutral-border pb-4">
           <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-[#2D4A3E] to-[#1B3329] text-white shadow-xs">
+            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-green-600 to-green-800 text-white shadow-xs">
               <span className="text-base font-bold">{user.avatarInitials}</span>
             </div>
             <div>
-              <h3 className="text-base font-bold text-stone-900 dark:text-[#ECF3EE]">
+              <h3 className="text-base font-bold text-text-primary">
                 Hekim & Profil Yönetimi
               </h3>
-              <p className="text-xs text-stone-400 dark:text-[#A2B5A8]">
+              <p className="text-xs text-text-icon-muted dark:text-text-secondary">
                 Sol menü ve anasayfada görünen doktor ismini güncelleyin
               </p>
             </div>
@@ -93,21 +93,21 @@ export function DoctorProfileModal() {
           <button
             type="button"
             onClick={closeProfileModal}
-            className="rounded-lg p-1.5 text-stone-400 hover:bg-stone-100 dark:hover:bg-[#1D3328] dark:hover:text-[#ECF3EE] transition-colors"
+            className="rounded-lg p-1.5 text-text-icon-muted hover:bg-neutral-soft dark:hover:text-text-primary transition-colors"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
         {/* Tab Switcher */}
-        <div className="flex rounded-xl bg-stone-100 dark:bg-[#1A2C23] p-1 text-xs font-semibold">
+        <div className="flex rounded-xl bg-neutral-white p-1 text-xs font-semibold">
           <button
             type="button"
             onClick={() => setActiveTab("edit")}
             className={`flex-1 py-1.5 rounded-lg transition-all ${
               activeTab === "edit"
-                ? "bg-white dark:bg-[#243B2F] text-stone-900 dark:text-[#ECF3EE] shadow-xs"
-                : "text-stone-500 hover:text-stone-900 dark:text-[#A2B5A8] dark:hover:text-[#ECF3EE]"
+                ? "bg-neutral-white text-text-primary shadow-xs"
+                : "text-status-neutral-dot hover:text-text-primary dark:text-text-secondary"
             }`}
           >
             İsim & Bilgileri Düzenle
@@ -117,8 +117,8 @@ export function DoctorProfileModal() {
             onClick={() => setActiveTab("switch")}
             className={`flex-1 py-1.5 rounded-lg transition-all ${
               activeTab === "switch"
-                ? "bg-white dark:bg-[#243B2F] text-stone-900 dark:text-[#ECF3EE] shadow-xs"
-                : "text-stone-500 hover:text-stone-900 dark:text-[#A2B5A8] dark:hover:text-[#ECF3EE]"
+                ? "bg-neutral-white text-text-primary shadow-xs"
+                : "text-status-neutral-dot hover:text-text-primary dark:text-text-secondary"
             }`}
           >
             Kayıtlı Hekimler ({registeredUsers.length})
@@ -129,21 +129,21 @@ export function DoctorProfileModal() {
           <form onSubmit={handleSubmit} className="space-y-4">
             {/* Doctor Name Field (CRITICAL) */}
             <div>
-              <label className="block text-xs font-bold text-stone-700 dark:text-[#C5D4CB] mb-1">
-                Doktor / Hekim Adı Soyadı <span className="text-rose-500">*</span>
+              <label className="block text-xs font-bold text-text-body mb-1">
+                Doktor / Hekim Adı Soyadı <span className="text-status-danger-text">*</span>
               </label>
               <div className="relative">
-                <User className="absolute left-3 top-2.5 h-4 w-4 text-stone-400 dark:text-[#6C8578]" />
+                <User className="absolute left-3 top-2.5 h-4 w-4 text-text-icon-muted" />
                 <input
                   type="text"
                   required
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="Örn: Dr. Selin Yılmaz"
-                  className="w-full rounded-xl border border-stone-200 dark:border-[#243B2F] bg-stone-50/50 dark:bg-[#1A2C23] pl-9 pr-3.5 py-2 text-sm font-semibold text-stone-900 dark:text-[#ECF3EE] dark:placeholder-[#5E7569] focus:border-[#2D4A3E] focus:outline-hidden focus:ring-1 focus:ring-[#2D4A3E]"
+                  className="w-full rounded-xl border border-neutral-border bg-neutral-surface/50 dark:bg-neutral-surface pl-9 pr-3.5 py-2 text-sm font-semibold text-text-primary dark:placeholder-text-placeholder focus:border-green-600 focus:outline-hidden focus:ring-1 focus:ring-green-600"
                 />
               </div>
-              <p className="text-[11px] text-stone-400 dark:text-[#A2B5A8] mt-1">
+              <p className="text-[11px] text-text-icon-muted dark:text-text-secondary mt-1">
                 Bu isim sol alt köşede ve anasayfa karşılama ekranında görünecektir.
               </p>
             </div>
@@ -151,23 +151,23 @@ export function DoctorProfileModal() {
             {/* Title & Role */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-medium text-stone-700 dark:text-[#C5D4CB] mb-1">
+                <label className="block text-xs font-medium text-text-body mb-1">
                   Unvan
                 </label>
                 <div className="relative">
-                  <Stethoscope className="absolute left-3 top-2.5 h-4 w-4 text-stone-400 dark:text-[#6C8578]" />
+                  <Stethoscope className="absolute left-3 top-2.5 h-4 w-4 text-text-icon-muted" />
                   <input
                     type="text"
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
                     placeholder="Örn: Diş Hekimi / Uzm. Dt."
-                    className="w-full rounded-xl border border-stone-200 dark:border-[#243B2F] bg-stone-50/50 dark:bg-[#1A2C23] pl-9 pr-3 py-2 text-xs text-stone-900 dark:text-[#ECF3EE] dark:placeholder-[#5E7569] focus:border-[#2D4A3E] focus:outline-hidden"
+                    className="w-full rounded-xl border border-neutral-border bg-neutral-surface/50 dark:bg-neutral-surface pl-9 pr-3 py-2 text-xs text-text-primary dark:placeholder-text-placeholder focus:border-green-600 focus:outline-hidden"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-stone-700 dark:text-[#C5D4CB] mb-1">
+                <label className="block text-xs font-medium text-text-body mb-1">
                   Klinik Rolü
                 </label>
                 <input
@@ -175,14 +175,14 @@ export function DoctorProfileModal() {
                   value={role}
                   onChange={(e) => setRole(e.target.value)}
                   placeholder="Örn: Başhekim / Kurucu Hekim"
-                  className="w-full rounded-xl border border-stone-200 dark:border-[#243B2F] bg-stone-50/50 dark:bg-[#1A2C23] px-3 py-2 text-xs text-stone-900 dark:text-[#ECF3EE] dark:placeholder-[#5E7569] focus:border-[#2D4A3E] focus:outline-hidden"
+                  className="w-full rounded-xl border border-neutral-border bg-neutral-surface/50 dark:bg-neutral-surface px-3 py-2 text-xs text-text-primary dark:placeholder-text-placeholder focus:border-green-600 focus:outline-hidden"
                 />
               </div>
             </div>
 
             {/* Specialty */}
             <div>
-              <label className="block text-xs font-medium text-stone-700 dark:text-[#C5D4CB] mb-1">
+              <label className="block text-xs font-medium text-text-body mb-1">
                 Uzmanlık Alanı
               </label>
               <input
@@ -190,23 +190,23 @@ export function DoctorProfileModal() {
                 value={specialty}
                 onChange={(e) => setSpecialty(e.target.value)}
                 placeholder="Örn: Estetik Diş Hekimliği & İmplantoloji"
-                className="w-full rounded-xl border border-stone-200 dark:border-[#243B2F] bg-stone-50/50 dark:bg-[#1A2C23] px-3.5 py-2 text-xs text-stone-900 dark:text-[#ECF3EE] dark:placeholder-[#5E7569] focus:border-[#2D4A3E] focus:outline-hidden"
+                className="w-full rounded-xl border border-neutral-border bg-neutral-surface/50 dark:bg-neutral-surface px-3.5 py-2 text-xs text-text-primary dark:placeholder-text-placeholder focus:border-green-600 focus:outline-hidden"
               />
             </div>
 
             {/* Clinic Name */}
             <div>
-              <label className="block text-xs font-medium text-stone-700 dark:text-[#C5D4CB] mb-1">
+              <label className="block text-xs font-medium text-text-body mb-1">
                 Klinik Adı
               </label>
               <div className="relative">
-                <Building2 className="absolute left-3 top-2.5 h-4 w-4 text-stone-400 dark:text-[#6C8578]" />
+                <Building2 className="absolute left-3 top-2.5 h-4 w-4 text-text-icon-muted" />
                 <input
                   type="text"
                   value={clinicName}
                   onChange={(e) => setClinicName(e.target.value)}
                   placeholder="Örn: DentaSphere Ağız ve Diş Sağlığı"
-                  className="w-full rounded-xl border border-stone-200 dark:border-[#243B2F] bg-stone-50/50 dark:bg-[#1A2C23] pl-9 pr-3.5 py-2 text-xs text-stone-900 dark:text-[#ECF3EE] dark:placeholder-[#5E7569] focus:border-[#2D4A3E] focus:outline-hidden"
+                  className="w-full rounded-xl border border-neutral-border bg-neutral-surface/50 dark:bg-neutral-surface pl-9 pr-3.5 py-2 text-xs text-text-primary dark:placeholder-text-placeholder focus:border-green-600 focus:outline-hidden"
                 />
               </div>
             </div>
@@ -214,49 +214,49 @@ export function DoctorProfileModal() {
             {/* Email & Phone */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-medium text-stone-700 dark:text-[#C5D4CB] mb-1">
+                <label className="block text-xs font-medium text-text-body mb-1">
                   E-posta
                 </label>
                 <div className="relative">
-                  <Mail className="absolute left-3 top-2.5 h-4 w-4 text-stone-400 dark:text-[#6C8578]" />
+                  <Mail className="absolute left-3 top-2.5 h-4 w-4 text-text-icon-muted" />
                   <input
                     type="email"
                     value={email}
                     readOnly
                     title="E-posta adresi giriş için kullanılır ve buradan değiştirilemez."
-                    className="opacity-70 cursor-not-allowed w-full rounded-xl border border-stone-200 dark:border-[#243B2F] bg-stone-50/50 dark:bg-[#1A2C23] pl-9 pr-3 py-2 text-xs text-stone-900 dark:text-[#ECF3EE] dark:placeholder-[#5E7569] focus:border-[#2D4A3E] focus:outline-hidden"
+                    className="opacity-70 cursor-not-allowed w-full rounded-xl border border-neutral-border bg-neutral-surface/50 dark:bg-neutral-surface pl-9 pr-3 py-2 text-xs text-text-primary dark:placeholder-text-placeholder focus:border-green-600 focus:outline-hidden"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-stone-700 dark:text-[#C5D4CB] mb-1">
+                <label className="block text-xs font-medium text-text-body mb-1">
                   Telefon
                 </label>
                 <div className="relative">
-                  <Phone className="absolute left-3 top-2.5 h-4 w-4 text-stone-400 dark:text-[#6C8578]" />
+                  <Phone className="absolute left-3 top-2.5 h-4 w-4 text-text-icon-muted" />
                   <input
                     type="tel"
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
-                    className="w-full rounded-xl border border-stone-200 dark:border-[#243B2F] bg-stone-50/50 dark:bg-[#1A2C23] pl-9 pr-3 py-2 text-xs text-stone-900 dark:text-[#ECF3EE] dark:placeholder-[#5E7569] focus:border-[#2D4A3E] focus:outline-hidden"
+                    className="w-full rounded-xl border border-neutral-border bg-neutral-surface/50 dark:bg-neutral-surface pl-9 pr-3 py-2 text-xs text-text-primary dark:placeholder-text-placeholder focus:border-green-600 focus:outline-hidden"
                   />
                 </div>
               </div>
             </div>
 
             {/* Action Buttons */}
-            <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-stone-100 dark:border-[#243B2F]">
+            <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-status-danger-bg dark:border-neutral-border">
               <button
                 type="button"
                 onClick={closeProfileModal}
-                className="px-4 py-2 rounded-xl border border-stone-200 dark:border-[#243B2F] text-xs font-semibold text-stone-600 dark:text-[#A2B5A8] hover:bg-stone-50 dark:hover:bg-[#1D3328] transition-colors"
+                className="px-4 py-2 rounded-xl border border-neutral-border text-xs font-semibold text-status-neutral-text hover:bg-neutral-surface transition-colors"
               >
                 Vazgeç
               </button>
               <button
                 type="submit"
-                className="flex items-center gap-1.5 px-5 py-2 rounded-xl bg-[#2D4A3E] text-xs font-semibold text-white hover:bg-[#3A5F50] transition-colors shadow-xs"
+                className="flex items-center gap-1.5 px-5 py-2 rounded-xl bg-green-600 text-xs font-semibold text-white hover:bg-sidebar-img-wave transition-colors shadow-xs"
               >
                 <Check className="h-4 w-4" />
                 Değişiklikleri Kaydet
@@ -266,7 +266,7 @@ export function DoctorProfileModal() {
         ) : (
           /* Switch doctor tab */
           <div className="space-y-3">
-            <p className="text-xs text-stone-500 dark:text-[#A2B5A8]">
+            <p className="text-xs text-status-neutral-dot dark:text-text-secondary">
               Kliniğinizde kayıtlı hekimlerden birine 1 tıkla geçiş yapabilirsiniz:
             </p>
 
@@ -279,36 +279,36 @@ export function DoctorProfileModal() {
                     onClick={() => handleSelectDoctor(doc)}
                     className={`flex items-center justify-between p-3 rounded-xl border cursor-pointer transition-all ${
                       isCurrent
-                        ? "bg-[#2D4A3E]/10 dark:bg-[#1D3328] border-[#2D4A3E] dark:border-[#325040] shadow-xs"
-                        : "bg-stone-50 dark:bg-[#1A2C23] border-stone-100 dark:border-[#243B2F] hover:bg-stone-100 dark:hover:bg-[#1D3328]"
+                        ? "bg-green-600/10 dark:bg-neutral-soft border-green-600 shadow-xs"
+                        : "bg-neutral-surface border-status-danger-bg dark:border-neutral-border hover:bg-neutral-soft"
                     }`}
                   >
                     <div className="flex items-center gap-3">
                       <div
                         className={`flex h-9 w-9 items-center justify-center rounded-full text-xs font-bold ${
                           isCurrent
-                            ? "bg-[#2D4A3E] text-white"
-                            : "bg-stone-200 dark:bg-[#243B2F] text-stone-700 dark:text-[#ECF3EE]"
+                            ? "bg-green-600 text-white"
+                            : "bg-neutral-border text-text-body dark:text-text-primary"
                         }`}
                       >
                         {doc.avatarInitials}
                       </div>
                       <div>
-                        <p className="text-xs font-bold text-stone-900 dark:text-[#ECF3EE]">
+                        <p className="text-xs font-bold text-text-primary">
                           {doc.name}
                         </p>
-                        <p className="text-[11px] text-stone-400 dark:text-[#A2B5A8]">
+                        <p className="text-[11px] text-text-icon-muted dark:text-text-secondary">
                           {doc.title} • {doc.role}
                         </p>
                       </div>
                     </div>
 
                     {isCurrent ? (
-                      <span className="flex items-center gap-1 text-[11px] font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/50 px-2 py-0.5 rounded-full border border-emerald-200 dark:border-emerald-800">
+                      <span className="flex items-center gap-1 text-[11px] font-bold text-status-success-text dark:text-status-success-dot bg-neutral-surface dark:bg-neutral-grid/50 px-2 py-0.5 rounded-full border border-green-200 dark:border-green-500">
                         <Check className="h-3 w-3" /> Aktif
                       </span>
                     ) : (
-                      <span className="text-[11px] font-semibold text-stone-500 hover:text-stone-900 dark:text-[#A2B5A8] dark:hover:text-[#ECF3EE]">
+                      <span className="text-[11px] font-semibold text-status-neutral-dot hover:text-text-primary dark:text-text-secondary">
                         Geçiş Yap →
                       </span>
                     )}
@@ -317,12 +317,12 @@ export function DoctorProfileModal() {
               })}
             </div>
 
-            <div className="pt-2 border-t border-stone-100 dark:border-[#243B2F] flex justify-between items-center">
-              <span className="text-[11px] text-stone-400 dark:text-[#A2B5A8]">Yeni hekim eklemek için Kayıt Ol sayfasını da kullanabilirsiniz.</span>
+            <div className="pt-2 border-t border-status-danger-bg dark:border-neutral-border flex justify-between items-center">
+              <span className="text-[11px] text-text-icon-muted dark:text-text-secondary">Yeni hekim eklemek için Kayıt Ol sayfasını da kullanabilirsiniz.</span>
               <button
                 type="button"
                 onClick={closeProfileModal}
-                className="px-4 py-1.5 rounded-lg border border-stone-200 dark:border-[#243B2F] text-xs font-semibold text-stone-600 dark:text-[#A2B5A8] hover:bg-stone-50 dark:hover:bg-[#1D3328]"
+                className="px-4 py-1.5 rounded-lg border border-neutral-border text-xs font-semibold text-status-neutral-text hover:bg-neutral-surface"
               >
                 Kapat
               </button>

@@ -156,7 +156,7 @@ function PatientInfoPageContent() {
       {/* ============================================================ */}
       {/* Top Toolbar Row */}
       {/* ============================================================ */}
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#E6E1D8] bg-[#FBFAF7] px-4 py-2.5 shadow-2xs dark:bg-[#15221B] dark:border-[#243B2F]">
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-neutral-border bg-neutral-surface px-4 py-2.5 shadow-2xs">
         {/* Left Toolbar actions */}
         <div className="flex items-center gap-1 sm:gap-2">
           <button
@@ -167,16 +167,16 @@ function PatientInfoPageContent() {
               setGender(patient.gender);
               showToast("Form orijinal değerlere sıfırlandı.", "info");
             }}
-            className="flex h-9 w-9 items-center justify-center rounded-lg text-[#5F665F] transition-colors hover:bg-[#EEEBE4] hover:text-[#1C211E] cursor-pointer dark:text-[#A2B5A8] dark:hover:bg-[#1A2C23] dark:hover:text-[#ECF3EE]"
+            className="flex h-9 w-9 items-center justify-center rounded-lg text-text-secondary transition-colors hover:bg-neutral-track hover:text-text-primary cursor-pointer"
           >
             <RotateCcw className="h-4 w-4" />
           </button>
-          <div className="h-4 w-px bg-[#E6E1D8] dark:bg-[#243B2F]" />
+          <div className="h-4 w-px bg-neutral-border" />
           <button
             type="button"
             title="Ekle"
             onClick={() => showToast("Yeni hasta kayıt modu açıldı.", "info")}
-            className="flex h-9 w-9 items-center justify-center rounded-lg text-[#5F665F] transition-colors hover:bg-[#EEEBE4] hover:text-[#1C211E] cursor-pointer dark:text-[#A2B5A8] dark:hover:bg-[#1A2C23] dark:hover:text-[#ECF3EE]"
+            className="flex h-9 w-9 items-center justify-center rounded-lg text-text-secondary transition-colors hover:bg-neutral-track hover:text-text-primary cursor-pointer"
           >
             <Plus className="h-4 w-4" />
           </button>
@@ -184,7 +184,7 @@ function PatientInfoPageContent() {
             type="button"
             title="Sil"
             onClick={handleDelete}
-            className="flex h-9 w-9 items-center justify-center rounded-lg text-[#B3261E] transition-colors hover:bg-[#FBE9E7] cursor-pointer dark:text-[#FF8B8B] dark:hover:bg-[#2C1919]"
+            className="flex h-9 w-9 items-center justify-center rounded-lg text-status-danger-text transition-colors hover:bg-status-danger-bg cursor-pointer"
           >
             <Trash2 className="h-4 w-4" />
           </button>
@@ -195,16 +195,16 @@ function PatientInfoPageContent() {
               setIsEditing(!isEditing);
               showToast(isEditing ? "Düzenleme modu kapatıldı." : "Düzenleme modu açıldı.", "info");
             }}
-            className="flex h-9 w-9 items-center justify-center rounded-lg text-[#5F665F] transition-colors hover:bg-[#EEEBE4] hover:text-[#1C211E] cursor-pointer dark:text-[#A2B5A8] dark:hover:bg-[#1A2C23] dark:hover:text-[#ECF3EE]"
+            className="flex h-9 w-9 items-center justify-center rounded-lg text-text-secondary transition-colors hover:bg-neutral-track hover:text-text-primary cursor-pointer"
           >
             <Pencil className="h-4 w-4" />
           </button>
-          <div className="h-4 w-px bg-[#E6E1D8] dark:bg-[#243B2F]" />
+          <div className="h-4 w-px bg-neutral-border" />
           <button
             type="button"
             title="Kaydet"
             onClick={handleSave}
-            className="flex items-center gap-1.5 rounded-lg bg-[#1F3327] px-3.5 py-1.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#2D3A32] cursor-pointer"
+            className="flex items-center gap-1.5 rounded-lg bg-green-800 px-3.5 py-1.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-green-700 cursor-pointer"
           >
             <Save className="h-3.5 w-3.5" />
             <span>Kaydet</span>
@@ -213,7 +213,7 @@ function PatientInfoPageContent() {
 
         {/* Right Navigation Arrows */}
         <div className="flex items-center gap-2">
-          <span className="text-xs font-medium text-[#5F665F] dark:text-[#A2B5A8]">Hasta {currentIndex + 1} / {allPatients.length}</span>
+          <span className="text-xs font-medium text-text-secondary">Hasta {currentIndex + 1} / {allPatients.length}</span>
           <div className="flex items-center gap-1">
             <button
               type="button"
@@ -223,7 +223,7 @@ function PatientInfoPageContent() {
                 const prev = allPatients[(currentIndex - 1 + allPatients.length) % allPatients.length];
                 router.push(`/hastalar/${prev.id}`);
               }}
-              className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#E6E1D8] text-[#3F4540] transition-colors hover:bg-[#EEEBE4] hover:text-[#1C211E] cursor-pointer dark:border-[#243B2F] dark:text-[#ECF3EE] dark:hover:bg-[#1A2C23]"
+              className="flex h-8 w-8 items-center justify-center rounded-lg border border-neutral-border text-text-body transition-colors hover:bg-neutral-track hover:text-text-primary cursor-pointer"
             >
               <ChevronLeft className="h-4 w-4" />
             </button>
@@ -235,7 +235,7 @@ function PatientInfoPageContent() {
                 const next = allPatients[(currentIndex + 1) % allPatients.length];
                 router.push(`/hastalar/${next.id}`);
               }}
-              className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#E6E1D8] text-[#3F4540] transition-colors hover:bg-[#EEEBE4] hover:text-[#1C211E] cursor-pointer dark:border-[#243B2F] dark:text-[#ECF3EE] dark:hover:bg-[#1A2C23]"
+              className="flex h-8 w-8 items-center justify-center rounded-lg border border-neutral-border text-text-body transition-colors hover:bg-neutral-track hover:text-text-primary cursor-pointer"
             >
               <ChevronRight className="h-4 w-4" />
             </button>
@@ -252,10 +252,10 @@ function PatientInfoPageContent() {
           {/* ======================================================== */}
           {/* Section 1: Kişisel Bilgiler */}
           {/* ======================================================== */}
-          <div className="rounded-xl border border-[#E6E1D8] bg-[#FBFAF7] p-5 shadow-xs dark:bg-[#15221B] dark:border-[#243B2F]">
-            <div className="mb-4 flex items-center gap-2 border-b border-[#E6E1D8] pb-3 dark:border-[#243B2F]">
-              <UserCheck className="h-4 w-4 text-[#1F3327] dark:text-[#76D28F]" />
-              <h2 className="text-sm font-serif font-bold text-[#1C211E] uppercase tracking-wider dark:text-[#ECF3EE]">
+          <div className="rounded-xl border border-neutral-border bg-neutral-surface p-5 shadow-xs">
+            <div className="mb-4 flex items-center gap-2 border-b border-neutral-border pb-3">
+              <UserCheck className="h-4 w-4 text-green-800 dark:text-status-success-text" />
+              <h2 className="text-sm font-serif font-bold text-text-primary uppercase tracking-wider">
                 Kişisel Bilgiler
               </h2>
             </div>
@@ -265,37 +265,37 @@ function PatientInfoPageContent() {
               <div className="space-y-3">
                 {/* Ad */}
                 <div className="flex items-center gap-3">
-                  <label className="w-28 shrink-0 text-xs font-medium text-[#5F665F] dark:text-[#A2B5A8]">
+                  <label className="w-28 shrink-0 text-xs font-medium text-text-secondary">
                     Ad
                   </label>
                   <input
                     type="text"
                     value={formData.firstName}
                     onChange={(e) => handleChange("firstName", e.target.value)}
-                    className="h-10 w-full rounded-lg border border-[#E6E1D8] bg-white px-3 text-sm text-[#3F4540] outline-none transition focus:border-[#1F3327] focus:ring-1 focus:ring-[#1F3327] dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE]"
+                    className="h-10 w-full rounded-lg border border-neutral-border bg-neutral-white px-3 text-sm text-text-body outline-none transition focus:border-green-800 focus:ring-1 focus:ring-green-800"
                   />
                 </div>
 
                 {/* Soyad */}
                 <div className="flex items-center gap-3">
-                  <label className="w-28 shrink-0 text-xs font-medium text-[#5F665F] dark:text-[#A2B5A8]">
+                  <label className="w-28 shrink-0 text-xs font-medium text-text-secondary">
                     Soyad
                   </label>
                   <input
                     type="text"
                     value={formData.lastName}
                     onChange={(e) => handleChange("lastName", e.target.value)}
-                    className="h-10 w-full rounded-lg border border-[#E6E1D8] bg-white px-3 text-sm text-[#3F4540] outline-none transition focus:border-[#1F3327] focus:ring-1 focus:ring-[#1F3327] dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE]"
+                    className="h-10 w-full rounded-lg border border-neutral-border bg-neutral-white px-3 text-sm text-text-body outline-none transition focus:border-green-800 focus:ring-1 focus:ring-green-800"
                   />
                 </div>
 
                 {/* Cinsiyet: Radio (Erkek / Kadın) */}
                 <div className="flex items-center gap-3">
-                  <label className="w-28 shrink-0 text-xs font-medium text-[#5F665F] dark:text-[#A2B5A8]">
+                  <label className="w-28 shrink-0 text-xs font-medium text-text-secondary">
                     Cinsiyet
                   </label>
                   <div className="flex h-10 items-center gap-6">
-                    <label className="flex cursor-pointer items-center gap-2 text-sm text-[#3F4540] dark:text-[#ECF3EE]">
+                    <label className="flex cursor-pointer items-center gap-2 text-sm text-text-body">
                       <input
                         type="radio"
                         name="gender"
@@ -305,11 +305,11 @@ function PatientInfoPageContent() {
                           setGender("Erkek");
                           handleChange("gender", "Erkek");
                         }}
-                        className="h-4 w-4 accent-[#1F3327]"
+                        className="h-4 w-4 accent-green-800"
                       />
                       <span>Erkek</span>
                     </label>
-                    <label className="flex cursor-pointer items-center gap-2 text-sm text-[#3F4540] dark:text-[#ECF3EE]">
+                    <label className="flex cursor-pointer items-center gap-2 text-sm text-text-body">
                       <input
                         type="radio"
                         name="gender"
@@ -319,7 +319,7 @@ function PatientInfoPageContent() {
                           setGender("Kadın");
                           handleChange("gender", "Kadın");
                         }}
-                        className="h-4 w-4 accent-[#1F3327]"
+                        className="h-4 w-4 accent-green-800"
                       />
                       <span>Kadın</span>
                     </label>
@@ -328,7 +328,7 @@ function PatientInfoPageContent() {
 
                 {/* Doğum Tarihi */}
                 <div className="flex items-center gap-3">
-                  <label className="w-28 shrink-0 text-xs font-medium text-[#5F665F] dark:text-[#A2B5A8]">
+                  <label className="w-28 shrink-0 text-xs font-medium text-text-secondary">
                     Doğum Tarihi
                   </label>
                   <div className="relative w-full">
@@ -337,9 +337,9 @@ function PatientInfoPageContent() {
                       value={formData.birthDate}
                       onChange={(e) => handleChange("birthDate", e.target.value)}
                       placeholder="GG.AA.YYYY"
-                      className="h-10 w-full rounded-lg border border-[#E6E1D8] bg-white px-3 text-sm text-[#3F4540] outline-none transition focus:border-[#1F3327] focus:ring-1 focus:ring-[#1F3327] dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE]"
+                      className="h-10 w-full rounded-lg border border-neutral-border bg-neutral-white px-3 text-sm text-text-body outline-none transition focus:border-green-800 focus:ring-1 focus:ring-green-800"
                     />
-                    <CalendarDays className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#5F665F] dark:text-[#A2B5A8]" />
+                    <CalendarDays className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-secondary" />
                   </div>
                 </div>
               </div>
@@ -348,13 +348,13 @@ function PatientInfoPageContent() {
               <div className="space-y-3">
                 {/* Uyruk (dropdown) */}
                 <div className="flex items-center gap-3">
-                  <label className="w-28 shrink-0 text-xs font-medium text-[#5F665F] dark:text-[#A2B5A8]">
+                  <label className="w-28 shrink-0 text-xs font-medium text-text-secondary">
                     Uyruk
                   </label>
                   <select
                     value={formData.nationality}
                     onChange={(e) => handleChange("nationality", e.target.value)}
-                    className="h-10 w-full rounded-lg border border-[#E6E1D8] bg-white px-3 text-sm text-[#3F4540] outline-none transition focus:border-[#1F3327] focus:ring-1 focus:ring-[#1F3327] dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE]"
+                    className="h-10 w-full rounded-lg border border-neutral-border bg-neutral-white px-3 text-sm text-text-body outline-none transition focus:border-green-800 focus:ring-1 focus:ring-green-800"
                   >
                     <option value="TÜRKİYE">TÜRKİYE</option>
                     <option value="ALMANYA">ALMANYA</option>
@@ -365,7 +365,7 @@ function PatientInfoPageContent() {
 
                 {/* TC Kimlik No */}
                 <div className="flex items-center gap-3">
-                  <label className="w-28 shrink-0 text-xs font-medium text-[#5F665F] dark:text-[#A2B5A8]">
+                  <label className="w-28 shrink-0 text-xs font-medium text-text-secondary">
                     TC Kimlik No
                   </label>
                   <input
@@ -373,13 +373,13 @@ function PatientInfoPageContent() {
                     maxLength={11}
                     value={formData.tcNo}
                     onChange={(e) => handleChange("tcNo", e.target.value)}
-                    className="h-10 w-full rounded-lg border border-[#E6E1D8] bg-white px-3 font-mono text-sm text-[#3F4540] outline-none transition focus:border-[#1F3327] focus:ring-1 focus:ring-[#1F3327] dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE]"
+                    className="h-10 w-full rounded-lg border border-neutral-border bg-neutral-white px-3 font-mono text-sm text-text-body outline-none transition focus:border-green-800 focus:ring-1 focus:ring-green-800"
                   />
                 </div>
 
                 {/* Kayıt Tarihi (date picker style) */}
                 <div className="flex items-center gap-3">
-                  <label className="w-28 shrink-0 text-xs font-medium text-[#5F665F] dark:text-[#A2B5A8]">
+                  <label className="w-28 shrink-0 text-xs font-medium text-text-secondary">
                     Kayıt Tarihi
                   </label>
                   <div className="relative w-full">
@@ -389,21 +389,21 @@ function PatientInfoPageContent() {
                       onChange={(e) =>
                         handleChange("registrationDate", e.target.value)
                       }
-                      className="h-10 w-full rounded-lg border border-[#E6E1D8] bg-white px-3 text-sm text-[#3F4540] outline-none transition focus:border-[#1F3327] focus:ring-1 focus:ring-[#1F3327] dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE]"
+                      className="h-10 w-full rounded-lg border border-neutral-border bg-neutral-white px-3 text-sm text-text-body outline-none transition focus:border-green-800 focus:ring-1 focus:ring-green-800"
                     />
-                    <CalendarDays className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#5F665F] dark:text-[#A2B5A8]" />
+                    <CalendarDays className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-secondary" />
                   </div>
                 </div>
 
                 {/* Dişhekimi (dropdown) */}
                 <div className="flex items-center gap-3">
-                  <label className="w-28 shrink-0 text-xs font-medium text-[#5F665F] dark:text-[#A2B5A8]">
+                  <label className="w-28 shrink-0 text-xs font-medium text-text-secondary">
                     Dişhekimi
                   </label>
                   <select
                     value={formData.dentist}
                     onChange={(e) => handleChange("dentist", e.target.value)}
-                    className="h-10 w-full rounded-lg border border-[#E6E1D8] bg-white px-3 text-sm text-[#3F4540] outline-none transition focus:border-[#1F3327] focus:ring-1 focus:ring-[#1F3327] dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE]"
+                    className="h-10 w-full rounded-lg border border-neutral-border bg-neutral-white px-3 text-sm text-text-body outline-none transition focus:border-green-800 focus:ring-1 focus:ring-green-800"
                   >
                     <option value="Dr. Selin Yılmaz">Dr. Selin Yılmaz</option>
                     <option value="Dr. Mahir Açıkkalın">Dr. Mahir Açıkkalın</option>
@@ -417,10 +417,10 @@ function PatientInfoPageContent() {
           {/* ======================================================== */}
           {/* Section 2: İletişim Bilgileri */}
           {/* ======================================================== */}
-          <div className="rounded-xl border border-[#E6E1D8] bg-[#FBFAF7] p-5 shadow-xs dark:bg-[#15221B] dark:border-[#243B2F]">
-            <div className="mb-4 flex items-center gap-2 border-b border-[#E6E1D8] pb-3 dark:border-[#243B2F]">
-              <Phone className="h-4 w-4 text-[#1F3327] dark:text-[#76D28F]" />
-              <h2 className="text-sm font-serif font-bold text-[#1C211E] uppercase tracking-wider dark:text-[#ECF3EE]">
+          <div className="rounded-xl border border-neutral-border bg-neutral-surface p-5 shadow-xs">
+            <div className="mb-4 flex items-center gap-2 border-b border-neutral-border pb-3">
+              <Phone className="h-4 w-4 text-green-800 dark:text-status-success-text" />
+              <h2 className="text-sm font-serif font-bold text-text-primary uppercase tracking-wider">
                 İletişim Bilgileri
               </h2>
             </div>
@@ -430,39 +430,39 @@ function PatientInfoPageContent() {
               <div className="space-y-3">
                 {/* Cep Telefonu */}
                 <div className="flex items-center gap-3">
-                  <label className="w-28 shrink-0 text-xs font-medium text-[#5F665F] dark:text-[#A2B5A8]">
+                  <label className="w-28 shrink-0 text-xs font-medium text-text-secondary">
                     Cep Telefonu
                   </label>
                   <input
                     type="text"
                     value={formData.mobilePhone}
                     onChange={(e) => handleChange("mobilePhone", e.target.value)}
-                    className="h-10 w-full rounded-lg border border-[#E6E1D8] bg-white px-3 text-sm text-[#3F4540] outline-none transition focus:border-[#1F3327] focus:ring-1 focus:ring-[#1F3327] dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE]"
+                    className="h-10 w-full rounded-lg border border-neutral-border bg-neutral-white px-3 text-sm text-text-body outline-none transition focus:border-green-800 focus:ring-1 focus:ring-green-800"
                   />
                 </div>
 
                 {/* Telefon */}
                 <div className="flex items-center gap-3">
-                  <label className="w-28 shrink-0 text-xs font-medium text-[#5F665F] dark:text-[#A2B5A8]">
+                  <label className="w-28 shrink-0 text-xs font-medium text-text-secondary">
                     Telefon
                   </label>
                   <input
                     type="text"
                     value={formData.phone2}
                     onChange={(e) => handleChange("phone2", e.target.value)}
-                    className="h-10 w-full rounded-lg border border-[#E6E1D8] bg-white px-3 text-sm text-[#3F4540] outline-none transition focus:border-[#1F3327] focus:ring-1 focus:ring-[#1F3327] dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE]"
+                    className="h-10 w-full rounded-lg border border-neutral-border bg-neutral-white px-3 text-sm text-text-body outline-none transition focus:border-green-800 focus:ring-1 focus:ring-green-800"
                   />
                 </div>
 
                 {/* Ülke (dropdown) */}
                 <div className="flex items-center gap-3">
-                  <label className="w-28 shrink-0 text-xs font-medium text-[#5F665F] dark:text-[#A2B5A8]">
+                  <label className="w-28 shrink-0 text-xs font-medium text-text-secondary">
                     Ülke
                   </label>
                   <select
                     value={formData.country}
                     onChange={(e) => handleChange("country", e.target.value)}
-                    className="h-10 w-full rounded-lg border border-[#E6E1D8] bg-white px-3 text-sm text-[#3F4540] outline-none transition focus:border-[#1F3327] focus:ring-1 focus:ring-[#1F3327] dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE]"
+                    className="h-10 w-full rounded-lg border border-neutral-border bg-neutral-white px-3 text-sm text-text-body outline-none transition focus:border-green-800 focus:ring-1 focus:ring-green-800"
                   >
                     <option value="TÜRKİYE">TÜRKİYE</option>
                     <option value="ALMANYA">ALMANYA</option>
@@ -472,14 +472,14 @@ function PatientInfoPageContent() {
 
                 {/* Posta Kodu */}
                 <div className="flex items-center gap-3">
-                  <label className="w-28 shrink-0 text-xs font-medium text-[#5F665F] dark:text-[#A2B5A8]">
+                  <label className="w-28 shrink-0 text-xs font-medium text-text-secondary">
                     Posta Kodu
                   </label>
                   <input
                     type="text"
                     value={formData.postalCode}
                     onChange={(e) => handleChange("postalCode", e.target.value)}
-                    className="h-10 w-full rounded-lg border border-[#E6E1D8] bg-white px-3 text-sm text-[#3F4540] outline-none transition focus:border-[#1F3327] focus:ring-1 focus:ring-[#1F3327] dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE]"
+                    className="h-10 w-full rounded-lg border border-neutral-border bg-neutral-white px-3 text-sm text-text-body outline-none transition focus:border-green-800 focus:ring-1 focus:ring-green-800"
                   />
                 </div>
               </div>
@@ -488,7 +488,7 @@ function PatientInfoPageContent() {
               <div className="space-y-3">
                 {/* Sabit Telefon */}
                 <div className="flex items-center gap-3">
-                  <label className="w-28 shrink-0 text-xs font-medium text-[#5F665F] dark:text-[#A2B5A8]">
+                  <label className="w-28 shrink-0 text-xs font-medium text-text-secondary">
                     Sabit Telefon
                   </label>
                   <input
@@ -496,32 +496,32 @@ function PatientInfoPageContent() {
                     value={formData.landline}
                     onChange={(e) => handleChange("landline", e.target.value)}
                     placeholder="—"
-                    className="h-10 w-full rounded-lg border border-[#E6E1D8] bg-white px-3 text-sm text-[#3F4540] outline-none transition focus:border-[#1F3327] focus:ring-1 focus:ring-[#1F3327] dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE]"
+                    className="h-10 w-full rounded-lg border border-neutral-border bg-neutral-white px-3 text-sm text-text-body outline-none transition focus:border-green-800 focus:ring-1 focus:ring-green-800"
                   />
                 </div>
 
                 {/* E-posta */}
                 <div className="flex items-center gap-3">
-                  <label className="w-28 shrink-0 text-xs font-medium text-[#5F665F] dark:text-[#A2B5A8]">
+                  <label className="w-28 shrink-0 text-xs font-medium text-text-secondary">
                     E-posta
                   </label>
                   <input
                     type="email"
                     value={formData.email}
                     onChange={(e) => handleChange("email", e.target.value)}
-                    className="h-10 w-full rounded-lg border border-[#E6E1D8] bg-white px-3 text-sm text-[#3F4540] outline-none transition focus:border-[#1F3327] focus:ring-1 focus:ring-[#1F3327] dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE]"
+                    className="h-10 w-full rounded-lg border border-neutral-border bg-neutral-white px-3 text-sm text-text-body outline-none transition focus:border-green-800 focus:ring-1 focus:ring-green-800"
                   />
                 </div>
 
                 {/* Şehir (dropdown) */}
                 <div className="flex items-center gap-3">
-                  <label className="w-28 shrink-0 text-xs font-medium text-[#5F665F] dark:text-[#A2B5A8]">
+                  <label className="w-28 shrink-0 text-xs font-medium text-text-secondary">
                     Şehir
                   </label>
                   <select
                     value={formData.city}
                     onChange={(e) => handleChange("city", e.target.value)}
-                    className="h-10 w-full rounded-lg border border-[#E6E1D8] bg-white px-3 text-sm text-[#3F4540] outline-none transition focus:border-[#1F3327] focus:ring-1 focus:ring-[#1F3327] dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE]"
+                    className="h-10 w-full rounded-lg border border-neutral-border bg-neutral-white px-3 text-sm text-text-body outline-none transition focus:border-green-800 focus:ring-1 focus:ring-green-800"
                   >
                     <option value="İSTANBUL">İSTANBUL</option>
                     <option value="ANKARA">ANKARA</option>
@@ -533,13 +533,13 @@ function PatientInfoPageContent() {
 
                 {/* İlçe (dropdown) */}
                 <div className="flex items-center gap-3">
-                  <label className="w-28 shrink-0 text-xs font-medium text-[#5F665F] dark:text-[#A2B5A8]">
+                  <label className="w-28 shrink-0 text-xs font-medium text-text-secondary">
                     İlçe
                   </label>
                   <select
                     value={formData.district}
                     onChange={(e) => handleChange("district", e.target.value)}
-                    className="h-10 w-full rounded-lg border border-[#E6E1D8] bg-white px-3 text-sm text-[#3F4540] outline-none transition focus:border-[#1F3327] focus:ring-1 focus:ring-[#1F3327] dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE]"
+                    className="h-10 w-full rounded-lg border border-neutral-border bg-neutral-white px-3 text-sm text-text-body outline-none transition focus:border-green-800 focus:ring-1 focus:ring-green-800"
                   >
                     <option value="Kadıköy">Kadıköy</option>
                     <option value="Beşiktaş">Beşiktaş</option>
@@ -553,14 +553,14 @@ function PatientInfoPageContent() {
               {/* Full Width Row: Adres */}
               <div className="md:col-span-2 pt-1">
                 <div className="flex flex-col sm:flex-row sm:items-start gap-3">
-                  <label className="w-28 shrink-0 pt-2 text-xs font-medium text-[#5F665F] dark:text-[#A2B5A8]">
+                  <label className="w-28 shrink-0 pt-2 text-xs font-medium text-text-secondary">
                     Adres
                   </label>
                   <textarea
                     rows={2}
                     value={formData.address}
                     onChange={(e) => handleChange("address", e.target.value)}
-                    className="w-full rounded-lg border border-[#E6E1D8] bg-white p-3 text-sm text-[#3F4540] outline-none transition focus:border-[#1F3327] focus:ring-1 focus:ring-[#1F3327] dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE]"
+                    className="w-full rounded-lg border border-neutral-border bg-neutral-white p-3 text-sm text-text-body outline-none transition focus:border-green-800 focus:ring-1 focus:ring-green-800"
                   />
                 </div>
               </div>
@@ -570,10 +570,10 @@ function PatientInfoPageContent() {
           {/* ======================================================== */}
           {/* Section 3: Diğer Bilgiler */}
           {/* ======================================================== */}
-          <div className="rounded-xl border border-[#E6E1D8] bg-[#FBFAF7] p-5 shadow-xs dark:bg-[#15221B] dark:border-[#243B2F]">
-            <div className="mb-4 flex items-center gap-2 border-b border-[#E6E1D8] pb-3 dark:border-[#243B2F]">
-              <Info className="h-4 w-4 text-[#1F3327] dark:text-[#76D28F]" />
-              <h2 className="text-sm font-serif font-bold text-[#1C211E] uppercase tracking-wider dark:text-[#ECF3EE]">
+          <div className="rounded-xl border border-neutral-border bg-neutral-surface p-5 shadow-xs">
+            <div className="mb-4 flex items-center gap-2 border-b border-neutral-border pb-3">
+              <Info className="h-4 w-4 text-green-800 dark:text-status-success-text" />
+              <h2 className="text-sm font-serif font-bold text-text-primary uppercase tracking-wider">
                 Diğer Bilgiler
               </h2>
             </div>
@@ -583,26 +583,26 @@ function PatientInfoPageContent() {
               <div className="space-y-3">
                 {/* Para Birimi */}
                 <div className="flex items-center gap-3">
-                  <label className="w-32 shrink-0 text-xs font-medium text-[#5F665F] dark:text-[#A2B5A8]">
+                  <label className="w-32 shrink-0 text-xs font-medium text-text-secondary">
                     Para Birimi
                   </label>
                   <input
                     type="text"
                     value={formData.currency}
                     onChange={(e) => handleChange("currency", e.target.value)}
-                    className="h-10 w-full rounded-lg border border-[#E6E1D8] bg-white px-3 text-sm text-[#3F4540] outline-none transition focus:border-[#1F3327] focus:ring-1 focus:ring-[#1F3327] dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE]"
+                    className="h-10 w-full rounded-lg border border-neutral-border bg-neutral-white px-3 text-sm text-text-body outline-none transition focus:border-green-800 focus:ring-1 focus:ring-green-800"
                   />
                 </div>
 
                 {/* Tarife */}
                 <div className="flex items-center gap-3">
-                  <label className="w-32 shrink-0 text-xs font-medium text-[#5F665F] dark:text-[#A2B5A8]">
+                  <label className="w-32 shrink-0 text-xs font-medium text-text-secondary">
                     Tarife
                   </label>
                   <select
                     value={formData.tariff}
                     onChange={(e) => handleChange("tariff", e.target.value)}
-                    className="h-10 w-full rounded-lg border border-[#E6E1D8] bg-white px-3 text-sm text-[#3F4540] outline-none transition focus:border-[#1F3327] focus:ring-1 focus:ring-[#1F3327] dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE]"
+                    className="h-10 w-full rounded-lg border border-neutral-border bg-neutral-white px-3 text-sm text-text-body outline-none transition focus:border-green-800 focus:ring-1 focus:ring-green-800"
                   >
                     <option value="TDB 2021">TDB 2021</option>
                     <option value="TDB 2024">TDB 2024</option>
@@ -612,13 +612,13 @@ function PatientInfoPageContent() {
 
                 {/* Kurum */}
                 <div className="flex items-center gap-3">
-                  <label className="w-32 shrink-0 text-xs font-medium text-[#5F665F] dark:text-[#A2B5A8]">
+                  <label className="w-32 shrink-0 text-xs font-medium text-text-secondary">
                     Kurum
                   </label>
                   <select
                     value={formData.institution}
                     onChange={(e) => handleChange("institution", e.target.value)}
-                    className="h-10 w-full rounded-lg border border-[#E6E1D8] bg-white px-3 text-sm text-[#3F4540] outline-none transition focus:border-[#1F3327] focus:ring-1 focus:ring-[#1F3327] dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE]"
+                    className="h-10 w-full rounded-lg border border-neutral-border bg-neutral-white px-3 text-sm text-text-body outline-none transition focus:border-green-800 focus:ring-1 focus:ring-green-800"
                   >
                     <option value="Özel">Özel</option>
                     <option value="SGK">SGK</option>
@@ -628,21 +628,21 @@ function PatientInfoPageContent() {
 
                 {/* Aile: Seçiniz (+) */}
                 <div className="flex items-center gap-3">
-                  <label className="w-32 shrink-0 text-xs font-medium text-[#5F665F] dark:text-[#A2B5A8]">
+                  <label className="w-32 shrink-0 text-xs font-medium text-text-secondary">
                     Aile
                   </label>
                   <div className="flex w-full items-center gap-2">
                     <select
                       value={formData.family}
                       onChange={(e) => handleChange("family", e.target.value)}
-                      className="h-10 flex-1 rounded-lg border border-[#E6E1D8] bg-white px-3 text-sm text-[#3F4540] outline-none transition focus:border-[#1F3327] focus:ring-1 focus:ring-[#1F3327] dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE]"
+                      className="h-10 flex-1 rounded-lg border border-neutral-border bg-neutral-white px-3 text-sm text-text-body outline-none transition focus:border-green-800 focus:ring-1 focus:ring-green-800"
                     >
                       <option value="Seçiniz">Seçiniz</option>
                       <option value="Üngör Ailesi">Üngör Ailesi</option>
                     </select>
                     <button
                       type="button"
-                      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[#E6E1D8] bg-[#EEEBE4] text-[#3F4540] transition hover:bg-[#EADFC8] hover:text-[#1C211E] cursor-pointer dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE]"
+                      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-neutral-border bg-neutral-track text-text-body transition hover:bg-highlight-price-border hover:text-text-primary cursor-pointer"
                     >
                       <Plus className="h-4 w-4" />
                     </button>
@@ -651,14 +651,14 @@ function PatientInfoPageContent() {
 
                 {/* Grup: Seçiniz (+) */}
                 <div className="flex items-center gap-3">
-                  <label className="w-32 shrink-0 text-xs font-medium text-[#5F665F] dark:text-[#A2B5A8]">
+                  <label className="w-32 shrink-0 text-xs font-medium text-text-secondary">
                     Grup
                   </label>
                   <div className="flex w-full items-center gap-2">
                     <select
                       value={formData.group}
                       onChange={(e) => handleChange("group", e.target.value)}
-                      className="h-10 flex-1 rounded-lg border border-[#E6E1D8] bg-white px-3 text-sm text-[#3F4540] outline-none transition focus:border-[#1F3327] focus:ring-1 focus:ring-[#1F3327] dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE]"
+                      className="h-10 flex-1 rounded-lg border border-neutral-border bg-neutral-white px-3 text-sm text-text-body outline-none transition focus:border-green-800 focus:ring-1 focus:ring-green-800"
                     >
                       <option value="Seçiniz">Seçiniz</option>
                       <option value="VIP">VIP</option>
@@ -666,7 +666,7 @@ function PatientInfoPageContent() {
                     </select>
                     <button
                       type="button"
-                      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[#E6E1D8] bg-[#EEEBE4] text-[#3F4540] transition hover:bg-[#EADFC8] hover:text-[#1C211E] cursor-pointer dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE]"
+                      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-neutral-border bg-neutral-track text-text-body transition hover:bg-highlight-price-border hover:text-text-primary cursor-pointer"
                     >
                       <Plus className="h-4 w-4" />
                     </button>
@@ -675,7 +675,7 @@ function PatientInfoPageContent() {
 
                 {/* Yakınının Adı */}
                 <div className="flex items-center gap-3">
-                  <label className="w-32 shrink-0 text-xs font-medium text-[#5F665F] dark:text-[#A2B5A8]">
+                  <label className="w-32 shrink-0 text-xs font-medium text-text-secondary">
                     Yakınının Adı
                   </label>
                   <input
@@ -684,13 +684,13 @@ function PatientInfoPageContent() {
                     onChange={(e) =>
                       handleChange("relativeName", e.target.value)
                     }
-                    className="h-10 w-full rounded-lg border border-[#E6E1D8] bg-white px-3 text-sm text-[#3F4540] outline-none transition focus:border-[#1F3327] focus:ring-1 focus:ring-[#1F3327] dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE]"
+                    className="h-10 w-full rounded-lg border border-neutral-border bg-neutral-white px-3 text-sm text-text-body outline-none transition focus:border-green-800 focus:ring-1 focus:ring-green-800"
                   />
                 </div>
 
                 {/* Yakının Tel. */}
                 <div className="flex items-center gap-3">
-                  <label className="w-32 shrink-0 text-xs font-medium text-[#5F665F] dark:text-[#A2B5A8]">
+                  <label className="w-32 shrink-0 text-xs font-medium text-text-secondary">
                     Yakının Tel.
                   </label>
                   <input
@@ -699,13 +699,13 @@ function PatientInfoPageContent() {
                     onChange={(e) =>
                       handleChange("relativePhone", e.target.value)
                     }
-                    className="h-10 w-full rounded-lg border border-[#E6E1D8] bg-white px-3 text-sm text-[#3F4540] outline-none transition focus:border-[#1F3327] focus:ring-1 focus:ring-[#1F3327] dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE]"
+                    className="h-10 w-full rounded-lg border border-neutral-border bg-neutral-white px-3 text-sm text-text-body outline-none transition focus:border-green-800 focus:ring-1 focus:ring-green-800"
                   />
                 </div>
 
                 {/* Referans Adı: Seçiniz */}
                 <div className="flex items-center gap-3">
-                  <label className="w-32 shrink-0 text-xs font-medium text-[#5F665F] dark:text-[#A2B5A8]">
+                  <label className="w-32 shrink-0 text-xs font-medium text-text-secondary">
                     Referans Adı
                   </label>
                   <select
@@ -713,7 +713,7 @@ function PatientInfoPageContent() {
                     onChange={(e) =>
                       handleChange("referenceName", e.target.value)
                     }
-                    className="h-10 w-full rounded-lg border border-[#E6E1D8] bg-white px-3 text-sm text-[#3F4540] outline-none transition focus:border-[#1F3327] focus:ring-1 focus:ring-[#1F3327] dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE]"
+                    className="h-10 w-full rounded-lg border border-neutral-border bg-neutral-white px-3 text-sm text-text-body outline-none transition focus:border-green-800 focus:ring-1 focus:ring-green-800"
                   >
                     <option value="Seçiniz">Seçiniz</option>
                     <option value="Tavsiye / Tanıdık">Tavsiye / Tanıdık</option>
@@ -727,7 +727,7 @@ function PatientInfoPageContent() {
               <div className="space-y-3">
                 {/* Gelecek Rand. Tar. */}
                 <div className="flex items-center gap-3">
-                  <label className="w-32 shrink-0 text-xs font-medium text-[#5F665F] dark:text-[#A2B5A8]">
+                  <label className="w-32 shrink-0 text-xs font-medium text-text-secondary">
                     Gelecek Rand. Tar.
                   </label>
                   <div className="relative w-full">
@@ -738,15 +738,15 @@ function PatientInfoPageContent() {
                       onChange={(e) =>
                         handleChange("nextAppointmentDate", e.target.value)
                       }
-                      className="h-10 w-full rounded-lg border border-[#E6E1D8] bg-white px-3 text-sm text-[#3F4540] outline-none transition focus:border-[#1F3327] focus:ring-1 focus:ring-[#1F3327] dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE]"
+                      className="h-10 w-full rounded-lg border border-neutral-border bg-neutral-white px-3 text-sm text-text-body outline-none transition focus:border-green-800 focus:ring-1 focus:ring-green-800"
                     />
-                    <CalendarDays className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#5F665F] dark:text-[#A2B5A8]" />
+                    <CalendarDays className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-secondary" />
                   </div>
                 </div>
 
                 {/* Son Tedavi Tarihi */}
                 <div className="flex items-center gap-3">
-                  <label className="w-32 shrink-0 text-xs font-medium text-[#5F665F] dark:text-[#A2B5A8]">
+                  <label className="w-32 shrink-0 text-xs font-medium text-text-secondary">
                     Son Tedavi Tarihi
                   </label>
                   <input
@@ -755,13 +755,13 @@ function PatientInfoPageContent() {
                     onChange={(e) =>
                       handleChange("lastTreatmentDate", e.target.value)
                     }
-                    className="h-10 w-full rounded-lg border border-[#E6E1D8] bg-white px-3 text-sm text-[#3F4540] outline-none transition focus:border-[#1F3327] focus:ring-1 focus:ring-[#1F3327] dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE]"
+                    className="h-10 w-full rounded-lg border border-neutral-border bg-neutral-white px-3 text-sm text-text-body outline-none transition focus:border-green-800 focus:ring-1 focus:ring-green-800"
                   />
                 </div>
 
                 {/* Son Ödeme Tarihi */}
                 <div className="flex items-center gap-3">
-                  <label className="w-32 shrink-0 text-xs font-medium text-[#5F665F] dark:text-[#A2B5A8]">
+                  <label className="w-32 shrink-0 text-xs font-medium text-text-secondary">
                     Son Ödeme Tarihi
                   </label>
                   <input
@@ -770,32 +770,32 @@ function PatientInfoPageContent() {
                     onChange={(e) =>
                       handleChange("lastPaymentDate", e.target.value)
                     }
-                    className="h-10 w-full rounded-lg border border-[#E6E1D8] bg-white px-3 text-sm text-[#3F4540] outline-none transition focus:border-[#1F3327] focus:ring-1 focus:ring-[#1F3327] dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE]"
+                    className="h-10 w-full rounded-lg border border-neutral-border bg-neutral-white px-3 text-sm text-text-body outline-none transition focus:border-green-800 focus:ring-1 focus:ring-green-800"
                   />
                 </div>
 
                 {/* Meslek */}
                 <div className="flex items-center gap-3">
-                  <label className="w-32 shrink-0 text-xs font-medium text-[#5F665F] dark:text-[#A2B5A8]">
+                  <label className="w-32 shrink-0 text-xs font-medium text-text-secondary">
                     Meslek
                   </label>
                   <input
                     type="text"
                     value={formData.profession}
                     onChange={(e) => handleChange("profession", e.target.value)}
-                    className="h-10 w-full rounded-lg border border-[#E6E1D8] bg-white px-3 text-sm text-[#3F4540] outline-none transition focus:border-[#1F3327] focus:ring-1 focus:ring-[#1F3327] dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE]"
+                    className="h-10 w-full rounded-lg border border-neutral-border bg-neutral-white px-3 text-sm text-text-body outline-none transition focus:border-green-800 focus:ring-1 focus:ring-green-800"
                   />
                 </div>
 
                 {/* Kan Grubu */}
                 <div className="flex items-center gap-3">
-                  <label className="w-32 shrink-0 text-xs font-medium text-[#5F665F] dark:text-[#A2B5A8]">
+                  <label className="w-32 shrink-0 text-xs font-medium text-text-secondary">
                     Kan Grubu
                   </label>
                   <select
                     value={formData.bloodGroup}
                     onChange={(e) => handleChange("bloodGroup", e.target.value)}
-                    className="h-10 w-full rounded-lg border border-[#E6E1D8] bg-white px-3 text-sm text-[#3F4540] outline-none transition focus:border-[#1F3327] focus:ring-1 focus:ring-[#1F3327] dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE]"
+                    className="h-10 w-full rounded-lg border border-neutral-border bg-neutral-white px-3 text-sm text-text-body outline-none transition focus:border-green-800 focus:ring-1 focus:ring-green-800"
                   >
                     <option value="A Rh(+)">A Rh(+)</option>
                     <option value="A Rh(-)">A Rh(-)</option>
@@ -810,7 +810,7 @@ function PatientInfoPageContent() {
 
                 {/* Kontrol Periyodu */}
                 <div className="flex items-center gap-3">
-                  <label className="w-32 shrink-0 text-xs font-medium text-[#5F665F] dark:text-[#A2B5A8]">
+                  <label className="w-32 shrink-0 text-xs font-medium text-text-secondary">
                     Kontrol Periyodu
                   </label>
                   <select
@@ -818,7 +818,7 @@ function PatientInfoPageContent() {
                     onChange={(e) =>
                       handleChange("controlPeriod", e.target.value)
                     }
-                    className="h-10 w-full rounded-lg border border-[#E6E1D8] bg-white px-3 text-sm text-[#3F4540] outline-none transition focus:border-[#1F3327] focus:ring-1 focus:ring-[#1F3327] dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE]"
+                    className="h-10 w-full rounded-lg border border-neutral-border bg-neutral-white px-3 text-sm text-text-body outline-none transition focus:border-green-800 focus:ring-1 focus:ring-green-800"
                   >
                     <option value="3 Ay">3 Ay</option>
                     <option value="6 Ay">6 Ay</option>
@@ -828,7 +828,7 @@ function PatientInfoPageContent() {
 
                 {/* Özel Kod (1) */}
                 <div className="flex items-center gap-3">
-                  <label className="w-32 shrink-0 text-xs font-medium text-[#5F665F] dark:text-[#A2B5A8]">
+                  <label className="w-32 shrink-0 text-xs font-medium text-text-secondary">
                     Özel Kod
                   </label>
                   <input
@@ -838,13 +838,13 @@ function PatientInfoPageContent() {
                       handleChange("specialCode1", e.target.value)
                     }
                     placeholder="—"
-                    className="h-10 w-full rounded-lg border border-[#E6E1D8] bg-white px-3 text-sm text-[#3F4540] outline-none transition focus:border-[#1F3327] focus:ring-1 focus:ring-[#1F3327] dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE]"
+                    className="h-10 w-full rounded-lg border border-neutral-border bg-neutral-white px-3 text-sm text-text-body outline-none transition focus:border-green-800 focus:ring-1 focus:ring-green-800"
                   />
                 </div>
 
                 {/* Özel Kod (2) */}
                 <div className="flex items-center gap-3">
-                  <label className="w-32 shrink-0 text-xs font-medium text-[#5F665F] dark:text-[#A2B5A8]">
+                  <label className="w-32 shrink-0 text-xs font-medium text-text-secondary">
                     Özel Kod
                   </label>
                   <input
@@ -854,7 +854,7 @@ function PatientInfoPageContent() {
                       handleChange("specialCode2", e.target.value)
                     }
                     placeholder="—"
-                    className="h-10 w-full rounded-lg border border-[#E6E1D8] bg-white px-3 text-sm text-[#3F4540] outline-none transition focus:border-[#1F3327] focus:ring-1 focus:ring-[#1F3327] dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE]"
+                    className="h-10 w-full rounded-lg border border-neutral-border bg-neutral-white px-3 text-sm text-text-body outline-none transition focus:border-green-800 focus:ring-1 focus:ring-green-800"
                   />
                 </div>
               </div>
@@ -866,8 +866,8 @@ function PatientInfoPageContent() {
         {/* Right Sidebar Panel: 2x3 Grid of Action Buttons */}
         {/* ======================================================== */}
         <div className="xl:col-span-3">
-          <div className="sticky top-20 rounded-xl border border-[#E6E1D8] bg-[#FBFAF7] p-5 shadow-xs dark:bg-[#15221B] dark:border-[#243B2F]">
-            <h3 className="mb-4 text-xs font-serif font-bold uppercase tracking-wider text-[#1C211E] dark:text-[#ECF3EE]">
+          <div className="sticky top-20 rounded-xl border border-neutral-border bg-neutral-surface p-5 shadow-xs">
+            <h3 className="mb-4 text-xs font-serif font-bold uppercase tracking-wider text-text-primary">
               Hızlı İşlemler
             </h3>
 
@@ -907,12 +907,12 @@ function PatientInfoPageContent() {
                         openReportModal(`${formData.firstName} ${formData.lastName}`, formData.dentist, formData.tcNo);
                       }
                     }}
-                    className="group flex flex-col items-center justify-center rounded-xl border border-[#E6E1D8] bg-white p-4 text-center shadow-2xs transition-all duration-200 hover:border-[#1F3327] hover:bg-[#EEEBE4]/60 hover:shadow-xs cursor-pointer dark:bg-[#1A2C23] dark:border-[#243B2F] dark:hover:bg-[#1E3026]"
+                    className="group flex flex-col items-center justify-center rounded-xl border border-neutral-border bg-neutral-white p-4 text-center shadow-2xs transition-all duration-200 hover:border-green-800 hover:bg-neutral-soft/60 hover:shadow-xs cursor-pointer dark:hover:bg-neutral-soft"
                   >
-                    <div className="mb-2 flex h-11 w-11 items-center justify-center rounded-lg bg-[#EEEBE4] text-[#1F3327] transition-colors group-hover:bg-[#1F3327] group-hover:text-white dark:bg-[#15221B] dark:text-[#76D28F] dark:group-hover:bg-[#1F3327] dark:group-hover:text-white">
+                    <div className="mb-2 flex h-11 w-11 items-center justify-center rounded-lg bg-neutral-track text-green-800 transition-colors group-hover:bg-green-800 group-hover:text-neutral-white dark:text-status-success-text">
                       <Icon className="h-5 w-5" />
                     </div>
-                    <span className="text-xs font-medium text-[#3F4540] group-hover:text-[#1C211E] dark:text-[#A2B5A8] dark:group-hover:text-[#ECF3EE]">
+                    <span className="text-xs font-medium text-text-body group-hover:text-text-primary">
                       {btn.name}
                     </span>
                   </button>

@@ -33,15 +33,15 @@ interface KpiCardProps {
 
 function KpiCard({ title, value, caption, icon: Icon, tone }: KpiCardProps) {
   return (
-    <div className="rounded-2xl bg-[#FBFAF7] p-5 shadow-xs border border-[#E6E1D8] dark:bg-[#15221B] dark:border-[#243B2F]">
+    <div className="rounded-2xl bg-neutral-surface p-5 shadow-xs border border-neutral-border">
       <div className="flex items-center justify-between">
-        <span className="text-xs font-medium text-[#5F665F] dark:text-[#A2B5A8]">{title}</span>
+        <span className="text-xs font-medium text-text-secondary">{title}</span>
         <div className={`h-8 w-8 rounded-xl flex items-center justify-center ${tone}`}>
           <Icon className="h-4 w-4" />
         </div>
       </div>
-      <span className="mt-2 block text-2xl font-bold font-mono tracking-tight text-[#1C211E] dark:text-[#ECF3EE]">{value}</span>
-      <p className="mt-1 text-[11px] text-[#5F665F] dark:text-[#A2B5A8]">{caption}</p>
+      <span className="mt-2 block text-2xl font-bold font-mono tracking-tight text-text-primary">{value}</span>
+      <p className="mt-1 text-[11px] text-text-secondary">{caption}</p>
     </div>
   );
 }
@@ -85,7 +85,7 @@ export default function RaporlarPage() {
           <button
             onClick={handleExport}
             disabled={!report}
-            className="flex items-center gap-2 rounded-xl bg-[#1F3327] hover:bg-[#2D3A32] dark:bg-[#2D4C3C] dark:hover:bg-[#345844] px-4 py-2.5 text-xs font-semibold text-white transition-colors shadow-sm cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+            className="flex items-center gap-2 rounded-xl bg-green-800 hover:bg-green-700 dark:bg-neutral-border-strong dark:hover:bg-green-500 px-4 py-2.5 text-xs font-semibold text-white transition-colors shadow-sm cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
           >
             <Printer className="h-4 w-4" />
             Raporu Yazdır / PDF
@@ -94,7 +94,7 @@ export default function RaporlarPage() {
       />
 
       {/* Period Filter Tabs */}
-      <div className="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-2xl bg-[#FBFAF7] border border-[#E6E1D8] dark:bg-[#15221B] dark:border-[#243B2F] shadow-xs">
+      <div className="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-2xl bg-neutral-surface border border-neutral-border shadow-xs">
         <div className="flex items-center gap-1.5">
           {REPORT_PERIODS.map((p) => (
             <button
@@ -102,15 +102,15 @@ export default function RaporlarPage() {
               onClick={() => setPeriod(p)}
               className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
                 period === p
-                  ? "bg-[#1F3327] dark:bg-[#233C2F] text-white shadow-2xs"
-                  : "bg-[#EEEBE4] hover:bg-[#E6E1D8] text-[#1C211E] dark:bg-[#1A2B21] dark:hover:bg-[#243B2F] dark:text-[#ECF3EE]"
+                  ? "bg-green-800 text-white shadow-2xs"
+                  : "bg-neutral-track hover:bg-neutral-border text-text-primary"
               }`}
             >
               {PERIOD_LABELS[p]}
             </button>
           ))}
         </div>
-        <span className="text-xs text-[#5F665F] dark:text-[#A2B5A8] font-mono pr-2">{show(periodText)}</span>
+        <span className="text-xs text-text-secondary font-mono pr-2">{show(periodText)}</span>
       </div>
 
       {/* KPI Cards */}
@@ -120,28 +120,28 @@ export default function RaporlarPage() {
           value={show((r) => String(r.activePatients))}
           caption={show((r) => `Dönemde gelen hasta · ${r.newPatients} yeni kayıt`)}
           icon={Users}
-          tone="bg-[#E2EEDD] text-[#2C6A3B] dark:bg-[#1A3324] dark:text-[#4ADE80]"
+          tone="bg-status-success-bg text-status-success-text"
         />
         <KpiCard
           title="Tamamlanan Tedavi"
           value={show((r) => String(r.completedTreatments))}
           caption="Dönemde tamamlanan işlem"
           icon={CheckCircle2}
-          tone="bg-[#E3ECF7] text-[#2C5282] dark:bg-[#172B3C] dark:text-[#7BAEF0]"
+          tone="bg-status-info-bg text-status-info-text"
         />
         <KpiCard
           title="Randevu"
           value={show((r) => String(r.appointments))}
           caption={show((r) => `${r.cancelledAppointments} iptal edilen randevu`)}
           icon={Calendar}
-          tone="bg-[#F3EADB] text-[#7A5320] dark:bg-[#342817] dark:text-[#E2B77A]"
+          tone="bg-status-warning-bg text-status-warning-text"
         />
         <KpiCard
           title="Tahsilat"
           value={show((r) => money(r.collected))}
           caption={show((r) => `Hasta başına ortalama ${money(average(r))}`)}
           icon={Wallet}
-          tone="bg-[#ECEAE5] text-[#4F544F] dark:bg-[#1A2B21] dark:text-[#A2B5A8]"
+          tone="bg-neutral-track text-status-neutral-text"
         />
       </div>
 
@@ -156,13 +156,13 @@ export default function RaporlarPage() {
       </div>
 
       {/* Dentist Performance Table */}
-      <div className="rounded-2xl bg-[#FBFAF7] p-6 border border-[#E6E1D8] dark:bg-[#15221B] dark:border-[#243B2F] shadow-xs space-y-4">
-        <div className="flex items-center justify-between pb-3 border-b border-[#E6E1D8] dark:border-[#243B2F]">
+      <div className="rounded-2xl bg-neutral-surface p-6 border border-neutral-border shadow-xs space-y-4">
+        <div className="flex items-center justify-between pb-3 border-b border-neutral-border">
           <div className="flex items-center gap-2">
-            <Stethoscope className="h-4 w-4 text-[#1F3327] dark:text-[#4ADE80]" />
-            <h3 className="text-sm font-serif font-bold text-[#1C211E] dark:text-[#ECF3EE]">Hekim Bazlı Performans</h3>
+            <Stethoscope className="h-4 w-4 text-green-800 dark:text-status-success-dot" />
+            <h3 className="text-sm font-serif font-bold text-text-primary">Hekim Bazlı Performans</h3>
           </div>
-          <span className="text-xs text-[#5F665F] dark:text-[#A2B5A8]">{show((r) => `${r.dentists.length} Hekim`)}</span>
+          <span className="text-xs text-text-secondary">{show((r) => `${r.dentists.length} Hekim`)}</span>
         </div>
 
         {report && report.dentists.length === 0 ? (
@@ -170,7 +170,7 @@ export default function RaporlarPage() {
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-[#EEEBE4]/70 dark:bg-[#1A2B21] text-[#5F665F] dark:text-[#A2B5A8] uppercase text-[11px] font-bold border-b border-[#E6E1D8] dark:border-[#243B2F]">
+              <thead className="bg-neutral-track/70 dark:bg-neutral-track text-text-secondary uppercase text-[11px] font-bold border-b border-neutral-border">
                 <tr>
                   <th className="py-3 px-4">Hekim</th>
                   <th className="py-3 px-4 text-center">Tedavi Ettiği Hasta</th>
@@ -178,16 +178,16 @@ export default function RaporlarPage() {
                   <th className="py-3 px-4 text-right">Tahsilat</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E6E1D8] dark:divide-[#243B2F] text-[#1C211E] dark:text-[#ECF3EE]">
+              <tbody className="divide-y divide-neutral-border text-text-primary">
                 {report?.dentists.map((doc) => (
-                  <tr key={doc.id} className="hover:bg-[#EEEBE4]/40 dark:hover:bg-[#1A2B21]/50 transition-colors">
+                  <tr key={doc.id} className="hover:bg-neutral-track/40 dark:hover:bg-neutral-track/50 transition-colors">
                     <td className="py-3.5 px-4 font-bold">
-                      <span className="block text-[#1C211E] dark:text-[#ECF3EE]">{doc.name}</span>
-                      {doc.title && <span className="text-[11px] font-normal text-[#5F665F] dark:text-[#A2B5A8]">{doc.title}</span>}
+                      <span className="block text-text-primary">{doc.name}</span>
+                      {doc.title && <span className="text-[11px] font-normal text-text-secondary">{doc.title}</span>}
                     </td>
                     <td className="py-3.5 px-4 text-center font-mono font-semibold">{doc.patients}</td>
                     <td className="py-3.5 px-4 text-center font-mono font-semibold">{doc.treatments}</td>
-                    <td className="py-3.5 px-4 text-right font-mono font-bold text-sm text-[#1F3327] dark:text-[#4ADE80]">{money(doc.revenue)}</td>
+                    <td className="py-3.5 px-4 text-right font-mono font-bold text-sm text-green-800 dark:text-status-success-dot">{money(doc.revenue)}</td>
                   </tr>
                 ))}
               </tbody>

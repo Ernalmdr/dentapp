@@ -16,21 +16,21 @@ export function ToastContainer() {
           key={toast.id}
           className={`pointer-events-auto flex items-start gap-3 p-3.5 rounded-2xl shadow-xl border backdrop-blur-md text-xs font-medium animate-in slide-in-from-bottom-3 duration-200 ${
             toast.type === "success"
-              ? "bg-[#1B3329] text-white border-emerald-600/40 shadow-emerald-950/20"
+              ? "bg-green-800 text-white border-status-success-dot/40 shadow-green-800/20"
               : toast.type === "error"
-              ? "bg-red-950 text-red-100 border-red-800 shadow-red-950/20"
-              : "bg-stone-900 text-stone-100 border-stone-700 shadow-black/20"
+              ? "bg-sidebar-bg text-green-50 border-status-danger-text shadow-sidebar-bg/20"
+              : "bg-sidebar-bg text-white border-green-600 shadow-black/20"
           }`}
         >
-          {toast.type === "success" && <CheckCircle2 className="h-4 w-4 text-[#7CC9A6] shrink-0 mt-0.5" />}
-          {toast.type === "error" && <AlertCircle className="h-4 w-4 text-red-400 shrink-0 mt-0.5" />}
-          {toast.type === "info" && <Info className="h-4 w-4 text-blue-400 shrink-0 mt-0.5" />}
+          {toast.type === "success" && <CheckCircle2 className="h-4 w-4 text-green-300 shrink-0 mt-0.5" />}
+          {toast.type === "error" && <AlertCircle className="h-4 w-4 text-status-warning-dot shrink-0 mt-0.5" />}
+          {toast.type === "info" && <Info className="h-4 w-4 text-status-info-dot shrink-0 mt-0.5" />}
 
           <div className="flex-1 leading-snug">{toast.message}</div>
 
           <button
             onClick={() => removeToast(toast.id)}
-            className="text-stone-400 hover:text-white p-0.5 rounded transition-colors"
+            className="text-text-icon-muted hover:text-white p-0.5 rounded transition-colors"
           >
             <X className="h-3.5 w-3.5" />
           </button>

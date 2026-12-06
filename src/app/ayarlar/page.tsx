@@ -176,15 +176,15 @@ function AyarlarContent() {
               type="button"
               onClick={handleDiscard}
               disabled={!isDirty}
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-[#E6E1D8] dark:border-[#243B2F] bg-[#FBFAF7] dark:bg-[#15221B] hover:bg-[#EEEBE4] dark:hover:bg-[#1D3328] text-xs font-semibold text-[#1C211E] dark:text-[#ECF3EE] transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-neutral-border bg-neutral-surface hover:bg-neutral-soft text-xs font-semibold text-text-primary transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              <RotateCcw className="h-3.5 w-3.5 text-[#5F665F] dark:text-[#A2B5A8]" />
+              <RotateCcw className="h-3.5 w-3.5 text-text-secondary" />
               Vazgeç
             </button>
             <button
               type="button"
               onClick={handleSave}
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#1F3327] hover:bg-[#2D3A32] dark:bg-[#3F8F55] dark:hover:bg-[#2F5A3D] text-xs font-semibold text-white shadow-xs transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-green-800 hover:bg-green-700 dark:bg-green-400 dark:hover:bg-green-500 text-xs font-semibold text-white shadow-xs transition-colors cursor-pointer"
             >
               <Save className="h-3.5 w-3.5" />
               Değişiklikleri Kaydet
@@ -198,7 +198,7 @@ function AyarlarContent() {
         <aside className="w-full lg:w-[248px] shrink-0 lg:sticky lg:top-24">
           <nav
             aria-label="Ayarlar menüsü"
-            className="flex lg:flex-col gap-1 overflow-x-auto lg:overflow-visible rounded-2xl border border-[#E6E1D8] dark:border-[#243B2F] bg-[#FBFAF7] dark:bg-[#15221B] p-2 shadow-xs"
+            className="flex lg:flex-col gap-1 overflow-x-auto lg:overflow-visible rounded-2xl border border-neutral-border bg-neutral-surface p-2 shadow-xs"
           >
             {SETTINGS_TABS.map((tab) => {
               const Icon = tab.icon;
@@ -211,8 +211,8 @@ function AyarlarContent() {
                   className={cn(
                     "flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-medium whitespace-nowrap transition-all cursor-pointer text-left",
                     isActive
-                      ? "bg-[#1F3327] dark:bg-[#3F8F55] text-white shadow-xs"
-                      : "text-[#3F4540] dark:text-[#C5D4CB] hover:bg-[#EEEBE4] dark:hover:bg-[#1D3328] hover:text-[#1C211E] dark:hover:text-[#ECF3EE]"
+                      ? "bg-green-800 dark:bg-green-400 text-white shadow-xs"
+                      : "text-text-body hover:bg-neutral-soft hover:text-text-primary"
                   )}
                 >
                   <Icon
@@ -220,7 +220,7 @@ function AyarlarContent() {
                       "h-4 w-4 shrink-0",
                       isActive
                         ? "text-white"
-                        : "text-[#5F665F] dark:text-[#A2B5A8]"
+                        : "text-text-secondary"
                     )}
                   />
                   <span className="truncate">{tab.label}</span>
@@ -305,7 +305,7 @@ export default function AyarlarPage() {
   return (
     <Suspense
       fallback={
-        <div className="p-6 text-xs text-[#5F665F] dark:text-[#A2B5A8]">
+        <div className="p-6 text-xs text-text-secondary">
           Ayarlar yükleniyor...
         </div>
       }

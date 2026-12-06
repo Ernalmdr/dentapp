@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useMemo } from 'react';
+import FitToWidth from '@/components/ui/FitToWidth';
 import {
   RotateCcw,
   Sparkles,
@@ -246,9 +247,9 @@ export const ToothNode: React.FC<ToothNodeProps> = ({
   const getSurfaceHoverClass = (surface: ToothSurface) => {
     if (readOnly) return '';
     const status = state.surfaces[surface];
-    if (status === 'decay_planned') return 'hover:fill-red-400';
-    if (status === 'existing_filling') return 'hover:fill-blue-400';
-    return 'hover:fill-emerald-500/20 dark:hover:fill-emerald-400/25';
+    if (status === 'decay_planned') return 'hover:fill-status-warning-dot';
+    if (status === 'existing_filling') return 'hover:fill-status-info-dot';
+    return 'hover:fill-status-success-dot/20 dark:hover:fill-status-success-dot/25';
   };
 
   return (
@@ -256,8 +257,8 @@ export const ToothNode: React.FC<ToothNodeProps> = ({
       onClick={() => onSelectTooth(toothId)}
       className={`group relative flex flex-col items-center p-1 rounded-xl transition-all cursor-pointer select-none ${
         isSelected
-          ? 'bg-emerald-500/15 dark:bg-emerald-400/20 ring-2 ring-emerald-500 shadow-md scale-105 z-10'
-          : 'hover:bg-neutral-100 dark:hover:bg-[#1C2C23]'
+          ? 'bg-status-success-dot/15 dark:bg-status-success-dot/20 ring-2 ring-status-success-dot shadow-md scale-105 z-10'
+          : 'hover:bg-neutral-white'
       }`}
       title={`${toothId} - ${TOOTH_NAMES[toothId] || 'Diş'}`}
     >
@@ -266,8 +267,8 @@ export const ToothNode: React.FC<ToothNodeProps> = ({
         <span
           className={`text-[11px] font-bold tracking-tight mb-1 transition-colors ${
             isSelected
-              ? 'text-emerald-700 dark:text-emerald-300'
-              : 'text-neutral-600 dark:text-neutral-400 group-hover:text-neutral-900 dark:group-hover:text-white'
+              ? 'text-status-success-text dark:text-status-success-dot'
+              : 'text-status-neutral-text dark:text-text-secondary group-hover:text-green-900 dark:group-hover:text-text-primary'
           }`}
         >
           {toothId}
@@ -293,7 +294,7 @@ export const ToothNode: React.FC<ToothNodeProps> = ({
             width="44"
             height="44"
             rx="8"
-            className="fill-white dark:fill-[#121A15] stroke-neutral-300 dark:stroke-[#2B3F33]"
+            className="fill-neutral-white stroke-canvas dark:stroke-green-700"
             strokeWidth="1.5"
           />
 
@@ -301,7 +302,7 @@ export const ToothNode: React.FC<ToothNodeProps> = ({
           <path
             d="M 6 6 L 44 6 L 33 17 L 17 17 Z"
             fill={getSurfaceColor(topSurface)}
-            className={`transition-colors duration-150 stroke-neutral-400 dark:stroke-[#364C3E] ${getSurfaceHoverClass(
+            className={`transition-colors duration-150 stroke-text-icon-muted dark:stroke-green-600 ${getSurfaceHoverClass(
               topSurface
             )}`}
             strokeWidth="1"
@@ -317,7 +318,7 @@ export const ToothNode: React.FC<ToothNodeProps> = ({
           <path
             d="M 17 33 L 33 33 L 44 44 L 6 44 Z"
             fill={getSurfaceColor(bottomSurface)}
-            className={`transition-colors duration-150 stroke-neutral-400 dark:stroke-[#364C3E] ${getSurfaceHoverClass(
+            className={`transition-colors duration-150 stroke-text-icon-muted dark:stroke-green-600 ${getSurfaceHoverClass(
               bottomSurface
             )}`}
             strokeWidth="1"
@@ -333,7 +334,7 @@ export const ToothNode: React.FC<ToothNodeProps> = ({
           <path
             d="M 6 6 L 17 17 L 17 33 L 6 44 Z"
             fill={getSurfaceColor(leftSurface)}
-            className={`transition-colors duration-150 stroke-neutral-400 dark:stroke-[#364C3E] ${getSurfaceHoverClass(
+            className={`transition-colors duration-150 stroke-text-icon-muted dark:stroke-green-600 ${getSurfaceHoverClass(
               leftSurface
             )}`}
             strokeWidth="1"
@@ -349,7 +350,7 @@ export const ToothNode: React.FC<ToothNodeProps> = ({
           <path
             d="M 44 6 L 44 44 L 33 33 L 33 17 Z"
             fill={getSurfaceColor(rightSurface)}
-            className={`transition-colors duration-150 stroke-neutral-400 dark:stroke-[#364C3E] ${getSurfaceHoverClass(
+            className={`transition-colors duration-150 stroke-text-icon-muted dark:stroke-green-600 ${getSurfaceHoverClass(
               rightSurface
             )}`}
             strokeWidth="1"
@@ -369,7 +370,7 @@ export const ToothNode: React.FC<ToothNodeProps> = ({
             height="16"
             rx="3"
             fill={getSurfaceColor('O')}
-            className={`transition-colors duration-150 stroke-neutral-400 dark:stroke-[#364C3E] ${getSurfaceHoverClass(
+            className={`transition-colors duration-150 stroke-text-icon-muted dark:stroke-green-600 ${getSurfaceHoverClass(
               'O'
             )}`}
             strokeWidth="1.2"
@@ -457,12 +458,12 @@ export const ToothNode: React.FC<ToothNodeProps> = ({
           <span
             className={`absolute -top-1.5 -right-1.5 w-3.5 h-3.5 rounded-full flex items-center justify-center text-[9px] font-black text-white shadow-xs ${
               state.condition === 'root_canal'
-                ? 'bg-purple-600'
+                ? 'bg-status-info-dot'
                 : state.condition === 'crown'
-                ? 'bg-amber-500'
+                ? 'bg-event-yellow-border'
                 : state.condition === 'implant'
-                ? 'bg-slate-600'
-                : 'bg-red-500'
+                ? 'bg-status-neutral-text'
+                : 'bg-status-danger-text'
             }`}
           >
             {state.condition === 'root_canal'
@@ -481,8 +482,8 @@ export const ToothNode: React.FC<ToothNodeProps> = ({
         <span
           className={`text-[11px] font-bold tracking-tight mt-1 transition-colors ${
             isSelected
-              ? 'text-emerald-700 dark:text-emerald-300'
-              : 'text-neutral-600 dark:text-neutral-400 group-hover:text-neutral-900 dark:group-hover:text-white'
+              ? 'text-status-success-text dark:text-status-success-dot'
+              : 'text-status-neutral-text dark:text-text-secondary group-hover:text-green-900 dark:group-hover:text-text-primary'
           }`}
         >
           {toothId}
@@ -672,22 +673,22 @@ export const GeometricOdontogram: React.FC<GeometricOdontogramProps> = ({
 
   return (
     <div
-      className={`flex flex-col bg-white dark:bg-[#15221B] border border-neutral-200 dark:border-[#243B2F] rounded-2xl shadow-sm overflow-hidden text-neutral-900 dark:text-[#ECF3EE] ${className}`}
+      className={`flex flex-col bg-neutral-white border border-neutral-border rounded-2xl shadow-sm overflow-hidden text-text-primary ${className}`}
     >
       {/* ── 1. ÜST BAŞLIK & DİŞLENME KONTROLLERİ ── */}
-      <div className="flex flex-wrap items-center justify-between gap-3 p-4 border-b border-neutral-200 dark:border-[#243B2F] bg-neutral-50/70 dark:bg-[#121C16]">
+      <div className="flex flex-wrap items-center justify-between gap-3 p-4 border-b border-neutral-border bg-neutral-surface/70 dark:bg-neutral-surface">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-emerald-500/10 dark:bg-emerald-400/15 flex items-center justify-center text-emerald-600 dark:text-emerald-400">
+          <div className="w-10 h-10 rounded-xl bg-status-success-dot/10 dark:bg-status-success-dot/15 flex items-center justify-center text-status-success-dot">
             <Activity className="w-5 h-5" />
           </div>
           <div>
-            <h3 className="text-base font-semibold text-neutral-900 dark:text-neutral-100 flex items-center gap-2">
+            <h3 className="text-base font-semibold text-green-900 dark:text-text-primary flex items-center gap-2">
               FDI 5 Yüzeyli Geometrik Odontogram
-              <span className="text-[11px] font-normal px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300">
+              <span className="text-[11px] font-normal px-2 py-0.5 rounded-full bg-status-success-bg dark:bg-neutral-border-strong/40 text-status-success-text dark:text-status-success-dot">
                 ADA / ISO 3950
               </span>
             </h3>
-            <p className="text-xs text-neutral-500 dark:text-neutral-400">
+            <p className="text-xs text-status-neutral-dot dark:text-text-secondary">
               Mezial, Distal, Oklüzal, Bukkal ve Lingual yüzey restorasyon haritası
             </p>
           </div>
@@ -696,14 +697,14 @@ export const GeometricOdontogram: React.FC<GeometricOdontogramProps> = ({
         {/* Dişlenme Tipi ve Sıfırlama Butonları */}
         <div className="flex items-center gap-2">
           {/* Yetişkin vs Süt Dişi Toggle */}
-          <div className="inline-flex p-1 rounded-xl bg-neutral-200/80 dark:bg-[#1E2E25] border border-neutral-300 dark:border-[#2B3F33]">
+          <div className="inline-flex p-1 rounded-xl bg-neutral-glass/80 dark:bg-neutral-glass border border-sidebar-text dark:border-neutral-border">
             <button
               type="button"
               onClick={() => setDentitionMode('adult')}
               className={`px-3 py-1 text-xs font-medium rounded-lg transition-all ${
                 dentitionMode === 'adult'
-                  ? 'bg-white dark:bg-[#15221B] text-emerald-700 dark:text-emerald-400 shadow-xs'
-                  : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white'
+                  ? 'bg-neutral-white text-status-success-text dark:text-status-success-dot shadow-xs'
+                  : 'text-status-neutral-text dark:text-text-secondary hover:text-green-900 dark:hover:text-text-primary'
               }`}
             >
               Yetişkin (32 Diş)
@@ -713,8 +714,8 @@ export const GeometricOdontogram: React.FC<GeometricOdontogramProps> = ({
               onClick={() => setDentitionMode('primary')}
               className={`px-3 py-1 text-xs font-medium rounded-lg transition-all ${
                 dentitionMode === 'primary'
-                  ? 'bg-white dark:bg-[#15221B] text-emerald-700 dark:text-emerald-400 shadow-xs'
-                  : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white'
+                  ? 'bg-neutral-white text-status-success-text dark:text-status-success-dot shadow-xs'
+                  : 'text-status-neutral-text dark:text-text-secondary hover:text-green-900 dark:hover:text-text-primary'
               }`}
             >
               Süt Dişleri (20 Diş)
@@ -726,16 +727,16 @@ export const GeometricOdontogram: React.FC<GeometricOdontogramProps> = ({
               <button
                 type="button"
                 onClick={handleLoadSample}
-                className="p-2 text-xs font-medium text-neutral-700 dark:text-neutral-300 bg-white dark:bg-[#1E2E25] hover:bg-neutral-100 dark:hover:bg-[#25392E] border border-neutral-200 dark:border-[#2B3F33] rounded-xl flex items-center gap-1.5 transition-colors shadow-2xs"
+                className="p-2 text-xs font-medium text-text-body bg-neutral-white hover:bg-neutral-surface dark:hover:bg-neutral-border border border-neutral-border rounded-xl flex items-center gap-1.5 transition-colors shadow-2xs"
                 title="Örnek klinik vakayı yükle"
               >
-                <Sparkles className="w-3.5 h-3.5 text-amber-500" />
+                <Sparkles className="w-3.5 h-3.5 text-status-warning-dot" />
                 <span className="hidden sm:inline">Örnek Vaka</span>
               </button>
               <button
                 type="button"
                 onClick={handleResetAll}
-                className="p-2 text-xs font-medium text-neutral-700 dark:text-neutral-300 bg-white dark:bg-[#1E2E25] hover:bg-red-50 dark:hover:bg-red-950/20 hover:text-red-600 dark:hover:text-red-400 border border-neutral-200 dark:border-[#2B3F33] rounded-xl flex items-center gap-1.5 transition-colors shadow-2xs"
+                className="p-2 text-xs font-medium text-text-body bg-neutral-white hover:bg-neutral-surface dark:hover:bg-event-red-bg/20 hover:text-status-danger-text border border-neutral-border rounded-xl flex items-center gap-1.5 transition-colors shadow-2xs"
                 title="Tüm odontogramı sıfırla"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
@@ -747,11 +748,11 @@ export const GeometricOdontogram: React.FC<GeometricOdontogramProps> = ({
       </div>
 
       {/* ── 2. ARAÇ ÇUBUĞU (TOOL BRUSH) & RENK LEJANTI ── */}
-      <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 border-b border-neutral-200 dark:border-[#243B2F] bg-white dark:bg-[#15221B] text-xs">
+      <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 border-b border-neutral-border bg-neutral-white text-xs">
         {/* İşlem Araçları (Brush) */}
         {!readOnly && (
           <div className="flex items-center gap-1.5 flex-wrap">
-            <span className="text-[11px] font-semibold text-neutral-500 dark:text-neutral-400 uppercase tracking-wider mr-1">
+            <span className="text-[11px] font-semibold text-status-neutral-dot dark:text-text-secondary uppercase tracking-wider mr-1">
               Fırça Aracı:
             </span>
 
@@ -760,8 +761,8 @@ export const GeometricOdontogram: React.FC<GeometricOdontogramProps> = ({
               onClick={() => setActiveTool('inspect')}
               className={`px-2.5 py-1 rounded-lg border font-medium flex items-center gap-1.5 transition-all ${
                 activeTool === 'inspect'
-                  ? 'bg-neutral-900 text-white border-neutral-900 dark:bg-white dark:text-neutral-900 dark:border-white shadow-xs'
-                  : 'bg-neutral-100 dark:bg-[#1B2921] text-neutral-700 dark:text-neutral-300 border-neutral-200 dark:border-[#2B3F33] hover:border-neutral-400'
+                  ? 'bg-green-900 text-neutral-white border-green-900 dark:bg-green-50 dark:border-green-50 shadow-xs'
+                  : 'bg-neutral-white text-text-body border-neutral-border hover:border-text-icon-muted'
               }`}
               title="Yüzeylere tıklayarak döngüsel değiştirin"
             >
@@ -774,11 +775,11 @@ export const GeometricOdontogram: React.FC<GeometricOdontogramProps> = ({
               onClick={() => setActiveTool('decay_planned')}
               className={`px-2.5 py-1 rounded-lg border font-medium flex items-center gap-1.5 transition-all ${
                 activeTool === 'decay_planned'
-                  ? 'bg-red-500 text-white border-red-600 shadow-xs'
-                  : 'bg-red-50 dark:bg-red-950/30 text-red-700 dark:text-red-300 border-red-200 dark:border-red-900/50 hover:bg-red-100'
+                  ? 'bg-status-danger-text text-white border-status-danger-text shadow-xs dark:text-neutral-bg'
+                  : 'bg-neutral-surface dark:bg-event-red-bg/30 text-status-danger-text border-status-danger-border dark:border-status-danger-border/50 hover:bg-status-danger-bg'
               }`}
             >
-              <span className="w-2.5 h-2.5 rounded-full bg-red-500 border border-white dark:border-red-900 inline-block" />
+              <span className="w-2.5 h-2.5 rounded-full bg-status-danger-text border border-neutral-white inline-block" />
               Çürük / Planlanan (Kırmızı)
             </button>
 
@@ -787,11 +788,11 @@ export const GeometricOdontogram: React.FC<GeometricOdontogramProps> = ({
               onClick={() => setActiveTool('existing_filling')}
               className={`px-2.5 py-1 rounded-lg border font-medium flex items-center gap-1.5 transition-all ${
                 activeTool === 'existing_filling'
-                  ? 'bg-blue-600 text-white border-blue-700 shadow-xs'
-                  : 'bg-blue-50 dark:bg-blue-950/30 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-900/50 hover:bg-blue-100'
+                  ? 'bg-status-info-dot text-white border-status-info-dot shadow-xs dark:text-neutral-bg'
+                  : 'bg-neutral-surface dark:bg-event-purple-bg/30 text-status-info-dot dark:text-status-info-text border-event-purple-border dark:border-event-purple-border/50 hover:bg-status-info-bg'
               }`}
             >
-              <span className="w-2.5 h-2.5 rounded-full bg-blue-500 border border-white dark:border-blue-900 inline-block" />
+              <span className="w-2.5 h-2.5 rounded-full bg-status-info-dot border border-neutral-white inline-block" />
               Mevcut Dolgu (Mavi)
             </button>
 
@@ -800,60 +801,62 @@ export const GeometricOdontogram: React.FC<GeometricOdontogramProps> = ({
               onClick={() => setActiveTool('healthy')}
               className={`px-2.5 py-1 rounded-lg border font-medium flex items-center gap-1.5 transition-all ${
                 activeTool === 'healthy'
-                  ? 'bg-emerald-600 text-white border-emerald-700 shadow-xs'
-                  : 'bg-emerald-50 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-900/50 hover:bg-emerald-100'
+                  ? 'bg-status-success-dot text-white border-status-success-text shadow-xs dark:text-neutral-bg'
+                  : 'bg-neutral-surface dark:bg-neutral-grid/30 text-status-success-text dark:text-status-success-dot border-green-200 dark:border-neutral-border-strong/50 hover:bg-status-success-bg'
               }`}
             >
-              <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 border border-white dark:border-emerald-900 inline-block" />
+              <span className="w-2.5 h-2.5 rounded-full bg-status-success-dot border border-neutral-white inline-block" />
               Sağlam / Temizle (Yeşil)
             </button>
           </div>
         )}
 
         {/* Canlı İstatistik Göstergeleri */}
-        <div className="flex items-center gap-3 text-neutral-600 dark:text-neutral-400 ml-auto">
+        <div className="flex items-center gap-3 text-status-neutral-text dark:text-text-secondary ml-auto">
           <div className="flex items-center gap-1.5" title="Planlanan Çürük / Tedaviler">
-            <span className="w-2.5 h-2.5 rounded-full bg-red-500" />
+            <span className="w-2.5 h-2.5 rounded-full bg-status-danger-text" />
             <span>Çürük: <strong>{stats.decayCount}</strong></span>
           </div>
           <div className="flex items-center gap-1.5" title="Mevcut Dolgular">
-            <span className="w-2.5 h-2.5 rounded-full bg-blue-500" />
+            <span className="w-2.5 h-2.5 rounded-full bg-status-info-dot" />
             <span>Dolgu: <strong>{stats.fillingCount}</strong></span>
           </div>
           <div className="flex items-center gap-1.5" title="Kanal Tedavili Dişler">
-            <span className="w-2.5 h-2.5 rounded-full bg-purple-600" />
+            <span className="w-2.5 h-2.5 rounded-full bg-status-info-dot" />
             <span>Kanal: <strong>{stats.endoCount}</strong></span>
           </div>
           <div className="flex items-center gap-1.5" title="Kron Kaplamalar">
-            <span className="w-2.5 h-2.5 rounded-full bg-amber-500" />
+            <span className="w-2.5 h-2.5 rounded-full bg-event-yellow-border" />
             <span>Kron: <strong>{stats.crownCount}</strong></span>
           </div>
           <div className="flex items-center gap-1.5" title="İmplantlar">
-            <span className="w-2.5 h-2.5 rounded-full bg-slate-500" />
+            <span className="w-2.5 h-2.5 rounded-full bg-status-info-dot" />
             <span>İmplant: <strong>{stats.implantCount}</strong></span>
           </div>
         </div>
       </div>
 
       {/* ── 3. ANA ODONTOGRAM HARİTASI (ÜST & ALT ÇENE) ── */}
-      <div className="p-4 sm:p-6 overflow-x-auto bg-neutral-50/40 dark:bg-[#121A15]/50 flex flex-col items-center">
+      <div className="p-4 sm:p-6 bg-neutral-surface/40 dark:bg-neutral-surface/50">
+        <FitToWidth>
+        <div className="flex flex-col items-center">
         {/* Üst Çene (Maxilla) */}
         <div className="w-full max-w-5xl flex flex-col items-center mb-6">
-          <div className="w-full flex items-center justify-between text-xs font-semibold text-neutral-500 dark:text-neutral-400 mb-2 px-2">
+          <div className="w-full flex items-center justify-between text-xs font-semibold text-status-neutral-dot dark:text-text-secondary mb-2 px-2">
             <span className="flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-emerald-500" />
+              <span className="w-2 h-2 rounded-full bg-status-success-dot" />
               SAĞ (1. Çeyrek)
             </span>
-            <span className="uppercase tracking-widest text-[11px] font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-100/70 dark:bg-emerald-950/60 px-3 py-0.5 rounded-md">
+            <span className="uppercase tracking-widest text-[11px] font-bold text-status-success-text dark:text-status-success-dot bg-status-success-bg/70 dark:bg-neutral-grid/60 px-3 py-0.5 rounded-md">
               ÜST ÇENE (MAKSİLLA)
             </span>
             <span className="flex items-center gap-1.5">
               SOL (2. Çeyrek)
-              <span className="w-2 h-2 rounded-full bg-emerald-500" />
+              <span className="w-2 h-2 rounded-full bg-status-success-dot" />
             </span>
           </div>
 
-          <div className="w-full flex items-center justify-center gap-1 sm:gap-2 p-3 bg-white dark:bg-[#16241C] rounded-2xl border border-neutral-200 dark:border-[#243B2F] shadow-xs">
+          <div className="w-full flex items-center justify-center gap-1 sm:gap-2 p-3 bg-neutral-white rounded-2xl border border-neutral-border shadow-xs">
             {/* 1. Çeyrek (Hasta Sağı) */}
             <div className="flex items-center gap-1 sm:gap-1.5 justify-end">
               {(dentitionMode === 'adult' ? ADULT_UPPER_RIGHT : PRIMARY_UPPER_RIGHT).map((id) => (
@@ -870,10 +873,10 @@ export const GeometricOdontogram: React.FC<GeometricOdontogramProps> = ({
             </div>
 
             {/* Orta Hat Çizgisi (Midline) */}
-            <div className="flex flex-col items-center mx-1 sm:mx-2 text-neutral-400 dark:text-neutral-600">
-              <div className="w-0.5 h-16 bg-emerald-500/30 dark:bg-emerald-400/30 rounded-full" />
-              <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 my-0.5">|</span>
-              <div className="w-0.5 h-16 bg-emerald-500/30 dark:bg-emerald-400/30 rounded-full" />
+            <div className="flex flex-col items-center mx-1 sm:mx-2 text-text-icon-muted dark:text-neutral-border-strong">
+              <div className="w-0.5 h-16 bg-status-success-dot/30 rounded-full" />
+              <span className="text-[10px] font-bold text-status-success-dot my-0.5">|</span>
+              <div className="w-0.5 h-16 bg-status-success-dot/30 rounded-full" />
             </div>
 
             {/* 2. Çeyrek (Hasta Solu) */}
@@ -894,19 +897,19 @@ export const GeometricOdontogram: React.FC<GeometricOdontogramProps> = ({
         </div>
 
         {/* Çeneler Arası Ayırıcı & Yön Göstergesi */}
-        <div className="w-full max-w-5xl flex items-center justify-center gap-4 py-1 mb-4 text-[11px] text-neutral-400 dark:text-neutral-500">
-          <div className="flex-1 h-px bg-neutral-200 dark:bg-[#243B2F]" />
+        <div className="w-full max-w-5xl flex items-center justify-center gap-4 py-1 mb-4 text-[11px] text-text-icon-muted dark:text-status-success-bg">
+          <div className="flex-1 h-px bg-neutral-border" />
           <span className="flex items-center gap-2 font-medium">
             <span>Ön Dudak / Bukkal (Dış)</span>
-            <span className="w-1.5 h-1.5 rounded-full bg-neutral-400" />
+            <span className="w-1.5 h-1.5 rounded-full bg-text-icon-muted" />
             <span>Dil / Lingual (İç)</span>
           </span>
-          <div className="flex-1 h-px bg-neutral-200 dark:bg-[#243B2F]" />
+          <div className="flex-1 h-px bg-neutral-border" />
         </div>
 
         {/* Alt Çene (Mandibula) */}
         <div className="w-full max-w-5xl flex flex-col items-center">
-          <div className="w-full flex items-center justify-center gap-1 sm:gap-2 p-3 bg-white dark:bg-[#16241C] rounded-2xl border border-neutral-200 dark:border-[#243B2F] shadow-xs">
+          <div className="w-full flex items-center justify-center gap-1 sm:gap-2 p-3 bg-neutral-white rounded-2xl border border-neutral-border shadow-xs">
             {/* 4. Çeyrek (Hasta Sağı) */}
             <div className="flex items-center gap-1 sm:gap-1.5 justify-end">
               {(dentitionMode === 'adult' ? ADULT_LOWER_RIGHT : PRIMARY_LOWER_RIGHT).map((id) => (
@@ -923,10 +926,10 @@ export const GeometricOdontogram: React.FC<GeometricOdontogramProps> = ({
             </div>
 
             {/* Orta Hat Çizgisi (Midline) */}
-            <div className="flex flex-col items-center mx-1 sm:mx-2 text-neutral-400 dark:text-neutral-600">
-              <div className="w-0.5 h-16 bg-emerald-500/30 dark:bg-emerald-400/30 rounded-full" />
-              <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 my-0.5">|</span>
-              <div className="w-0.5 h-16 bg-emerald-500/30 dark:bg-emerald-400/30 rounded-full" />
+            <div className="flex flex-col items-center mx-1 sm:mx-2 text-text-icon-muted dark:text-neutral-border-strong">
+              <div className="w-0.5 h-16 bg-status-success-dot/30 rounded-full" />
+              <span className="text-[10px] font-bold text-status-success-dot my-0.5">|</span>
+              <div className="w-0.5 h-16 bg-status-success-dot/30 rounded-full" />
             </div>
 
             {/* 3. Çeyrek (Hasta Solu) */}
@@ -945,25 +948,27 @@ export const GeometricOdontogram: React.FC<GeometricOdontogramProps> = ({
             </div>
           </div>
 
-          <div className="w-full flex items-center justify-between text-xs font-semibold text-neutral-500 dark:text-neutral-400 mt-2 px-2">
+          <div className="w-full flex items-center justify-between text-xs font-semibold text-status-neutral-dot dark:text-text-secondary mt-2 px-2">
             <span className="flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-emerald-500" />
+              <span className="w-2 h-2 rounded-full bg-status-success-dot" />
               SAĞ (4. Çeyrek)
             </span>
-            <span className="uppercase tracking-widest text-[11px] font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-100/70 dark:bg-emerald-950/60 px-3 py-0.5 rounded-md">
+            <span className="uppercase tracking-widest text-[11px] font-bold text-status-success-text dark:text-status-success-dot bg-status-success-bg/70 dark:bg-neutral-grid/60 px-3 py-0.5 rounded-md">
               ALT ÇENE (MANDİBULA)
             </span>
             <span className="flex items-center gap-1.5">
               SOL (3. Çeyrek)
-              <span className="w-2 h-2 rounded-full bg-emerald-500" />
+              <span className="w-2 h-2 rounded-full bg-status-success-dot" />
             </span>
           </div>
         </div>
+        </div>
+        </FitToWidth>
       </div>
 
       {/* ── 4. DETAY PANELİ & HIZLI SEÇİM ARAÇLARI (SEÇİLİ DİŞ) ── */}
       {selectedToothId && activeToothState && (
-        <div className="p-4 sm:p-5 border-t border-neutral-200 dark:border-[#243B2F] bg-neutral-50/80 dark:bg-[#121A15]">
+        <div className="p-4 sm:p-5 border-t border-neutral-border bg-neutral-surface/80 dark:bg-neutral-surface">
           <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
             {/* Sol Taraf: Diş Bilgisi & Büyük Hedef Görünümü */}
             <div className="flex items-center gap-4">
@@ -980,15 +985,15 @@ export const GeometricOdontogram: React.FC<GeometricOdontogramProps> = ({
 
               <div>
                 <div className="flex items-center gap-2">
-                  <span className="text-xl font-bold text-emerald-700 dark:text-emerald-400">
+                  <span className="text-xl font-bold text-status-success-text dark:text-status-success-dot">
                     Diş #{selectedToothId}
                   </span>
-                  <span className="text-sm font-medium text-neutral-700 dark:text-neutral-300">
+                  <span className="text-sm font-medium text-text-body">
                     {TOOTH_NAMES[selectedToothId]}
                   </span>
                 </div>
 
-                <div className="flex items-center gap-2 mt-1 text-xs text-neutral-500 dark:text-neutral-400 flex-wrap">
+                <div className="flex items-center gap-2 mt-1 text-xs text-status-neutral-dot dark:text-text-secondary flex-wrap">
                   <span>Yüzeyler:</span>
                   {(['M', 'D', 'O', 'B', 'L'] as ToothSurface[]).map((surf) => {
                     const status = activeToothState.surfaces[surf];
@@ -999,10 +1004,10 @@ export const GeometricOdontogram: React.FC<GeometricOdontogramProps> = ({
                         key={surf}
                         className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${
                           isDecay
-                            ? 'bg-red-100 text-red-700 dark:bg-red-950/60 dark:text-red-300'
+                            ? 'bg-status-danger-bg text-status-danger-text dark:bg-event-red-bg/60'
                             : isFilling
-                            ? 'bg-blue-100 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300'
-                            : 'bg-neutral-200 dark:bg-[#1E2E25] text-neutral-600 dark:text-neutral-400'
+                            ? 'bg-status-info-bg text-status-info-dot dark:bg-event-purple-bg/60 dark:text-status-info-text'
+                            : 'bg-neutral-glass text-status-neutral-text dark:text-text-secondary'
                         }`}
                         title={`${surf}: ${SURFACE_DESCRIPTIONS[surf].full}`}
                       >
@@ -1018,7 +1023,7 @@ export const GeometricOdontogram: React.FC<GeometricOdontogramProps> = ({
             {!readOnly && (
               <div className="flex flex-col gap-2 w-full lg:w-auto">
                 <div className="flex items-center gap-1.5 flex-wrap">
-                  <span className="text-xs font-semibold text-neutral-600 dark:text-neutral-300 mr-1">
+                  <span className="text-xs font-semibold text-status-neutral-text dark:text-text-body mr-1">
                     Hızlı Seçim:
                   </span>
 
@@ -1026,7 +1031,7 @@ export const GeometricOdontogram: React.FC<GeometricOdontogramProps> = ({
                   <button
                     type="button"
                     onClick={() => applySurfacePreset(['M', 'O', 'D'], 'decay_planned')}
-                    className="px-2.5 py-1 text-xs font-semibold rounded-lg bg-white dark:bg-[#1E2E25] hover:bg-neutral-100 dark:hover:bg-[#25392E] text-neutral-800 dark:text-neutral-200 border border-neutral-300 dark:border-[#2B3F33] transition-colors shadow-2xs"
+                    className="px-2.5 py-1 text-xs font-semibold rounded-lg bg-neutral-white hover:bg-neutral-surface dark:hover:bg-neutral-border text-text-primary dark:text-green-50 border border-sidebar-text dark:border-neutral-border transition-colors shadow-2xs"
                     title="Mezial-Oklüzal-Distal Çürük Ekle"
                   >
                     MOD Çürük
@@ -1036,7 +1041,7 @@ export const GeometricOdontogram: React.FC<GeometricOdontogramProps> = ({
                   <button
                     type="button"
                     onClick={() => applySurfacePreset(['M', 'O'], 'decay_planned')}
-                    className="px-2 py-1 text-xs font-semibold rounded-lg bg-white dark:bg-[#1E2E25] hover:bg-neutral-100 dark:hover:bg-[#25392E] text-neutral-800 dark:text-neutral-200 border border-neutral-300 dark:border-[#2B3F33] transition-colors shadow-2xs"
+                    className="px-2 py-1 text-xs font-semibold rounded-lg bg-neutral-white hover:bg-neutral-surface dark:hover:bg-neutral-border text-text-primary dark:text-green-50 border border-sidebar-text dark:border-neutral-border transition-colors shadow-2xs"
                   >
                     MO
                   </button>
@@ -1045,7 +1050,7 @@ export const GeometricOdontogram: React.FC<GeometricOdontogramProps> = ({
                   <button
                     type="button"
                     onClick={() => applySurfacePreset(['D', 'O'], 'decay_planned')}
-                    className="px-2 py-1 text-xs font-semibold rounded-lg bg-white dark:bg-[#1E2E25] hover:bg-neutral-100 dark:hover:bg-[#25392E] text-neutral-800 dark:text-neutral-200 border border-neutral-300 dark:border-[#2B3F33] transition-colors shadow-2xs"
+                    className="px-2 py-1 text-xs font-semibold rounded-lg bg-neutral-white hover:bg-neutral-surface dark:hover:bg-neutral-border text-text-primary dark:text-green-50 border border-sidebar-text dark:border-neutral-border transition-colors shadow-2xs"
                   >
                     DO
                   </button>
@@ -1054,7 +1059,7 @@ export const GeometricOdontogram: React.FC<GeometricOdontogramProps> = ({
                   <button
                     type="button"
                     onClick={() => applySurfacePreset(['O'], 'decay_planned')}
-                    className="px-2 py-1 text-xs font-semibold rounded-lg bg-white dark:bg-[#1E2E25] hover:bg-neutral-100 dark:hover:bg-[#25392E] text-neutral-800 dark:text-neutral-200 border border-neutral-300 dark:border-[#2B3F33] transition-colors shadow-2xs"
+                    className="px-2 py-1 text-xs font-semibold rounded-lg bg-neutral-white hover:bg-neutral-surface dark:hover:bg-neutral-border text-text-primary dark:text-green-50 border border-sidebar-text dark:border-neutral-border transition-colors shadow-2xs"
                   >
                     Oklüzal (O)
                   </button>
@@ -1063,7 +1068,7 @@ export const GeometricOdontogram: React.FC<GeometricOdontogramProps> = ({
                   <button
                     type="button"
                     onClick={() => applySurfacePreset(['M', 'D', 'O', 'B', 'L'], 'decay_planned')}
-                    className="px-2.5 py-1 text-xs font-semibold rounded-lg bg-white dark:bg-[#1E2E25] hover:bg-neutral-100 dark:hover:bg-[#25392E] text-neutral-800 dark:text-neutral-200 border border-neutral-300 dark:border-[#2B3F33] transition-colors shadow-2xs"
+                    className="px-2.5 py-1 text-xs font-semibold rounded-lg bg-neutral-white hover:bg-neutral-surface dark:hover:bg-neutral-border text-text-primary dark:text-green-50 border border-sidebar-text dark:border-neutral-border transition-colors shadow-2xs"
                   >
                     Tüm Yüzeyler
                   </button>
@@ -1072,7 +1077,7 @@ export const GeometricOdontogram: React.FC<GeometricOdontogramProps> = ({
                   <button
                     type="button"
                     onClick={clearSelectedToothSurfaces}
-                    className="px-2.5 py-1 text-xs font-semibold rounded-lg bg-white dark:bg-[#1E2E25] hover:bg-red-50 dark:hover:bg-red-950/30 text-red-600 dark:text-red-400 border border-neutral-300 dark:border-[#2B3F33] transition-colors shadow-2xs"
+                    className="px-2.5 py-1 text-xs font-semibold rounded-lg bg-neutral-white hover:bg-neutral-surface dark:hover:bg-event-red-bg/30 text-status-danger-text border border-sidebar-text dark:border-neutral-border transition-colors shadow-2xs"
                   >
                     Yüzeyleri Temizle
                   </button>
@@ -1080,7 +1085,7 @@ export const GeometricOdontogram: React.FC<GeometricOdontogramProps> = ({
 
                 {/* Özel Durumlar (Kanal, Kron, İmplant, Eksik) */}
                 <div className="flex items-center gap-1.5 flex-wrap">
-                  <span className="text-xs font-semibold text-neutral-600 dark:text-neutral-300 mr-1">
+                  <span className="text-xs font-semibold text-status-neutral-text dark:text-text-body mr-1">
                     Durum:
                   </span>
 
@@ -1089,8 +1094,8 @@ export const GeometricOdontogram: React.FC<GeometricOdontogramProps> = ({
                     onClick={() => setSelectedToothCondition('root_canal')}
                     className={`px-2.5 py-1 text-xs font-medium rounded-lg border transition-all ${
                       activeToothState.condition === 'root_canal'
-                        ? 'bg-purple-600 text-white border-purple-700 shadow-xs'
-                        : 'bg-purple-50 dark:bg-purple-950/30 text-purple-700 dark:text-purple-300 border-purple-200 dark:border-purple-900/50 hover:bg-purple-100'
+                        ? 'bg-status-info-dot text-white border-status-info-dot shadow-xs dark:text-neutral-bg'
+                        : 'bg-neutral-surface dark:bg-event-purple-bg/30 text-status-info-dot dark:text-status-info-text border-event-purple-bg dark:border-event-purple-border/50 hover:bg-status-info-bg'
                     }`}
                   >
                     Kanal Tedavisi (Mor)
@@ -1101,8 +1106,8 @@ export const GeometricOdontogram: React.FC<GeometricOdontogramProps> = ({
                     onClick={() => setSelectedToothCondition('crown')}
                     className={`px-2.5 py-1 text-xs font-medium rounded-lg border transition-all ${
                       activeToothState.condition === 'crown'
-                        ? 'bg-amber-500 text-white border-amber-600 shadow-xs'
-                        : 'bg-amber-50 dark:bg-amber-950/30 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-900/50 hover:bg-amber-100'
+                        ? 'bg-event-yellow-border text-white border-status-warning-dot shadow-xs'
+                        : 'bg-neutral-surface dark:bg-event-red-bg/30 text-status-danger-text dark:text-status-warning-text border-event-yellow-border dark:border-event-red-border/50 hover:bg-event-yellow-bg'
                     }`}
                   >
                     Kron Kaplama (Altın)
@@ -1113,8 +1118,8 @@ export const GeometricOdontogram: React.FC<GeometricOdontogramProps> = ({
                     onClick={() => setSelectedToothCondition('implant')}
                     className={`px-2.5 py-1 text-xs font-medium rounded-lg border transition-all ${
                       activeToothState.condition === 'implant'
-                        ? 'bg-slate-600 text-white border-slate-700 shadow-xs'
-                        : 'bg-slate-100 dark:bg-slate-900/40 text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-800 hover:bg-slate-200'
+                        ? 'bg-status-neutral-text text-white border-green-600 shadow-xs dark:text-neutral-bg'
+                        : 'bg-neutral-bg dark:bg-neutral-bg/40 text-text-body border-neutral-border-strong dark:border-event-purple-bg hover:bg-status-info-bg'
                     }`}
                   >
                     İmplant (Gri)
@@ -1125,8 +1130,8 @@ export const GeometricOdontogram: React.FC<GeometricOdontogramProps> = ({
                     onClick={() => setSelectedToothCondition('missing')}
                     className={`px-2.5 py-1 text-xs font-medium rounded-lg border transition-all ${
                       activeToothState.condition === 'missing'
-                        ? 'bg-red-600 text-white border-red-700 shadow-xs'
-                        : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 border-neutral-300 dark:border-neutral-700 hover:bg-neutral-200'
+                        ? 'bg-status-danger-text text-white border-status-danger-text shadow-xs dark:text-neutral-bg'
+                        : 'bg-neutral-surface dark:bg-neutral-glass text-text-body border-sidebar-text dark:border-green-600 hover:bg-neutral-grid'
                     }`}
                   >
                     Eksik Diş (X)
@@ -1139,13 +1144,13 @@ export const GeometricOdontogram: React.FC<GeometricOdontogramProps> = ({
       )}
 
       {/* ── 5. ALT BİLGİ & YÜZEY LEJANTI ── */}
-      <div className="flex flex-wrap items-center justify-between gap-4 p-4 border-t border-neutral-200 dark:border-[#243B2F] bg-white dark:bg-[#15221B] text-xs text-neutral-600 dark:text-neutral-400">
+      <div className="flex flex-wrap items-center justify-between gap-4 p-4 border-t border-neutral-border bg-neutral-white text-xs text-status-neutral-text dark:text-text-secondary">
         {/* Yüzey Tanımları */}
         <div className="flex items-center gap-3 flex-wrap">
-          <span className="font-semibold text-neutral-800 dark:text-neutral-200">Yüzey Kodları:</span>
+          <span className="font-semibold text-text-primary dark:text-green-50">Yüzey Kodları:</span>
           {Object.entries(SURFACE_DESCRIPTIONS).map(([code, item]) => (
             <div key={code} className="flex items-center gap-1">
-              <span className="font-bold text-neutral-900 dark:text-white px-1.5 py-0.5 rounded bg-neutral-100 dark:bg-[#1E2E25] border border-neutral-200 dark:border-[#2B3F33]">
+              <span className="font-bold text-green-900 dark:text-text-primary px-1.5 py-0.5 rounded bg-neutral-white border border-neutral-border">
                 {code}
               </span>
               <span>{item.name}</span>
@@ -1156,23 +1161,23 @@ export const GeometricOdontogram: React.FC<GeometricOdontogramProps> = ({
         {/* Renk Lejantı */}
         <div className="flex items-center gap-3 flex-wrap ml-auto">
           <div className="flex items-center gap-1.5">
-            <span className="w-3 h-3 rounded-full bg-blue-500" />
+            <span className="w-3 h-3 rounded-full bg-status-info-dot" />
             <span>Mevcut Dolgu</span>
           </div>
           <div className="flex items-center gap-1.5">
-            <span className="w-3 h-3 rounded-full bg-red-500" />
+            <span className="w-3 h-3 rounded-full bg-status-danger-text" />
             <span>Planlanan / Çürük</span>
           </div>
           <div className="flex items-center gap-1.5">
-            <span className="w-3 h-3 rounded-full bg-purple-600" />
+            <span className="w-3 h-3 rounded-full bg-status-info-dot" />
             <span>Kanal Tedavisi</span>
           </div>
           <div className="flex items-center gap-1.5">
-            <span className="w-3 h-3 rounded-full bg-amber-500" />
+            <span className="w-3 h-3 rounded-full bg-event-yellow-border" />
             <span>Kron</span>
           </div>
           <div className="flex items-center gap-1.5">
-            <span className="w-3 h-3 rounded-full bg-slate-500" />
+            <span className="w-3 h-3 rounded-full bg-status-info-dot" />
             <span>İmplant</span>
           </div>
         </div>
