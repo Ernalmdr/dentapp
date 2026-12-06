@@ -15,6 +15,7 @@ import {
 } from "drizzle-orm/pg-core";
 import type { UnitConversion } from "../lib/stock";
 import type { PrescriptionLine } from "../lib/prescription";
+import { CONSENT_STATUSES, CONTRACT_STATUSES } from "../lib/documents";
 
 // ============================================================
 // Auth tables (shape required by Better Auth)
@@ -582,6 +583,67 @@ export const prescriptions = pgTable(
   (t) => [
     uniqueIndex("prescriptions_clinic_number_idx").on(t.clinicId, t.number),
     index("prescriptions_patient_idx").on(t.clinicId, t.patientId, t.prescribedAt),
+  ],
+);
+
+export const consentStatusEnum = pgEnum("consent_status", CONSENT_STATUSES);
+
+// Aydınlatılmış onam formları. Signing is recorded as a status and type; no signature image yet.
+export const consentForms = pgTable(
+  "consent_forms",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    clinicId: clinicId(),
+    patientId: uuid("patient_id")
+      .notNull()
+      .references(() => patients.id, { onDelete: "cascade" }),
+    number: text("number").notNull(),
+    treatmentType: text("treatment_type").notNull(),
+    treatmentCategory: text("treatment_category").notNull(),
+    riskLevel: text("risk_level").notNull(),
+    dentistId: text("dentist_id").references(() => user.id, { onDelete: "set null" }),
+    status: consentStatusEnum("status").notNull().default("Bekliyor"),
+    signatureType: text("signature_type"),
+    signedAt: timestamp("signed_at", { withTimezone: true }),
+    notes: text("notes"),
+    createdBy: text("created_by").references(() => user.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("consent_forms_clinic_number_idx").on(t.clinicId, t.number),
+    index("consent_forms_patient_idx").on(t.clinicId, t.patientId),
+  ],
+);
+
+export const contractStatusEnum = pgEnum("contract_status", CONTRACT_STATUSES);
+
+// Treatment / installment contracts, warranties and KVKK consents given to a patient.
+export const contracts = pgTable(
+  "contracts",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    clinicId: clinicId(),
+    patientId: uuid("patient_id")
+      .notNull()
+      .references(() => patients.id, { onDelete: "cascade" }),
+    number: text("number").notNull(),
+    contractType: text("contract_type").notNull(),
+    treatmentScope: text("treatment_scope").notNull(),
+    dentistId: text("dentist_id").references(() => user.id, { onDelete: "set null" }),
+    totalKurus: integer("total_kurus").notNull().default(0),
+    downPaymentKurus: integer("down_payment_kurus").notNull().default(0),
+    installmentCount: integer("installment_count").notNull().default(1),
+    warrantyPeriod: text("warranty_period"),
+    startDate: date("start_date").notNull(),
+    status: contractStatusEnum("status").notNull().default("Onay Bekliyor"),
+    signedDigitally: boolean("signed_digitally").notNull().default(false),
+    notes: text("notes"),
+    createdBy: text("created_by").references(() => user.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("contracts_clinic_number_idx").on(t.clinicId, t.number),
+    index("contracts_patient_idx").on(t.clinicId, t.patientId),
   ],
 );
 

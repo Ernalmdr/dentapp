@@ -1,0 +1,54 @@
+// Onam formları and sözleşmeler: shapes shared by the pages and the server.
+// Patient name, TC and phone come from the patient record; dates are ISO strings.
+
+export const CONSENT_CATEGORIES = ["İmplantoloji", "Endodonti", "Çene Cerrahisi", "Anestezi", "Ortodonti", "Pedodonti"] as const;
+export const CONSENT_STATUSES = ["Bekliyor", "İmzalandı", "İptal Edildi"] as const;
+export const SIGNATURE_TYPES = ["Dijital Tablet", "SMS Onay Kodu", "Islak İmza"] as const;
+export const RISK_LEVELS = ["Yüksek Risk", "Standart Risk", "Düşük Risk"] as const;
+
+export const CONTRACT_TYPES = ["Tedavi Sözleşmesi", "Taksitli Ödeme Anlaşması", "Garanti Sertifikası", "KVKK & Açık Rıza"] as const;
+export const CONTRACT_STATUSES = ["Onay Bekliyor", "Yürürlükte", "Tamamlandı", "Feshedildi"] as const;
+
+interface PatientRef {
+  patientId: string;
+  patientName: string;
+  patientTc: string;
+  patientPhone: string;
+  dentistId?: string;
+  doctorName: string;
+}
+
+export interface ConsentForm extends PatientRef {
+  id: string;
+  protocolNo: string;
+  treatmentType: string;
+  treatmentCategory: (typeof CONSENT_CATEGORIES)[number];
+  createdAt: string;
+  signedAt?: string;
+  status: (typeof CONSENT_STATUSES)[number];
+  signatureType?: (typeof SIGNATURE_TYPES)[number];
+  riskLevel: (typeof RISK_LEVELS)[number];
+  notes?: string;
+}
+
+export interface ContractRecord extends PatientRef {
+  id: string;
+  contractNo: string;
+  contractType: (typeof CONTRACT_TYPES)[number];
+  treatmentScope: string;
+  totalAmount: number;
+  installmentCount: number;
+  downPayment: number;
+  warrantyPeriod?: string;
+  /** YYYY-MM-DD */
+  startDate: string;
+  status: (typeof CONTRACT_STATUSES)[number];
+  isSignedDigitally: boolean;
+  notes?: string;
+}
+
+/** "22.11.2026 10:15" in clinic time for an ISO timestamp. */
+export function formatDateTime(iso: string): string {
+  const local = new Date(new Date(iso).getTime() + 3 * 60 * 60 * 1000).toISOString();
+  return `${local.slice(8, 10)}.${local.slice(5, 7)}.${local.slice(0, 4)} ${local.slice(11, 16)}`;
+}
