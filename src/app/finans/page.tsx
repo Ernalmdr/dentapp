@@ -37,6 +37,7 @@ import { toDayAndTime } from "@/lib/calendar-week";
 import type { Expense, ExpenseStatus, FinanceMovement, PaymentMethod } from "@/lib/finance";
 import { useFinance } from "@/lib/finance-client";
 import { useHydrated } from "@/lib/use-local-storage";
+import { useAuth } from "@/lib/auth-context";
 
 /** A Hareketler table row: a movement from the API in the page's display format. */
 interface Transaction {
@@ -66,6 +67,7 @@ const toRow = (m: FinanceMovement): Transaction => ({
 const clinicToday = () => toDayAndTime(new Date()).date;
 
 export default function FinansPage() {
+  const { user } = useAuth();
   const { showToast, openPrintPreview } = useModal();
   const [activeTab, setActiveTab] = useState<"gider-karti" | "hareketler">("gider-karti");
   const { expenses, overview, suppliers, saveExpense, deleteExpense } = useFinance();
@@ -302,7 +304,7 @@ export default function FinansPage() {
       title: "Resmi Kasa & Gün Sonu Hesap Özeti",
       patientName: "DentaSphere Klinik Muhasebesi",
       date: new Date().toLocaleDateString("tr-TR"),
-      doctorName: "Dr. Selin Yılmaz",
+      doctorName: user.name,
       total: netKasa,
       items: filtered.slice(0, 10).map((t) => ({
         name: `${t.patientName} (${t.category})`,

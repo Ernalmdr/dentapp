@@ -9,8 +9,6 @@ import {
   List,
   LayoutGrid,
   MoreHorizontal,
-  ChevronLeft,
-  ChevronRight,
   X,
   Phone,
   User,
@@ -30,6 +28,7 @@ import StatusBadge from "@/components/ui/StatusBadge";
 import EmptyState from "@/components/ui/EmptyState";
 import BannerHeader from "@/components/layout/BannerHeader";
 import { useModal } from "@/components/modals/ModalContext";
+import { useAuth } from "@/lib/auth-context";
 
 type TabKey = "all" | "Aktif Tedavi" | "Takip" | "Arşiv";
 type ViewMode = "list" | "grid";
@@ -37,15 +36,19 @@ type ViewMode = "list" | "grid";
 interface TabItem {
   key: TabKey;
   label: string;
-  count: string;
 }
 
 const TABS: TabItem[] = [
-  { key: "all", label: "Tüm Hastalar", count: "1.248" },
-  { key: "Aktif Tedavi", label: "Aktif Tedavi", count: "312" },
-  { key: "Takip", label: "Takip", count: "164" },
-  { key: "Arşiv", label: "Arşiv", count: "72" },
+  { key: "all", label: "Tüm Hastalar" },
+  { key: "Aktif Tedavi", label: "Aktif Tedavi" },
+  { key: "Takip", label: "Takip" },
+  { key: "Arşiv", label: "Arşiv" },
 ];
+
+/** "2026-09" → "Eylül 2026" */
+function monthLabel(month: string): string {
+  return new Date(`${month}-01T12:00:00`).toLocaleDateString("tr-TR", { month: "long", year: "numeric" });
+}
 
 const AVATAR_COLORS = [
   { bg: "bg-neutral-bg", text: "text-status-success-text" }, // sage/green
@@ -69,6 +72,7 @@ function getInitials(firstName: string, lastName: string): string {
 }
 
 export default function HastalarPage() {
+  const { user } = useAuth();
   const { openAppointmentModal } = useModal();
   const { patients: patientList } = usePatients();
   const [activeTab, setActiveTab] = useState<TabKey>("all");
@@ -81,7 +85,6 @@ export default function HastalarPage() {
   const [activeMenuId, setActiveMenuId] = useState<string | null>(null);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [previewPatient, setPreviewPatient] = useState<Patient | null>(null);
-  const [currentPage, setCurrentPage] = useState(1);
   const [feedbackMessage, setFeedbackMessage] = useState<string | null>(null);
 
   // New Patient Form State
@@ -102,6 +105,18 @@ export default function HastalarPage() {
       setFeedbackMessage(null);
     }, 3500);
   };
+
+  const tabCounts = useMemo(() => {
+    const counts: Record<string, number> = { all: patientList.length };
+    for (const p of patientList) counts[p.status] = (counts[p.status] ?? 0) + 1;
+    return counts;
+  }, [patientList]);
+
+  // Registration months present in the list, newest first (YYYY-MM).
+  const registrationMonths = useMemo(
+    () => [...new Set(patientList.map((p) => p.registrationDate.slice(0, 7)))].sort().reverse(),
+    [patientList],
+  );
 
   // Filter Logic
   const filteredPatients = useMemo(() => {
@@ -139,14 +154,8 @@ export default function HastalarPage() {
       }
 
       // Registration Date filter
-      if (dateFilter) {
-        const regDate = patient.registrationDate; // YYYY-MM-DD
-        if (dateFilter === "eylul-2026" && !regDate.startsWith("2026-09")) {
-          return false;
-        }
-        if (dateFilter === "agustos-2026" && !regDate.startsWith("2026-08")) {
-          return false;
-        }
+      if (dateFilter && !patient.registrationDate.startsWith(dateFilter)) {
+        return false;
       }
 
       return true;
@@ -209,9 +218,7 @@ export default function HastalarPage() {
         phone: newPatient.phone.trim(),
         status: newPatient.status,
         lastTreatment: newPatient.lastTreatment,
-        dentist: "Dr. Selin Yılmaz",
-        city: "İstanbul",
-        district: "Kadıköy",
+        dentist: user.name,
         country: "Türkiye",
       });
     } catch (err) {
@@ -294,7 +301,7 @@ export default function HastalarPage() {
                       : "bg-neutral-track text-text-secondary"
                   )}
                 >
-                  {tab.count}
+                  {(tabCounts[tab.key] ?? 0).toLocaleString("tr-TR")}
                 </span>
               </button>
             );
@@ -375,8 +382,11 @@ export default function HastalarPage() {
             className="h-10 w-full appearance-none rounded-lg border border-neutral-border bg-neutral-white pl-9 pr-7 text-sm text-text-body outline-none transition-colors hover:border-highlight-price-border focus:border-green-800 focus:ring-1 focus:ring-green-800"
           >
             <option value="">Kayıt Tarihi</option>
-            <option value="eylul-2026">Eylül 2026</option>
-            <option value="agustos-2026">Ağustos 2026</option>
+            {registrationMonths.map((month) => (
+              <option key={month} value={month}>
+                {monthLabel(month)}
+              </option>
+            ))}
           </select>
           <div className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] text-text-secondary">
             ▼
@@ -653,91 +663,11 @@ export default function HastalarPage() {
             </table>
           </div>
 
-          {/* 5. Pagination (at bottom of table card) */}
+          {/* 5. Footer: patient count */}
           <div className="flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-neutral-border px-6 py-4 bg-neutral-surface">
-            {/* Left: Text */}
             <p className="text-xs text-text-secondary font-medium">
-              1.248 hasta arasından 1 – {filteredPatients.length} görüntüleniyor
+              {patientList.length.toLocaleString("tr-TR")} hasta arasından {filteredPatients.length.toLocaleString("tr-TR")} hasta görüntüleniyor
             </p>
-
-            {/* Right: < 1 2 3 ... 250 > Navigation */}
-            <div className="flex items-center gap-1">
-              <button
-                type="button"
-                onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                disabled={currentPage === 1}
-                className="flex h-8 w-8 items-center justify-center rounded-lg border border-neutral-border text-text-secondary hover:bg-neutral-track hover:text-text-primary disabled:opacity-40 disabled:pointer-events-none transition-colors cursor-pointer"
-                aria-label="Önceki Sayfa"
-              >
-                <ChevronLeft className="h-4 w-4" />
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setCurrentPage(1)}
-                className={cn(
-                  "flex h-8 w-8 items-center justify-center rounded-full text-xs font-semibold transition-all cursor-pointer",
-                  currentPage === 1
-                    ? "bg-green-800 text-white shadow-xs"
-                    : "text-text-body hover:bg-neutral-track"
-                )}
-              >
-                1
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setCurrentPage(2)}
-                className={cn(
-                  "flex h-8 w-8 items-center justify-center rounded-full text-xs font-medium transition-all cursor-pointer",
-                  currentPage === 2
-                    ? "bg-green-800 text-white shadow-xs"
-                    : "text-text-body hover:bg-neutral-track"
-                )}
-              >
-                2
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setCurrentPage(3)}
-                className={cn(
-                  "flex h-8 w-8 items-center justify-center rounded-full text-xs font-medium transition-all cursor-pointer",
-                  currentPage === 3
-                    ? "bg-green-800 text-white shadow-xs"
-                    : "text-text-body hover:bg-neutral-track"
-                )}
-              >
-                3
-              </button>
-
-              <span className="flex h-8 w-5 items-center justify-center text-xs text-text-secondary">
-                ...
-              </span>
-
-              <button
-                type="button"
-                onClick={() => setCurrentPage(250)}
-                className={cn(
-                  "flex h-8 w-8 items-center justify-center rounded-full text-xs font-medium transition-all cursor-pointer",
-                  currentPage === 250
-                    ? "bg-green-800 text-white shadow-xs"
-                    : "text-text-body hover:bg-neutral-track"
-                )}
-              >
-                250
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setCurrentPage((p) => Math.min(250, p + 1))}
-                disabled={currentPage === 250}
-                className="flex h-8 w-8 items-center justify-center rounded-lg border border-neutral-border text-text-secondary hover:bg-neutral-track hover:text-text-primary disabled:opacity-40 disabled:pointer-events-none transition-colors cursor-pointer"
-                aria-label="Sonraki Sayfa"
-              >
-                <ChevronRight className="h-4 w-4" />
-              </button>
-            </div>
           </div>
         </div>
       ) : (
@@ -826,55 +756,11 @@ export default function HastalarPage() {
             })}
           </div>
 
-          {/* Pagination for Grid View */}
+          {/* Patient count for Grid View */}
           <div className="flex flex-col sm:flex-row items-center justify-between gap-4 rounded-xl border border-neutral-border bg-neutral-surface px-6 py-4 shadow-xs">
             <p className="text-xs text-text-secondary font-medium">
-              1.248 hasta arasından 1 – {filteredPatients.length} görüntüleniyor
+              {patientList.length.toLocaleString("tr-TR")} hasta arasından {filteredPatients.length.toLocaleString("tr-TR")} hasta görüntüleniyor
             </p>
-            <div className="flex items-center gap-1">
-              <button
-                type="button"
-                onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                disabled={currentPage === 1}
-                className="flex h-8 w-8 items-center justify-center rounded-lg border border-neutral-border text-text-secondary hover:bg-neutral-track disabled:opacity-40 cursor-pointer"
-              >
-                <ChevronLeft className="h-4 w-4" />
-              </button>
-              <button
-                type="button"
-                className="flex h-8 w-8 items-center justify-center rounded-full bg-green-800 text-xs font-semibold text-white shadow-xs"
-              >
-                1
-              </button>
-              <button
-                type="button"
-                className="flex h-8 w-8 items-center justify-center rounded-full text-xs font-medium text-text-body hover:bg-neutral-track"
-              >
-                2
-              </button>
-              <button
-                type="button"
-                className="flex h-8 w-8 items-center justify-center rounded-full text-xs font-medium text-text-body hover:bg-neutral-track"
-              >
-                3
-              </button>
-              <span className="flex h-8 w-5 items-center justify-center text-xs text-text-secondary">
-                ...
-              </span>
-              <button
-                type="button"
-                className="flex h-8 w-8 items-center justify-center rounded-full text-xs font-medium text-text-body hover:bg-neutral-track"
-              >
-                250
-              </button>
-              <button
-                type="button"
-                onClick={() => setCurrentPage((p) => Math.min(250, p + 1))}
-                className="flex h-8 w-8 items-center justify-center rounded-lg border border-neutral-border text-text-secondary hover:bg-neutral-track cursor-pointer"
-              >
-                <ChevronRight className="h-4 w-4" />
-              </button>
-            </div>
           </div>
         </div>
       )}
@@ -1139,7 +1025,7 @@ export default function HastalarPage() {
               <div className="flex justify-between py-1 border-b border-neutral-border/60">
                 <span className="text-text-secondary text-xs font-medium">Sorumlu Hekim:</span>
                 <span className="text-xs text-text-body">
-                  {previewPatient.dentist || "Dr. Selin Yılmaz"}
+                  {previewPatient.dentist || "—"}
                 </span>
               </div>
               <div className="flex justify-between py-1 border-b border-neutral-border/60">

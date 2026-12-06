@@ -7,12 +7,15 @@ import { useModal } from "./ModalContext";
 import { usePatients } from "@/lib/patients-client";
 import { createAppointment } from "@/lib/appointments-data";
 import { useClinicToday } from "@/lib/use-clinic-today";
+import StaffSelect from "@/components/ui/StaffSelect";
+import { useAuth } from "@/lib/auth-context";
 
 export function AppointmentModal() {
+  const { user } = useAuth();
   const { isAppointmentModalOpen, closeAppointmentModal, appointmentPatientName, showToast } = useModal();
 
   const [patientQuery, setPatientQuery] = useState("");
-  const [selectedDentist, setSelectedDentist] = useState("Dr. Selin Yılmaz");
+  const [selectedDentist, setSelectedDentist] = useState("");
   const [treatment, setTreatment] = useState("Kontrol");
   const today = useClinicToday();
   const [pickedDate, setDate] = useState<string | null>(null);
@@ -73,7 +76,7 @@ export function AppointmentModal() {
         patientId: match?.id,
         patientName: patientQuery.trim(),
         phone: match?.phone,
-        dentist: selectedDentist,
+        dentist: selectedDentist || user.name,
         treatment,
         startsAt: `${date}T${time}:00+03:00`,
         notes: note.trim() || undefined,
@@ -153,15 +156,12 @@ export function AppointmentModal() {
               <label className="block text-xs font-semibold text-text-body mb-1.5">
                 Diş Hekimi
               </label>
-              <select
+              <StaffSelect
+                by="name"
                 value={selectedDentist}
-                onChange={(e) => setSelectedDentist(e.target.value)}
+                onChange={setSelectedDentist}
                 className="w-full h-10 rounded-xl border border-neutral-border bg-neutral-surface/60 dark:bg-neutral-surface text-text-primary px-3 text-sm focus:border-status-success-dot outline-none"
-              >
-                <option value="Dr. Selin Yılmaz" className="dark:bg-neutral-white">Dr. Selin Yılmaz</option>
-                <option value="Dr. Mahir Açıkkalın" className="dark:bg-neutral-white">Dr. Mahir Açıkkalın</option>
-                <option value="Dr. Elif Karaca" className="dark:bg-neutral-white">Dr. Elif Karaca (Ortodonti)</option>
-              </select>
+              />
             </div>
 
             <div>

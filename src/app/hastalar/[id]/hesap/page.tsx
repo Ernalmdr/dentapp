@@ -1,9 +1,10 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useContext, useState } from "react";
 import { useParams } from "next/navigation";
 import { useAuth } from "@/lib/auth-context";
 import { toTrDate, usePatientAccount } from "@/lib/account-client";
+import { CurrentPatientContext } from "@/lib/current-patient";
 import { CHARGED_STATUSES, nextStatuses, type PatientTreatmentStatus } from "@/lib/patient-treatment-status";
 import StatusBadge from "@/components/ui/StatusBadge";
 import EmptyState from "@/components/ui/EmptyState";
@@ -52,11 +53,9 @@ export default function PatientHesapPage() {
   const patientId = params?.id as string | undefined;
   const { showToast, openPrintPreview } = useModal();
 
-  // Initial fallback data
-
-
   // Account data comes from the API; the page keeps its existing row shapes.
   const { user, registeredUsers } = useAuth();
+  const patient = useContext(CurrentPatientContext);
   const account = usePatientAccount(patientId);
   // Every treatment except cancelled ones; only charged ones count toward the totals (server summary).
   const treatments: (TreatmentRecord & { status: PatientTreatmentStatus })[] = account.treatments
@@ -553,9 +552,9 @@ export default function PatientHesapPage() {
                     openPrintPreview({
                       type: "receipt",
                       title: "Tahsilat Dekontu / Makbuz",
-                      patientName: "Tuğçe Üngör",
+                      patientName: patient ? `${patient.firstName} ${patient.lastName}` : "",
                       date: new Date().toLocaleDateString("tr-TR"),
-                      doctorName: "Dr. Selin Yılmaz",
+                      doctorName: user.name,
                       total: totalPaid,
                       items: payments.length > 0 ? payments.map((p) => ({
                         name: `${p.paymentType} Tahsilatı`,

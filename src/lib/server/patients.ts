@@ -4,6 +4,7 @@ import { z } from "zod";
 import { db, schema } from "@/db";
 import type { PatientRow } from "@/db/schema";
 import type { Patient } from "@/lib/types";
+import { ConflictError } from "./errors";
 import { deleteFiles } from "./image-storage";
 import { patientImagePathnames } from "./images";
 
@@ -119,6 +120,13 @@ export async function updatePatient(clinicId: string, id: string, input: z.infer
 
 export async function deletePatient(clinicId: string, id: string): Promise<boolean> {
   if (!z.uuid().safeParse(id).success) return false;
+  // Invoices are legal records and are never deleted (cancelled ones included), so their patient stays.
+  const [invoice] = await db
+    .select({ id: schema.invoices.id })
+    .from(schema.invoices)
+    .where(and(eq(schema.invoices.clinicId, clinicId), eq(schema.invoices.patientId, id)))
+    .limit(1);
+  if (invoice) throw new ConflictError("Faturası olan hasta silinemez. Hastayı arşive alabilirsiniz.");
   const files = await patientImagePathnames(clinicId, id);
   const rows = await db.delete(schema.patients).where(inClinic(clinicId, id)).returning({ id: schema.patients.id });
   if (rows.length > 0) await deleteFiles(files);

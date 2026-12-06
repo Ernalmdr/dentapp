@@ -4,7 +4,6 @@ import React, { Suspense } from "react";
 import { usePathname } from "next/navigation";
 import Sidebar from "@/components/layout/Sidebar";
 import TopBar from "@/components/layout/TopBar";
-import { AuthProvider } from "@/lib/auth-context";
 import { SidebarProvider, useSidebar } from "@/lib/sidebar-context";
 import { DoctorProfileModal } from "@/components/modals/DoctorProfileModal";
 import HelpWidget from "@/components/layout/HelpWidget";
@@ -66,21 +65,19 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
 
 export default function AppShell({ children }: { children: React.ReactNode }) {
   return (
-    <AuthProvider>
-      <SidebarProvider>
-        <Suspense
-          fallback={
-            <div className="flex h-full min-h-screen w-full bg-neutral-bg">
-              {children}
-            </div>
-          }
-        >
-          <AppShellInner>{children}</AppShellInner>
-        </Suspense>
+    <SidebarProvider>
+      <Suspense
+        fallback={
+          <div className="flex h-full min-h-screen w-full bg-neutral-bg">
+            {children}
+          </div>
+        }
+      >
+        <AppShellInner>{children}</AppShellInner>
+      </Suspense>
 
-        {/* Global Doctor Profile Modal */}
-        <DoctorProfileModal />
-      </SidebarProvider>
-    </AuthProvider>
+      {/* Global Doctor Profile Modal */}
+      <DoctorProfileModal />
+    </SidebarProvider>
   );
 }

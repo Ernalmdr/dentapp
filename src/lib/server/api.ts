@@ -22,7 +22,7 @@ function toErrorResponse(err: unknown): Response {
     return NextResponse.json({ error: "Geçersiz veri.", issues: err.issues }, { status: 400 });
   }
   // Unique violations (e.g. duplicate TC Kimlik No)
-  const code = (err as { code?: string; cause?: { code?: string } }).cause?.code ?? (err as { code?: string }).code;
+  const code = postgresErrorCode(err);
   if (code === "23505") {
     return NextResponse.json({ error: "Bu kayıt zaten mevcut." }, { status: 409 });
   }
@@ -32,6 +32,14 @@ function toErrorResponse(err: unknown): Response {
   }
   console.error(err);
   return NextResponse.json({ error: "Sunucu hatası." }, { status: 500 });
+}
+
+/** The Postgres error code (e.g. 23505) anywhere in the error's cause chain; drivers and Drizzle wrap it differently. */
+function postgresErrorCode(err: unknown): string | undefined {
+  for (let e = err as { code?: unknown; cause?: unknown } | undefined, depth = 0; e && depth < 5; e = e.cause as typeof e, depth++) {
+    if (typeof e.code === "string" && /^[0-9A-Z]{5}$/.test(e.code)) return e.code;
+  }
+  return undefined;
 }
 
 /**
