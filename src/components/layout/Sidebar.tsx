@@ -102,18 +102,18 @@ export default function Sidebar() {
               "flex items-center gap-3.5 group min-w-0",
               isCollapsed && "justify-center"
             )}
-            title="Doctrack Ana Sayfa"
+            title="DentaSphere Ana Sayfa"
           >
             <div className="h-[26px] w-[34px] shrink-0 flex items-center justify-center">
               <img
                 src="/images/figma/nav-logo.svg"
-                alt="Doctrack Logo"
+                alt="DentaSphere Logo"
                 className="h-full w-full object-contain"
               />
             </div>
             {!isCollapsed && (
-              <span className="text-[24px] font-medium tracking-[-0.3px] text-white leading-[33.6px] truncate">
-                Doctrack
+              <span className="text-xl font-medium tracking-tight text-white leading-8 truncate">
+                DentaSphere
               </span>
             )}
           </Link>
