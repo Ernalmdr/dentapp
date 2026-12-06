@@ -1,5 +1,6 @@
 "use client";
 
+import { SHOW_SIMULATIONS } from "@/lib/app-mode";
 import React, { useState } from "react";
 import Image from "next/image";
 import {
@@ -82,7 +83,8 @@ export function ImageLightboxModal() {
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
-            {/* AI Diagnose Button */}
+            {/* AI Diagnose Button (yalnızca demo) */}
+            {SHOW_SIMULATIONS && (
             <button
               onClick={handleAiAnalysis}
               disabled={isAiAnalyzing}
@@ -104,6 +106,7 @@ export function ImageLightboxModal() {
                 {isAiAnalyzing ? "Analiz..." : "AI Analiz"}
               </span>
             </button>
+            )}
 
             <button
               onClick={closeLightbox}

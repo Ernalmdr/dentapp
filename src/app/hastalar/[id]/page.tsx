@@ -1,5 +1,6 @@
 "use client";
 
+import { SHOW_SIMULATIONS } from "@/lib/app-mode";
 import React, { useState } from "react";
 import {
   RotateCcw,
@@ -152,7 +153,7 @@ function PatientInfoPageContent() {
     { name: "Fatura", icon: Receipt, action: "invoice" },
     { name: "SMS", icon: Send, action: "sms" },
     { name: "İstirahat Raporu", icon: ClipboardList, action: "report" },
-  ];
+  ].filter((btn) => SHOW_SIMULATIONS || btn.action !== "sms");
 
   return (
     <div className="space-y-6">

@@ -301,8 +301,8 @@ export default function FinansPage() {
   const handlePrintSummary = () => {
     openPrintPreview({
       type: "invoice",
-      title: "Resmi Kasa & Gün Sonu Hesap Özeti",
-      patientName: "DentaSphere Klinik Muhasebesi",
+      title: "Kasa ve Gün Sonu Hesap Özeti",
+      patientName: user.clinicName,
       date: new Date().toLocaleDateString("tr-TR"),
       doctorName: user.name,
       total: netKasa,

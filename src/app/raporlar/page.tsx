@@ -58,7 +58,7 @@ export default function RaporlarPage() {
   const handleExport = () => {
     if (!report) return;
     openPrintPreview({
-      type: "consent",
+      type: "report",
       title: "Klinik Performans Raporu",
       patientName: user.clinicName,
       date: new Date().toLocaleDateString("tr-TR"),

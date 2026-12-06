@@ -1,5 +1,6 @@
 "use client";
 
+import { SHOW_SIMULATIONS } from "@/lib/app-mode";
 import React, { useState, useMemo } from "react";
 import BannerHeader from "@/components/layout/BannerHeader";
 import { useModal } from "@/components/modals/ModalContext";
@@ -452,7 +453,7 @@ export default function SozlesmePage() {
                           </button>
 
                           {/* Request Digital Signature */}
-                          {contract.status === "Onay Bekliyor" && (
+                          {SHOW_SIMULATIONS && contract.status === "Onay Bekliyor" && (
                             <button
                               onClick={() => handleSendDigitalSignRequest(contract)}
                               className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-green-800 hover:bg-green-700 text-white text-xs font-medium transition-colors"

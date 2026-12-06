@@ -7,6 +7,7 @@ import { organization, twoFactor } from "better-auth/plugins";
 import { and, asc, count, eq, gt } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { toTrDate } from "@/lib/calendar-week";
+import { IS_LIVE } from "@/lib/app-mode";
 import { DEMO_EMAIL, isDemoClinicSlug } from "@/lib/demo";
 import { invitationEmail, passwordResetEmail, twoFactorCodeEmail } from "@/lib/email-templates";
 import { ROLE_LABELS, ac, isClinicRole, roles } from "@/lib/permissions";
@@ -138,6 +139,10 @@ export const auth = betterAuth({
   },
   hooks: {
     before: createAuthMiddleware(async (ctx) => {
+      // A live deployment has no public demo account, even if an old demo user is still in the database.
+      if (IS_LIVE && ctx.path === "/sign-in/email" && String(ctx.body?.email ?? "").toLowerCase() === DEMO_EMAIL) {
+        throw new APIError("UNAUTHORIZED", { message: "Invalid email or password", code: "INVALID_EMAIL_OR_PASSWORD" });
+      }
       if (ctx.path === "/request-password-reset" && String(ctx.body?.email ?? "").toLowerCase() === DEMO_EMAIL) {
         throw new APIError("FORBIDDEN", { message: "Demo hesabının şifresi sıfırlanamaz." });
       }

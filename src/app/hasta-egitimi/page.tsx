@@ -1,5 +1,7 @@
 "use client";
 
+import { SHOW_SIMULATIONS } from "@/lib/app-mode";
+import { useAuth } from "@/lib/auth-context";
 import React, { useState, useMemo } from "react";
 import BannerHeader from "@/components/layout/BannerHeader";
 import { useModal } from "@/components/modals/ModalContext";
@@ -175,6 +177,7 @@ const initialGuides: EducationGuide[] = [
 
 export default function HastaEgitimiPage() {
   const { showToast, openSmsModal, openPrintPreview } = useModal();
+  const { user } = useAuth();
   const [guides, setGuides] = useState<EducationGuide[]>(initialGuides);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<string>("Tümü");
@@ -224,10 +227,10 @@ export default function HastaEgitimiPage() {
     if (shareChannel === "whatsapp") {
       // Create WhatsApp message link simulation
       const text = encodeURIComponent(
-        `Sayın ${sharePatientName},\n\nDentaSphere Diş Kliniği hekiminiz tarafından sizin için hazırlanan "${sharingGuide.title}" rehberini iletiyoruz:\n\n` +
+        `Sayın ${sharePatientName},\n\n${user.clinicName} hekiminiz tarafından sizin için hazırlanan "${sharingGuide.title}" rehberini iletiyoruz:\n\n` +
         `Önemli Kurallar:\n` +
         sharingGuide.importantRules.map((r, i) => `${i + 1}. ${r}`).join("\n") +
-        `\n\nDetaylı rehber ve hekim uyarıları için lütfen tıklayınız: https://dentapp.clinic/rehber/${sharingGuide.id}\n\nGeçmiş olsun dileklerimizle,\nDentaSphere Ekibi`
+        `\n\nGeçmiş olsun dileklerimizle,\n${user.clinicName}`
       );
       const cleanPhone = sharePatientPhone.replace(/\D/g, "");
       const waUrl = `https://wa.me/${cleanPhone}?text=${text}`;
@@ -256,7 +259,7 @@ export default function HastaEgitimiPage() {
       title: `${guide.title} — Hasta Bilgilendirme Broşürü`,
       patientName: "Klinik Hasta Nüshası",
       date: new Date().toLocaleDateString("tr-TR"),
-      doctorName: "DentaSphere Hekim Heyeti",
+      doctorName: user.name,
       extraInfo: {
         "Kategori": guide.category,
         "Hedef Kitle": guide.targetAudience,
@@ -632,7 +635,7 @@ export default function HastaEgitimiPage() {
                   <label className="block text-xs font-semibold uppercase text-text-secondary mb-1.5">
                     Gönderim Kanalı
                   </label>
-                  <div className="grid grid-cols-2 gap-2">
+                  <div className={`grid gap-2 ${SHOW_SIMULATIONS ? "grid-cols-2" : "grid-cols-1"}`}>
                     <button
                       type="button"
                       onClick={() => setShareChannel("whatsapp")}
@@ -645,6 +648,7 @@ export default function HastaEgitimiPage() {
                       <MessageSquare className="h-4 w-4" />
                       WhatsApp Mesajı
                     </button>
+                    {SHOW_SIMULATIONS && (
                     <button
                       type="button"
                       onClick={() => setShareChannel("sms")}
@@ -657,6 +661,7 @@ export default function HastaEgitimiPage() {
                       <Send className="h-4 w-4" />
                       Klinik SMS
                     </button>
+                    )}
                   </div>
                 </div>
 
@@ -694,7 +699,7 @@ export default function HastaEgitimiPage() {
                 <div className="rounded-xl bg-neutral-track/60 dark:bg-neutral-track p-3 text-xs text-text-secondary">
                   <p className="font-semibold text-text-primary mb-1">Mesaj Önizleme:</p>
                   <p className="italic">
-                    &quot;Sayın {sharePatientName || "Hasta Adı"}, DentaSphere hekiminiz tarafından sizin için hazırlanan &apos;{sharingGuide.title}&apos; bakım rehberini ekte iletiyoruz...&quot;
+                    &quot;Sayın {sharePatientName || "Hasta Adı"}, {user.clinicName} hekiminiz tarafından sizin için hazırlanan &apos;{sharingGuide.title}&apos; bakım rehberini ekte iletiyoruz...&quot;
                   </p>
                 </div>
 

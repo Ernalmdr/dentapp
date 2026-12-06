@@ -139,7 +139,7 @@ function PatientRecetePageContent() {
   const handlePrint = () => {
     openPrintPreview({
       type: "prescription",
-      title: "T.C. Sağlık Bakanlığı E-Reçete Dökümü",
+      title: "Reçete",
       patientName: fullNameUpper,
       date: toTrDate(tarih),
       doctorName: dishekimi,

@@ -1,5 +1,6 @@
 "use client";
 
+import { SHOW_SIMULATIONS } from "@/lib/app-mode";
 import React, { useState } from "react";
 import NextLink from "next/link";
 import BannerHeader from "@/components/layout/BannerHeader";
@@ -241,7 +242,7 @@ export default function GoruntulerPage() {
                     className="flex items-center gap-1 text-xs font-semibold text-green-800 dark:text-status-success-text hover:underline cursor-pointer"
                   >
                     <Sparkles className="h-3.5 w-3.5" />
-                    Büyüt & AI Analiz
+                    {SHOW_SIMULATIONS ? "Büyüt & AI Analiz" : "Büyüt"}
                   </button>
 
                   <div className="flex items-center gap-1">
