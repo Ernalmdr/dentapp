@@ -304,3 +304,14 @@ body,
 html.dark ::-webkit-scrollbar-thumb {
   background: #325040;
 }
+
+/* iOS Safari, yazı boyutu 16px'ten küçük alanlara dokunulunca sayfayı yakınlaştırır.
+   Telefon genişliğinde form alanları 16px'e çıkarılır; md ve üstünde sınıflardaki boyut geçerlidir.
+   Katmansız kural olduğu için Tailwind yardımcı sınıflarının (text-sm, text-xs) önüne geçer. */
+@media (max-width: 767px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}

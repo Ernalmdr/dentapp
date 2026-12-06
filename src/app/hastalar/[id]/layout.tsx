@@ -200,7 +200,7 @@ function PatientLayoutLoaded({
           </svg>
         </div>
 
-        <div className="relative z-10 flex flex-col justify-between gap-5 md:flex-row md:items-center">
+        <div className="relative z-10 flex flex-col justify-between gap-5 lg:flex-row lg:items-center">
           {/* Left: Avatar + Name + Info Bar */}
           <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 sm:gap-5">
             {/* 76x76px Neutral Circle Avatar with Female Silhouette */}
@@ -229,7 +229,7 @@ function PatientLayoutLoaded({
                 <span className="text-neutral-border-strong">|</span>
                 <span>{patient.gender || "Kadın"}</span>
                 <span className="text-neutral-border-strong">|</span>
-                <span>
+                <span className="whitespace-nowrap">
                   {patient.phone ? formatPhone(patient.phone) : "+90 505 321 45 67"}
                 </span>
               </div>
@@ -242,7 +242,7 @@ function PatientLayoutLoaded({
             <button
               type="button"
               onClick={() => showToast(`✓ ${patient.firstName} ${patient.lastName} bilgileri düzenleme moduna alındı.`, "info")}
-              className="flex w-full sm:w-auto justify-center items-center gap-2 rounded-xl border border-neutral-border bg-neutral-white px-4 py-2.5 text-sm font-medium text-text-primary shadow-2xs transition-colors hover:bg-neutral-bg cursor-pointer"
+              className="flex w-full sm:w-auto justify-center items-center gap-2 whitespace-nowrap rounded-xl border border-neutral-border bg-neutral-white px-4 py-2.5 text-sm font-medium text-text-primary shadow-2xs transition-colors hover:bg-neutral-bg cursor-pointer"
             >
               <Pencil className="h-4 w-4 text-text-secondary" />
               <span>Düzenle</span>
@@ -252,7 +252,7 @@ function PatientLayoutLoaded({
             <button
               type="button"
               onClick={() => openAppointmentModal(`${patient.firstName} ${patient.lastName}`)}
-              className="flex w-full sm:w-auto justify-center items-center gap-2 rounded-xl bg-green-800 px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-green-700 cursor-pointer"
+              className="flex w-full sm:w-auto justify-center items-center gap-2 whitespace-nowrap rounded-xl bg-green-800 px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-green-700 cursor-pointer"
             >
               <Calendar className="h-4 w-4 text-white" />
               <span>Yeni Randevu</span>

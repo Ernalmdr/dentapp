@@ -109,6 +109,7 @@ flex items-center gap-2 rounded-xl bg-neutral-soft px-4 py-2.5 text-sm font-medi
 ```
 h-10 w-full rounded-xl border border-neutral-border bg-neutral-white px-3.5 text-sm text-text-primary placeholder:text-text-placeholder outline-none transition-colors hover:border-neutral-border-strong focus:border-green-800 focus:ring-1 focus:ring-green-800 dark:focus:border-green-400 dark:focus:ring-green-400
 ```
+Telefon genişliğinde (< 768px) form alanlarının yazısı `globals.css` içindeki tek kuralla 16px'e çıkar; iOS Safari'nin odaklanınca sayfayı yakınlaştırmasını önler. Alanlara ayrıca `text-base` yazılmaz.
 Etiket: `text-xs font-semibold text-text-secondary`, alanın üstünde, `mb-1`. Zorunlu alan işareti `text-status-danger-text`. Açma/kapama için `SettingsToggle` kullanılır; checkbox ile taklit edilmez.
 
 **Durum rozeti**: her zaman `StatusBadge` (`rounded-full border px-2.5 py-0.5 text-xs font-semibold` + `h-1.5 w-1.5` nokta). Yeni durum gerekirse `StatusBadge` içindeki haritaya eklenir, yerinde yeni rozet yazılmaz.
@@ -132,6 +133,8 @@ Etiket: `text-xs font-semibold text-text-secondary`, alanın üstünde, `mb-1`. 
 - Uygulama iskeleti `AppShell`: koyu `Sidebar` (`bg-sidebar-bg`, `text-sidebar-text`, seçili öğe `bg-green-700`) + `TopBar` + içerik. Sayfalar bu iskeleti değiştirmez.
 - Her sayfa `BannerHeader` (başlık, açıklama, breadcrumb, aksiyonlar) ile başlar.
 - Izgaralar mobil öncelikli: `grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4` gibi. Her ekran 375px genişlikte kırılmadan çalışmalıdır.
+- Tablet (768px) genişliğinde sol menü yer kapladığı için başlık + aksiyon gibi yan yana düzenler `lg:` ile başlar; `md:flex-row` ile içerik taşar.
+- Ekrandan geniş, küçültülebilir içerik (odontogram) `FitToWidth` (`src/components/ui/FitToWidth.tsx`) ile alana sığdırılır; tablolar `relative overflow-x-auto` kapsayıcıda yatay kayar.
 
 ## 7. İkonlar
 
