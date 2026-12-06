@@ -78,7 +78,7 @@ Yeni bir renk gerekirse önce tasarımcıyla netleştirilir, sonra `globals.css`
 
 ## 4. Boşluk, köşe, gölge
 
-- 4px ızgarası: `gap-1.5 / 2 / 3 / 4`, iç boşluk `p-3 / 4 / 5 / 6`. Kart iç boşluğu `p-5` (geniş kartta `p-5 sm:p-6`). Sayfa kapsayıcısı `AppShell` içindeki `p-3.5 sm:p-5 md:p-8 max-w-[1600px]`; sayfalar kendi dış boşluğunu eklemez.
+- 4px ızgarası: `gap-1.5 / 2 / 3 / 4`, iç boşluk `p-3 / 4 / 5 / 6`. Kart iç boşluğu `p-5` (geniş kartta `p-5 sm:p-6`). Sayfa kapsayıcısı `AppShell` içindeki `p-3.5 sm:p-5 md:p-8 max-w-[1600px]` (alt boşluk `pb-20`, sağ alttaki yardım butonu son satırı kapatmasın diye); sayfalar kendi dış boşluğunu eklemez.
 - Köşeler: kart ve modal `rounded-2xl`; buton, input, küçük kart `rounded-xl`; ikon butonu, küçük etiket `rounded-lg`; rozet, avatar, nokta, toggle `rounded-full`. Keyfi `rounded-[Npx]` değerleri yeni kodda kullanılmaz.
 - Gölgeler hafiftir: kart ve buton `shadow-xs`, rozet ve ikon butonu `shadow-2xs`, açılır menü `shadow-lg`, modal `shadow-2xl`. Renkli/özel gölge yazılmaz.
 - Geçişler: `transition-colors` (varsayılan) veya `transition-all duration-200`. Uzun ya da zıplayan animasyon kullanılmaz.
@@ -134,6 +134,8 @@ Etiket: `text-xs font-semibold text-text-secondary`, alanın üstünde, `mb-1`. 
 - Her sayfa `BannerHeader` (başlık, açıklama, breadcrumb, aksiyonlar) ile başlar.
 - Izgaralar mobil öncelikli: `grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4` gibi. Her ekran 375px genişlikte kırılmadan çalışmalıdır.
 - Tablet (768px) genişliğinde sol menü yer kapladığı için başlık + aksiyon gibi yan yana düzenler `lg:` ile başlar; `md:flex-row` ile içerik taşar.
+- Dokunmatik cihazlarda içerik alanındaki butonlar `globals.css` kuralıyla en az 40×40px olur; butonlara bunun için ayrıca boyut yazılmaz.
+- Buton yazısının başına "+" konmaz; artı işareti `Plus` ikonuyla verilir.
 - Ekrandan geniş, küçültülebilir içerik (odontogram) `FitToWidth` (`src/components/ui/FitToWidth.tsx`) ile alana sığdırılır; tablolar `relative overflow-x-auto` kapsayıcıda yatay kayar.
 
 ## 7. İkonlar

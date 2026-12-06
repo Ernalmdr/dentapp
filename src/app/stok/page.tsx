@@ -329,7 +329,7 @@ export default function StokPage() {
                   className="flex items-center gap-1.5 rounded-xl bg-green-800 hover:bg-green-700 px-4 py-2.5 text-xs font-semibold text-white transition-colors shadow-sm cursor-pointer dark:hover:bg-green-500"
                 >
                   <Plus className="h-4 w-4" />
-                  + Yeni Stok Kartı
+                  Yeni Stok Kartı
                 </button>
               </>
             )}

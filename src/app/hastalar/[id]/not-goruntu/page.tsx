@@ -201,7 +201,7 @@ export default function NotGoruntuPage() {
                   className="flex items-center gap-1.5 rounded-lg bg-green-800 px-3 py-1.5 text-xs font-semibold text-white shadow-2xs hover:bg-green-700 transition-colors cursor-pointer"
                 >
                   <Plus className="h-3.5 w-3.5" />
-                  <span>+ Yeni Not</span>
+                  <span>Yeni Not</span>
                 </button>
                 <button
                   type="button"

@@ -1,5 +1,5 @@
 /**
- * Figma Design Tokens — DentaSphere (Doctrack)
+ * Figma Design Tokens — DentaSphere
  * Doğrudan Figma tasarım sisteminden alınan kesin kodlar ve token'lar.
  */
 
