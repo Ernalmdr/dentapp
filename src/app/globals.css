@@ -157,6 +157,81 @@ html.dark {
   --border: var(--neutral-border);
 }
 
+/* ── Tailwind tema token'ları ──
+   Tasarımcının paleti (DESIGN.md §2) tek yerde. Sınıflar CSS değişkenlerine
+   bağlı olduğu için koyu mod kendiliğinden geçer: bg-neutral-surface,
+   text-text-secondary, border-neutral-border, bg-green-800 … */
+@theme {
+  --color-green-*: initial;
+}
+
+@theme inline {
+  --color-green-900: var(--green-900);
+  --color-green-800: var(--green-800);
+  --color-green-700: var(--green-700);
+  --color-green-600: var(--green-600);
+  --color-green-500: var(--green-500);
+  --color-green-400: var(--green-400);
+  --color-green-300: var(--green-300);
+  --color-green-200: var(--green-200);
+  --color-green-100: var(--green-100);
+  --color-green-50: var(--green-50);
+
+  --color-sidebar-bg: var(--sidebar-bg);
+  --color-sidebar-img-dark: var(--sidebar-img-dark);
+  --color-sidebar-img-wave: var(--sidebar-img-wave);
+  --color-sidebar-img-hl: var(--sidebar-img-hl);
+  --color-sidebar-text: var(--sidebar-text);
+  --color-sidebar-text-muted: var(--sidebar-text-muted);
+  --color-sidebar-card-border: var(--sidebar-card-border);
+  --color-sidebar-card: var(--sidebar-card);
+
+  --color-neutral-bg: var(--neutral-bg);
+  --color-neutral-surface: var(--neutral-surface);
+  --color-neutral-white: var(--neutral-white);
+  --color-neutral-soft: var(--neutral-soft);
+  --color-neutral-border: var(--neutral-border);
+  --color-neutral-border-strong: var(--neutral-border-strong);
+  --color-neutral-track: var(--neutral-track);
+  --color-neutral-grid: var(--neutral-grid);
+  --color-neutral-glass: var(--neutral-glass);
+
+  --color-text-primary: var(--text-primary);
+  --color-text-secondary: var(--text-secondary);
+  --color-text-body: var(--text-body);
+  --color-text-placeholder: var(--text-placeholder);
+  --color-text-icon-muted: var(--text-icon-muted);
+
+  --color-status-success-text: var(--status-success-text);
+  --color-status-success-bg: var(--status-success-bg);
+  --color-status-success-dot: var(--status-success-dot);
+  --color-status-warning-text: var(--status-warning-text);
+  --color-status-warning-bg: var(--status-warning-bg);
+  --color-status-warning-dot: var(--status-warning-dot);
+  --color-status-neutral-text: var(--status-neutral-text);
+  --color-status-neutral-bg: var(--status-neutral-bg);
+  --color-status-neutral-dot: var(--status-neutral-dot);
+  --color-status-info-text: var(--status-info-text);
+  --color-status-info-bg: var(--status-info-bg);
+  --color-status-info-dot: var(--status-info-dot);
+  --color-status-danger-text: var(--status-danger-text);
+  --color-status-danger-bg: var(--status-danger-bg);
+  --color-status-danger-border: var(--status-danger-border);
+
+  --color-event-yellow-bg: var(--event-yellow-bg);
+  --color-event-yellow-border: var(--event-yellow-border);
+  --color-event-purple-bg: var(--event-purple-bg);
+  --color-event-purple-border: var(--event-purple-border);
+  --color-event-green-bg: var(--event-green-bg);
+  --color-event-green-border: var(--event-green-border);
+  --color-event-red-bg: var(--event-red-bg);
+  --color-event-red-border: var(--event-red-border);
+
+  --color-highlight-price-bg: var(--highlight-price-bg);
+  --color-highlight-price-border: var(--highlight-price-border);
+  --color-canvas: var(--canvas-bg);
+}
+
 html.dark .figma-page-bg {
   background-color: #0E1511 !important;
 }
