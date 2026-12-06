@@ -3,6 +3,10 @@
 import React, { useState, useMemo } from "react";
 import BannerHeader from "@/components/layout/BannerHeader";
 import { useModal } from "@/components/modals/ModalContext";
+import PatientSelect from "@/components/ui/PatientSelect";
+import StaffSelect from "@/components/ui/StaffSelect";
+import { SIGNATURE_TYPES, formatDateTime, type ConsentForm } from "@/lib/documents";
+import { useConsentForms } from "@/lib/documents-client";
 import {
   FileCheck2,
   Search,
@@ -26,135 +30,9 @@ import {
   RotateCcw,
 } from "lucide-react";
 
-export interface ConsentForm {
-  id: string;
-  protocolNo: string;
-  patientName: string;
-  patientTc: string;
-  patientPhone: string;
-  treatmentType: string;
-  treatmentCategory: "İmplantoloji" | "Endodonti" | "Çene Cerrahisi" | "Anestezi" | "Ortodonti" | "Pedodonti";
-  doctorName: string;
-  createdAt: string;
-  signedAt?: string;
-  status: "İmzalandı" | "Bekliyor" | "İptal Edildi";
-  signatureType?: "Dijital Tablet" | "SMS Onay Kodu" | "Islak İmza";
-  riskLevel: "Yüksek Risk" | "Standart Risk" | "Düşük Risk";
-  notes?: string;
-}
-
-const initialConsentForms: ConsentForm[] = [
-  {
-    id: "onm-1",
-    protocolNo: "ONM-2026-0142",
-    patientName: "Ahmet Yılmaz",
-    patientTc: "28491029482",
-    patientPhone: "+90 532 411 22 33",
-    treatmentType: "Çene Cerrahisi & İmplant Uygulaması (Sinüs Lifting Dahil)",
-    treatmentCategory: "İmplantoloji",
-    doctorName: "Dr. Dt. Selin Vural",
-    createdAt: "22.11.2026 10:15",
-    signedAt: "22.11.2026 10:28",
-    status: "İmzalandı",
-    signatureType: "Dijital Tablet",
-    riskLevel: "Yüksek Risk",
-    notes: "Hastaya greftleme ve olası parestezi riskleri anlatıldı, dijital rıza alındı.",
-  },
-  {
-    id: "onm-2",
-    protocolNo: "ONM-2026-0143",
-    patientName: "Zeynep Kaya",
-    patientTc: "49201948572",
-    patientPhone: "+90 544 322 11 00",
-    treatmentType: "Kök Kanal Tedavisi (Endodontik Cerrahi & Perforasyon Onarımı)",
-    treatmentCategory: "Endodonti",
-    doctorName: "Dt. Kaan Demir",
-    createdAt: "22.11.2026 11:30",
-    status: "Bekliyor",
-    riskLevel: "Standart Risk",
-    notes: "Alet kırılması ve retreatment olasılıkları aktarıldı, hasta incelemede.",
-  },
-  {
-    id: "onm-3",
-    protocolNo: "ONM-2026-0144",
-    patientName: "Mehmet Demir",
-    patientTc: "10394857281",
-    patientPhone: "+90 505 889 77 66",
-    treatmentType: "Gömülü 20 Yaş Diş Çekimi (Kemik Retansiyonlu)",
-    treatmentCategory: "Çene Cerrahisi",
-    doctorName: "Dr. Dt. Selin Vural",
-    createdAt: "21.11.2026 15:40",
-    signedAt: "21.11.2026 15:52",
-    status: "İmzalandı",
-    signatureType: "SMS Onay Kodu",
-    riskLevel: "Yüksek Risk",
-    notes: "Mandibular sinir yakınlığı ve trismus riskleri paylaşıldı.",
-  },
-  {
-    id: "onm-4",
-    protocolNo: "ONM-2026-0145",
-    patientName: "Ayşe Özdemir",
-    patientTc: "39482019485",
-    patientPhone: "+90 533 112 34 56",
-    treatmentType: "Sedasyon / Genel Anestezi Altında Cerrahi Girişim",
-    treatmentCategory: "Anestezi",
-    doctorName: "Dr. Anestezi Uzm. Murat Kaya",
-    createdAt: "21.11.2026 14:10",
-    status: "Bekliyor",
-    riskLevel: "Yüksek Risk",
-    notes: "Açlık süresi ve kardiyak anamnez kontrolü yapıldı, refakatçi onayı bekleniyor.",
-  },
-  {
-    id: "onm-5",
-    protocolNo: "ONM-2026-0146",
-    patientName: "Burak Çelik",
-    patientTc: "58291048592",
-    patientPhone: "+90 530 998 87 76",
-    treatmentType: "Sabit Ortodontik Tedavi & Şeffaf Plak Protokolü",
-    treatmentCategory: "Ortodonti",
-    doctorName: "Dr. Dt. Elif Karaca",
-    createdAt: "20.11.2026 09:20",
-    signedAt: "20.11.2026 09:45",
-    status: "İmzalandı",
-    signatureType: "Dijital Tablet",
-    riskLevel: "Düşük Risk",
-    notes: "Tedavi süresi, braket bakımı ve nüks riskleri onaylandı.",
-  },
-  {
-    id: "onm-6",
-    protocolNo: "ONM-2026-0147",
-    patientName: "Ece Korkmaz",
-    patientTc: "19283746501",
-    patientPhone: "+90 538 777 66 55",
-    treatmentType: "Pedodontik Genel Anestezi ve Paslanmaz Çelik Kron",
-    treatmentCategory: "Pedodonti",
-    doctorName: "Dt. Ceren Arslan",
-    createdAt: "19.11.2026 16:30",
-    signedAt: "19.11.2026 16:45",
-    status: "İmzalandı",
-    signatureType: "Islak İmza",
-    riskLevel: "Standart Risk",
-    notes: "Veli aydınlatıldı, fiziksel form taranıp dijital arşive yüklendi.",
-  },
-  {
-    id: "onm-7",
-    protocolNo: "ONM-2026-0148",
-    patientName: "Caner Aydın",
-    patientTc: "60291837461",
-    patientPhone: "+90 555 432 10 98",
-    treatmentType: "Akut Apikal Periodontitis Drenaj ve Kanal Tedavisi",
-    treatmentCategory: "Endodonti",
-    doctorName: "Dt. Kaan Demir",
-    createdAt: "19.11.2026 11:00",
-    status: "İptal Edildi",
-    riskLevel: "Standart Risk",
-    notes: "Hasta tedavi protokolünü kabul etmeyerek sevk istedi.",
-  },
-];
-
 export default function OnamFormlariPage() {
   const { showToast, openPrintPreview, openSmsModal } = useModal();
-  const [forms, setForms] = useState<ConsentForm[]>(initialConsentForms);
+  const { items: forms, create, update } = useConsentForms();
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<string>("Tümü");
   const [selectedStatus, setSelectedStatus] = useState<string>("Tümü");
@@ -165,12 +43,11 @@ export default function OnamFormlariPage() {
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
 
   // New Form Fields
-  const [newPatientName, setNewPatientName] = useState("");
-  const [newPatientTc, setNewPatientTc] = useState("");
-  const [newPatientPhone, setNewPatientPhone] = useState("");
+  const [newPatientId, setNewPatientId] = useState("");
+  const [signatureType, setSignatureType] = useState<NonNullable<ConsentForm["signatureType"]>>("Dijital Tablet");
   const [newTreatmentCategory, setNewTreatmentCategory] = useState<ConsentForm["treatmentCategory"]>("İmplantoloji");
   const [newTreatmentType, setNewTreatmentType] = useState("Dental İmplant Cerrahi Operasyonu");
-  const [newDoctorName, setNewDoctorName] = useState("Dr. Dt. Selin Vural");
+  const [newDentistId, setNewDentistId] = useState("");
   const [newRiskLevel, setNewRiskLevel] = useState<ConsentForm["riskLevel"]>("Yüksek Risk");
   const [newNotes, setNewNotes] = useState("");
 
@@ -209,7 +86,7 @@ export default function OnamFormlariPage() {
       type: "consent",
       title: `${form.treatmentType} — Aydınlatılmış Onam Formu`,
       patientName: form.patientName,
-      date: form.signedAt || form.createdAt,
+      date: formatDateTime(form.signedAt || form.createdAt),
       doctorName: form.doctorName,
       extraInfo: {
         "Protokol No": form.protocolNo,
@@ -228,61 +105,54 @@ export default function OnamFormlariPage() {
     });
   };
 
-  const handleSimulateSigning = (form: ConsentForm) => {
-    setForms((prev) =>
-      prev.map((f) =>
-        f.id === form.id
-          ? {
-              ...f,
-              status: "İmzalandı",
-              signedAt: new Date().toLocaleDateString("tr-TR") + " " + new Date().toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" }),
-              signatureType: "Dijital Tablet",
-            }
-          : f
-      )
-    );
-    setSelectedFormForSign(null);
-    showToast(`${form.patientName} adına onam formu dijital tablet üzerinden başarıyla imzalandı.`, "success");
+  const fail = (err: unknown) => showToast(err instanceof Error ? err.message : "İşlem başarısız.", "error");
+
+  const handleSign = async (form: ConsentForm) => {
+    try {
+      await update(form.id, { status: "İmzalandı", signatureType });
+      setSelectedFormForSign(null);
+      showToast(`${form.patientName} adına onam formu imzalandı (${signatureType}).`, "success");
+    } catch (err) {
+      fail(err);
+    }
+  };
+
+  const handleCancel = async (form: ConsentForm) => {
+    try {
+      await update(form.id, { status: "İptal Edildi" });
+      setSelectedFormForDetail(null);
+      showToast(`${form.protocolNo} iptal edildi.`, "info");
+    } catch (err) {
+      fail(err);
+    }
   };
 
   const handleSendReminderSms = (form: ConsentForm) => {
     openSmsModal(form.patientName, form.patientPhone);
   };
 
-  const handleCreateForm = (e: React.FormEvent) => {
+  const handleCreateForm = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newPatientName.trim() || !newPatientTc.trim()) {
-      showToast("Lütfen hasta adı ve T.C. kimlik numarasını giriniz.", "error");
+    if (!newPatientId) {
+      showToast("Lütfen hasta seçin.", "error");
       return;
     }
-
-    const nextId = `onm-${Date.now()}`;
-    const nextProtocol = `ONM-2026-0${Math.floor(100 + Math.random() * 900)}`;
-
-    const newForm: ConsentForm = {
-      id: nextId,
-      protocolNo: nextProtocol,
-      patientName: newPatientName.trim(),
-      patientTc: newPatientTc.trim(),
-      patientPhone: newPatientPhone.trim() || "+90 530 000 00 00",
-      treatmentType: newTreatmentType,
-      treatmentCategory: newTreatmentCategory,
-      doctorName: newDoctorName,
-      createdAt: new Date().toLocaleDateString("tr-TR") + " " + new Date().toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" }),
-      status: "Bekliyor",
-      riskLevel: newRiskLevel,
-      notes: newNotes.trim() || "Standart bilgilendirme yapıldı, onay süreci başlatıldı.",
-    };
-
-    setForms([newForm, ...forms]);
-    setIsCreateModalOpen(false);
-    showToast(`${newForm.protocolNo} numaralı aydınlatılmış onam formu oluşturuldu.`, "success");
-
-    // Reset fields
-    setNewPatientName("");
-    setNewPatientTc("");
-    setNewPatientPhone("");
-    setNewNotes("");
+    try {
+      const created = await create({
+        patientId: newPatientId,
+        dentistId: newDentistId || undefined,
+        treatmentType: newTreatmentType,
+        treatmentCategory: newTreatmentCategory,
+        riskLevel: newRiskLevel,
+        notes: newNotes.trim() || undefined,
+      });
+      setIsCreateModalOpen(false);
+      showToast(`${created.protocolNo} numaralı aydınlatılmış onam formu oluşturuldu.`, "success");
+      setNewPatientId("");
+      setNewNotes("");
+    } catch (err) {
+      fail(err);
+    }
   };
 
   return (
@@ -330,7 +200,6 @@ export default function OnamFormlariPage() {
             </div>
             <div className="mt-3 flex items-baseline gap-2">
               <span className="text-3xl font-serif font-bold text-text-primary">{stats.total}</span>
-              <span className="text-xs text-status-success-text font-medium">Bu Ay +%18</span>
             </div>
             <p className="mt-1 text-xs text-text-secondary">Kayıtlı dijital ve fiziki formlar</p>
           </div>
@@ -360,7 +229,7 @@ export default function OnamFormlariPage() {
             </div>
             <div className="mt-3 flex items-baseline gap-2">
               <span className="text-3xl font-serif font-bold text-status-warning-text">{stats.pending}</span>
-              <span className="text-xs text-status-warning-text font-medium">Tablet / SMS Gönderildi</span>
+              <span className="text-xs text-status-warning-text font-medium">Hasta onayı bekleniyor</span>
             </div>
             <p className="mt-1 text-xs text-text-secondary">İşlem öncesi onay zorunlu</p>
           </div>
@@ -470,7 +339,7 @@ export default function OnamFormlariPage() {
                         </div>
                         <div className="text-xs text-text-secondary mt-0.5 flex items-center gap-1">
                           <Calendar className="h-3 w-3" />
-                          {form.createdAt}
+                          {formatDateTime(form.createdAt)}
                         </div>
                       </td>
 
@@ -549,9 +418,6 @@ export default function OnamFormlariPage() {
                               <Clock className="h-3.5 w-3.5" />
                               İmza Bekliyor
                             </span>
-                            <div className="text-[11px] text-status-warning-text mt-0.5">
-                              Bekleme: 2 saat
-                            </div>
                           </div>
                         ) : (
                           <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-status-danger-bg text-status-danger-text">
@@ -651,7 +517,7 @@ export default function OnamFormlariPage() {
                   <div>
                     <span className="text-xs font-semibold uppercase text-text-secondary">Uygulayan Hekim</span>
                     <p className="font-medium text-text-primary">{selectedFormForDetail.doctorName}</p>
-                    <p className="text-xs text-text-secondary">Tarih: {selectedFormForDetail.createdAt}</p>
+                    <p className="text-xs text-text-secondary">Tarih: {formatDateTime(selectedFormForDetail.createdAt)}</p>
                   </div>
                 </div>
 
@@ -682,7 +548,7 @@ export default function OnamFormlariPage() {
                       <span className="text-xs text-text-secondary">Onay ve İmza Durumu</span>
                       <p className="font-semibold text-text-primary">
                         {selectedFormForDetail.status}
-                        {selectedFormForDetail.signedAt && ` — ${selectedFormForDetail.signedAt}`}
+                        {selectedFormForDetail.signedAt && ` — ${formatDateTime(selectedFormForDetail.signedAt)}`}
                       </p>
                     </div>
                     {selectedFormForDetail.signatureType && (
@@ -708,6 +574,15 @@ export default function OnamFormlariPage() {
                   <Printer className="h-4 w-4" />
                   Yazdır
                 </button>
+                {selectedFormForDetail.status === "Bekliyor" && (
+                  <button
+                    onClick={() => handleCancel(selectedFormForDetail)}
+                    className="flex items-center gap-2 rounded-xl border border-neutral-border px-4 py-2 text-sm font-medium text-status-danger-text hover:bg-status-danger-bg"
+                  >
+                    <XCircle className="h-4 w-4" />
+                    İptal Et
+                  </button>
+                )}
                 {selectedFormForDetail.status === "Bekliyor" && (
                   <button
                     onClick={() => {
@@ -746,7 +621,7 @@ export default function OnamFormlariPage() {
                       Hasta Dijital İmza Alanı
                     </h3>
                     <p className="text-xs text-text-secondary">
-                      Hasta: {selectedFormForSign.patientName} (Tablet Dokunmatik İmza)
+                      Hasta: {selectedFormForSign.patientName}
                     </p>
                   </div>
                 </div>
@@ -763,25 +638,33 @@ export default function OnamFormlariPage() {
                   <strong>Yasal Beyan:</strong> Tedavimle ilgili teşhis, alternatifler ve olası komplikasyonlar tarafıma anlaşılır şekilde aktarılmış olup, tedaviyi özgür irademle kabul ediyorum.
                 </div>
 
-                {/* Simulated Signature Canvas Box */}
-                <div className="relative h-44 w-full rounded-xl border-2 border-dashed border-green-800/40 dark:border-status-success-text/40 bg-neutral-white flex flex-col items-center justify-center p-4">
-                  <div className="absolute top-2 left-3 text-[11px] font-mono text-text-placeholder">
-                    [Dokunmatik Ekran İmza Pedi — Simülasyon]
+                <div>
+                  <p className="mb-2 text-xs font-semibold uppercase text-text-secondary">İmza Türü</p>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    {SIGNATURE_TYPES.map((type) => (
+                      <label
+                        key={type}
+                        className={`flex cursor-pointer items-center gap-2 rounded-xl border px-3 py-2 text-sm transition-colors ${
+                          signatureType === type
+                            ? "border-green-800 bg-status-success-bg text-text-primary dark:border-status-success-text"
+                            : "border-neutral-border bg-neutral-white text-text-body"
+                        }`}
+                      >
+                        <input
+                          type="radio"
+                          name="signatureType"
+                          value={type}
+                          checked={signatureType === type}
+                          onChange={() => setSignatureType(type)}
+                          className="accent-green-800"
+                        />
+                        {type}
+                      </label>
+                    ))}
                   </div>
-
-                  {/* Visual signature curve */}
-                  <svg className="w-48 h-16 text-green-800 dark:text-status-success-text opacity-80" viewBox="0 0 200 60">
-                    <path
-                      d="M10 40 Q 40 5, 70 35 T 120 20 T 170 30 Q 185 5, 195 45"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2.5"
-                      strokeLinecap="round"
-                    />
-                  </svg>
-                  <span className="mt-2 text-xs text-text-placeholder">
-                    Hasta stylus kalem / parmak izi ile onayladı
-                  </span>
+                  <p className="mt-2 text-xs text-text-secondary">
+                    İmza görüntüsü saklanmaz; formun imzalandığı, zamanı ve imza türü kaydedilir.
+                  </p>
                 </div>
               </div>
 
@@ -793,7 +676,7 @@ export default function OnamFormlariPage() {
                   Vazgeç
                 </button>
                 <button
-                  onClick={() => handleSimulateSigning(selectedFormForSign)}
+                  onClick={() => handleSign(selectedFormForSign)}
                   className="flex items-center gap-2 rounded-xl bg-green-800 hover:bg-green-700 px-5 py-2 text-sm font-medium text-white shadow-xs"
                 >
                   <CheckCircle2 className="h-4 w-4" />
@@ -831,51 +714,20 @@ export default function OnamFormlariPage() {
               </div>
 
               <form onSubmit={handleCreateForm} className="mt-5 space-y-4">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-xs font-semibold uppercase text-text-secondary mb-1">
-                      Hasta Adı Soyadı *
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      placeholder="Örn: Ayşe Kaya"
-                      value={newPatientName}
-                      onChange={(e) => setNewPatientName(e.target.value)}
-                      className="w-full rounded-xl border border-neutral-border bg-neutral-white px-3.5 py-2 text-sm text-text-primary focus:outline-hidden focus:ring-2 focus:ring-green-800"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-semibold uppercase text-text-secondary mb-1">
-                      T.C. Kimlik No *
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      maxLength={11}
-                      placeholder="11 haneli T.C."
-                      value={newPatientTc}
-                      onChange={(e) => setNewPatientTc(e.target.value.replace(/\D/g, ""))}
-                      className="w-full rounded-xl border border-neutral-border bg-neutral-white px-3.5 py-2 text-sm text-text-primary focus:outline-hidden focus:ring-2 focus:ring-green-800"
-                    />
-                  </div>
+                <div>
+                  <label className="block text-xs font-semibold uppercase text-text-secondary mb-1">
+                    Hasta *
+                  </label>
+                  <PatientSelect
+                    required
+                    value={newPatientId}
+                    onChange={setNewPatientId}
+                    className="w-full rounded-xl border border-neutral-border bg-neutral-white px-3.5 py-2 text-sm text-text-primary focus:outline-hidden focus:ring-2 focus:ring-green-800"
+                  />
+                  <p className="mt-1 text-[11px] text-text-secondary">T.C. kimlik ve telefon hasta kartından alınır.</p>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-xs font-semibold uppercase text-text-secondary mb-1">
-                      İletişim Telefonu
-                    </label>
-                    <input
-                      type="tel"
-                      placeholder="+90 5XX XXX XX XX"
-                      value={newPatientPhone}
-                      onChange={(e) => setNewPatientPhone(e.target.value)}
-                      className="w-full rounded-xl border border-neutral-border bg-neutral-white px-3.5 py-2 text-sm text-text-primary focus:outline-hidden focus:ring-2 focus:ring-green-800"
-                    />
-                  </div>
-
                   <div>
                     <label className="block text-xs font-semibold uppercase text-text-secondary mb-1">
                       Tedavi Branşı
@@ -914,16 +766,7 @@ export default function OnamFormlariPage() {
                     <label className="block text-xs font-semibold uppercase text-text-secondary mb-1">
                       Sorumlu Hekim
                     </label>
-                    <select
-                      value={newDoctorName}
-                      onChange={(e) => setNewDoctorName(e.target.value)}
-                      className="w-full rounded-xl border border-neutral-border bg-neutral-white px-3.5 py-2 text-sm text-text-primary focus:outline-hidden focus:ring-2 focus:ring-green-800"
-                    >
-                      <option value="Dr. Dt. Selin Vural">Dr. Dt. Selin Vural</option>
-                      <option value="Dt. Kaan Demir">Dt. Kaan Demir</option>
-                      <option value="Dr. Dt. Elif Karaca">Dr. Dt. Elif Karaca</option>
-                      <option value="Dt. Ceren Arslan">Dt. Ceren Arslan</option>
-                    </select>
+                    <StaffSelect value={newDentistId} onChange={setNewDentistId} className="w-full rounded-xl border border-neutral-border bg-neutral-white px-3.5 py-2 text-sm text-text-primary focus:outline-hidden focus:ring-2 focus:ring-green-800" />
                   </div>
 
                   <div>
