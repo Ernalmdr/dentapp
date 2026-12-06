@@ -315,3 +315,14 @@ html.dark ::-webkit-scrollbar-thumb {
     font-size: 16px;
   }
 }
+
+/* Dokunmatik ekranlarda küçük butonlar (filtre çipleri, satır ikonları) parmakla zor seçiliyor.
+   Yalnızca dokunmatik cihazlarda, içerik alanındaki butonlara en az 40px dokunma alanı verilir;
+   fare kullanan masaüstü görünümü değişmez. Açma/kapama anahtarları ve
+   FitToWidth ile ölçeklenen içerik (odontogram) hariç tutulur. */
+@media (pointer: coarse) {
+  main :is(button, [role="button"]):not([role="switch"]):not([data-touch-exempt] *) {
+    min-height: 40px;
+    min-width: 40px;
+  }
+}
