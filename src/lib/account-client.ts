@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { api, json } from "./api-client";
-import { toDayAndTime } from "./calendar-week";
 import type { PatientTreatmentStatus } from "./patient-treatment-status";
 
 // Shapes returned by /api/patients/[id]/... (see src/lib/server/*).
@@ -41,12 +40,7 @@ export interface AccountSummaryDto {
 const EMPTY_SUMMARY: AccountSummaryDto = { charged: 0, discount: 0, paid: 0, balance: 0 };
 
 
-/** "2026-12-06" or an ISO timestamp (read in clinic time) -> "06.12.2026", the format the pages show. */
-export function toTrDate(value: string): string {
-  const iso = value.length > 10 ? toDayAndTime(new Date(value)).date : value;
-  const [y, m, d] = iso.split("-");
-  return `${d}.${m}.${y}`;
-}
+export { toTrDate } from "./calendar-week";
 
 /** Treatments, payments and balance of one patient, with the actions that change them. */
 export function usePatientAccount(patientId: string | undefined) {

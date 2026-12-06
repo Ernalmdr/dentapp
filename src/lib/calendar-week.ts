@@ -45,3 +45,10 @@ export function fromDayAndTime(day: string, time: string, weekStart: Date = star
 export function startOfClinicWeekFor(iso: string): Date {
   return startOfClinicWeek(new Date(`${iso}T12:00:00+03:00`));
 }
+
+/** "2026-12-06" or an ISO timestamp (read in clinic time) -> "06.12.2026", the format the pages show. */
+export function toTrDate(value: string): string {
+  const iso = value.length > 10 ? toDayAndTime(new Date(value)).date : value;
+  const [y, m, d] = iso.split("-");
+  return `${d}.${m}.${y}`;
+}

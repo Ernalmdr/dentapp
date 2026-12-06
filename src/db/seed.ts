@@ -270,7 +270,7 @@ async function main() {
   let [membership] = await db.select().from(schema.member).where(eq(schema.member.userId, doctor.id)).limit(1);
   if (!membership) {
     const clinicId = randomUUID();
-    await db.insert(schema.organization).values({ id: clinicId, name: demo.DEMO_CLINIC_NAME, slug: `demo-${clinicId.slice(0, 8)}` });
+    await db.insert(schema.organization).values({ id: clinicId, name: demo.DEMO_CLINIC_NAME, slug: `${demo.DEMO_CLINIC_SLUG_PREFIX}${clinicId.slice(0, 8)}` });
     [membership] = await db
       .insert(schema.member)
       .values({ id: randomUUID(), organizationId: clinicId, userId: doctor.id, role: "owner" })

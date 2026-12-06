@@ -91,12 +91,17 @@ export default function KullanicilarTab() {
 
   const fail = (err: unknown) => showToast(err instanceof Error ? err.message : "İşlem başarısız.", "error");
 
-  // No e-mail service yet: the inviter copies the link and sends it themselves.
-  const copyInviteLink = async (invitationId: string) => {
+  // The server e-mails the link when an e-mail service is set up; copying it always works too.
+  const copyInviteLink = async (invitationId: string, created = false) => {
     const link = `${window.location.origin}${invitationPath(invitationId)}`;
     try {
       await navigator.clipboard.writeText(link);
-      showToast("Davet bağlantısı kopyalandı. Davet ettiğiniz kişiye gönderin.", "success");
+      showToast(
+        created
+          ? "Davet oluşturuldu ve bağlantı kopyalandı. E-posta servisi açıksa davet e-postası da gönderildi."
+          : "Davet bağlantısı kopyalandı. Davet ettiğiniz kişiye gönderin.",
+        "success",
+      );
     } catch {
       showToast(`Davet bağlantısı: ${link}`, "info");
     }
@@ -113,7 +118,7 @@ export default function KullanicilarTab() {
       const created = await invite(email, inviteRole);
       setInviteIdentity("");
       setInviteOpen(false);
-      await copyInviteLink((created as { id: string }).id);
+      await copyInviteLink((created as { id: string }).id, true);
     } catch (err) {
       fail(err);
     }

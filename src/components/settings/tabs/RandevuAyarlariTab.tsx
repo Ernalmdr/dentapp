@@ -239,11 +239,19 @@ export default function RandevuAyarlariTab({
             onChange({ ...value, smsReminderEnabled: checked })
           }
         />
+        <SettingsToggleRow
+          title="E-posta ile randevu hatırlatma"
+          description="Her sabah 09:00'da ertesi gün randevusu olan ve e-posta adresi kayıtlı hastalara gönderilir."
+          checked={value.emailReminderEnabled}
+          onChange={(checked) =>
+            onChange({ ...value, emailReminderEnabled: checked })
+          }
+        />
 
         <div
           className={cn(
             "space-y-4 pt-4 transition-opacity",
-            !value.smsReminderEnabled && "opacity-55"
+            !value.smsReminderEnabled && !value.emailReminderEnabled && "opacity-55"
           )}
         >
           <SettingsField label="Gönderim Zamanı">

@@ -6,8 +6,12 @@ import { nextCookies } from "better-auth/next-js";
 import { organization } from "better-auth/plugins";
 import { and, asc, count, eq, gt } from "drizzle-orm";
 import { db, schema } from "@/db";
-import { DEMO_EMAIL } from "@/lib/demo";
-import { ac, roles } from "@/lib/permissions";
+import { toTrDate } from "@/lib/calendar-week";
+import { DEMO_EMAIL, isDemoClinicSlug } from "@/lib/demo";
+import { invitationEmail } from "@/lib/email-templates";
+import { ROLE_LABELS, ac, isClinicRole, roles } from "@/lib/permissions";
+import { invitationPath } from "@/lib/team";
+import { appUrl, sendEmail } from "./email";
 import { resetTreatments } from "./treatments";
 
 async function hasPendingInvitation(email: string) {
@@ -129,7 +133,19 @@ export const auth = betterAuth({
       // A new account may open its own clinic; staff who joined by invitation may not.
       allowUserToCreateOrganization: async (user) => (await membershipCount(user.id)) === 0,
       invitationExpiresIn: 60 * 60 * 24 * 7, // 7 days
-      // No email service yet: the inviter shares the invitation link themselves.
+      // E-mails the invitation link (when Brevo is set up). The inviter can still copy the link
+      // in Ayarlar > Kullanıcılar. The public demo clinic never sends e-mail.
+      sendInvitationEmail: async ({ id, email, role, organization, invitation, inviter }, request) => {
+        if (isDemoClinicSlug(organization.slug)) return;
+        const mail = invitationEmail({
+          clinicName: organization.name,
+          inviterName: inviter.user.name,
+          roleLabel: isClinicRole(role) ? ROLE_LABELS[role] : role,
+          link: `${appUrl(request)}${invitationPath(id)}`,
+          expiresAt: toTrDate(new Date(invitation.expiresAt).toISOString()),
+        });
+        await sendEmail({ to: { email }, ...mail, replyTo: { email: inviter.user.email, name: inviter.user.name }, tags: ["davet"] });
+      },
       organizationHooks: {
         // New clinics start with the default TDB treatment catalog.
         afterCreateOrganization: async ({ organization }) => {
