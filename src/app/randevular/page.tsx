@@ -28,7 +28,7 @@ import {
   deleteAppointment,
   onAppointmentsChanged,
 } from "@/lib/appointments-data";
-import { addDays, startOfClinicWeekFor } from "@/lib/calendar-week";
+import { addDays } from "@/lib/calendar-week";
 import {
   TIME_SLOTS,
   buildWeekDays,
@@ -39,6 +39,7 @@ import {
   getMonthCellAppointments,
   shiftDay,
   getWeekDay,
+  calendarWeekStartFor,
 } from "@/lib/calendar";
 import { useClinicToday, type ClinicToday } from "@/lib/use-clinic-today";
 import StaffSelect from "@/components/ui/StaffSelect";
@@ -88,7 +89,7 @@ function RandevularCalendar({ today }: { today: ClinicToday }) {
   // The displayed clinic week (Monday 00:00 Istanbul time)
   const todayIso = today.iso;
   const weekStart = React.useMemo(
-    () => addDays(startOfClinicWeekFor(todayIso), weekOffset * 7),
+    () => addDays(calendarWeekStartFor(todayIso), weekOffset * 7),
     [todayIso, weekOffset]
   );
 
