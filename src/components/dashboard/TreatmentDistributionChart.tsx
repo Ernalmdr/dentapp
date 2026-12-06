@@ -2,23 +2,26 @@
 
 import React, { useState, useSyncExternalStore } from "react";
 import { ResponsiveContainer, PieChart, Pie, Cell, Sector } from "recharts";
-import { treatmentDistribution } from "@/lib/mock-data";
-import { neutral, treatmentColors } from "@/lib/figma-tokens";
+import { treatmentColors } from "@/lib/figma-tokens";
+import type { ReportPeriod } from "@/lib/reports";
+import { useTreatmentDistribution } from "@/lib/reports-client";
 
-// Exact Figma Treatment Colors matching node 7:2709
+// Figma treatment colors, darkest for the largest share.
 const COLORS = [
-  treatmentColors.dolgu,   // #2B3A31 - Dolgu (%32)
-  treatmentColors.kanal,   // #5E7363 - Kanal Tedavisi (%24)
-  treatmentColors.cekimi,  // #8FA393 - Diş Çekimi (%18)
-  treatmentColors.protez,  // #BCC8BE - Protez (%14)
-  treatmentColors.diger,   // #DCE2DC - Diğer (%12)
+  treatmentColors.dolgu,
+  treatmentColors.kanal,
+  treatmentColors.cekimi,
+  treatmentColors.protez,
+  treatmentColors.diger,
 ];
 
 function subscribe() {
   return () => {};
 }
 
-export default function TreatmentDistributionChart() {
+/** Completed treatments of the period by category. */
+export default function TreatmentDistributionChart({ period }: { period: ReportPeriod }) {
+  const treatmentDistribution = useTreatmentDistribution(period) ?? [];
   const mounted = useSyncExternalStore(
     subscribe,
     () => true,
@@ -27,7 +30,6 @@ export default function TreatmentDistributionChart() {
 
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
 
-  // Total case count (520 Vaka)
   const totalCases = treatmentDistribution.reduce((acc, curr) => acc + curr.value, 0);
 
   return (
@@ -43,7 +45,7 @@ export default function TreatmentDistributionChart() {
 
       {/* Donut Chart + Legend */}
       <div className="flex flex-col sm:flex-row items-center justify-between gap-6 my-auto pt-1 sm:pt-0">
-        {/* Donut with Center Text: "520 Vaka" */}
+        {/* Donut with Center Text: `${totalCases} Vaka` */}
         <div className="relative h-40 w-40 sm:h-44 sm:w-44 flex items-center justify-center shrink-0">
           {mounted ? (
             <ResponsiveContainer width="100%" height="100%">
@@ -89,13 +91,16 @@ export default function TreatmentDistributionChart() {
             <span
               className="text-xs font-medium mt-1.5 transition-colors text-[#5F665F] dark:text-[#A2B5A8]"
             >
-              {activeIndex !== null ? treatmentDistribution[activeIndex].name : "520 Vaka"}
+              {activeIndex !== null ? treatmentDistribution[activeIndex].name : `${totalCases} Vaka`}
             </span>
           </div>
         </div>
 
         {/* Legend List on Right matching Figma node 7:2709 */}
         <div className="flex-1 w-full space-y-2.5">
+          {totalCases === 0 && (
+            <p className="text-xs text-[#5F665F] dark:text-[#A2B5A8]">Bu dönemde tamamlanan tedavi yok.</p>
+          )}
           {treatmentDistribution.map((item, index) => {
             const isHovered = activeIndex === index;
             return (

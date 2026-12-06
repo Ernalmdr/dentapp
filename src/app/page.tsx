@@ -8,18 +8,21 @@ import QuickActions from "@/components/dashboard/QuickActions";
 import RecentImages from "@/components/dashboard/RecentImages";
 import MonthlyClinicChart from "@/components/dashboard/MonthlyClinicChart";
 import TreatmentDistributionChart from "@/components/dashboard/TreatmentDistributionChart";
+import { useDashboard } from "@/lib/reports-client";
 
 export default function DashboardPage() {
+  const dashboard = useDashboard();
+
   return (
     <div className="flex flex-col gap-5 pb-8">
       {/* 1. Welcome Section */}
-      <WelcomeBanner />
+      <WelcomeBanner data={dashboard} />
 
       {/* 2. Alert Ticker Band */}
-      <ClinicAlertTicker />
+      <ClinicAlertTicker data={dashboard} />
 
       {/* 3. Stat Cards Row */}
-      <StatCards />
+      <StatCards data={dashboard} />
 
       {/* 3. Middle Section: Appointments (Left) + Quick Actions & Recent Images (Right) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
@@ -44,7 +47,7 @@ export default function DashboardPage() {
 
         {/* Right Column: Tedavi Dağılımı (5 cols) */}
         <div className="lg:col-span-5">
-          <TreatmentDistributionChart />
+          <TreatmentDistributionChart period="year" />
         </div>
       </div>
     </div>

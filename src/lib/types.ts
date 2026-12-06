@@ -115,19 +115,6 @@ export interface TreatmentPrice {
   currency: string;
 }
 
-export interface MonthlyData {
-  month: string;
-  randevu: number;
-  tedavi: number;
-  yeniHasta: number;
-}
-
-export interface TreatmentDistribution {
-  name: string;
-  value: number;
-  percentage: number;
-}
-
 export interface SidebarItem {
   name: string;
   href: string;

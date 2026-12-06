@@ -6,8 +6,6 @@ import {
   Note,
   DentalImage,
   TreatmentPrice,
-  MonthlyData,
-  TreatmentDistribution,
 } from "./types";
 
 // ── Dashboard Stats ──────────────────────────────────────────
@@ -99,31 +97,6 @@ export const recentImages: DentalImage[] = [
   { id: "2", patientName: "Mehmet Kaya", type: "Periapikal", date: "Dün" },
   { id: "3", patientName: "Zeynep Arslan", type: "CBCT", date: "27 Ekim" },
   { id: "4", patientName: "Emre Çelik", type: "Bitewing", date: "26 Ekim" },
-];
-
-// ── Monthly Clinic Summary ───────────────────────────────────
-export const monthlyData: MonthlyData[] = [
-  { month: "Oca", randevu: 180, tedavi: 140, yeniHasta: 30 },
-  { month: "Şub", randevu: 195, tedavi: 150, yeniHasta: 35 },
-  { month: "Mar", randevu: 210, tedavi: 160, yeniHasta: 38 },
-  { month: "Nis", randevu: 200, tedavi: 155, yeniHasta: 32 },
-  { month: "May", randevu: 220, tedavi: 170, yeniHasta: 40 },
-  { month: "Haz", randevu: 215, tedavi: 165, yeniHasta: 36 },
-  { month: "Tem", randevu: 190, tedavi: 145, yeniHasta: 28 },
-  { month: "Ağu", randevu: 205, tedavi: 158, yeniHasta: 33 },
-  { month: "Eyl", randevu: 225, tedavi: 175, yeniHasta: 42 },
-  { month: "Eki", randevu: 236, tedavi: 182, yeniHasta: 46 },
-  { month: "Kas", randevu: 0, tedavi: 0, yeniHasta: 0 },
-  { month: "Ara", randevu: 0, tedavi: 0, yeniHasta: 0 },
-];
-
-// ── Treatment Distribution ───────────────────────────────────
-export const treatmentDistribution: TreatmentDistribution[] = [
-  { name: "Dolgu", value: 166, percentage: 32 },
-  { name: "Kanal Tedavisi", value: 125, percentage: 24 },
-  { name: "Diş Çekimi", value: 94, percentage: 18 },
-  { name: "Protez", value: 73, percentage: 14 },
-  { name: "Diğer", value: 62, percentage: 12 },
 ];
 
 // ── Treatment Records ────────────────────────────────────────

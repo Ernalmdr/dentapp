@@ -1,17 +1,33 @@
 "use client";
 
 import React, { useState } from "react";
-import { monthlyData } from "@/lib/mock-data";
-import { green, neutral, status as statusTokens } from "@/lib/figma-tokens";
+import { SERIES_RANGES, type SeriesPoint, type SeriesRange } from "@/lib/reports";
+import { useSeries } from "@/lib/reports-client";
 
-type TimeRangeFilter = "Yıllık" | "Aylık" | "Haftalık";
+type TimeRangeFilter = SeriesRange;
+type Metric = "appointments" | "treatments" | "newPatients";
+
+const LEGEND: { key: Metric; label: string; dot: string }[] = [
+  { key: "appointments", label: "Randevu", dot: "bg-[#1F3327] dark:bg-[#3F8F55]" },
+  { key: "treatments", label: "Tedavi", dot: "bg-[#B7C4B9] dark:bg-[#5E7363]" },
+  { key: "newPatients", label: "Yeni Hasta", dot: "bg-[#EDEAE4] border border-[#CFCAC0] dark:bg-[#1A2B21] dark:border-[#243B2F]" },
+];
+
+/** Change of the current bucket against the previous one, in whole percent; null when there is nothing to compare. */
+function changePct(series: SeriesPoint[], metric: Metric): number | null {
+  const i = series.findIndex((p) => p.current);
+  if (i < 1) return null;
+  const prev = series[i - 1][metric];
+  return prev ? Math.round(((series[i][metric] - prev) / prev) * 100) : null;
+}
 
 export default function MonthlyClinicChart() {
   const [hoveredMonth, setHoveredMonth] = useState<string | null>(null);
   const [activeFilter, setActiveFilter] = useState<TimeRangeFilter>("Aylık");
 
-  // Maximum value for scaling (highest randevu is 236 in Eki)
-  const maxVal = 250;
+  const series = useSeries(activeFilter) ?? [];
+  const current = series.find((p) => p.current);
+  const maxVal = Math.max(...series.map((p) => p.appointments), 1);
 
   return (
     <div
@@ -22,14 +38,14 @@ export default function MonthlyClinicChart() {
         <h2
           className="text-xl md:text-[22px] font-normal tracking-tight font-serif text-[#1C211E] dark:text-[#ECF3EE]"
         >
-          Aylık Klinik Özeti
+          Klinik Özeti
         </h2>
 
         {/* Filter buttons: "Yıllık", "Aylık", "Haftalık" (Figma seçili stili: #1F3327 aktif) */}
         <div
           className="inline-flex items-center p-1 rounded-xl self-start sm:self-auto bg-[#EEEBE4] border border-[#E6E1D8] dark:bg-[#1A2B21] dark:border-[#243B2F]"
         >
-          {(["Yıllık", "Aylık", "Haftalık"] as TimeRangeFilter[]).map((filter) => {
+          {SERIES_RANGES.map((filter) => {
             const isActive = activeFilter === filter;
             return (
               <button
@@ -51,74 +67,44 @@ export default function MonthlyClinicChart() {
 
       {/* 2. Legend / Metric Summary Row */}
       <div className="flex items-center gap-4 sm:gap-6 flex-wrap pb-4 mb-2 border-b border-[#ECE8E1] dark:border-[#243B2F]">
-        {/* Randevu */}
-        <div className="flex items-center gap-2">
-          <span
-            className="h-2.5 w-2.5 rounded-full shrink-0 bg-[#1F3327] dark:bg-[#3F8F55]"
-          />
-          <span className="text-xs font-medium text-[#5F665F] dark:text-[#A2B5A8]">
-            Randevu:
-          </span>
-          <span className="text-xs font-bold text-[#1C211E] dark:text-[#ECF3EE]">
-            236
-          </span>
-          <span
-            className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#E2EEDD] text-[#2C6A3B] border border-[#C9DDC3] dark:bg-[#1A3324] dark:text-[#4ADE80] dark:border-[#2D5A3C]"
-          >
-            +%18
-          </span>
-        </div>
-
-        {/* Tedavi */}
-        <div className="flex items-center gap-2">
-          <span
-            className="h-2.5 w-2.5 rounded-full shrink-0 bg-[#B7C4B9] dark:bg-[#5E7363]"
-          />
-          <span className="text-xs font-medium text-[#5F665F] dark:text-[#A2B5A8]">
-            Tedavi:
-          </span>
-          <span className="text-xs font-bold text-[#1C211E] dark:text-[#ECF3EE]">
-            182
-          </span>
-          <span
-            className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#E2EEDD] text-[#2C6A3B] border border-[#C9DDC3] dark:bg-[#1A3324] dark:text-[#4ADE80] dark:border-[#2D5A3C]"
-          >
-            +%12
-          </span>
-        </div>
-
-        {/* Yeni Hasta */}
-        <div className="flex items-center gap-2">
-          <span
-            className="h-2.5 w-2.5 rounded-full shrink-0 bg-[#EDEAE4] border border-[#CFCAC0] dark:bg-[#1A2B21] dark:border-[#243B2F]"
-          />
-          <span className="text-xs font-medium text-[#5F665F] dark:text-[#A2B5A8]">
-            Yeni Hasta:
-          </span>
-          <span className="text-xs font-bold text-[#1C211E] dark:text-[#ECF3EE]">
-            46
-          </span>
-          <span
-            className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#E2EEDD] text-[#2C6A3B] border border-[#C9DDC3] dark:bg-[#1A3324] dark:text-[#4ADE80] dark:border-[#2D5A3C]"
-          >
-            +%35
-          </span>
-        </div>
+        {LEGEND.map(({ key, label, dot }) => {
+          const pct = changePct(series, key);
+          return (
+            <div key={key} className="flex items-center gap-2">
+              <span className={`h-2.5 w-2.5 rounded-full shrink-0 ${dot}`} />
+              <span className="text-xs font-medium text-[#5F665F] dark:text-[#A2B5A8]">{label}:</span>
+              <span className="text-xs font-bold text-[#1C211E] dark:text-[#ECF3EE]">{current ? current[key] : "–"}</span>
+              {pct !== null && (
+                <span
+                  className={
+                    pct >= 0
+                      ? "inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#E2EEDD] text-[#2C6A3B] border border-[#C9DDC3] dark:bg-[#1A3324] dark:text-[#4ADE80] dark:border-[#2D5A3C]"
+                      : "inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#F3F0EA] text-[#5F665F] border border-[#E6E1D8] dark:bg-[#243B2F] dark:text-[#A2B5A8] dark:border-[#2F4D3D]"
+                  }
+                >
+                  {pct >= 0 ? "+" : ""}%{pct}
+                </span>
+              )}
+            </div>
+          );
+        })}
       </div>
 
       {/* 3. Figma 12-Month Capsule Bar Chart (Node 7:2665) */}
       <div className="relative pt-4 pb-1 overflow-x-auto">
-        <div className="min-w-[460px] sm:min-w-0 grid grid-cols-12 gap-1.5 sm:gap-2.5 items-end h-44 sm:h-48">
-          {monthlyData.map((item) => {
-            const isCurrentMonth = item.month === "Eki";
-            // Calculate proportional height
-            const fillHeightPct = item.randevu > 0 ? Math.round((item.randevu / maxVal) * 100) : 0;
-            const isHovered = hoveredMonth === item.month;
+        <div
+          className="min-w-[460px] sm:min-w-0 grid gap-1.5 sm:gap-2.5 items-end h-44 sm:h-48"
+          style={{ gridTemplateColumns: `repeat(${series.length || 12}, minmax(0, 1fr))` }}
+        >
+          {series.map((item) => {
+            const isCurrentMonth = item.current;
+            const fillHeightPct = item.appointments > 0 ? Math.round((item.appointments / maxVal) * 100) : 0;
+            const isHovered = hoveredMonth === item.key;
 
             return (
               <div
-                key={item.month}
-                onMouseEnter={() => setHoveredMonth(item.month)}
+                key={item.key}
+                onMouseEnter={() => setHoveredMonth(item.key)}
                 onMouseLeave={() => setHoveredMonth(null)}
                 className="relative flex flex-col items-center h-full justify-end cursor-pointer group"
               >
@@ -128,12 +114,12 @@ export default function MonthlyClinicChart() {
                     className="absolute -top-16 z-30 flex flex-col items-center px-3 py-1.5 rounded-xl shadow-xl pointer-events-none whitespace-nowrap animate-in fade-in zoom-in-95 duration-150 bg-[#1F3327] dark:bg-[#182820] text-white border border-[#34483B] dark:border-[#243B2F]"
                   >
                     <span className="text-[11px] font-bold text-[#B7C4B9] dark:text-[#9AB395]">
-                      {item.month} 2026
+                      {item.title}
                     </span>
                     <span className="text-[10px] text-white">
-                      {item.randevu > 0
-                        ? `${item.randevu} Randevu • ${item.tedavi} Tedavi`
-                        : "Planlanan Randevu Yok"}
+                      {item.appointments > 0 || item.treatments > 0
+                        ? `${item.appointments} Randevu • ${item.treatments} Tedavi • ${item.newPatients} Yeni Hasta`
+                        : "Kayıt yok"}
                     </span>
                     {/* Tooltip triangle */}
                     <div
@@ -165,7 +151,7 @@ export default function MonthlyClinicChart() {
                     isCurrentMonth ? "text-[#1C211E] dark:text-[#ECF3EE] font-bold" : "text-[#5F665F] dark:text-[#A2B5A8] font-medium"
                   }`}
                 >
-                  {item.month}
+                  {item.label}
                 </span>
               </div>
             );
