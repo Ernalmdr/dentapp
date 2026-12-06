@@ -45,7 +45,7 @@ function StatCard({ title, value, caption, icon: Icon, dark, trend }: StatCardPr
       <div className="mt-4 flex items-end justify-between gap-3">
         <div className="min-w-0">
           <span
-            className={`block truncate text-4xl font-normal tracking-tight font-serif ${dark ?"text-neutral-white" :"text-text-primary"}`}
+            className={`block truncate text-4xl font-normal tracking-tight font-serif ${dark ? "text-neutral-white dark:text-text-primary" : "text-text-primary"}`}
           >
             {value}
           </span>
