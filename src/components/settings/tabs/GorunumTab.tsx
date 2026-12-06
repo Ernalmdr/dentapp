@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { useTheme } from "next-themes";
+import { useTheme } from "@/components/theme/ThemeProvider";
 import { Check, Sun, Moon, Monitor } from "lucide-react";
 import { AppearanceSettings } from "@/lib/settings-types";
 import { useSidebar } from "@/lib/sidebar-context";
@@ -36,10 +36,10 @@ const FONT_SIZES: AppearanceSettings["fontSize"][] = [
 const SIDEBAR_MODES: AppearanceSettings["sidebarMode"][] = ["Geniş", "Dar"];
 
 export default function GorunumTab({ value, onChange }: GorunumTabProps) {
-  const { theme: activeTheme, setTheme } = useTheme();
+  const { preference: activeTheme, setTheme } = useTheme();
   const { isCollapsed, setIsCollapsed } = useSidebar();
 
-  const currentTheme = (activeTheme as AppearanceSettings["theme"]) || value.theme;
+  const currentTheme: AppearanceSettings["theme"] = activeTheme;
   const currentSidebarMode: AppearanceSettings["sidebarMode"] = isCollapsed
     ? "Dar"
     : value.sidebarMode;
@@ -52,11 +52,6 @@ export default function GorunumTab({ value, onChange }: GorunumTabProps) {
   const handleSidebarModeSelect = (mode: AppearanceSettings["sidebarMode"]) => {
     const collapsed = mode === "Dar";
     setIsCollapsed(collapsed);
-    try {
-      localStorage.setItem("dentapp_sidebar_collapsed", String(collapsed));
-    } catch {
-      // ignore storage errors
-    }
     onChange({ ...value, sidebarMode: mode });
   };
 
