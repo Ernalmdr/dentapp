@@ -97,8 +97,10 @@ export interface PrescriptionItem {
 
 export interface Note {
   id: string;
+  /** ISO timestamp of creation. */
   date: string;
   content: string;
+  authorName?: string;
 }
 
 export interface DentalImage {

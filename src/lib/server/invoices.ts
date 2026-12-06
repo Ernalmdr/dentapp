@@ -7,6 +7,7 @@ import { fromKurus, toKurus } from "@/lib/money";
 import { CHARGED_STATUSES } from "@/lib/patient-treatment-status";
 import { ConflictError } from "./errors";
 import { todayInClinic } from "./scope";
+import { nextDocumentNumber } from "./document-numbers";
 
 export interface InvoiceLine {
   id: string;
@@ -203,21 +204,12 @@ export async function createInvoice(
   const year = Number(issuedAt.slice(0, 4));
 
   const invoiceId = await db.transaction(async (tx) => {
-    // Row lock on the counter keeps numbers unique and gap-free under concurrency.
-    const [{ last }] = await tx
-      .insert(schema.invoiceCounters)
-      .values({ clinicId, year, last: 1 })
-      .onConflictDoUpdate({
-        target: [schema.invoiceCounters.clinicId, schema.invoiceCounters.year],
-        set: { last: sql`${schema.invoiceCounters.last} + 1` },
-      })
-      .returning({ last: schema.invoiceCounters.last });
     const [created] = await tx
       .insert(inv)
       .values({
         clinicId,
         patientId,
-        number: `FT-${year}-${String(last).padStart(4, "0")}`,
+        number: await nextDocumentNumber(tx, clinicId, "FT", year),
         issuedAt,
         totalKurus: lines.reduce((s, l) => s + l.totalKurus, 0),
         ...buyer,

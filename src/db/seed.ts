@@ -149,6 +149,20 @@ const EXPENSES = [
   },
 ];
 
+const DEMO_NOTES = [
+  "16 nolu dişe kompozit dolgu yapıldı. Anestezi komplikasyonsuz tamamlandı.",
+  "36 nolu dişte kanal tedavisi tamamlandı. 1 hafta sonra kontrol randevusu verildi.",
+  "25 nolu diş bölgesine implant uygulandı; iyileşme sonrası üst yapıya geçilecek.",
+];
+
+const DEMO_PRESCRIPTION = {
+  indication: "Kanal tedavisi sonrası ağrı ve enfeksiyon profilaksisi",
+  items: [
+    { medicine: "Augmentin BID 1000 mg 14 tablet", dosage: "1 Kutu", usage: "2x1 Tok", description: "12 saat arayla tok karnına" },
+    { medicine: "Arveles 25 mg 20 film tablet", dosage: "1 Kutu", usage: "3x1 Tok", description: "Ağrı durumunda tok karnına" },
+  ],
+};
+
 async function main() {
   if (process.env.DEMO_SEED === "false") {
     console.log("[seed] DEMO_SEED=false, demo seed skipped.");
@@ -177,6 +191,8 @@ async function main() {
   const { createExpense, expenseInput } = await import("../lib/server/expenses");
   const { createStockItem, stockItemInput } = await import("../lib/server/stock");
   const { DEMO_STOCK } = await import("./demo-stock");
+  const { createNote } = await import("../lib/server/notes");
+  const { createPrescription } = await import("../lib/server/prescriptions");
 
   // 1. Doctor account and clinic.
   let [doctor] = await db.select().from(schema.user).where(eq(schema.user.email, demo.DEMO_EMAIL));
@@ -325,6 +341,17 @@ async function main() {
   const [{ value: stockCount }] = await db.select({ value: count() }).from(schema.stockItems).where(eq(schema.stockItems.clinicId, clinicId));
   if (stockCount === 0) {
     for (const item of DEMO_STOCK) await createStockItem(clinicId, stockItemInput.parse(item), doctor.id);
+  }
+
+  // 8. Clinical notes and a prescription for the first demo patient, only when the clinic has none.
+  const firstPatient = patients.find((p) => p.hsNo === ACCOUNTS[0].hsNo);
+  const [{ value: noteCount }] = await db.select({ value: count() }).from(schema.patientNotes).where(eq(schema.patientNotes.clinicId, clinicId));
+  if (firstPatient && noteCount === 0) {
+    for (const content of DEMO_NOTES) await createNote(clinicId, firstPatient.id, { content }, doctor.id);
+  }
+  const [{ value: rxCount }] = await db.select({ value: count() }).from(schema.prescriptions).where(eq(schema.prescriptions.clinicId, clinicId));
+  if (firstPatient && rxCount === 0) {
+    await createPrescription(clinicId, firstPatient.id, { prescribedAt: daysAgo(12), ...DEMO_PRESCRIPTION }, doctor.id);
   }
 
   console.log(`Demo clinic ready. Sign in with ${demo.DEMO_EMAIL} / ${demo.DEMO_PASSWORD}`);

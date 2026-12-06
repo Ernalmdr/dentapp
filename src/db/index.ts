@@ -27,3 +27,6 @@ export const db = new Proxy({} as DB, {
 });
 
 export { schema };
+
+/** A transaction handle, for helpers that must run inside db.transaction. */
+export type Tx = Parameters<Parameters<DB["transaction"]>[0]>[0];

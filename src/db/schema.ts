@@ -14,6 +14,7 @@ import {
   jsonb,
 } from "drizzle-orm/pg-core";
 import type { UnitConversion } from "../lib/stock";
+import type { PrescriptionLine } from "../lib/prescription";
 
 // ============================================================
 // Auth tables (shape required by Better Auth)
@@ -405,15 +406,17 @@ export const invoiceItems = pgTable(
   (t) => [index("invoice_items_invoice_idx").on(t.invoiceId), index("invoice_items_treatment_idx").on(t.patientTreatmentId)],
 );
 
-// Gap-free invoice numbers: one row per clinic and year, bumped atomically.
-export const invoiceCounters = pgTable(
-  "invoice_counters",
+// Gap-free document numbers (FT-2026-0001, RX-2026-0001): one row per clinic, prefix and year, bumped atomically.
+export const documentCounters = pgTable(
+  "document_counters",
   {
     clinicId: clinicId(),
+    // Number prefix: FT (fatura), RX (reçete)...
+    prefix: text("prefix").notNull(),
     year: integer("year").notNull(),
     last: integer("last").notNull().default(0),
   },
-  (t) => [primaryKey({ columns: [t.clinicId, t.year] })],
+  (t) => [primaryKey({ columns: [t.clinicId, t.prefix, t.year] })],
 );
 
 // Firms the clinic buys from (Finans > Gider Kartı, later Stok tedarikçisi).
@@ -540,6 +543,46 @@ export const clinicSettings = pgTable(
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [primaryKey({ columns: [t.clinicId, t.key] })],
+);
+
+// Free-text clinical notes on a patient (Not & Görüntü).
+export const patientNotes = pgTable(
+  "patient_notes",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    clinicId: clinicId(),
+    patientId: uuid("patient_id")
+      .notNull()
+      .references(() => patients.id, { onDelete: "cascade" }),
+    content: text("content").notNull(),
+    createdBy: text("created_by").references(() => user.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("patient_notes_patient_idx").on(t.clinicId, t.patientId, t.createdAt)],
+);
+
+// Prescriptions written for a patient. Items are a snapshot of what was printed.
+export const prescriptions = pgTable(
+  "prescriptions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    clinicId: clinicId(),
+    patientId: uuid("patient_id")
+      .notNull()
+      .references(() => patients.id, { onDelete: "cascade" }),
+    number: text("number").notNull(),
+    prescribedAt: date("prescribed_at").notNull(),
+    dentistId: text("dentist_id").references(() => user.id, { onDelete: "set null" }),
+    indication: text("indication"),
+    items: jsonb("items").$type<PrescriptionLine[]>().notNull(),
+    createdBy: text("created_by").references(() => user.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("prescriptions_clinic_number_idx").on(t.clinicId, t.number),
+    index("prescriptions_patient_idx").on(t.clinicId, t.patientId, t.prescribedAt),
+  ],
 );
 
 export type PatientTreatmentRow = typeof patientTreatments.$inferSelect;

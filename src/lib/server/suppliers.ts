@@ -1,7 +1,7 @@
 import "server-only";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
-import { db, schema } from "@/db";
+import { db, schema, type Tx } from "@/db";
 import type { SupplierRow } from "@/db/schema";
 import type { Supplier } from "@/lib/finance";
 
@@ -59,7 +59,6 @@ export async function listSuppliers(clinicId: string): Promise<Supplier[]> {
   return rows.map(toSupplier);
 }
 
-export type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 /** Finds the firm by name in this clinic (creating it if new) and saves the details given. */
 export async function upsertSupplier(tx: Tx, clinicId: string, input: z.infer<typeof supplierInput>): Promise<SupplierRow> {

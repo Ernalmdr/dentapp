@@ -1,7 +1,7 @@
 import "server-only";
 import { and, asc, eq, sql } from "drizzle-orm";
 import { z } from "zod";
-import { db, schema } from "@/db";
+import { db, schema, type Tx } from "@/db";
 import type { StockItemRow } from "@/db/schema";
 import { fromKurus, toKurus } from "@/lib/money";
 import { CURRENCIES } from "@/lib/treatment-catalog";
@@ -14,7 +14,7 @@ import {
   type StockItem,
 } from "@/lib/stock";
 import { ConflictError } from "./errors";
-import { ensureSupplier, optionalText as text, type Tx } from "./suppliers";
+import { ensureSupplier, optionalText as text } from "./suppliers";
 
 const qty = z.number().min(0).max(1_000_000);
 

@@ -2,7 +2,6 @@
 
 import React, { useState } from "react";
 import { useParams } from "next/navigation";
-import { useLocalStorageState } from "@/lib/use-local-storage";
 import {
   Sparkles,
   Plus,
@@ -25,46 +24,20 @@ import {
   ImageIcon,
   Mic,
 } from "lucide-react";
-import { Note } from "@/lib/types";
+import { toTrDate } from "@/lib/account-client";
+import { usePatientNotes } from "@/lib/notes-client";
 import { cn } from "@/lib/utils";
 import { useModal } from "@/components/modals/ModalContext";
-
-const defaultNotes: Note[] = [
-  {
-    id: "note-1",
-    date: "21.11.2026",
-    content: "5 üye kaplama toplam 40.000TL olarak anlaşıldı. 15.000TL peşinat alındı, kalan bakiye teslimde ödenecek.",
-  },
-  {
-    id: "note-2",
-    date: "09.11.2026",
-    content: "11 NOLU DİŞ KANALA GİDEBİLİR. Perküsyon hassasiyeti mevcut, 1 hafta sonra kontrol edilecek.",
-  },
-  {
-    id: "note-3",
-    date: "26.08.2026",
-    content: "16 nolu dişe kompozit dolgu yapıldı. Anestezi komplikasyonsuz tamamlandı.",
-  },
-  {
-    id: "note-4",
-    date: "14.08.2026",
-    content: "25 nolu diş çekimi ve aynı seansta cerrahi implant uygulaması gerçekleştirildi.",
-  },
-];
 
 export default function NotGoruntuPage() {
   const { openLightbox, showToast } = useModal();
   const params = useParams();
-  const patientId = (params?.id as string) || "2";
+  const patientId = params?.id as string | undefined;
 
-  // Initial Sample Notes matching Figma requirements
-
-  // Notes state
-  const [notes, setNotes] = useLocalStorageState<Note[]>(
-    `dentapp_patient_notes_${patientId}`,
-    defaultNotes
-  );
-  const [selectedNoteId, setSelectedNoteId] = useState<string | null>("note-1");
+  const { notes, addNote, updateNote, deleteNote } = usePatientNotes(patientId);
+  const [pickedNoteId, setSelectedNoteId] = useState<string | null>(null);
+  // The first note is selected until the user picks another one.
+  const selectedNoteId = notes.some((n) => n.id === pickedNoteId) ? pickedNoteId : (notes[0]?.id ?? null);
   const [searchQuery, setSearchQuery] = useState("");
   const [isAddingNote, setIsAddingNote] = useState(false);
   const [newNoteContent, setNewNoteContent] = useState("");
@@ -87,44 +60,41 @@ export default function NotGoruntuPage() {
 
 
   // Handlers
-  const handleAddNote = () => {
+  const fail = (err: unknown) => showToast(err instanceof Error ? err.message : "İşlem başarısız.", "error");
+
+  const handleAddNote = async () => {
     if (!newNoteContent.trim()) return;
-    const today = new Date();
-    const day = String(today.getDate()).padStart(2, "0");
-    const month = String(today.getMonth() + 1).padStart(2, "0");
-    const year = today.getFullYear();
-    const formattedDate = `${day}.${month}.${year}`;
-
-    const newNote: Note = {
-      id: String(Date.now()),
-      date: formattedDate,
-      content: newNoteContent.trim(),
-    };
-
-    setNotes([newNote, ...notes]);
-    setSelectedNoteId(newNote.id);
-    setNewNoteContent("");
-    setIsAddingNote(false);
-    showToast("✓ Yeni klinik notu kaydedildi.", "success");
+    try {
+      const note = await addNote(newNoteContent.trim());
+      setSelectedNoteId(note.id);
+      setNewNoteContent("");
+      setIsAddingNote(false);
+      showToast("✓ Yeni klinik notu kaydedildi.", "success");
+    } catch (err) {
+      fail(err);
+    }
   };
 
-  const handleSaveEdit = () => {
+  const handleSaveEdit = async () => {
     if (!selectedNoteId || !editNoteContent.trim()) return;
-    setNotes((prev) =>
-      prev.map((n) =>
-        n.id === selectedNoteId ? { ...n, content: editNoteContent.trim() } : n
-      )
-    );
-    setIsEditingNote(false);
-    showToast("✓ Klinik notu güncellendi.", "success");
+    try {
+      await updateNote(selectedNoteId, editNoteContent.trim());
+      setIsEditingNote(false);
+      showToast("✓ Klinik notu güncellendi.", "success");
+    } catch (err) {
+      fail(err);
+    }
   };
 
-  const handleDeleteNote = (id: string | null) => {
+  const handleDeleteNote = async (id: string | null) => {
     if (!id) return;
-    const remaining = notes.filter((n) => n.id !== id);
-    setNotes(remaining);
-    setSelectedNoteId(remaining[0]?.id || null);
-    showToast("Klinik notu silindi.", "info");
+    try {
+      await deleteNote(id);
+      setSelectedNoteId(null);
+      showToast("Klinik notu silindi.", "info");
+    } catch (err) {
+      fail(err);
+    }
   };
 
   const startEditNote = () => {
@@ -163,7 +133,7 @@ export default function NotGoruntuPage() {
 
   const filteredNotes = notes.filter((n) =>
     n.content.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    n.date.includes(searchQuery)
+    toTrDate(n.date).includes(searchQuery)
   );
 
   return (
@@ -373,7 +343,7 @@ export default function NotGoruntuPage() {
                         )}
                       >
                         <td className="py-3 px-3 font-semibold text-text-primary whitespace-nowrap align-top">
-                          {note.date}
+                          {toTrDate(note.date)}
                         </td>
                         <td className="py-3 px-3 leading-relaxed">
                           {note.content}
