@@ -748,3 +748,27 @@ export const notifications = pgTable(
   },
   (t) => [index("notifications_user_idx").on(t.userId, t.clinicId, t.createdAt), index("notifications_created_idx").on(t.createdAt)],
 );
+
+// Who read or changed which clinic data, for KVKK accountability: every
+// successful write through the API and every read of a patient's records.
+// Rows are never edited; only the owner and admins can list them.
+export const auditLog = pgTable(
+  "audit_log",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    clinicId: clinicId(),
+    // Kept when the user is deleted: the trail must outlive the account.
+    userId: text("user_id").references(() => user.id, { onDelete: "set null" }),
+    userName: text("user_name").notNull(),
+    action: text("action").notNull(),
+    /** Route pattern with ids replaced, e.g. /api/patients/:id/notes. */
+    resource: text("resource").notNull(),
+    /** The first id in the path (the record acted on, or the patient for /api/patients/:id/...). */
+    recordId: text("record_id"),
+    // No foreign key: the entry stays after the patient is deleted.
+    patientId: uuid("patient_id"),
+    ipAddress: text("ip_address"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("audit_log_clinic_idx").on(t.clinicId, t.createdAt), index("audit_log_patient_idx").on(t.clinicId, t.patientId, t.createdAt)],
+);
