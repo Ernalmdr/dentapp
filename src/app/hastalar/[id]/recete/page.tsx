@@ -2,7 +2,6 @@
 
 import React, { useState } from "react";
 import { useParams } from "next/navigation";
-import { useLocalStorageState } from "@/lib/use-local-storage";
 import EmptyState from "@/components/ui/EmptyState";
 import {
   RotateCcw,
@@ -20,31 +19,12 @@ import {
 import { medicines } from "@/lib/mock-data";
 import { PatientGate, useCurrentPatient } from "@/lib/current-patient";
 import { PrescriptionItem } from "@/lib/types";
+import { toTrDate } from "@/lib/account-client";
+import { useAuth } from "@/lib/auth-context";
+import { MAX_PRESCRIPTION_ITEMS } from "@/lib/prescription";
+import { usePrescriptions } from "@/lib/prescriptions-client";
+import { useClinicToday } from "@/lib/use-clinic-today";
 import { useModal } from "@/components/modals/ModalContext";
-
-const defaultItems: PrescriptionItem[] = [
-  {
-    id: "med-1",
-    medicine: "Augmentin-BID 1000 mg 14 film tablet",
-    dosage: "1 Kutu",
-    usage: "2x1 Tok",
-    description: "12 saat arayla tok karnına",
-  },
-  {
-    id: "med-2",
-    medicine: "Arveles 25 mg 20 film tablet",
-    dosage: "1 Kutu",
-    usage: "3x1 Tok",
-    description: "Ağrı durumunda tok karnına",
-  },
-  {
-    id: "med-3",
-    medicine: "Kloroben Gargara 200 ml",
-    dosage: "1 Şişe",
-    usage: "3x1",
-    description: "Yemeklerden sonra çalkalanacak",
-  },
-];
 
 export default function PatientRecetePage() {
   return (
@@ -63,19 +43,31 @@ function PatientRecetePageContent() {
 
   const fullNameUpper = `${patient.firstName} ${patient.lastName}`.toLocaleUpperCase("tr-TR");
 
-  // Form states
-  const [endikasyon, setEndikasyon] = useState("Akut Dental Enfeksiyon ve Cerrahi Sonrası");
-  const [dishekimi, setDishekimi] = useState("Dr. Selin Yılmaz");
-  const [protokolNo, setProtokolNo] = useState("PRT-9042");
-  const [tarih, setTarih] = useState("2026-11-21");
+  const { user, registeredUsers } = useAuth();
+  const staff = registeredUsers.length > 0 ? registeredUsers : [user];
+  const today = useClinicToday();
+  const { prescriptions, savePrescription, deletePrescription } = usePrescriptions(patientId);
 
-  // Initial Sample Prescription Items
+  // New prescription draft
+  const [endikasyon, setEndikasyon] = useState("");
+  const [dentistId, setDentistId] = useState("");
+  const [tarihInput, setTarih] = useState("");
+  const [draftItems, setPrescriptionItems] = useState<PrescriptionItem[]>([]);
 
-  // Prescription items state
-  const [prescriptionItems, setPrescriptionItems] = useLocalStorageState<PrescriptionItem[]>(
-    `dentapp_recete_items_${patientId}`,
-    defaultItems
-  );
+  // null shows the draft; 0 is the newest saved prescription, 1 the one before...
+  const [viewIndex, setViewIndex] = useState<number | null>(null);
+  const viewed = viewIndex === null ? null : (prescriptions[viewIndex] ?? null);
+  const readOnly = viewed !== null;
+
+  const tarih = viewed?.prescribedAt ?? (tarihInput || today?.iso || "");
+  const protokolNo = viewed?.number ?? "Yeni reçete";
+  const shownIndication = viewed ? (viewed.indication ?? "") : endikasyon;
+  const shownDentistId = viewed?.dentistId ?? (dentistId || user.id);
+  const dishekimi = viewed?.dentistName ?? staff.find((s) => s.id === shownDentistId)?.name ?? user.name;
+  const prescriptionItems: PrescriptionItem[] = viewed
+    ? viewed.items.map((item, i) => ({ ...item, id: String(i) }))
+    : draftItems;
+
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<string>("Tümü");
 
@@ -108,8 +100,12 @@ function PatientRecetePageContent() {
   });
 
   const addMedicineToPrescription = (medicineName: string) => {
-    if (prescriptionItems.length >= 7) {
-      showToast("⚠️ Reçeteye en fazla 6-7 ilaç ekleyebilirsiniz.", "info");
+    if (readOnly) {
+      showToast("Kayıtlı reçete değiştirilemez. Yeni reçete için Temizle'ye basın.", "info");
+      return;
+    }
+    if (prescriptionItems.length >= MAX_PRESCRIPTION_ITEMS) {
+      showToast(`Reçeteye en fazla ${MAX_PRESCRIPTION_ITEMS} ilaç ekleyebilirsiniz.`, "info");
       return;
     }
 
@@ -145,7 +141,7 @@ function PatientRecetePageContent() {
       type: "prescription",
       title: "T.C. Sağlık Bakanlığı E-Reçete Dökümü",
       patientName: fullNameUpper,
-      date: tarih,
+      date: toTrDate(tarih),
       doctorName: dishekimi,
       items: prescriptionItems.length > 0 ? prescriptionItems.map((item) => ({
         name: item.medicine,
@@ -153,16 +149,54 @@ function PatientRecetePageContent() {
       })) : undefined,
       extraInfo: {
         "Protokol No": protokolNo,
-        "Endikasyon": endikasyon,
-        "Hasta T.C.": patient.tcNo || "23456789012",
-        "Tesis": "DentaSphere Ağız ve Diş Sağlığı Merkezi",
+        "Endikasyon": shownIndication || "-",
+        "Hasta T.C.": patient.tcNo || "-",
+        "Tesis": user.clinicName,
       },
     });
   };
 
-  const handleSave = () => {
-    showToast(`✓ E-Reçete (${protokolNo}) başarıyla kaydedildi ve sisteme aktarıldı.`, "success");
+  const handleSave = async () => {
+    if (draftItems.length === 0) {
+      showToast("Kaydetmek için reçeteye en az bir ilaç ekleyin.", "info");
+      return;
+    }
+    try {
+      const saved = await savePrescription({
+        prescribedAt: tarih,
+        dentistId: shownDentistId,
+        indication: endikasyon.trim() || undefined,
+        items: draftItems.map(({ medicine, dosage, usage, description }) => ({ medicine, dosage, usage, description })),
+      });
+      setPrescriptionItems([]);
+      setEndikasyon("");
+      setViewIndex(0);
+      showToast(`✓ Reçete ${saved.number} numarasıyla kaydedildi.`, "success");
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Reçete kaydedilemedi.", "error");
+    }
   };
+
+  const handleDelete = async () => {
+    if (!viewed) return;
+    try {
+      await deletePrescription(viewed.id);
+      setViewIndex(null);
+      showToast(`Reçete ${viewed.number} silindi.`, "info");
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Reçete silinemedi.", "error");
+    }
+  };
+
+  /** Starts a new prescription with the items of the one on screen. */
+  const handleCopy = () => {
+    if (!viewed) return;
+    setPrescriptionItems(viewed.items.map((item, i) => ({ ...item, id: `${Date.now()}-${i}` })));
+    setEndikasyon(viewed.indication ?? "");
+    setViewIndex(null);
+    showToast("Reçete yeni reçeteye kopyalandı.", "info");
+  };
+
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
@@ -178,7 +212,7 @@ function PatientRecetePageContent() {
               Reçete
             </h2>
             <span className="rounded-full bg-[#E2EEDD] border border-[#C5D6C0] px-2.5 py-0.5 text-xs font-semibold text-[#2C6A3B] dark:bg-[#163321] dark:border-[#285A3B] dark:text-[#76D28F]">
-              {prescriptionItems.length} / 7 İlaç
+              {readOnly ? `${prescriptions.length - (viewIndex ?? 0)}. reçete / ${prescriptions.length}` : `${prescriptionItems.length} / ${MAX_PRESCRIPTION_ITEMS} İlaç`}
             </span>
           </div>
 
@@ -186,12 +220,16 @@ function PatientRecetePageContent() {
           <div className="flex items-center gap-1.5">
             <button
               type="button"
-              title="Temizle"
+              title={readOnly ? "Yeni Reçete" : "Temizle"}
               onClick={() => {
+                if (readOnly) {
+                  setViewIndex(null);
+                  return;
+                }
                 setPrescriptionItems([]);
                 showToast("Reçete temizlendi.", "info");
               }}
-              className="rounded-lg border border-[#E6E1D8] bg-white p-2 text-[#3F4540] shadow-2xs hover:bg-[#F3F0EA] transition-colors cursor-pointer dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE] dark:hover:bg-[#1E3026]"
+              className="rounded-lg border border-[#E6E1D8] bg-white p-2 text-[#3F4540] shadow-2xs hover:bg-[#F3F0EA] transition-colors cursor-pointer dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE] dark:hover:bg-[#1E3026] disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <RotateCcw className="h-4 w-4 text-[#5F665F] dark:text-[#A2B5A8]" />
             </button>
@@ -199,23 +237,26 @@ function PatientRecetePageContent() {
               type="button"
               onClick={() => addMedicineToPrescription("Parol 500 mg 20 tablet")}
               title="Hızlı Parol Ekle"
-              className="rounded-lg bg-[#1F3327] p-2 text-white shadow-2xs hover:bg-[#2D3A32] transition-colors cursor-pointer"
+              disabled={readOnly}
+              className="rounded-lg bg-[#1F3327] p-2 text-white shadow-2xs hover:bg-[#2D3A32] transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <Plus className="h-4 w-4" />
             </button>
             <button
               type="button"
               title="Önceki Reçete"
-              onClick={() => showToast("Önceki reçete dökümü yüklendi.", "info")}
-              className="rounded-lg border border-[#E6E1D8] bg-white p-2 text-[#3F4540] shadow-2xs hover:bg-[#F3F0EA] transition-colors cursor-pointer dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE] dark:hover:bg-[#1E3026]"
+              disabled={prescriptions.length === 0 || viewIndex === prescriptions.length - 1}
+              onClick={() => setViewIndex((i) => (i === null ? 0 : i + 1))}
+              className="rounded-lg border border-[#E6E1D8] bg-white p-2 text-[#3F4540] shadow-2xs hover:bg-[#F3F0EA] transition-colors cursor-pointer dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE] dark:hover:bg-[#1E3026] disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <ArrowLeft className="h-4 w-4 text-[#5F665F] dark:text-[#A2B5A8]" />
             </button>
             <button
               type="button"
-              title="Sonraki Reçete"
-              onClick={() => showToast("Sonraki reçeteye geçildi.", "info")}
-              className="rounded-lg border border-[#E6E1D8] bg-white p-2 text-[#3F4540] shadow-2xs hover:bg-[#F3F0EA] transition-colors cursor-pointer dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE] dark:hover:bg-[#1E3026]"
+              title={viewIndex === 0 ? "Yeni Reçete" : "Sonraki Reçete"}
+              disabled={viewIndex === null}
+              onClick={() => setViewIndex((i) => (i ? i - 1 : null))}
+              className="rounded-lg border border-[#E6E1D8] bg-white p-2 text-[#3F4540] shadow-2xs hover:bg-[#F3F0EA] transition-colors cursor-pointer dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE] dark:hover:bg-[#1E3026] disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <ArrowRight className="h-4 w-4 text-[#5F665F] dark:text-[#A2B5A8]" />
             </button>
@@ -223,7 +264,7 @@ function PatientRecetePageContent() {
               type="button"
               title="Yazdır"
               onClick={handlePrint}
-              className="rounded-lg border border-[#E6E1D8] bg-white p-2 text-[#3F4540] shadow-2xs hover:bg-[#F3F0EA] transition-colors cursor-pointer dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE] dark:hover:bg-[#1E3026]"
+              className="rounded-lg border border-[#E6E1D8] bg-white p-2 text-[#3F4540] shadow-2xs hover:bg-[#F3F0EA] transition-colors cursor-pointer dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE] dark:hover:bg-[#1E3026] disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <Printer className="h-4 w-4 text-[#5F665F] dark:text-[#A2B5A8]" />
             </button>
@@ -237,7 +278,7 @@ function PatientRecetePageContent() {
             <input
               type="text"
               value={protokolNo}
-              onChange={(e) => setProtokolNo(e.target.value)}
+              readOnly
               className="mt-0.5 font-serif font-bold text-[#1C211E] bg-transparent outline-none w-full dark:text-[#ECF3EE]"
             />
           </div>
@@ -246,24 +287,36 @@ function PatientRecetePageContent() {
             <input
               type="date"
               value={tarih}
+              readOnly={readOnly}
               onChange={(e) => setTarih(e.target.value)}
               className="mt-0.5 font-medium text-[#1C211E] bg-transparent outline-none w-full dark:text-[#ECF3EE]"
             />
           </div>
           <div>
             <span className="block text-[#5F665F] font-medium dark:text-[#A2B5A8]">Yazan Dişhekimi</span>
-            <input
-              type="text"
-              value={dishekimi}
-              onChange={(e) => setDishekimi(e.target.value)}
-              className="mt-0.5 font-medium text-[#1C211E] bg-transparent outline-none w-full dark:text-[#ECF3EE]"
-            />
+            {readOnly ? (
+              <span className="mt-0.5 block font-medium text-[#1C211E] dark:text-[#ECF3EE]">{dishekimi}</span>
+            ) : (
+              <select
+                value={shownDentistId}
+                onChange={(e) => setDentistId(e.target.value)}
+                className="mt-0.5 font-medium text-[#1C211E] bg-transparent outline-none w-full dark:text-[#ECF3EE] dark:bg-[#1A2C23]"
+              >
+                {staff.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name}
+                  </option>
+                ))}
+              </select>
+            )}
           </div>
           <div>
             <span className="block text-[#5F665F] font-medium dark:text-[#A2B5A8]">Endikasyon / Tanı</span>
             <input
               type="text"
-              value={endikasyon}
+              value={shownIndication}
+              readOnly={readOnly}
+              placeholder="Örn: Akut dental enfeksiyon"
               onChange={(e) => setEndikasyon(e.target.value)}
               className="mt-0.5 font-medium text-[#1C211E] bg-transparent outline-none w-full truncate dark:text-[#ECF3EE]"
             />
@@ -300,6 +353,7 @@ function PatientRecetePageContent() {
                       <input
                         type="text"
                         value={item.dosage}
+                        readOnly={readOnly}
                         onChange={(e) => updateItem(item.id, "dosage", e.target.value)}
                         className="w-full rounded-lg border border-[#E6E1D8] bg-white px-2 py-1 text-xs text-[#3F4540] outline-none focus:border-[#1F3327] dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE]"
                       />
@@ -308,6 +362,7 @@ function PatientRecetePageContent() {
                       <input
                         type="text"
                         value={item.usage}
+                        readOnly={readOnly}
                         onChange={(e) => updateItem(item.id, "usage", e.target.value)}
                         className="w-full rounded-lg border border-[#E6E1D8] bg-white px-2 py-1 text-xs text-[#3F4540] outline-none focus:border-[#1F3327] dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE]"
                       />
@@ -316,18 +371,21 @@ function PatientRecetePageContent() {
                       <input
                         type="text"
                         value={item.description}
+                        readOnly={readOnly}
                         onChange={(e) => updateItem(item.id, "description", e.target.value)}
                         className="w-full rounded-lg border border-[#E6E1D8] bg-white px-2 py-1 text-xs text-[#3F4540] outline-none focus:border-[#1F3327] dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE]"
                       />
                     </td>
                     <td className="py-2.5 px-2 text-center">
-                      <button
-                        type="button"
-                        onClick={() => removePrescriptionItem(item.id)}
-                        className="text-[#8A8F89] hover:text-[#B3261E] transition-colors cursor-pointer dark:hover:text-[#FF8B8B]"
-                      >
-                        <Trash2 className="h-4 w-4 inline" />
-                      </button>
+                      {!readOnly && (
+                        <button
+                          type="button"
+                          onClick={() => removePrescriptionItem(item.id)}
+                          className="text-[#8A8F89] hover:text-[#B3261E] transition-colors cursor-pointer dark:hover:text-[#FF8B8B]"
+                        >
+                          <Trash2 className="h-4 w-4 inline" />
+                        </button>
+                      )}
                     </td>
                   </tr>
                 ))
@@ -349,7 +407,7 @@ function PatientRecetePageContent() {
         <div className="flex items-center gap-2.5 rounded-xl bg-[#F6EEDC] border border-[#EADFC8] p-3.5 text-xs text-[#7A5320] font-medium dark:bg-[#2C2415] dark:border-[#523E1E] dark:text-[#E8BA73]">
           <Info className="h-4 w-4 text-[#7A5320] dark:text-[#E8BA73] shrink-0" />
           <span>
-            En fazla 6-7 ilaç ekleyiniz. Günde kaç defa ve nasıl kullanılacağını (aç/tok) reçete tablosu üzerinde düzenleyebilirsiniz.
+            En fazla 7 ilaç ekleyiniz. Günde kaç defa ve nasıl kullanılacağını (aç/tok) reçete tablosu üzerinde düzenleyebilirsiniz.
           </span>
         </div>
 
@@ -364,14 +422,35 @@ function PatientRecetePageContent() {
             <span>Reçete Yazdır</span>
           </button>
 
-          <button
-            type="button"
-            onClick={handleSave}
-            className="flex items-center gap-2 rounded-xl bg-[#1F3327] px-6 py-2.5 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-[#2D3A32] cursor-pointer"
-          >
-            <Save className="h-4 w-4 text-white" />
-            <span>Kaydet</span>
-          </button>
+{readOnly ? (
+            <>
+              <button
+                type="button"
+                onClick={handleDelete}
+                className="flex items-center gap-2 rounded-xl border border-[#E6E1D8] bg-white px-5 py-2.5 text-sm font-medium text-[#B3261E] shadow-2xs transition-colors hover:bg-[#FDF2F2] cursor-pointer dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#F28B82] dark:hover:bg-[#2F1B1A]"
+              >
+                <Trash2 className="h-4 w-4" />
+                <span>Sil</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleCopy}
+                className="flex items-center gap-2 rounded-xl bg-[#1F3327] px-6 py-2.5 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-[#2D3A32] cursor-pointer"
+              >
+                <Plus className="h-4 w-4 text-white" />
+                <span>Yeni Reçeteye Kopyala</span>
+              </button>
+            </>
+          ) : (
+            <button
+              type="button"
+              onClick={handleSave}
+              className="flex items-center gap-2 rounded-xl bg-[#1F3327] px-6 py-2.5 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-[#2D3A32] cursor-pointer"
+            >
+              <Save className="h-4 w-4 text-white" />
+              <span>Kaydet</span>
+            </button>
+          )}
         </div>
       </div>
 
