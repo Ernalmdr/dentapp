@@ -37,7 +37,9 @@ export default function Sidebar() {
   const pathname = usePathname();
   const router = useRouter();
   const { user, registeredUsers, openProfileModal, switchUser, logout } = useAuth();
-  const { isCollapsed, toggleCollapse, isMobileOpen, setIsMobileOpen } = useSidebar();
+  const { isCollapsed: isCollapsedPreference, toggleCollapse, isMobileOpen, setIsMobileOpen } = useSidebar();
+  // Telefondaki açılır menü her zaman tam genişlikte, yazılarıyla gösterilir.
+  const isCollapsed = isCollapsedPreference && !isMobileOpen;
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
