@@ -297,7 +297,7 @@ function AppointmentCalendarInner({
               className="flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-bold text-white transition-all shadow-xs hover:shadow-md cursor-pointer bg-green-800 hover:bg-green-700 dark:bg-neutral-border-strong dark:hover:bg-green-500"
             >
               <Plus className="h-3.5 w-3.5" />
-              + Randevu
+              Randevu
             </button>
           )}
         </div>

@@ -320,7 +320,7 @@ function RandevularCalendar({ today }: { today: ClinicToday }) {
               className="flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold text-white transition-all shadow-xs hover:shadow-md cursor-pointer bg-green-800 hover:bg-green-700 dark:bg-neutral-border-strong dark:hover:bg-green-500"
             >
               <Plus className="h-4 w-4" />
-              + Yeni Randevu
+              Yeni Randevu
             </button>
           </div>
         }
@@ -716,10 +716,10 @@ function RandevularCalendar({ today }: { today: ClinicToday }) {
       <div
         className="hidden md:block rounded-2xl shadow-xs overflow-x-auto bg-neutral-surface border border-neutral-border"
       >
-        <div className="min-w-[850px]">
+        <div className="min-w-[600px]">
           {/* Day Headers */}
           <div
-            className="grid grid-cols-7 border-b border-neutral-grid bg-neutral-surface"
+            className="grid grid-cols-[56px_repeat(6,minmax(0,1fr))] border-b border-neutral-grid bg-neutral-surface"
           >
             <div
               className="p-3 text-center text-xs font-bold flex items-center justify-center border-r border-neutral-grid text-text-placeholder"
@@ -756,7 +756,7 @@ function RandevularCalendar({ today }: { today: ClinicToday }) {
             {timeSlots.map((time, rowIdx) => (
               <div
                 key={time}
-                className={`grid grid-cols-7 min-h-[72px] ${
+                className={`grid grid-cols-[56px_repeat(6,minmax(0,1fr))] min-h-[72px] ${
                   rowIdx < timeSlots.length - 1 ? "border-b border-neutral-grid" : ""
                 }`}
               >

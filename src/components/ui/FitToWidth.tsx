@@ -52,8 +52,10 @@ export default function FitToWidth({ children, minScale = 0.5, className }: FitT
         className="mx-auto"
         style={size ? { width: size.width * scale, height: size.height * scale } : undefined}
       >
+        {/* data-touch-exempt: globals.css'teki dokunmatik en küçük boyut kuralı ölçeklenen içeriği büyütmesin */}
         <div
           ref={innerRef}
+          data-touch-exempt
           className="w-max origin-top-left"
           style={scale === 1 ? undefined : { transform: `scale(${scale})` }}
         >

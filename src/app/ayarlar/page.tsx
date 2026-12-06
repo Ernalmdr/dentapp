@@ -166,7 +166,7 @@ function AyarlarContent() {
         title="Ayarlar"
         description="Klinik, kullanıcı ve sistem tercihlerinizi yönetin."
         breadcrumbs={[
-          { label: "Doctrack", href: "/" },
+          { label: "Ana Sayfa", href: "/" },
           { label: "Ayarlar", href: "/ayarlar" },
           { label: activeTabMeta.label },
         ]}

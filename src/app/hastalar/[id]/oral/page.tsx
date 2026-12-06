@@ -945,7 +945,7 @@ export default function OralOdontogramPage() {
                   className="flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-green-800 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-green-700 cursor-pointer"
                 >
                   <Plus className="h-4 w-4" />
-                  <span>+ İşlem Ekle</span>
+                  <span>İşlem Ekle</span>
                 </button>
               </div>
             </div>

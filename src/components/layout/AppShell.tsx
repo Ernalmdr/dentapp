@@ -55,7 +55,7 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
         </div>
 
         <TopBar />
-        <main className="flex-1 overflow-y-auto p-3.5 sm:p-5 md:p-8 max-w-[1600px] w-full mx-auto relative z-10">
+        <main className="flex-1 overflow-y-auto p-3.5 pb-20 sm:p-5 sm:pb-20 md:p-8 md:pb-20 max-w-[1600px] w-full mx-auto relative z-10">
           {children}
         </main>
         <HelpWidget />
