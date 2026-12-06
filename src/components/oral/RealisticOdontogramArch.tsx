@@ -17,6 +17,7 @@ import {
 import { cn } from "@/lib/utils";
 import { RealisticTooth3D } from "./RealisticTooth3D";
 import { ToothInspectorModal } from "./ToothInspectorModal";
+import FitToWidth from "@/components/ui/FitToWidth";
 
 export type ViewMode = "before" | "after" | "split" | "side-by-side";
 export type DentitionType = "daimi" | "sut";
@@ -250,17 +251,17 @@ export function RealisticOdontogramArch({
         {(jawFilter === "both" || jawFilter === "upper") && (
           <div className="relative w-full flex flex-col items-center">
             {/* Header label */}
-            <div className="mb-2 flex items-center justify-between w-full max-w-4xl px-4 text-xs font-bold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">
+            <div className="mb-2 flex items-center justify-between w-full max-w-4xl px-4 text-xs font-bold text-status-neutral-dot dark:text-text-secondary uppercase tracking-wider">
               <span className="flex items-center gap-1.5">
-                <span className="h-2 w-2 rounded-full bg-emerald-500" />
+                <span className="h-2 w-2 rounded-full bg-status-success-dot" />
                 Üst Sağ (1. Bölge)
               </span>
-              <span className="px-3 py-1 rounded-full bg-[#1F3327]/10 dark:bg-[#76D28F]/15 text-[#1F3327] dark:text-[#76D28F] font-extrabold text-[11px] shadow-2xs">
+              <span className="px-3 py-1 rounded-full bg-green-800/10 dark:bg-status-success-text/15 text-green-800 dark:text-status-success-text font-extrabold text-[11px] shadow-2xs">
                 ÜST ÇENE (MAKSİLLA)
               </span>
               <span className="flex items-center gap-1.5">
                 Üst Sol (2. Bölge)
-                <span className="h-2 w-2 rounded-full bg-emerald-500" />
+                <span className="h-2 w-2 rounded-full bg-status-success-dot" />
               </span>
             </div>
 
@@ -291,8 +292,8 @@ export function RealisticOdontogramArch({
                 </div>
 
                 {/* Midline Divider */}
-                <div className="mx-1 sm:mx-2 h-20 w-0.5 border-r border-dashed border-[#1F3327]/30 dark:border-[#76D28F]/40 flex flex-col items-center justify-center">
-                  <span className="text-[9px] font-bold text-zinc-400 bg-white/90 dark:bg-zinc-800 px-1 rounded shadow-2xs">
+                <div className="mx-1 sm:mx-2 h-20 w-0.5 border-r border-dashed border-green-800/30 dark:border-status-success-text/40 flex flex-col items-center justify-center">
+                  <span className="text-[9px] font-bold text-text-icon-muted bg-neutral-white/90 dark:bg-neutral-white px-1 rounded shadow-2xs">
                     Mid
                   </span>
                 </div>
@@ -308,8 +309,8 @@ export function RealisticOdontogramArch({
 
         {/* Occlusal Plane separator line */}
         <div className="relative w-full max-w-3xl flex items-center justify-center my-0.5">
-          <div className="w-full border-b border-dashed border-zinc-300 dark:border-zinc-700/80" />
-          <div className="absolute px-3 py-0.5 bg-white/90 dark:bg-[#1B2B22]/90 rounded-full border border-zinc-200 dark:border-zinc-700 text-[10px] font-bold tracking-widest uppercase text-zinc-500 shadow-2xs">
+          <div className="w-full border-b border-dashed border-neutral-border-strong dark:border-green-600/80" />
+          <div className="absolute px-3 py-0.5 bg-neutral-white/90 rounded-full border border-neutral-border dark:border-green-600 text-[10px] font-bold tracking-widest uppercase text-status-neutral-dot shadow-2xs">
             Oklüzal Düzlem
           </div>
         </div>
@@ -346,8 +347,8 @@ export function RealisticOdontogramArch({
                 </div>
 
                 {/* Midline Divider */}
-                <div className="mx-1 sm:mx-2 h-20 w-0.5 border-r border-dashed border-[#1F3327]/30 dark:border-[#76D28F]/40 flex flex-col items-center justify-center">
-                  <span className="text-[9px] font-bold text-zinc-400 bg-white/90 dark:bg-zinc-800 px-1 rounded shadow-2xs">
+                <div className="mx-1 sm:mx-2 h-20 w-0.5 border-r border-dashed border-green-800/30 dark:border-status-success-text/40 flex flex-col items-center justify-center">
+                  <span className="text-[9px] font-bold text-text-icon-muted bg-neutral-white/90 dark:bg-neutral-white px-1 rounded shadow-2xs">
                     Mid
                   </span>
                 </div>
@@ -360,17 +361,17 @@ export function RealisticOdontogramArch({
             </div>
 
             {/* Footer label */}
-            <div className="mt-2 flex items-center justify-between w-full max-w-4xl px-4 text-xs font-bold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">
+            <div className="mt-2 flex items-center justify-between w-full max-w-4xl px-4 text-xs font-bold text-status-neutral-dot dark:text-text-secondary uppercase tracking-wider">
               <span className="flex items-center gap-1.5">
-                <span className="h-2 w-2 rounded-full bg-emerald-500" />
+                <span className="h-2 w-2 rounded-full bg-status-success-dot" />
                 Alt Sağ (4. Bölge)
               </span>
-              <span className="px-3 py-1 rounded-full bg-[#1F3327]/10 dark:bg-[#76D28F]/15 text-[#1F3327] dark:text-[#76D28F] font-extrabold text-[11px] shadow-2xs">
+              <span className="px-3 py-1 rounded-full bg-green-800/10 dark:bg-status-success-text/15 text-green-800 dark:text-status-success-text font-extrabold text-[11px] shadow-2xs">
                 ALT ÇENE (MANDİBULA)
               </span>
               <span className="flex items-center gap-1.5">
                 Alt Sol (3. Bölge)
-                <span className="h-2 w-2 rounded-full bg-emerald-500" />
+                <span className="h-2 w-2 rounded-full bg-status-success-dot" />
               </span>
             </div>
           </div>
@@ -384,27 +385,27 @@ export function RealisticOdontogramArch({
   return (
     <div
       className={cn(
-        "flex flex-col w-full rounded-2xl border border-[#E6E1D8] bg-[#FBFAF7] shadow-sm dark:border-[#243B2F] dark:bg-[#15221B] overflow-hidden transition-all",
+        "flex flex-col w-full rounded-2xl border border-neutral-border bg-neutral-surface shadow-sm overflow-hidden transition-all",
         className
       )}
     >
       {/* ============================================================ */}
       {/* 1. ÜST KONTROL ÇUBUĞU (TOP TOOLBAR)                          */}
       {/* ============================================================ */}
-      <div className="border-b border-[#E6E1D8] bg-white/80 p-4 dark:border-[#243B2F] dark:bg-[#1B2B22]/80 backdrop-blur-md">
+      <div className="border-b border-neutral-border bg-neutral-white/80 p-4 backdrop-blur-md">
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
           {/* Sol Kısım: Öncesi / Sonrası / Karşılaştırma + Beyazlatma Skalası */}
           <div className="flex flex-wrap items-center gap-3">
             {/* Öncesi / Sonrası / Split Switcher */}
-            <div className="flex items-center rounded-xl border border-[#E6E1D8] bg-[#EEEBE4] p-1 dark:border-[#243B2F] dark:bg-[#1A2C23]">
+            <div className="flex items-center rounded-xl border border-neutral-border bg-neutral-track p-1">
               <button
                 type="button"
                 onClick={() => setViewMode("before")}
                 className={cn(
                   "flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-all cursor-pointer",
                   viewMode === "before"
-                    ? "bg-[#1F3327] text-white shadow-xs dark:bg-[#285A3B]"
-                    : "text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white"
+                    ? "bg-green-800 text-white shadow-xs dark:bg-green-500"
+                    : "text-status-neutral-text hover:text-green-900 dark:text-text-secondary dark:hover:text-text-primary"
                 )}
               >
                 <Clock className="h-3.5 w-3.5" />
@@ -417,11 +418,11 @@ export function RealisticOdontogramArch({
                 className={cn(
                   "flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-all cursor-pointer",
                   viewMode === "after"
-                    ? "bg-[#1F3327] text-white shadow-xs dark:bg-[#285A3B]"
-                    : "text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white"
+                    ? "bg-green-800 text-white shadow-xs dark:bg-green-500"
+                    : "text-status-neutral-text hover:text-green-900 dark:text-text-secondary dark:hover:text-text-primary"
                 )}
               >
-                <Sparkles className="h-3.5 w-3.5 text-amber-300" />
+                <Sparkles className="h-3.5 w-3.5 text-green-200" />
                 <span>İşlem Sonrası (Simülasyon)</span>
               </button>
 
@@ -431,8 +432,8 @@ export function RealisticOdontogramArch({
                 className={cn(
                   "flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-all cursor-pointer",
                   viewMode === "split"
-                    ? "bg-[#1F3327] text-white shadow-xs dark:bg-[#285A3B]"
-                    : "text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white"
+                    ? "bg-green-800 text-white shadow-xs dark:bg-green-500"
+                    : "text-status-neutral-text hover:text-green-900 dark:text-text-secondary dark:hover:text-text-primary"
                 )}
               >
                 <Split className="h-3.5 w-3.5" />
@@ -445,8 +446,8 @@ export function RealisticOdontogramArch({
                 className={cn(
                   "hidden sm:flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-bold transition-all cursor-pointer",
                   viewMode === "side-by-side"
-                    ? "bg-[#1F3327] text-white shadow-xs dark:bg-[#285A3B]"
-                    : "text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white"
+                    ? "bg-green-800 text-white shadow-xs dark:bg-green-500"
+                    : "text-status-neutral-text hover:text-green-900 dark:text-text-secondary dark:hover:text-text-primary"
                 )}
                 title="Yan Yana Karşılaştırma"
               >
@@ -456,9 +457,9 @@ export function RealisticOdontogramArch({
             </div>
 
             {/* Gülüş Beyazlatma Skalası Simülatörü */}
-            <div className="flex items-center gap-2 rounded-xl border border-[#E6E1D8] bg-white px-3 py-1.5 dark:border-[#243B2F] dark:bg-[#16231C]">
-              <span className="flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
-                <Smile className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+            <div className="flex items-center gap-2 rounded-xl border border-neutral-border bg-neutral-white px-3 py-1.5">
+              <span className="flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-status-neutral-dot dark:text-text-secondary">
+                <Smile className="h-3.5 w-3.5 text-status-success-dot" />
                 <span>Beyazlatma:</span>
               </span>
 
@@ -473,12 +474,12 @@ export function RealisticOdontogramArch({
                 className={cn(
                   "flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-bold transition-all cursor-pointer",
                   whiteningShade === "B1" || whiteningShade === "BL1"
-                    ? "border-sky-500 bg-sky-50 text-sky-800 dark:border-sky-400 dark:bg-sky-950/50 dark:text-sky-300 shadow-2xs"
-                    : "border-amber-500 bg-amber-50 text-amber-800 dark:border-amber-400 dark:bg-amber-950/50 dark:text-amber-300"
+                    ? "border-status-info-dot bg-neutral-surface text-status-info-text dark:bg-neutral-glass/50 shadow-2xs"
+                    : "border-event-yellow-border bg-neutral-surface text-status-danger-text dark:border-status-warning-text dark:bg-event-red-bg/50 dark:text-status-warning-text"
                 )}
                 title="Doğal Ton (A3) ile Estetik Beyaz (B1 / Bleach) arasında hızlı geçiş"
               >
-                <Sparkles className="h-3 w-3 text-amber-400 animate-pulse" />
+                <Sparkles className="h-3 w-3 text-green-200 animate-pulse" />
                 <span>
                   {whiteningShade === "B1" || whiteningShade === "BL1"
                     ? "Estetik Beyaz (B1 / Bleach)"
@@ -487,7 +488,7 @@ export function RealisticOdontogramArch({
               </button>
 
               {/* Shade scale chips */}
-              <div className="hidden sm:flex items-center gap-1 pl-1 border-l border-zinc-200 dark:border-zinc-700">
+              <div className="hidden sm:flex items-center gap-1 pl-1 border-l border-neutral-border dark:border-green-600">
                 {(["A3", "A2", "A1", "B1", "BL1"] as WhiteningShade[]).map((s) => (
                   <button
                     key={s}
@@ -496,8 +497,8 @@ export function RealisticOdontogramArch({
                     className={cn(
                       "h-6 px-1.5 rounded-md text-[10px] font-bold transition-all cursor-pointer border",
                       whiteningShade === s
-                        ? "border-[#1F3327] bg-[#1F3327] text-white dark:border-[#76D28F] dark:bg-[#285A3B]"
-                        : "border-zinc-200 bg-zinc-100 text-zinc-600 hover:bg-zinc-200 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300"
+                        ? "border-green-800 bg-green-800 text-white dark:border-status-success-text dark:bg-green-500"
+                        : "border-neutral-border bg-neutral-bg text-status-neutral-text hover:bg-neutral-glass dark:border-green-600 dark:bg-neutral-glass dark:text-text-body"
                     )}
                   >
                     {s}
@@ -510,15 +511,15 @@ export function RealisticOdontogramArch({
           {/* Sağ Kısım: Tedavi İlerleme Rozeti + Daimi/Süt + Kavis Kontrolü */}
           <div className="flex flex-wrap items-center gap-3">
             {/* Tedavi İlerleme Rozeti */}
-            <div className="flex items-center gap-2 rounded-xl border border-emerald-600/30 bg-emerald-50/90 px-3 py-1.5 text-xs font-semibold text-emerald-900 dark:border-emerald-500/30 dark:bg-emerald-950/50 dark:text-emerald-300 shadow-2xs">
-              <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+            <div className="flex items-center gap-2 rounded-xl border border-status-success-dot/30 bg-neutral-surface/90 px-3 py-1.5 text-xs font-semibold text-green-600 dark:border-status-success-text/30 dark:bg-neutral-grid/50 dark:text-status-success-dot shadow-2xs">
+              <CheckCircle2 className="h-4 w-4 text-status-success-dot shrink-0" />
               <span>Tamamlanan: {progressStats.completed} Diş</span>
-              <span className="text-emerald-400 dark:text-emerald-600">•</span>
-              <span className="text-amber-800 dark:text-amber-300">Planlanan: {progressStats.planned} Diş</span>
+              <span className="text-sidebar-img-hl dark:text-green-400">•</span>
+              <span className="text-status-danger-text dark:text-status-warning-text">Planlanan: {progressStats.planned} Diş</span>
               {viewMode !== "before" && (
                 <>
-                  <span className="text-emerald-400 dark:text-emerald-600">•</span>
-                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-600 px-2 py-0.5 text-[10px] font-bold text-white uppercase tracking-wider">
+                  <span className="text-sidebar-img-hl dark:text-green-400">•</span>
+                  <span className="inline-flex items-center gap-1 rounded-full bg-status-success-dot px-2 py-0.5 text-[10px] font-bold text-white uppercase tracking-wider dark:text-neutral-bg">
                     Simülasyon Aktif
                   </span>
                 </>
@@ -526,15 +527,15 @@ export function RealisticOdontogramArch({
             </div>
 
             {/* Daimi / Süt Dişleri Switcher */}
-            <div className="flex items-center rounded-xl border border-[#E6E1D8] bg-[#EEEBE4] p-1 dark:border-[#243B2F] dark:bg-[#1A2C23]">
+            <div className="flex items-center rounded-xl border border-neutral-border bg-neutral-track p-1">
               <button
                 type="button"
                 onClick={() => setDentition("daimi")}
                 className={cn(
                   "rounded-lg px-2.5 py-1 text-xs font-bold transition-all cursor-pointer",
                   dentition === "daimi"
-                    ? "bg-[#1F3327] text-white shadow-2xs dark:bg-[#285A3B]"
-                    : "text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white"
+                    ? "bg-green-800 text-white shadow-2xs dark:bg-green-500"
+                    : "text-status-neutral-text dark:text-text-secondary hover:text-green-900 dark:hover:text-text-primary"
                 )}
               >
                 Daimi (32)
@@ -545,8 +546,8 @@ export function RealisticOdontogramArch({
                 className={cn(
                   "rounded-lg px-2.5 py-1 text-xs font-bold transition-all cursor-pointer",
                   dentition === "sut"
-                    ? "bg-[#1F3327] text-white shadow-2xs dark:bg-[#285A3B]"
-                    : "text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white"
+                    ? "bg-green-800 text-white shadow-2xs dark:bg-green-500"
+                    : "text-status-neutral-text dark:text-text-secondary hover:text-green-900 dark:hover:text-text-primary"
                 )}
               >
                 Süt (20)
@@ -558,10 +559,10 @@ export function RealisticOdontogramArch({
               type="button"
               onClick={() => setIsCurved((prev) => !prev)}
               className={cn(
-                "hidden sm:flex items-center gap-1.5 rounded-xl border border-[#E6E1D8] px-2.5 py-1.5 text-xs font-bold transition-all cursor-pointer dark:border-[#243B2F]",
+                "hidden sm:flex items-center gap-1.5 rounded-xl border border-neutral-border px-2.5 py-1.5 text-xs font-bold transition-all cursor-pointer",
                 isCurved
-                  ? "bg-[#1F3327]/10 text-[#1F3327] dark:bg-[#76D28F]/20 dark:text-[#76D28F]"
-                  : "bg-white text-zinc-600 hover:bg-zinc-100 dark:bg-[#1B2B22] dark:text-zinc-400"
+                  ? "bg-green-800/10 text-green-800 dark:bg-status-success-text/20 dark:text-status-success-text"
+                  : "bg-neutral-white text-status-neutral-text hover:bg-neutral-bg dark:text-text-secondary"
               )}
               title="Doğal Anatomik Kavisli Ark Görünümünü Aç/Kapat"
             >
@@ -573,28 +574,28 @@ export function RealisticOdontogramArch({
 
         {/* Split Slider Interactive Control Handle */}
         {viewMode === "split" && (
-          <div className="mt-3.5 pt-3 border-t border-dashed border-[#E6E1D8] dark:border-[#243B2F] flex flex-col sm:flex-row items-center justify-between gap-3 bg-amber-50/70 dark:bg-amber-950/30 p-2.5 rounded-xl animate-in fade-in slide-in-from-top-1">
-            <div className="flex items-center gap-2 text-xs font-semibold text-zinc-700 dark:text-zinc-300">
-              <span className="flex items-center gap-1 font-bold text-amber-800 dark:text-amber-400">
+          <div className="mt-3.5 pt-3 border-t border-dashed border-neutral-border flex flex-col sm:flex-row items-center justify-between gap-3 bg-neutral-surface/70 dark:bg-event-red-bg/30 p-2.5 rounded-xl animate-in fade-in slide-in-from-top-1">
+            <div className="flex items-center gap-2 text-xs font-semibold text-text-body">
+              <span className="flex items-center gap-1 font-bold text-status-danger-text dark:text-status-warning-text">
                 <Clock className="h-3.5 w-3.5" /> Öncesi (%{100 - splitPercent})
               </span>
-              <span className="text-zinc-400">↔</span>
-              <span className="flex items-center gap-1 font-bold text-emerald-800 dark:text-emerald-400">
+              <span className="text-text-icon-muted">↔</span>
+              <span className="flex items-center gap-1 font-bold text-green-500 dark:text-status-success-dot">
                 <Sparkles className="h-3.5 w-3.5" /> Sonrası (%{splitPercent})
               </span>
             </div>
 
             <div className="flex items-center gap-3 w-full sm:w-1/2">
-              <span className="text-[11px] font-bold text-zinc-500">Mevcut</span>
+              <span className="text-[11px] font-bold text-status-neutral-dot">Mevcut</span>
               <input
                 type="range"
                 min="0"
                 max="100"
                 value={splitPercent}
                 onChange={(e) => setSplitPercent(Number(e.target.value))}
-                className="w-full h-2.5 bg-zinc-200 rounded-lg appearance-none cursor-pointer accent-[#1F3327] dark:bg-zinc-700 dark:accent-[#76D28F]"
+                className="w-full h-2.5 bg-neutral-glass rounded-lg appearance-none cursor-pointer accent-green-800 dark:bg-green-600 dark:accent-status-success-text"
               />
-              <span className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400">Simülasyon</span>
+              <span className="text-[11px] font-bold text-status-success-dot">Simülasyon</span>
             </div>
           </div>
         )}
@@ -603,20 +604,21 @@ export function RealisticOdontogramArch({
       {/* ============================================================ */}
       {/* 2. STÜDYO AYDINLATMALI TAM ÇENE ARKI ALANI                   */}
       {/* ============================================================ */}
-      <div className="relative w-full overflow-x-auto p-4 sm:p-8 bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-white via-[#FAF7F2] to-[#EFECE6] dark:from-[#1E3026]/90 dark:via-[#15221B] dark:to-[#0E1712]">
+      <div className="relative w-full overflow-hidden p-4 sm:p-8 bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-neutral-white via-neutral-surface to-neutral-soft dark:from-neutral-white/90">
         {/* Subtle grid pattern background */}
         <div className="absolute inset-0 bg-[linear-gradient(to_right,#8080800a_1px,transparent_1px),linear-gradient(to_bottom,#8080800a_1px,transparent_1px)] bg-[size:24px_24px] pointer-events-none" />
 
         {/* Central Studio Glow */}
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[350px] bg-emerald-500/5 rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[350px] bg-status-success-dot/5 rounded-full blur-3xl pointer-events-none" />
 
         {/* Normal Arch or Side-by-Side Dual View */}
+        <FitToWidth>
         {viewMode === "side-by-side" ? (
           <div className="relative min-w-[900px] grid grid-cols-2 gap-8 py-2">
             {/* Left: Before */}
-            <div className="rounded-xl border border-amber-300/60 bg-amber-50/20 p-4 dark:border-amber-700/40 dark:bg-amber-950/10">
+            <div className="rounded-xl border border-event-yellow-border/60 bg-neutral-surface/20 p-4 dark:border-status-danger-bg/40 dark:bg-event-red-bg/10">
               <div className="mb-4 text-center">
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-100 text-amber-900 dark:bg-amber-950/60 dark:text-amber-200 text-xs font-bold uppercase tracking-wider">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-event-yellow-bg text-status-warning-text dark:bg-event-red-bg/60 text-xs font-bold uppercase tracking-wider">
                   <Clock className="h-3.5 w-3.5" /> İşlem Öncesi (Mevcut Durum)
                 </span>
               </div>
@@ -624,10 +626,10 @@ export function RealisticOdontogramArch({
             </div>
 
             {/* Right: After */}
-            <div className="rounded-xl border border-emerald-400/60 bg-emerald-50/20 p-4 dark:border-emerald-700/40 dark:bg-emerald-950/10">
+            <div className="rounded-xl border border-sidebar-img-hl/60 bg-neutral-surface/20 p-4 dark:border-green-400/40 dark:bg-neutral-grid/10">
               <div className="mb-4 text-center">
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100 text-emerald-900 dark:bg-emerald-950/60 dark:text-emerald-200 text-xs font-bold uppercase tracking-wider">
-                  <Sparkles className="h-3.5 w-3.5 text-amber-500" /> İşlem Sonrası (Simülasyon & {whiteningShade})
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-status-success-bg text-green-600 dark:bg-neutral-grid/60 dark:text-green-200 text-xs font-bold uppercase tracking-wider">
+                  <Sparkles className="h-3.5 w-3.5 text-status-warning-dot" /> İşlem Sonrası (Simülasyon & {whiteningShade})
                 </span>
               </div>
               {renderDentalArch("after", true)}
@@ -638,44 +640,45 @@ export function RealisticOdontogramArch({
             {renderDentalArch()}
           </div>
         )}
+        </FitToWidth>
       </div>
 
       {/* ============================================================ */}
       {/* 3. ALT LEJANT & HIZLI İŞLEM PANELİ                           */}
       {/* ============================================================ */}
-      <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[#E6E1D8] bg-white px-5 py-3 text-xs dark:border-[#243B2F] dark:bg-[#1B2B22]">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-t border-neutral-border bg-neutral-white px-5 py-3 text-xs">
         {/* Klinik Renk Lejantı */}
         <div className="flex flex-wrap items-center gap-3">
-          <span className="font-bold text-zinc-400">Lejant:</span>
-          <span className="inline-flex items-center gap-1.5 text-zinc-700 dark:text-zinc-300">
-            <span className="h-2.5 w-2.5 rounded-full bg-blue-600" /> Dolgu
+          <span className="font-bold text-text-icon-muted">Lejant:</span>
+          <span className="inline-flex items-center gap-1.5 text-text-body">
+            <span className="h-2.5 w-2.5 rounded-full bg-status-info-dot" /> Dolgu
           </span>
-          <span className="inline-flex items-center gap-1.5 text-zinc-700 dark:text-zinc-300">
-            <span className="h-2.5 w-2.5 rounded-full bg-amber-600" /> Kanal Tedavisi
+          <span className="inline-flex items-center gap-1.5 text-text-body">
+            <span className="h-2.5 w-2.5 rounded-full bg-status-warning-dot" /> Kanal Tedavisi
           </span>
-          <span className="inline-flex items-center gap-1.5 text-zinc-700 dark:text-zinc-300">
-            <span className="h-2.5 w-2.5 rounded-full bg-slate-700" /> İmplant
+          <span className="inline-flex items-center gap-1.5 text-text-body">
+            <span className="h-2.5 w-2.5 rounded-full bg-green-600" /> İmplant
           </span>
-          <span className="inline-flex items-center gap-1.5 text-zinc-700 dark:text-zinc-300">
-            <span className="h-2.5 w-2.5 rounded-full bg-sky-500" /> Zirkonyum Kron
+          <span className="inline-flex items-center gap-1.5 text-text-body">
+            <span className="h-2.5 w-2.5 rounded-full bg-status-info-dot" /> Zirkonyum Kron
           </span>
-          <span className="inline-flex items-center gap-1.5 text-zinc-700 dark:text-zinc-300">
-            <span className="h-2.5 w-2.5 rounded-full bg-red-600" /> Çürük / Lezyon
+          <span className="inline-flex items-center gap-1.5 text-text-body">
+            <span className="h-2.5 w-2.5 rounded-full bg-status-danger-text" /> Çürük / Lezyon
           </span>
-          <span className="inline-flex items-center gap-1.5 text-zinc-700 dark:text-zinc-300">
-            <span className="h-2.5 w-2.5 rounded-full bg-zinc-400" /> Eksik Diş
+          <span className="inline-flex items-center gap-1.5 text-text-body">
+            <span className="h-2.5 w-2.5 rounded-full bg-text-icon-muted" /> Eksik Diş
           </span>
         </div>
 
         {/* Seçili Diş Bilgisi ve Çift Tıklama İpucu */}
         <div className="flex items-center gap-3">
-          <span className="text-[11px] text-zinc-500 dark:text-zinc-400 hidden md:inline">
+          <span className="text-[11px] text-status-neutral-dot dark:text-text-secondary hidden md:inline">
             (Dişe çift tıklayarak 3D Detay Modalı açabilirsiniz)
           </span>
           {activeSelectedTooth && (
             <div className="flex items-center gap-2">
-              <span className="text-zinc-600 dark:text-zinc-300">
-                Seçili: <strong className="text-[#1F3327] dark:text-[#76D28F]">#{activeSelectedTooth}</strong>
+              <span className="text-status-neutral-text dark:text-text-body">
+                Seçili: <strong className="text-green-800 dark:text-status-success-text">#{activeSelectedTooth}</strong>
               </span>
               <button
                 type="button"
@@ -683,7 +686,7 @@ export function RealisticOdontogramArch({
                   setInspectorTooth(activeSelectedTooth);
                   setIsInspectorOpen(true);
                 }}
-                className="flex items-center gap-1 rounded-lg bg-[#1F3327] px-3 py-1.5 text-xs font-semibold text-white shadow-2xs hover:bg-[#285A3B] transition-all cursor-pointer dark:bg-[#285A3B] dark:hover:bg-[#34784E]"
+                className="flex items-center gap-1 rounded-lg bg-green-800 px-3 py-1.5 text-xs font-semibold text-white shadow-2xs hover:bg-green-500 transition-all cursor-pointer dark:bg-green-500 dark:hover:bg-green-400"
               >
                 <span>İncele</span>
                 <ChevronRight className="h-3.5 w-3.5" />

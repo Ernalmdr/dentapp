@@ -310,7 +310,7 @@ export default function HastaEgitimiPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F3F0EA] dark:bg-[#0D1410] p-6 lg:p-8 transition-colors">
+    <div className="min-h-screen bg-neutral-bg p-6 lg:p-8 transition-colors">
       <div className="mx-auto max-w-7xl">
         {/* BannerHeader */}
         <BannerHeader
@@ -326,14 +326,14 @@ export default function HastaEgitimiPage() {
                 onClick={() => {
                   showToast("Tüm rehberler PDF kitapçığı olarak derlendi.", "info");
                 }}
-                className="flex items-center gap-2 rounded-xl bg-[#EEEBE4] hover:bg-[#E3DFD6] dark:bg-[#213027] dark:hover:bg-[#2A3E33] px-4 py-2.5 text-sm font-medium text-[#1C211E] dark:text-[#E2EEDD] transition-colors"
+                className="flex items-center gap-2 rounded-xl bg-neutral-soft hover:bg-neutral-border px-4 py-2.5 text-sm font-medium text-text-primary transition-colors"
               >
-                <BookOpen className="h-4 w-4 text-[#5F665F] dark:text-[#90A199]" />
+                <BookOpen className="h-4 w-4 text-text-secondary" />
                 Katalog Olarak Yazdır
               </button>
               <button
                 onClick={() => setIsCreateModalOpen(true)}
-                className="flex items-center gap-2 rounded-xl bg-[#1F3327] hover:bg-[#2D3A32] px-5 py-2.5 text-sm font-medium text-white shadow-xs transition-colors"
+                className="flex items-center gap-2 rounded-xl bg-green-800 hover:bg-green-700 px-5 py-2.5 text-sm font-medium text-white shadow-xs transition-colors"
               >
                 <Plus className="h-4 w-4" />
                 Yeni Rehber Kartı Ekle
@@ -343,22 +343,22 @@ export default function HastaEgitimiPage() {
         />
 
         {/* Filter and Category Pills */}
-        <div className="rounded-2xl border border-[#E6E1D8] dark:border-[#23352A] bg-[#FBFAF7] dark:bg-[#16211B] p-5 mb-8 shadow-xs">
+        <div className="rounded-2xl border border-neutral-border bg-neutral-surface p-5 mb-8 shadow-xs">
           <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-4">
             {/* Search */}
             <div className="relative flex-1">
-              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#8A8F89]" />
+              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-text-placeholder" />
               <input
                 type="text"
                 placeholder="Rehber başlığı, tedavi, anahtar kelime veya hasta grubu ara..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full rounded-xl border border-[#E6E1D8] dark:border-[#23352A] bg-white dark:bg-[#0F1713] pl-10 pr-4 py-2.5 text-sm text-[#1C211E] dark:text-[#F3F0EA] placeholder-[#8A8F89] focus:outline-hidden focus:ring-2 focus:ring-[#1F3327]"
+                className="w-full rounded-xl border border-neutral-border bg-neutral-white pl-10 pr-4 py-2.5 text-sm text-text-primary placeholder-text-placeholder focus:outline-hidden focus:ring-2 focus:ring-green-800"
               />
               {searchQuery && (
                 <button
                   onClick={() => setSearchQuery("")}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-text-icon-muted hover:text-status-neutral-text"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -380,8 +380,8 @@ export default function HastaEgitimiPage() {
                   onClick={() => setSelectedCategory(category)}
                   className={`rounded-xl px-3.5 py-2 text-xs font-semibold transition-colors ${
                     selectedCategory === category
-                      ? "bg-[#1F3327] text-white"
-                      : "bg-[#EEEBE4] hover:bg-[#E3DFD6] text-[#1C211E] dark:bg-[#213027] dark:text-[#E2EEDD] dark:hover:bg-[#2D3A32]"
+                      ? "bg-green-800 text-white"
+                      : "bg-neutral-soft hover:bg-neutral-border text-text-primary"
                   }`}
                 >
                   {category}
@@ -394,52 +394,52 @@ export default function HastaEgitimiPage() {
         {/* Guides Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {filteredGuides.length === 0 ? (
-            <div className="col-span-full rounded-2xl border border-[#E6E1D8] dark:border-[#23352A] bg-[#FBFAF7] dark:bg-[#16211B] p-12 text-center text-[#5F665F] dark:text-[#90A199]">
-              <BookOpen className="mx-auto h-10 w-10 text-gray-400 mb-3" />
-              <p className="text-base font-semibold text-[#1C211E] dark:text-[#F3F0EA]">Eşleşen eğitim rehberi bulunamadı</p>
+            <div className="col-span-full rounded-2xl border border-neutral-border bg-neutral-surface p-12 text-center text-text-secondary">
+              <BookOpen className="mx-auto h-10 w-10 text-text-icon-muted mb-3" />
+              <p className="text-base font-semibold text-text-primary">Eşleşen eğitim rehberi bulunamadı</p>
               <p className="text-sm mt-1">Farklı bir arama terimi deneyebilir veya yeni bir rehber kartı oluşturabilirsiniz.</p>
             </div>
           ) : (
             filteredGuides.map((guide) => (
               <div
                 key={guide.id}
-                className="flex flex-col justify-between rounded-2xl border border-[#E6E1D8] dark:border-[#23352A] bg-[#FBFAF7] dark:bg-[#16211B] p-6 shadow-xs hover:shadow-md transition-shadow"
+                className="flex flex-col justify-between rounded-2xl border border-neutral-border bg-neutral-surface p-6 shadow-xs hover:shadow-md transition-shadow"
               >
                 <div>
                   {/* Card Header & Badges */}
                   <div className="flex items-center justify-between gap-2 mb-3">
-                    <span className="rounded-md bg-[#E2EEDD] dark:bg-[#1B3624] px-2.5 py-1 text-xs font-semibold text-[#2C6A3B] dark:text-[#7CC9A6]">
+                    <span className="rounded-md bg-status-success-bg px-2.5 py-1 text-xs font-semibold text-status-success-text">
                       {guide.category}
                     </span>
-                    <div className="flex items-center gap-1 text-xs text-[#5F665F] dark:text-[#90A199]">
+                    <div className="flex items-center gap-1 text-xs text-text-secondary">
                       <Clock className="h-3.5 w-3.5" />
                       <span>{guide.readTime} okuma</span>
                     </div>
                   </div>
 
                   {/* Title & Target */}
-                  <h3 className="font-serif text-lg font-bold text-[#1C211E] dark:text-[#F3F0EA] leading-snug line-clamp-2">
+                  <h3 className="font-serif text-lg font-bold text-text-primary leading-snug line-clamp-2">
                     {guide.title}
                   </h3>
-                  <p className="mt-1 text-xs font-medium text-[#7A5320] dark:text-[#ECC089]">
+                  <p className="mt-1 text-xs font-medium text-status-warning-text">
                     Kitle: {guide.targetAudience}
                   </p>
 
                   {/* Summary */}
-                  <p className="mt-2.5 text-xs text-[#5F665F] dark:text-[#90A199] line-clamp-3 leading-relaxed">
+                  <p className="mt-2.5 text-xs text-text-secondary line-clamp-3 leading-relaxed">
                     {guide.summary}
                   </p>
 
                   {/* Important 3 rules preview box */}
-                  <div className="mt-4 rounded-xl border border-[#E6E1D8] dark:border-[#23352A] bg-white dark:bg-[#0F1713] p-3">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-[#1F3327] dark:text-[#7CC9A6] flex items-center gap-1.5 mb-2">
+                  <div className="mt-4 rounded-xl border border-neutral-border bg-neutral-white p-3">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-green-800 dark:text-status-success-text flex items-center gap-1.5 mb-2">
                       <Sparkles className="h-3 w-3" />
                       Kritik Hasta Kuralları
                     </span>
-                    <ul className="space-y-1.5 text-xs text-[#3F4540] dark:text-[#C5D0C9]">
+                    <ul className="space-y-1.5 text-xs text-text-body">
                       {guide.importantRules.slice(0, 3).map((rule, idx) => (
                         <li key={idx} className="flex items-start gap-1.5">
-                          <CheckCircle2 className="h-3.5 w-3.5 text-[#2C6A3B] dark:text-[#7CC9A6] shrink-0 mt-0.5" />
+                          <CheckCircle2 className="h-3.5 w-3.5 text-status-success-text shrink-0 mt-0.5" />
                           <span className="line-clamp-2">{rule}</span>
                         </li>
                       ))}
@@ -448,12 +448,12 @@ export default function HastaEgitimiPage() {
                 </div>
 
                 {/* Card Footer: Metrics & Action Buttons */}
-                <div className="mt-6 border-t border-[#E6E1D8] dark:border-[#23352A] pt-4">
-                  <div className="flex items-center justify-between text-xs text-[#5F665F] dark:text-[#90A199] mb-3">
+                <div className="mt-6 border-t border-neutral-border pt-4">
+                  <div className="flex items-center justify-between text-xs text-text-secondary mb-3">
                     <span>{guide.sharesCount} kez paylaşıldı</span>
                     <button
                       onClick={() => handlePrintGuide(guide)}
-                      className="hover:text-[#1C211E] dark:hover:text-[#F3F0EA] flex items-center gap-1"
+                      className="hover:text-text-primary flex items-center gap-1"
                       title="Broşür Yazdır"
                     >
                       <Printer className="h-3.5 w-3.5" />
@@ -464,7 +464,7 @@ export default function HastaEgitimiPage() {
                   <div className="grid grid-cols-2 gap-2">
                     <button
                       onClick={() => setSelectedGuideForDetail(guide)}
-                      className="flex items-center justify-center gap-1.5 rounded-xl bg-[#EEEBE4] hover:bg-[#E3DFD6] dark:bg-[#213027] dark:hover:bg-[#2D3A32] px-3 py-2 text-xs font-semibold text-[#1C211E] dark:text-[#E2EEDD] transition-colors"
+                      className="flex items-center justify-center gap-1.5 rounded-xl bg-neutral-soft hover:bg-neutral-border px-3 py-2 text-xs font-semibold text-text-primary transition-colors"
                     >
                       <Eye className="h-3.5 w-3.5" />
                       İncele & Adımlar
@@ -475,7 +475,7 @@ export default function HastaEgitimiPage() {
                         setSharingGuide(guide);
                         setShareChannel("whatsapp");
                       }}
-                      className="flex items-center justify-center gap-1.5 rounded-xl bg-[#1F3327] hover:bg-[#2D3A32] px-3 py-2 text-xs font-semibold text-white shadow-xs transition-colors"
+                      className="flex items-center justify-center gap-1.5 rounded-xl bg-green-800 hover:bg-green-700 px-3 py-2 text-xs font-semibold text-white shadow-xs transition-colors"
                     >
                       <Share2 className="h-3.5 w-3.5" />
                       Hastayla Paylaş
@@ -490,22 +490,22 @@ export default function HastaEgitimiPage() {
         {/* Modal 1: Rehber Detay ve Adım Adım İnceleme Modalı */}
         {selectedGuideForDetail && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4">
-            <div className="relative w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl bg-[#FBFAF7] dark:bg-[#16211B] border border-[#E6E1D8] dark:border-[#23352A] p-6 shadow-2xl">
-              <div className="flex items-start justify-between border-b border-[#E6E1D8] dark:border-[#23352A] pb-4">
+            <div className="relative w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl bg-neutral-surface border border-neutral-border p-6 shadow-2xl">
+              <div className="flex items-start justify-between border-b border-neutral-border pb-4">
                 <div>
-                  <span className="rounded-md bg-[#E2EEDD] dark:bg-[#1B3624] px-2.5 py-1 text-xs font-semibold text-[#2C6A3B] dark:text-[#7CC9A6]">
+                  <span className="rounded-md bg-status-success-bg px-2.5 py-1 text-xs font-semibold text-status-success-text">
                     {selectedGuideForDetail.category}
                   </span>
-                  <h3 className="mt-2 font-serif text-xl font-bold text-[#1C211E] dark:text-[#F3F0EA]">
+                  <h3 className="mt-2 font-serif text-xl font-bold text-text-primary">
                     {selectedGuideForDetail.title}
                   </h3>
-                  <p className="text-xs text-[#5F665F] dark:text-[#90A199] mt-0.5">
+                  <p className="text-xs text-text-secondary mt-0.5">
                     Kitle: {selectedGuideForDetail.targetAudience} • {selectedGuideForDetail.readTime} okuma süresi
                   </p>
                 </div>
                 <button
                   onClick={() => setSelectedGuideForDetail(null)}
-                  className="rounded-lg p-1 text-gray-400 hover:text-gray-600"
+                  className="rounded-lg p-1 text-text-icon-muted hover:text-status-neutral-text"
                 >
                   <X className="h-5 w-5" />
                 </button>
@@ -513,22 +513,22 @@ export default function HastaEgitimiPage() {
 
               <div className="mt-5 space-y-5 text-sm">
                 <div>
-                  <h4 className="font-semibold text-[#1C211E] dark:text-[#F3F0EA] mb-1">Rehber Amacı & Genel Bilgi</h4>
-                  <p className="text-xs text-[#5F665F] dark:text-[#90A199] leading-relaxed">
+                  <h4 className="font-semibold text-text-primary mb-1">Rehber Amacı & Genel Bilgi</h4>
+                  <p className="text-xs text-text-secondary leading-relaxed">
                     {selectedGuideForDetail.summary}
                   </p>
                 </div>
 
                 {/* Important Rules */}
-                <div className="rounded-xl border border-[#E6E1D8] dark:border-[#23352A] bg-white dark:bg-[#0F1713] p-4">
-                  <h4 className="font-semibold text-xs uppercase tracking-wide text-[#1F3327] dark:text-[#7CC9A6] mb-2 flex items-center gap-1.5">
+                <div className="rounded-xl border border-neutral-border bg-neutral-white p-4">
+                  <h4 className="font-semibold text-xs uppercase tracking-wide text-green-800 dark:text-status-success-text mb-2 flex items-center gap-1.5">
                     <Sparkles className="h-4 w-4" />
                     Asla İhmal Edilmemesi Gereken Kurallar
                   </h4>
-                  <ul className="space-y-2 text-xs text-[#3F4540] dark:text-[#C5D0C9]">
+                  <ul className="space-y-2 text-xs text-text-body">
                     {selectedGuideForDetail.importantRules.map((rule, idx) => (
                       <li key={idx} className="flex items-start gap-2">
-                        <CheckCircle2 className="h-4 w-4 text-[#2C6A3B] dark:text-[#7CC9A6] shrink-0 mt-0.5" />
+                        <CheckCircle2 className="h-4 w-4 text-status-success-text shrink-0 mt-0.5" />
                         <span>{rule}</span>
                       </li>
                     ))}
@@ -537,17 +537,17 @@ export default function HastaEgitimiPage() {
 
                 {/* Step by step */}
                 <div>
-                  <h4 className="font-semibold text-[#1C211E] dark:text-[#F3F0EA] mb-3">
+                  <h4 className="font-semibold text-text-primary mb-3">
                     Adım Adım Bakım ve İyileşme Süreci
                   </h4>
                   <div className="space-y-3">
                     {selectedGuideForDetail.steps.map((st, i) => (
                       <div
                         key={i}
-                        className="rounded-xl bg-[#EEEBE4]/60 dark:bg-[#1E2C23] p-3.5 text-xs"
+                        className="rounded-xl bg-neutral-track/60 dark:bg-neutral-track p-3.5 text-xs"
                       >
-                        <p className="font-bold text-[#1C211E] dark:text-[#F3F0EA] mb-1">{st.title}</p>
-                        <p className="text-[#5F665F] dark:text-[#90A199] leading-relaxed">{st.desc}</p>
+                        <p className="font-bold text-text-primary mb-1">{st.title}</p>
+                        <p className="text-text-secondary leading-relaxed">{st.desc}</p>
                       </div>
                     ))}
                   </div>
@@ -555,7 +555,7 @@ export default function HastaEgitimiPage() {
 
                 {/* Warning note */}
                 {selectedGuideForDetail.warningNote && (
-                  <div className="flex items-start gap-2.5 rounded-xl bg-[#FBE9E7] dark:bg-[#431B1A] p-3.5 text-xs text-[#B3261E] dark:text-[#FCA5A5]">
+                  <div className="flex items-start gap-2.5 rounded-xl bg-status-danger-bg p-3.5 text-xs text-status-danger-text">
                     <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
                     <div>
                       <strong>Hekim Uyarısı: </strong>
@@ -566,10 +566,10 @@ export default function HastaEgitimiPage() {
               </div>
 
               {/* Modal Actions */}
-              <div className="mt-6 flex items-center justify-between border-t border-[#E6E1D8] dark:border-[#23352A] pt-4">
+              <div className="mt-6 flex items-center justify-between border-t border-neutral-border pt-4">
                 <button
                   onClick={() => handlePrintGuide(selectedGuideForDetail)}
-                  className="flex items-center gap-1.5 rounded-xl bg-[#EEEBE4] hover:bg-[#E3DFD6] dark:bg-[#213027] px-4 py-2 text-xs font-semibold text-[#1C211E] dark:text-[#E2EEDD]"
+                  className="flex items-center gap-1.5 rounded-xl bg-neutral-soft hover:bg-neutral-border px-4 py-2 text-xs font-semibold text-text-primary"
                 >
                   <Printer className="h-4 w-4" />
                   Yazdır (PDF)
@@ -583,14 +583,14 @@ export default function HastaEgitimiPage() {
                       setSharingGuide(g);
                       setShareChannel("whatsapp");
                     }}
-                    className="flex items-center gap-1.5 rounded-xl bg-[#1F3327] hover:bg-[#2D3A32] px-4 py-2 text-xs font-semibold text-white shadow-xs"
+                    className="flex items-center gap-1.5 rounded-xl bg-green-800 hover:bg-green-700 px-4 py-2 text-xs font-semibold text-white shadow-xs"
                   >
                     <Share2 className="h-4 w-4" />
                     Hastaya İlet (WhatsApp/SMS)
                   </button>
                   <button
                     onClick={() => setSelectedGuideForDetail(null)}
-                    className="rounded-xl border border-[#E6E1D8] dark:border-[#23352A] px-4 py-2 text-xs font-semibold text-[#1C211E] dark:text-[#F3F0EA]"
+                    className="rounded-xl border border-neutral-border px-4 py-2 text-xs font-semibold text-text-primary"
                   >
                     Kapat
                   </button>
@@ -603,24 +603,24 @@ export default function HastaEgitimiPage() {
         {/* Modal 2: Hastayla Paylaş Modalı (WhatsApp / SMS) */}
         {sharingGuide && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
-            <div className="relative w-full max-w-md rounded-2xl bg-[#FBFAF7] dark:bg-[#16211B] border border-[#E6E1D8] dark:border-[#23352A] p-6 shadow-2xl">
-              <div className="flex items-center justify-between border-b border-[#E6E1D8] dark:border-[#23352A] pb-4">
+            <div className="relative w-full max-w-md rounded-2xl bg-neutral-surface border border-neutral-border p-6 shadow-2xl">
+              <div className="flex items-center justify-between border-b border-neutral-border pb-4">
                 <div className="flex items-center gap-2.5">
-                  <div className="rounded-xl bg-[#1F3327] p-2 text-white">
+                  <div className="rounded-xl bg-green-800 p-2 text-white">
                     <Share2 className="h-5 w-5" />
                   </div>
                   <div>
-                    <h3 className="font-serif text-lg font-bold text-[#1C211E] dark:text-[#F3F0EA]">
+                    <h3 className="font-serif text-lg font-bold text-text-primary">
                       Rehberi Hastaya İlet
                     </h3>
-                    <p className="text-xs text-[#5F665F] dark:text-[#90A199] truncate max-w-[240px]">
+                    <p className="text-xs text-text-secondary truncate max-w-[240px]">
                       {sharingGuide.title}
                     </p>
                   </div>
                 </div>
                 <button
                   onClick={() => setSharingGuide(null)}
-                  className="rounded-lg p-1 text-gray-400 hover:text-gray-600"
+                  className="rounded-lg p-1 text-text-icon-muted hover:text-status-neutral-text"
                 >
                   <X className="h-5 w-5" />
                 </button>
@@ -629,7 +629,7 @@ export default function HastaEgitimiPage() {
               <form onSubmit={handleShareSubmit} className="mt-4 space-y-4">
                 {/* Channel Selector */}
                 <div>
-                  <label className="block text-xs font-semibold uppercase text-[#5F665F] dark:text-[#90A199] mb-1.5">
+                  <label className="block text-xs font-semibold uppercase text-text-secondary mb-1.5">
                     Gönderim Kanalı
                   </label>
                   <div className="grid grid-cols-2 gap-2">
@@ -638,8 +638,8 @@ export default function HastaEgitimiPage() {
                       onClick={() => setShareChannel("whatsapp")}
                       className={`flex items-center justify-center gap-2 rounded-xl p-2.5 text-xs font-bold transition-colors ${
                         shareChannel === "whatsapp"
-                          ? "bg-[#25D366] text-white shadow-xs"
-                          : "bg-[#EEEBE4] dark:bg-[#213027] text-[#1C211E] dark:text-[#E2EEDD]"
+                          ? "bg-sidebar-img-hl text-white shadow-xs"
+                          : "bg-neutral-soft text-text-primary"
                       }`}
                     >
                       <MessageSquare className="h-4 w-4" />
@@ -650,8 +650,8 @@ export default function HastaEgitimiPage() {
                       onClick={() => setShareChannel("sms")}
                       className={`flex items-center justify-center gap-2 rounded-xl p-2.5 text-xs font-bold transition-colors ${
                         shareChannel === "sms"
-                          ? "bg-[#1F3327] text-white shadow-xs"
-                          : "bg-[#EEEBE4] dark:bg-[#213027] text-[#1C211E] dark:text-[#E2EEDD]"
+                          ? "bg-green-800 text-white shadow-xs"
+                          : "bg-neutral-soft text-text-primary"
                       }`}
                     >
                       <Send className="h-4 w-4" />
@@ -662,7 +662,7 @@ export default function HastaEgitimiPage() {
 
                 {/* Patient Name */}
                 <div>
-                  <label className="block text-xs font-semibold uppercase text-[#5F665F] dark:text-[#90A199] mb-1">
+                  <label className="block text-xs font-semibold uppercase text-text-secondary mb-1">
                     Hasta Adı Soyadı *
                   </label>
                   <input
@@ -671,13 +671,13 @@ export default function HastaEgitimiPage() {
                     placeholder="Örn: Ahmet Yılmaz"
                     value={sharePatientName}
                     onChange={(e) => setSharePatientName(e.target.value)}
-                    className="w-full rounded-xl border border-[#E6E1D8] dark:border-[#23352A] bg-white dark:bg-[#0F1713] px-3.5 py-2 text-sm text-[#1C211E] dark:text-[#F3F0EA] focus:outline-hidden focus:ring-2 focus:ring-[#1F3327]"
+                    className="w-full rounded-xl border border-neutral-border bg-neutral-white px-3.5 py-2 text-sm text-text-primary focus:outline-hidden focus:ring-2 focus:ring-green-800"
                   />
                 </div>
 
                 {/* Patient Phone */}
                 <div>
-                  <label className="block text-xs font-semibold uppercase text-[#5F665F] dark:text-[#90A199] mb-1">
+                  <label className="block text-xs font-semibold uppercase text-text-secondary mb-1">
                     Telefon Numarası (WhatsApp / SMS) *
                   </label>
                   <input
@@ -686,29 +686,29 @@ export default function HastaEgitimiPage() {
                     placeholder="+90 532 XXX XX XX"
                     value={sharePatientPhone}
                     onChange={(e) => setSharePatientPhone(e.target.value)}
-                    className="w-full rounded-xl border border-[#E6E1D8] dark:border-[#23352A] bg-white dark:bg-[#0F1713] px-3.5 py-2 text-sm text-[#1C211E] dark:text-[#F3F0EA] focus:outline-hidden focus:ring-2 focus:ring-[#1F3327]"
+                    className="w-full rounded-xl border border-neutral-border bg-neutral-white px-3.5 py-2 text-sm text-text-primary focus:outline-hidden focus:ring-2 focus:ring-green-800"
                   />
                 </div>
 
                 {/* Message Preview */}
-                <div className="rounded-xl bg-[#EEEBE4]/60 dark:bg-[#121A15] p-3 text-xs text-[#5F665F] dark:text-[#90A199]">
-                  <p className="font-semibold text-[#1C211E] dark:text-[#F3F0EA] mb-1">Mesaj Önizleme:</p>
+                <div className="rounded-xl bg-neutral-track/60 dark:bg-neutral-track p-3 text-xs text-text-secondary">
+                  <p className="font-semibold text-text-primary mb-1">Mesaj Önizleme:</p>
                   <p className="italic">
                     &quot;Sayın {sharePatientName || "Hasta Adı"}, DentaSphere hekiminiz tarafından sizin için hazırlanan &apos;{sharingGuide.title}&apos; bakım rehberini ekte iletiyoruz...&quot;
                   </p>
                 </div>
 
-                <div className="flex items-center justify-end gap-2 border-t border-[#E6E1D8] dark:border-[#23352A] pt-4">
+                <div className="flex items-center justify-end gap-2 border-t border-neutral-border pt-4">
                   <button
                     type="button"
                     onClick={() => setSharingGuide(null)}
-                    className="rounded-xl px-4 py-2 text-xs font-semibold text-[#5F665F] hover:bg-[#EEEBE4] dark:hover:bg-[#213027]"
+                    className="rounded-xl px-4 py-2 text-xs font-semibold text-text-secondary hover:bg-neutral-soft"
                   >
                     Vazgeç
                   </button>
                   <button
                     type="submit"
-                    className="flex items-center gap-1.5 rounded-xl bg-[#1F3327] hover:bg-[#2D3A32] px-5 py-2 text-xs font-semibold text-white shadow-xs"
+                    className="flex items-center gap-1.5 rounded-xl bg-green-800 hover:bg-green-700 px-5 py-2 text-xs font-semibold text-white shadow-xs"
                   >
                     <Send className="h-3.5 w-3.5" />
                     Gönderimi Başlat
@@ -722,24 +722,24 @@ export default function HastaEgitimiPage() {
         {/* Modal 3: Yeni Rehber Kartı Ekle Modalı */}
         {isCreateModalOpen && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4">
-            <div className="relative w-full max-w-lg rounded-2xl bg-[#FBFAF7] dark:bg-[#16211B] border border-[#E6E1D8] dark:border-[#23352A] p-6 shadow-2xl">
-              <div className="flex items-center justify-between border-b border-[#E6E1D8] dark:border-[#23352A] pb-4">
+            <div className="relative w-full max-w-lg rounded-2xl bg-neutral-surface border border-neutral-border p-6 shadow-2xl">
+              <div className="flex items-center justify-between border-b border-neutral-border pb-4">
                 <div className="flex items-center gap-2.5">
-                  <div className="rounded-xl bg-[#1F3327] p-2 text-white">
+                  <div className="rounded-xl bg-green-800 p-2 text-white">
                     <Plus className="h-5 w-5" />
                   </div>
                   <div>
-                    <h3 className="font-serif text-lg font-bold text-[#1C211E] dark:text-[#F3F0EA]">
+                    <h3 className="font-serif text-lg font-bold text-text-primary">
                       Yeni Hasta Eğitim Rehberi
                     </h3>
-                    <p className="text-xs text-[#5F665F] dark:text-[#90A199]">
+                    <p className="text-xs text-text-secondary">
                       Kliniğe yeni bir tedavi sonrası veya ağız bakım yönergesi ekleyin.
                     </p>
                   </div>
                 </div>
                 <button
                   onClick={() => setIsCreateModalOpen(false)}
-                  className="rounded-lg p-1 text-gray-400 hover:text-gray-600"
+                  className="rounded-lg p-1 text-text-icon-muted hover:text-status-neutral-text"
                 >
                   <X className="h-5 w-5" />
                 </button>
@@ -747,7 +747,7 @@ export default function HastaEgitimiPage() {
 
               <form onSubmit={handleCreateGuide} className="mt-4 space-y-4">
                 <div>
-                  <label className="block text-xs font-semibold uppercase text-[#5F665F] dark:text-[#90A199] mb-1">
+                  <label className="block text-xs font-semibold uppercase text-text-secondary mb-1">
                     Rehber Başlığı *
                   </label>
                   <input
@@ -756,13 +756,13 @@ export default function HastaEgitimiPage() {
                     placeholder="Örn: Zirkonyum Kaplama Sonrası Bakım"
                     value={newTitle}
                     onChange={(e) => setNewTitle(e.target.value)}
-                    className="w-full rounded-xl border border-[#E6E1D8] dark:border-[#23352A] bg-white dark:bg-[#0F1713] px-3.5 py-2 text-sm text-[#1C211E] dark:text-[#F3F0EA] focus:outline-hidden focus:ring-2 focus:ring-[#1F3327]"
+                    className="w-full rounded-xl border border-neutral-border bg-neutral-white px-3.5 py-2 text-sm text-text-primary focus:outline-hidden focus:ring-2 focus:ring-green-800"
                   />
                 </div>
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-semibold uppercase text-[#5F665F] dark:text-[#90A199] mb-1">
+                    <label className="block text-xs font-semibold uppercase text-text-secondary mb-1">
                       Kategori
                     </label>
                     <select
@@ -770,7 +770,7 @@ export default function HastaEgitimiPage() {
                       onChange={(e) =>
                         setNewCategory(e.target.value as EducationGuide["category"])
                       }
-                      className="w-full rounded-xl border border-[#E6E1D8] dark:border-[#23352A] bg-white dark:bg-[#0F1713] px-3 py-2 text-xs font-semibold text-[#1C211E] dark:text-[#F3F0EA] focus:outline-hidden focus:ring-2 focus:ring-[#1F3327]"
+                      className="w-full rounded-xl border border-neutral-border bg-neutral-white px-3 py-2 text-xs font-semibold text-text-primary focus:outline-hidden focus:ring-2 focus:ring-green-800"
                     >
                       <option value="Cerrahi Sonrası">Cerrahi Sonrası</option>
                       <option value="Ağız Bakımı">Ağız Bakımı</option>
@@ -781,7 +781,7 @@ export default function HastaEgitimiPage() {
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold uppercase text-[#5F665F] dark:text-[#90A199] mb-1">
+                    <label className="block text-xs font-semibold uppercase text-text-secondary mb-1">
                       Hedef Hasta Grubu
                     </label>
                     <input
@@ -789,13 +789,13 @@ export default function HastaEgitimiPage() {
                       placeholder="Örn: Kron/Köprü Hastaları"
                       value={newAudience}
                       onChange={(e) => setNewAudience(e.target.value)}
-                      className="w-full rounded-xl border border-[#E6E1D8] dark:border-[#23352A] bg-white dark:bg-[#0F1713] px-3.5 py-2 text-xs text-[#1C211E] dark:text-[#F3F0EA] focus:outline-hidden focus:ring-2 focus:ring-[#1F3327]"
+                      className="w-full rounded-xl border border-neutral-border bg-neutral-white px-3.5 py-2 text-xs text-text-primary focus:outline-hidden focus:ring-2 focus:ring-green-800"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold uppercase text-[#5F665F] dark:text-[#90A199] mb-1">
+                  <label className="block text-xs font-semibold uppercase text-text-secondary mb-1">
                     Özet Açıklama *
                   </label>
                   <textarea
@@ -804,12 +804,12 @@ export default function HastaEgitimiPage() {
                     placeholder="Rehberin amacını özetleyen kısa paragraf..."
                     value={newSummary}
                     onChange={(e) => setNewSummary(e.target.value)}
-                    className="w-full rounded-xl border border-[#E6E1D8] dark:border-[#23352A] bg-white dark:bg-[#0F1713] p-2.5 text-xs text-[#1C211E] dark:text-[#F3F0EA] focus:outline-hidden focus:ring-2 focus:ring-[#1F3327]"
+                    className="w-full rounded-xl border border-neutral-border bg-neutral-white p-2.5 text-xs text-text-primary focus:outline-hidden focus:ring-2 focus:ring-green-800"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold uppercase text-[#5F665F] dark:text-[#90A199] mb-1">
+                  <label className="block text-xs font-semibold uppercase text-text-secondary mb-1">
                     Önemli Kural 1
                   </label>
                   <input
@@ -817,12 +817,12 @@ export default function HastaEgitimiPage() {
                     placeholder="İlk 24 saat dikkat edilmesi gereken kural"
                     value={newRule1}
                     onChange={(e) => setNewRule1(e.target.value)}
-                    className="w-full rounded-xl border border-[#E6E1D8] dark:border-[#23352A] bg-white dark:bg-[#0F1713] px-3.5 py-2 text-xs text-[#1C211E] dark:text-[#F3F0EA] focus:outline-hidden focus:ring-2 focus:ring-[#1F3327]"
+                    className="w-full rounded-xl border border-neutral-border bg-neutral-white px-3.5 py-2 text-xs text-text-primary focus:outline-hidden focus:ring-2 focus:ring-green-800"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold uppercase text-[#5F665F] dark:text-[#90A199] mb-1">
+                  <label className="block text-xs font-semibold uppercase text-text-secondary mb-1">
                     Önemli Kural 2
                   </label>
                   <input
@@ -830,21 +830,21 @@ export default function HastaEgitimiPage() {
                     placeholder="Beslenme veya hijyen kuralı"
                     value={newRule2}
                     onChange={(e) => setNewRule2(e.target.value)}
-                    className="w-full rounded-xl border border-[#E6E1D8] dark:border-[#23352A] bg-white dark:bg-[#0F1713] px-3.5 py-2 text-xs text-[#1C211E] dark:text-[#F3F0EA] focus:outline-hidden focus:ring-2 focus:ring-[#1F3327]"
+                    className="w-full rounded-xl border border-neutral-border bg-neutral-white px-3.5 py-2 text-xs text-text-primary focus:outline-hidden focus:ring-2 focus:ring-green-800"
                   />
                 </div>
 
-                <div className="flex items-center justify-end gap-2 border-t border-[#E6E1D8] dark:border-[#23352A] pt-4">
+                <div className="flex items-center justify-end gap-2 border-t border-neutral-border pt-4">
                   <button
                     type="button"
                     onClick={() => setIsCreateModalOpen(false)}
-                    className="rounded-xl px-4 py-2 text-xs font-semibold text-[#5F665F] hover:bg-[#EEEBE4] dark:hover:bg-[#213027]"
+                    className="rounded-xl px-4 py-2 text-xs font-semibold text-text-secondary hover:bg-neutral-soft"
                   >
                     İptal
                   </button>
                   <button
                     type="submit"
-                    className="flex items-center gap-1.5 rounded-xl bg-[#1F3327] hover:bg-[#2D3A32] px-5 py-2 text-xs font-semibold text-white shadow-xs"
+                    className="flex items-center gap-1.5 rounded-xl bg-green-800 hover:bg-green-700 px-5 py-2 text-xs font-semibold text-white shadow-xs"
                   >
                     <Plus className="h-4 w-4" />
                     Rehberi Yayınla

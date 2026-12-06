@@ -120,9 +120,9 @@ export default function YeniGoruntuYuklePage() {
           <button
             type="button"
             onClick={() => router.push("/goruntuler")}
-            className="flex items-center gap-1.5 rounded-xl border border-[#E6E1D8] bg-[#EEEBE4] hover:bg-[#E6E1D8] px-3.5 py-2 text-xs font-semibold text-[#1C211E] transition-colors shadow-2xs cursor-pointer"
+            className="flex items-center gap-1.5 rounded-xl border border-neutral-border bg-neutral-soft hover:bg-neutral-border px-3.5 py-2 text-xs font-semibold text-text-primary transition-colors shadow-2xs cursor-pointer"
           >
-            <ArrowLeft className="h-4 w-4 text-[#5F665F]" />
+            <ArrowLeft className="h-4 w-4 text-text-secondary" />
             Görüntü Arşivine Dön
           </button>
         }
@@ -130,10 +130,10 @@ export default function YeniGoruntuYuklePage() {
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Left Form: 8 cols */}
-        <div className="lg:col-span-8 rounded-2xl bg-[#FBFAF7] p-6 border border-[#E6E1D8] shadow-xs">
+        <div className="lg:col-span-8 rounded-2xl bg-neutral-surface p-6 border border-neutral-border shadow-xs">
           <form onSubmit={handleSave} className="space-y-5">
             {error && (
-              <div className="flex items-center gap-2 p-3.5 rounded-xl bg-[#FBE9E7] border border-[#B3261E]/30 text-[#B3261E] text-xs">
+              <div className="flex items-center gap-2 p-3.5 rounded-xl bg-status-danger-bg border border-status-danger-text/30 text-status-danger-text text-xs">
                 <AlertCircle className="h-4 w-4 shrink-0" />
                 <span>{error}</span>
               </div>
@@ -142,13 +142,13 @@ export default function YeniGoruntuYuklePage() {
             {/* Patient & Modality */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-bold text-[#1C211E] mb-1.5">
-                  Hasta Adı Soyadı <span className="text-[#B3261E]">*</span>
+                <label className="block text-xs font-bold text-text-primary mb-1.5">
+                  Hasta Adı Soyadı <span className="text-status-danger-text">*</span>
                 </label>
                 <select
                   value={patientName}
                   onChange={(e) => setPatientName(e.target.value)}
-                  className="w-full h-10 rounded-xl border border-[#E6E1D8] bg-[#FBFAF7] px-3 text-xs text-[#1C211E] outline-none focus:border-[#1F3327] focus:ring-1 focus:ring-[#1F3327]"
+                  className="w-full h-10 rounded-xl border border-neutral-border bg-neutral-surface px-3 text-xs text-text-primary outline-none focus:border-green-800 focus:ring-1 focus:ring-green-800"
                 >
                   {patientList.map((p) => (
                     <option key={p} value={p}>
@@ -159,13 +159,13 @@ export default function YeniGoruntuYuklePage() {
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-[#1C211E] mb-1.5">
+                <label className="block text-xs font-bold text-text-primary mb-1.5">
                   Çekim Türü (Modalite)
                 </label>
                 <select
                   value={type}
                   onChange={(e) => setType(e.target.value)}
-                  className="w-full h-10 rounded-xl border border-[#E6E1D8] bg-[#FBFAF7] px-3 text-xs text-[#1C211E] outline-none focus:border-[#1F3327] focus:ring-1 focus:ring-[#1F3327]"
+                  className="w-full h-10 rounded-xl border border-neutral-border bg-neutral-surface px-3 text-xs text-text-primary outline-none focus:border-green-800 focus:ring-1 focus:ring-green-800"
                 >
                   {types.map((t) => (
                     <option key={t} value={t}>
@@ -179,25 +179,25 @@ export default function YeniGoruntuYuklePage() {
             {/* Date, Doctor & Region */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div>
-                <label className="block text-xs font-bold text-[#1C211E] mb-1.5">
+                <label className="block text-xs font-bold text-text-primary mb-1.5">
                   Çekim Tarihi
                 </label>
                 <input
                   type="date"
                   value={date}
                   onChange={(e) => setDate(e.target.value)}
-                  className="w-full h-10 rounded-xl border border-[#E6E1D8] bg-[#FBFAF7] px-3 text-xs text-[#1C211E] outline-none focus:border-[#1F3327]"
+                  className="w-full h-10 rounded-xl border border-neutral-border bg-neutral-surface px-3 text-xs text-text-primary outline-none focus:border-green-800"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-[#1C211E] mb-1.5">
+                <label className="block text-xs font-bold text-text-primary mb-1.5">
                   İşlemi Yapan Hekim
                 </label>
                 <select
                   value={doctor}
                   onChange={(e) => setDoctor(e.target.value)}
-                  className="w-full h-10 rounded-xl border border-[#E6E1D8] bg-[#FBFAF7] px-3 text-xs text-[#1C211E] outline-none focus:border-[#1F3327]"
+                  className="w-full h-10 rounded-xl border border-neutral-border bg-neutral-surface px-3 text-xs text-text-primary outline-none focus:border-green-800"
                 >
                   <option value="Dr. Selin Yılmaz">Dr. Selin Yılmaz</option>
                   <option value="Dt. Mahir Açıkalın">Dt. Mahir Açıkalın</option>
@@ -206,7 +206,7 @@ export default function YeniGoruntuYuklePage() {
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-[#1C211E] mb-1.5">
+                <label className="block text-xs font-bold text-text-primary mb-1.5">
                   İlgili Çene / Diş No
                 </label>
                 <input
@@ -214,17 +214,17 @@ export default function YeniGoruntuYuklePage() {
                   value={region}
                   placeholder="Örn: 16 Molar"
                   onChange={(e) => setRegion(e.target.value)}
-                  className="w-full h-10 rounded-xl border border-[#E6E1D8] bg-[#FBFAF7] px-3 text-xs text-[#1C211E] placeholder-[#5F665F]/60 outline-none focus:border-[#1F3327]"
+                  className="w-full h-10 rounded-xl border border-neutral-border bg-neutral-surface px-3 text-xs text-text-primary placeholder-text-secondary/60 outline-none focus:border-green-800"
                 />
               </div>
             </div>
 
             {/* File Drag and Drop */}
             <div>
-              <label className="block text-xs font-bold text-[#1C211E] mb-1.5">
+              <label className="block text-xs font-bold text-text-primary mb-1.5">
                 Röntgen Görüntü Dosyası
               </label>
-              <div className="relative border-2 border-dashed border-[#E6E1D8] rounded-2xl p-6 text-center hover:bg-[#EEEBE4]/40 transition-colors">
+              <div className="relative border-2 border-dashed border-neutral-border rounded-2xl p-6 text-center hover:bg-neutral-soft/40 transition-colors">
                 <input
                   type="file"
                   accept="image/*,.dcm"
@@ -232,11 +232,11 @@ export default function YeniGoruntuYuklePage() {
                   className="absolute inset-0 opacity-0 cursor-pointer"
                 />
                 <div className="flex flex-col items-center justify-center">
-                  <UploadCloud className="h-8 w-8 text-[#1F3327] mb-2" />
-                  <span className="text-xs font-bold text-[#1C211E]">
+                  <UploadCloud className="h-8 w-8 text-green-800 dark:text-status-success-text mb-2" />
+                  <span className="text-xs font-bold text-text-primary">
                     {customImageSrc ? "Yeni Dosya Yüklendi" : "Röntgen veya Tomografi Dosyasını Buraya Sürükleyin"}
                   </span>
-                  <p className="text-[11px] text-[#5F665F] mt-1">
+                  <p className="text-[11px] text-text-secondary mt-1">
                     DICOM (.dcm), TIFF, JPEG veya PNG (Maks. 15 MB)
                   </p>
                 </div>
@@ -245,7 +245,7 @@ export default function YeniGoruntuYuklePage() {
 
             {/* Presets Grid */}
             <div>
-              <label className="block text-xs font-bold text-[#1C211E] mb-2">
+              <label className="block text-xs font-bold text-text-primary mb-2">
                 veya Klinik Örnek Şablonlarından Seçin:
               </label>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -260,18 +260,18 @@ export default function YeniGoruntuYuklePage() {
                     }}
                     className={`p-3 rounded-xl border text-left flex items-center gap-3 transition-all cursor-pointer ${
                       !customImageSrc && selectedPresetImage === preset.src
-                        ? "border-[#1F3327] bg-[#E2EEDD] shadow-2xs"
-                        : "border-[#E6E1D8] bg-[#FBFAF7] hover:bg-[#EEEBE4]/60"
+                        ? "border-green-800 bg-status-success-bg shadow-2xs"
+                        : "border-neutral-border bg-neutral-surface hover:bg-neutral-soft/60"
                     }`}
                   >
                     <div className="relative h-12 w-16 rounded-lg bg-black overflow-hidden shrink-0">
                       <Image src={preset.src} alt={preset.label} fill className="object-cover" />
                     </div>
                     <div>
-                      <span className="block text-xs font-bold text-[#1C211E]">
+                      <span className="block text-xs font-bold text-text-primary">
                         {preset.label}
                       </span>
-                      <span className="text-[10px] text-[#5F665F]">Yüksek Çözünürlüklü Radyoloji</span>
+                      <span className="text-[10px] text-text-secondary">Yüksek Çözünürlüklü Radyoloji</span>
                     </div>
                   </button>
                 ))}
@@ -280,7 +280,7 @@ export default function YeniGoruntuYuklePage() {
 
             {/* Clinical Notes */}
             <div>
-              <label className="block text-xs font-bold text-[#1C211E] mb-1.5">
+              <label className="block text-xs font-bold text-text-primary mb-1.5">
                 Radyoloji Raporu & Klinik Endikasyon
               </label>
               <textarea
@@ -288,22 +288,22 @@ export default function YeniGoruntuYuklePage() {
                 placeholder="Radyolojik bulgular, lezyon lokalizasyonu, mandibular sinir kanalı mesafesi..."
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
-                className="w-full rounded-xl border border-[#E6E1D8] bg-[#FBFAF7] p-3 text-xs text-[#1C211E] placeholder-[#5F665F]/60 outline-none focus:border-[#1F3327] focus:ring-1 focus:ring-[#1F3327]"
+                className="w-full rounded-xl border border-neutral-border bg-neutral-surface p-3 text-xs text-text-primary placeholder-text-secondary/60 outline-none focus:border-green-800 focus:ring-1 focus:ring-green-800"
               />
             </div>
 
             {/* Footer */}
-            <div className="flex items-center justify-end gap-3 pt-4 border-t border-[#E6E1D8]">
+            <div className="flex items-center justify-end gap-3 pt-4 border-t border-neutral-border">
               <button
                 type="button"
                 onClick={() => router.push("/goruntuler")}
-                className="px-5 py-2.5 rounded-xl border border-[#E6E1D8] bg-[#EEEBE4] hover:bg-[#E6E1D8] text-xs font-semibold text-[#1C211E] transition-colors cursor-pointer"
+                className="px-5 py-2.5 rounded-xl border border-neutral-border bg-neutral-soft hover:bg-neutral-border text-xs font-semibold text-text-primary transition-colors cursor-pointer"
               >
                 Vazgeç
               </button>
               <button
                 type="submit"
-                className="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-[#1F3327] hover:bg-[#2D3A32] text-white text-xs font-bold transition-colors shadow-sm cursor-pointer"
+                className="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-green-800 hover:bg-green-700 text-white text-xs font-bold transition-colors shadow-sm cursor-pointer"
               >
                 <Save className="h-4 w-4" />
                 Görüntüyü Arşive Kaydet
@@ -314,12 +314,12 @@ export default function YeniGoruntuYuklePage() {
 
         {/* Right Preview: 4 cols */}
         <div className="lg:col-span-4 space-y-4">
-          <div className="rounded-2xl bg-[#FBFAF7] p-5 border border-[#E6E1D8] shadow-xs">
-            <h3 className="text-xs font-serif font-bold uppercase tracking-wider text-[#5F665F] mb-3">
+          <div className="rounded-2xl bg-neutral-surface p-5 border border-neutral-border shadow-xs">
+            <h3 className="text-xs font-serif font-bold uppercase tracking-wider text-text-secondary mb-3">
               Canlı Görüntü Önizleme
             </h3>
 
-            <div className="relative aspect-[16/11] w-full rounded-xl bg-black overflow-hidden border border-stone-800">
+            <div className="relative aspect-[16/11] w-full rounded-xl bg-black overflow-hidden border border-green-800">
               <Image
                 src={customImageSrc || selectedPresetImage}
                 alt="Seçili Röntgen"
@@ -327,27 +327,27 @@ export default function YeniGoruntuYuklePage() {
                 className="object-contain"
               />
               <div className="absolute top-2 left-2 flex items-center gap-1.5 bg-black/70 backdrop-blur-xs text-white text-[11px] font-semibold px-2 py-0.5 rounded-lg">
-                <Sparkles className="h-3 w-3 text-[#2C6A3B]" />
+                <Sparkles className="h-3 w-3 text-status-success-text" />
                 {type}
               </div>
             </div>
 
             <div className="mt-4 space-y-2 text-xs">
-              <div className="flex justify-between text-[#5F665F]">
+              <div className="flex justify-between text-text-secondary">
                 <span>Hasta:</span>
-                <span className="font-bold text-[#1C211E]">{patientName}</span>
+                <span className="font-bold text-text-primary">{patientName}</span>
               </div>
-              <div className="flex justify-between text-[#5F665F]">
+              <div className="flex justify-between text-text-secondary">
                 <span>Hekim:</span>
-                <span className="text-[#1C211E]">{doctor}</span>
+                <span className="text-text-primary">{doctor}</span>
               </div>
-              <div className="flex justify-between text-[#5F665F]">
+              <div className="flex justify-between text-text-secondary">
                 <span>Bölge:</span>
-                <span className="text-[#1C211E]">{region}</span>
+                <span className="text-text-primary">{region}</span>
               </div>
-              <div className="flex justify-between text-[#5F665F]">
+              <div className="flex justify-between text-text-secondary">
                 <span>Format:</span>
-                <span className="font-mono text-[#2C6A3B] font-bold">DICOM 3.0 Standard</span>
+                <span className="font-mono text-status-success-text font-bold">DICOM 3.0 Standard</span>
               </div>
             </div>
           </div>

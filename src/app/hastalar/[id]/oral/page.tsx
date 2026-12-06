@@ -24,6 +24,7 @@ import { TreatmentRecord } from "@/lib/types";
 import { GeometricOdontogram } from "@/components/oral/GeometricOdontogram";
 import SchematicOdontogram from "@/components/oral/SchematicOdontogram";
 import RealisticOdontogramArch from "@/components/oral/RealisticOdontogramArch";
+import FitToWidth from "@/components/ui/FitToWidth";
 
 // Helper to determine tooth category
 function getToothType(num: number) {
@@ -64,8 +65,8 @@ function ToothItem({
       className={cn(
         "group flex flex-col items-center justify-between p-1 rounded-lg cursor-pointer transition-all duration-150 select-none",
         isSelected
-          ? "bg-[#1F3327]/10 ring-2 ring-[#1F3327] shadow-2xs dark:bg-[#163321] dark:ring-[#285A3B]"
-          : "hover:bg-[#EEEBE4]/80 dark:hover:bg-[#1E3026]"
+          ? "bg-green-800/10 ring-2 ring-green-800 shadow-2xs dark:bg-green-800 dark:ring-green-500"
+          : "hover:bg-neutral-soft/80 dark:hover:bg-neutral-soft"
       )}
       style={{ minWidth: "34px", maxWidth: "44px" }}
       title={`Diş #${num}${
@@ -175,9 +176,9 @@ function ToothItem({
               <span
                 className={cn(
                   "absolute -top-1 -right-1 h-2 w-2 rounded-full",
-                  hasKanal && "bg-[#B07D47]",
-                  hasDolgu && "bg-[#2C5282]",
-                  hasImplant && "bg-[#2C6A3B]"
+                  hasKanal && "bg-status-warning-dot",
+                  hasDolgu && "bg-status-info-text",
+                  hasImplant && "bg-status-success-text"
                 )}
               />
             )}
@@ -188,8 +189,8 @@ function ToothItem({
             className={cn(
               "mt-1 text-[11px] font-semibold transition-colors",
               isSelected
-                ? "text-[#1F3327] dark:text-[#76D28F] font-bold"
-                : "text-[#5F665F] dark:text-[#A2B5A8] group-hover:text-[#1C211E] dark:group-hover:text-[#ECF3EE]"
+                ? "text-green-800 dark:text-status-success-text font-bold"
+                : "text-text-secondary group-hover:text-text-primary"
             )}
           >
             {num}
@@ -203,8 +204,8 @@ function ToothItem({
             className={cn(
               "mb-1 text-[11px] font-semibold transition-colors",
               isSelected
-                ? "text-[#1F3327] dark:text-[#76D28F] font-bold"
-                : "text-[#5F665F] dark:text-[#A2B5A8] group-hover:text-[#1C211E] dark:group-hover:text-[#ECF3EE]"
+                ? "text-green-800 dark:text-status-success-text font-bold"
+                : "text-text-secondary group-hover:text-text-primary"
             )}
           >
             {num}
@@ -301,9 +302,9 @@ function ToothItem({
               <span
                 className={cn(
                   "absolute -bottom-1 -right-1 h-2 w-2 rounded-full",
-                  hasKanal && "bg-[#B07D47]",
-                  hasDolgu && "bg-[#2C5282]",
-                  hasImplant && "bg-[#2C6A3B]"
+                  hasKanal && "bg-status-warning-dot",
+                  hasDolgu && "bg-status-info-text",
+                  hasImplant && "bg-status-success-text"
                 )}
               />
             )}
@@ -444,19 +445,19 @@ export default function OralOdontogramPage() {
         {/* ============================================================ */}
         <div className="space-y-6 lg:col-span-8">
           {/* Tooth Chart Card */}
-          <div className="rounded-xl border border-[#E6E1D8] bg-[#FBFAF7] p-5 shadow-xs dark:bg-[#15221B] dark:border-[#243B2F]">
+          <div className="rounded-xl border border-neutral-border bg-neutral-surface p-5 shadow-xs">
             {/* Top Toolbar: Toggles & Options */}
-            <div className="mb-6 flex flex-wrap items-center justify-between gap-4 border-b border-[#E6E1D8] pb-4 dark:border-[#243B2F]">
+            <div className="mb-6 flex flex-wrap items-center justify-between gap-4 border-b border-neutral-border pb-4">
               {/* Dentition Toggle */}
-              <div className="flex items-center rounded-lg border border-[#E6E1D8] bg-[#EEEBE4] p-1 dark:bg-[#1A2C23] dark:border-[#243B2F]">
+              <div className="flex items-center rounded-lg border border-neutral-border bg-neutral-track p-1">
                 <button
                   type="button"
                   onClick={() => setDentitionType("daimi")}
                   className={cn(
                     "rounded-md px-3.5 py-1.5 text-xs font-semibold transition-all cursor-pointer",
                     dentitionType === "daimi"
-                      ? "bg-[#2D3A32] text-white shadow-xs dark:bg-[#1F3327]"
-                      : "text-[#3F4540] hover:text-[#1C211E] dark:text-[#A2B5A8] dark:hover:text-[#ECF3EE]"
+                      ? "bg-green-700 text-white shadow-xs"
+                      : "text-text-body hover:text-text-primary"
                   )}
                 >
                   Daimi Dişler
@@ -467,8 +468,8 @@ export default function OralOdontogramPage() {
                   className={cn(
                     "rounded-md px-3.5 py-1.5 text-xs font-semibold transition-all cursor-pointer",
                     dentitionType === "sut"
-                      ? "bg-[#2D3A32] text-white shadow-xs dark:bg-[#1F3327]"
-                      : "text-[#3F4540] hover:text-[#1C211E] dark:text-[#A2B5A8] dark:hover:text-[#ECF3EE]"
+                      ? "bg-green-700 text-white shadow-xs"
+                      : "text-text-body hover:text-text-primary"
                   )}
                 >
                   Süt Dişleri
@@ -477,12 +478,12 @@ export default function OralOdontogramPage() {
 
               {/* Right filters / controls */}
               <div className="flex flex-wrap items-center gap-4">
-                <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-[#3F4540] dark:text-[#ECF3EE]">
+                <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-text-body">
                   <input
                     type="checkbox"
                     checked={diffDiagnosis}
                     onChange={(e) => setDiffDiagnosis(e.target.checked)}
-                    className="h-4 w-4 rounded border-[#E6E1D8] accent-[#1F3327] dark:border-[#243B2F]"
+                    className="h-4 w-4 rounded border-neutral-border accent-green-800"
                   />
                   <span>Diyagnozu farklı göster</span>
                 </label>
@@ -490,7 +491,7 @@ export default function OralOdontogramPage() {
                 <select
                   value={chartView}
                   onChange={(e) => setChartView(e.target.value)}
-                  className="h-8 rounded-lg border border-[#E6E1D8] bg-white px-2.5 text-xs font-medium text-[#3F4540] outline-none transition focus:border-[#1F3327] dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE]"
+                  className="h-8 rounded-lg border border-neutral-border bg-neutral-white px-2.5 text-xs font-medium text-text-body outline-none transition focus:border-green-800"
                 >
                   <option value="Anatomik">Anatomik (2D)</option>
                   <option value="Geometrik">Geometrik (5 Yüzey)</option>
@@ -501,28 +502,28 @@ export default function OralOdontogramPage() {
             </div>
 
             {/* Selected Tooth Info Banner (Fiyat Satırı Vurgusu rengi #F6EEDC / #EADFC8) */}
-            <div className="mb-4 flex items-center justify-between rounded-lg bg-[#F6EEDC] px-4 py-2 border border-[#EADFC8] text-xs dark:bg-[#2C2415] dark:border-[#523E1E]">
+            <div className="mb-4 flex items-center justify-between rounded-lg bg-highlight-price-bg px-4 py-2 border border-highlight-price-border text-xs">
               <div className="flex items-center gap-2">
-                <span className="font-semibold text-[#1C211E] dark:text-[#E8BA73]">Seçili Diş:</span>
+                <span className="font-semibold text-text-primary">Seçili Diş:</span>
                 {selectedTooth ? (
-                  <span className="inline-flex items-center rounded-md bg-[#1F3327] px-2 py-0.5 font-bold text-white shadow-2xs">
+                  <span className="inline-flex items-center rounded-md bg-green-800 px-2 py-0.5 font-bold text-white shadow-2xs">
                     #{selectedTooth}
                   </span>
                 ) : (
-                  <span className="text-[#5F665F] dark:text-[#A2B5A8]">Diş seçilmedi</span>
+                  <span className="text-text-secondary">Diş seçilmedi</span>
                 )}
               </div>
-              <div className="flex items-center gap-4 text-[11px] text-[#5F665F] dark:text-[#A2B5A8]">
+              <div className="flex items-center gap-4 text-[11px] text-text-secondary">
                 <span className="flex items-center gap-1.5">
-                  <span className="h-2 w-2 rounded-full bg-[#B07D47]" />
+                  <span className="h-2 w-2 rounded-full bg-status-warning-dot" />
                   Kanal Tedavisi (36)
                 </span>
                 <span className="flex items-center gap-1.5">
-                  <span className="h-2 w-2 rounded-full bg-[#2C5282]" />
+                  <span className="h-2 w-2 rounded-full bg-status-info-text" />
                   Dolgu (16)
                 </span>
                 <span className="flex items-center gap-1.5">
-                  <span className="h-2 w-2 rounded-full bg-[#2C6A3B]" />
+                  <span className="h-2 w-2 rounded-full bg-status-success-text" />
                   İmplant (25)
                 </span>
               </div>
@@ -554,11 +555,11 @@ export default function OralOdontogramPage() {
                 />
               </div>
             ) : (
-              <div className="overflow-x-auto py-2">
+              <FitToWidth className="py-2">
                 <div className="min-w-[640px] space-y-6">
                   {/* Upper Jaw (Üst Çene) */}
                   <div>
-                    <div className="mb-2 text-center text-[11px] font-serif font-bold tracking-wider text-[#5F665F] uppercase dark:text-[#A2B5A8]">
+                    <div className="mb-2 text-center text-[11px] font-serif font-bold tracking-wider text-text-secondary uppercase">
                       Üst Çene (Maksilla)
                     </div>
                     <div className="flex items-center justify-center gap-3">
@@ -581,8 +582,8 @@ export default function OralOdontogramPage() {
 
                       {/* Midline Divider */}
                       <div className="flex flex-col items-center justify-center h-20 px-1">
-                        <div className="h-full w-0.5 border-r border-dashed border-[#E6E1D8] dark:border-[#243B2F]" />
-                        <span className="text-[10px] text-[#5F665F] font-mono mt-0.5 dark:text-[#A2B5A8]">R|L</span>
+                        <div className="h-full w-0.5 border-r border-dashed border-neutral-border" />
+                        <span className="text-[10px] text-text-secondary font-mono mt-0.5">R|L</span>
                       </div>
 
                       {/* Upper Left Quadrant (21 -> 28) */}
@@ -606,8 +607,8 @@ export default function OralOdontogramPage() {
 
                   {/* Horizontal Jaw Separator */}
                   <div className="relative flex items-center justify-center">
-                    <div className="w-full border-t border-[#E6E1D8] dark:border-[#243B2F]" />
-                    <span className="absolute bg-[#FBFAF7] px-3 text-[10px] font-semibold text-[#5F665F] uppercase tracking-wider dark:bg-[#15221B] dark:text-[#A2B5A8]">
+                    <div className="w-full border-t border-neutral-border" />
+                    <span className="absolute bg-neutral-surface px-3 text-[10px] font-semibold text-text-secondary uppercase tracking-wider">
                       Oklüzal Düzlem
                     </span>
                   </div>
@@ -634,8 +635,8 @@ export default function OralOdontogramPage() {
 
                       {/* Midline Divider */}
                       <div className="flex flex-col items-center justify-center h-20 px-1">
-                        <span className="text-[10px] text-[#5F665F] font-mono mb-0.5 dark:text-[#A2B5A8]">R|L</span>
-                        <div className="h-full w-0.5 border-r border-dashed border-[#E6E1D8] dark:border-[#243B2F]" />
+                        <span className="text-[10px] text-text-secondary font-mono mb-0.5">R|L</span>
+                        <div className="h-full w-0.5 border-r border-dashed border-neutral-border" />
                       </div>
 
                       {/* Lower Left Quadrant (31 -> 38) */}
@@ -655,24 +656,24 @@ export default function OralOdontogramPage() {
                         })}
                       </div>
                     </div>
-                    <div className="mt-2 text-center text-[11px] font-serif font-bold tracking-wider text-[#5F665F] uppercase dark:text-[#A2B5A8]">
+                    <div className="mt-2 text-center text-[11px] font-serif font-bold tracking-wider text-text-secondary uppercase">
                       Alt Çene (Mandibula)
                     </div>
                   </div>
                 </div>
-              </div>
+              </FitToWidth>
             )}
           </div>
 
           {/* Treatment History Table */}
-          <div className="rounded-xl border border-[#E6E1D8] bg-[#FBFAF7] shadow-xs overflow-hidden dark:bg-[#15221B] dark:border-[#243B2F]">
-            <div className="flex items-center justify-between border-b border-[#E6E1D8] px-5 py-4 dark:border-[#243B2F]">
+          <div className="rounded-xl border border-neutral-border bg-neutral-surface shadow-xs overflow-hidden">
+            <div className="flex items-center justify-between border-b border-neutral-border px-5 py-4">
               <div className="flex items-center gap-2">
-                <Stethoscope className="h-4 w-4 text-[#1F3327] dark:text-[#76D28F]" />
-                <h2 className="text-sm font-serif font-bold text-[#1C211E] uppercase tracking-wider dark:text-[#ECF3EE]">
+                <Stethoscope className="h-4 w-4 text-green-800 dark:text-status-success-text" />
+                <h2 className="text-sm font-serif font-bold text-text-primary uppercase tracking-wider">
                   Tedavi Geçmişi
                 </h2>
-                <span className="rounded-full bg-[#EEEBE4] px-2.5 py-0.5 text-xs font-semibold text-[#3F4540] dark:bg-[#1A2C23] dark:text-[#A2B5A8]">
+                <span className="rounded-full bg-neutral-track px-2.5 py-0.5 text-xs font-semibold text-text-body">
                   {records.length} Kayıt
                 </span>
               </div>
@@ -680,7 +681,7 @@ export default function OralOdontogramPage() {
 
             <div className="overflow-x-auto">
               <table className="w-full min-w-[760px] text-left text-xs">
-                <thead className="border-b border-[#E6E1D8] bg-[#EEEBE4]/70 text-[11px] font-semibold uppercase tracking-wider text-[#5F665F] dark:border-[#243B2F] dark:bg-[#1A2C23] dark:text-[#A2B5A8]">
+                <thead className="border-b border-neutral-border bg-neutral-track/70 text-[11px] font-semibold uppercase tracking-wider text-text-secondary dark:bg-neutral-track">
                   <tr>
                     <th className="py-3 pl-4 pr-2 w-10 text-center">
                       <input
@@ -690,7 +691,7 @@ export default function OralOdontogramPage() {
                           selectedRows.length === records.length
                         }
                         onChange={toggleSelectAll}
-                        className="h-4 w-4 rounded border-[#E6E1D8] accent-[#1F3327] cursor-pointer dark:border-[#243B2F]"
+                        className="h-4 w-4 rounded border-neutral-border accent-green-800 cursor-pointer"
                       />
                     </th>
                     <th className="px-3 py-3">Tarih</th>
@@ -703,7 +704,7 @@ export default function OralOdontogramPage() {
                     <th className="px-2 py-3 pr-4 text-center w-12">Sil</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#E6E1D8] text-[#3F4540] dark:divide-[#243B2F] dark:text-[#ECF3EE]">
+                <tbody className="divide-y divide-neutral-border text-text-body">
                   {records.map((record) => {
                     const isSelected = selectedRows.includes(record.id);
                     return (
@@ -712,8 +713,8 @@ export default function OralOdontogramPage() {
                         className={cn(
                           "transition-colors",
                           isSelected
-                            ? "bg-[#F6EEDC] border-b border-[#EADFC8] dark:bg-[#2C2415] dark:border-[#523E1E]"
-                            : "hover:bg-[#F6EEDC]/40 dark:hover:bg-[#1A2C23]/60"
+                            ? "bg-highlight-price-bg border-b border-highlight-price-border"
+                            : "hover:bg-highlight-price-bg/40 dark:hover:bg-highlight-price-bg/60"
                         )}
                       >
                         <td className="py-3 pl-4 pr-2 text-center">
@@ -721,34 +722,34 @@ export default function OralOdontogramPage() {
                             type="checkbox"
                             checked={isSelected}
                             onChange={() => toggleSelectRow(record.id)}
-                            className="h-4 w-4 rounded border-[#E6E1D8] accent-[#1F3327] cursor-pointer dark:border-[#243B2F]"
+                            className="h-4 w-4 rounded border-neutral-border accent-green-800 cursor-pointer"
                           />
                         </td>
-                        <td className="px-3 py-3 font-medium text-[#1C211E] whitespace-nowrap dark:text-[#ECF3EE]">
+                        <td className="px-3 py-3 font-medium text-text-primary whitespace-nowrap">
                           {record.date}
                         </td>
                         <td className="px-3 py-3">
-                          <span className="inline-flex items-center justify-center rounded-md bg-[#EEEBE4] px-2 py-0.5 text-xs font-bold text-[#1C211E] dark:bg-[#1A2C23] dark:text-[#ECF3EE]">
+                          <span className="inline-flex items-center justify-center rounded-md bg-neutral-track px-2 py-0.5 text-xs font-bold text-text-primary">
                             #{record.toothNo}
                           </span>
                         </td>
-                        <td className="px-3 py-3 font-medium text-[#1C211E] dark:text-[#ECF3EE]">
+                        <td className="px-3 py-3 font-medium text-text-primary">
                           {record.treatment}
                         </td>
-                        <td className="px-3 py-3 text-[#5F665F] whitespace-nowrap dark:text-[#A2B5A8]">
+                        <td className="px-3 py-3 text-text-secondary whitespace-nowrap">
                           {record.dentist}
                         </td>
-                        <td className="px-3 py-3 text-right font-bold text-[#1C211E] whitespace-nowrap dark:text-[#ECF3EE]">
+                        <td className="px-3 py-3 text-right font-bold text-text-primary whitespace-nowrap">
                           {formatCurrency(record.total)}
                         </td>
-                        <td className="px-3 py-3 font-medium text-[#5F665F] dark:text-[#A2B5A8]">
+                        <td className="px-3 py-3 font-medium text-text-secondary">
                           {record.currency}
                         </td>
                         <td className="px-2 py-3 text-center">
                           <button
                             type="button"
                             title="Düzenle"
-                            className="rounded p-1 text-[#5F665F] hover:bg-[#EEEBE4] hover:text-[#1C211E] transition cursor-pointer dark:text-[#A2B5A8] dark:hover:bg-[#1E3026] dark:hover:text-[#ECF3EE]"
+                            className="rounded p-1 text-text-secondary hover:bg-neutral-soft hover:text-text-primary transition cursor-pointer"
                           >
                             <Pencil className="h-3.5 w-3.5" />
                           </button>
@@ -758,7 +759,7 @@ export default function OralOdontogramPage() {
                             type="button"
                             title="Sil"
                             onClick={() => handleDeleteRecord(record.id)}
-                            className="rounded p-1 text-[#5F665F] hover:bg-[#FBE9E7] hover:text-[#B3261E] transition cursor-pointer dark:text-[#A2B5A8] dark:hover:bg-[#3D1A1A] dark:hover:text-[#FF8A80]"
+                            className="rounded p-1 text-text-secondary hover:bg-status-danger-bg hover:text-status-danger-text transition cursor-pointer"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                           </button>
@@ -768,7 +769,7 @@ export default function OralOdontogramPage() {
                   })}
                   {records.length === 0 && (
                     <tr>
-                      <td colSpan={9} className="py-8 text-center text-[#5F665F] dark:text-[#A2B5A8]">
+                      <td colSpan={9} className="py-8 text-center text-text-secondary">
                         Kayıtlı tedavi bulunmamaktadır.
                       </td>
                     </tr>
@@ -784,17 +785,17 @@ export default function OralOdontogramPage() {
         {/* ============================================================ */}
         <div className="space-y-6 w-full lg:col-span-4">
           {/* Oral Bilgiler Panel */}
-          <div className="rounded-xl border border-[#E6E1D8] bg-[#FBFAF7] p-5 shadow-xs dark:bg-[#15221B] dark:border-[#243B2F]">
-            <div className="mb-4 flex items-center justify-between border-b border-[#E6E1D8] pb-3 dark:border-[#243B2F]">
-              <h2 className="text-sm font-serif font-bold text-[#1C211E] uppercase tracking-wider dark:text-[#ECF3EE]">
+          <div className="rounded-xl border border-neutral-border bg-neutral-surface p-5 shadow-xs">
+            <div className="mb-4 flex items-center justify-between border-b border-neutral-border pb-3">
+              <h2 className="text-sm font-serif font-bold text-text-primary uppercase tracking-wider">
                 Oral Bilgiler
               </h2>
               {selectedTooth ? (
-                <span className="inline-flex items-center gap-1 rounded-md bg-[#1F3327] px-2 py-0.5 text-xs font-bold text-white shadow-2xs dark:bg-[#285A3B]">
+                <span className="inline-flex items-center gap-1 rounded-md bg-green-800 px-2 py-0.5 text-xs font-bold text-white shadow-2xs dark:bg-green-500">
                   Diş #{selectedTooth}
                 </span>
               ) : (
-                <span className="text-[11px] text-[#5F665F] dark:text-[#A2B5A8]">
+                <span className="text-[11px] text-text-secondary">
                   Diş seçilmedi
                 </span>
               )}
@@ -803,11 +804,11 @@ export default function OralOdontogramPage() {
             <div className="space-y-3 text-xs">
               {/* Diş Hekimi */}
               <div className="space-y-1">
-                <label className="font-medium text-[#5F665F] dark:text-[#A2B5A8]">Diş Hekimi</label>
+                <label className="font-medium text-text-secondary">Diş Hekimi</label>
                 <select
                   value={dentist || user.id}
                   onChange={(e) => setDentist(e.target.value)}
-                  className="h-10 w-full rounded-lg border border-[#E6E1D8] bg-white px-3 text-sm text-[#3F4540] outline-none transition focus:border-[#1F3327] focus:ring-1 focus:ring-[#1F3327] dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE]"
+                  className="h-10 w-full rounded-lg border border-neutral-border bg-neutral-white px-3 text-sm text-text-body outline-none transition focus:border-green-800 focus:ring-1 focus:ring-green-800"
                 >
                   {staff.map((m) => (
                     <option key={m.id} value={m.id}>
@@ -819,11 +820,11 @@ export default function OralOdontogramPage() {
 
               {/* Tarife */}
               <div className="space-y-1">
-                <label className="font-medium text-[#5F665F] dark:text-[#A2B5A8]">Tarife</label>
+                <label className="font-medium text-text-secondary">Tarife</label>
                 <select
                   value={tariff}
                   onChange={(e) => setTariff(e.target.value)}
-                  className="h-10 w-full rounded-lg border border-[#E6E1D8] bg-white px-3 text-sm text-[#3F4540] outline-none transition focus:border-[#1F3327] focus:ring-1 focus:ring-[#1F3327] dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE]"
+                  className="h-10 w-full rounded-lg border border-neutral-border bg-neutral-white px-3 text-sm text-text-body outline-none transition focus:border-green-800 focus:ring-1 focus:ring-green-800"
                 >
                   <option value="">Liste Fiyatı</option>
                   {tariffs.map((t) => (
@@ -836,11 +837,11 @@ export default function OralOdontogramPage() {
 
               {/* Diyagnoz */}
               <div className="space-y-1">
-                <label className="font-medium text-[#5F665F] dark:text-[#A2B5A8]">Diyagnoz</label>
+                <label className="font-medium text-text-secondary">Diyagnoz</label>
                 <select
                   value={diagnosisLang}
                   onChange={(e) => setDiagnosisLang(e.target.value)}
-                  className="h-10 w-full rounded-lg border border-[#E6E1D8] bg-white px-3 text-sm text-[#3F4540] outline-none transition focus:border-[#1F3327] focus:ring-1 focus:ring-[#1F3327] dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE]"
+                  className="h-10 w-full rounded-lg border border-neutral-border bg-neutral-white px-3 text-sm text-text-body outline-none transition focus:border-green-800 focus:ring-1 focus:ring-green-800"
                 >
                   <option value="Türkçe">Türkçe</option>
                   <option value="İngilizce">İngilizce</option>
@@ -850,21 +851,21 @@ export default function OralOdontogramPage() {
 
               {/* Tarih */}
               <div className="space-y-1">
-                <label className="font-medium text-[#5F665F] dark:text-[#A2B5A8]">Tarih</label>
+                <label className="font-medium text-text-secondary">Tarih</label>
                 <div className="relative">
                   <input
                     type="text"
                     value={actionDate}
                     onChange={(e) => setActionDate(e.target.value)}
-                    className="h-10 w-full rounded-lg border border-[#E6E1D8] bg-white px-3 text-sm text-[#3F4540] outline-none transition focus:border-[#1F3327] focus:ring-1 focus:ring-[#1F3327] dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE]"
+                    className="h-10 w-full rounded-lg border border-neutral-border bg-neutral-white px-3 text-sm text-text-body outline-none transition focus:border-green-800 focus:ring-1 focus:ring-green-800"
                   />
-                  <Calendar className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#5F665F] dark:text-[#A2B5A8]" />
+                  <Calendar className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-secondary" />
                 </div>
               </div>
 
               {/* İşlemler: 4 icon buttons row (tooth, group, implant, mic) */}
               <div className="space-y-1 pt-1">
-                <label className="font-medium text-[#5F665F] dark:text-[#A2B5A8]">İşlemler</label>
+                <label className="font-medium text-text-secondary">İşlemler</label>
                 <div className="grid grid-cols-4 gap-2">
                   {[
                     { title: "Tek Diş", icon: Stethoscope },
@@ -883,8 +884,8 @@ export default function OralOdontogramPage() {
                         className={cn(
                           "flex h-10 items-center justify-center rounded-lg border transition-all cursor-pointer",
                           isActive
-                            ? "bg-[#2D3A32] text-white border-[#2D3A32] shadow-2xs dark:bg-[#1F3327] dark:border-[#243B2F]"
-                            : "bg-[#EEEBE4] border-[#E6E1D8] text-[#3F4540] hover:bg-[#EADFC8] hover:text-[#1C211E] dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE] dark:hover:bg-[#1E3026]"
+                            ? "bg-green-700 text-white border-green-700 shadow-2xs"
+                            : "bg-neutral-track border-neutral-border text-text-body hover:bg-highlight-price-border hover:text-text-primary"
                         )}
                       >
                         <Icon className="h-4 w-4" />
@@ -897,11 +898,11 @@ export default function OralOdontogramPage() {
               {/* Tedavi & Cerrahi (Grid 2 cols) */}
               <div className="grid grid-cols-2 gap-3 pt-1">
                 <div className="space-y-1">
-                  <label className="font-medium text-[#5F665F] dark:text-[#A2B5A8]">Tedavi</label>
+                  <label className="font-medium text-text-secondary">Tedavi</label>
                   <select
                     value={treatmentType || catalog[0]?.id || ""}
                     onChange={(e) => setTreatmentType(e.target.value)}
-                    className="h-10 w-full rounded-lg border border-[#E6E1D8] bg-white px-2.5 text-xs text-[#3F4540] outline-none transition focus:border-[#1F3327] focus:ring-1 focus:ring-[#1F3327] dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE]"
+                    className="h-10 w-full rounded-lg border border-neutral-border bg-neutral-white px-2.5 text-xs text-text-body outline-none transition focus:border-green-800 focus:ring-1 focus:ring-green-800"
                   >
                     {catalog.map((t) => (
                       <option key={t.id} value={t.id}>
@@ -912,11 +913,11 @@ export default function OralOdontogramPage() {
                 </div>
 
                 <div className="space-y-1">
-                  <label className="font-medium text-[#5F665F] dark:text-[#A2B5A8]">Cerrahi</label>
+                  <label className="font-medium text-text-secondary">Cerrahi</label>
                   <select
                     value={isSurgical}
                     onChange={(e) => setIsSurgical(e.target.value)}
-                    className="h-10 w-full rounded-lg border border-[#E6E1D8] bg-white px-2.5 text-xs text-[#3F4540] outline-none transition focus:border-[#1F3327] focus:ring-1 focus:ring-[#1F3327] dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE]"
+                    className="h-10 w-full rounded-lg border border-neutral-border bg-neutral-white px-2.5 text-xs text-text-body outline-none transition focus:border-green-800 focus:ring-1 focus:ring-green-800"
                   >
                     <option value="Hayır">Hayır</option>
                     <option value="Evet">Evet</option>
@@ -926,13 +927,13 @@ export default function OralOdontogramPage() {
 
               {/* Bulgu */}
               <div className="space-y-1 pt-1">
-                <label className="font-medium text-[#5F665F] dark:text-[#A2B5A8]">Bulgu</label>
+                <label className="font-medium text-text-secondary">Bulgu</label>
                 <input
                   type="text"
                   placeholder="Bulgu veya not giriniz..."
                   value={findings}
                   onChange={(e) => setFindings(e.target.value)}
-                  className="h-10 w-full rounded-lg border border-[#E6E1D8] bg-white px-3 text-sm text-[#3F4540] placeholder-[#5F665F] dark:placeholder-[#5F665F] outline-none transition focus:border-[#1F3327] focus:ring-1 focus:ring-[#1F3327] dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE]"
+                  className="h-10 w-full rounded-lg border border-neutral-border bg-neutral-white px-3 text-sm text-text-body placeholder-text-secondary outline-none transition focus:border-green-800 focus:ring-1 focus:ring-green-800"
                 />
               </div>
 
@@ -941,7 +942,7 @@ export default function OralOdontogramPage() {
                 <button
                   type="button"
                   onClick={handleAddProcedure}
-                  className="flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-[#1F3327] px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-[#2D3A32] cursor-pointer"
+                  className="flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-green-800 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-green-700 cursor-pointer"
                 >
                   <Plus className="h-4 w-4" />
                   <span>+ İşlem Ekle</span>
@@ -951,28 +952,28 @@ export default function OralOdontogramPage() {
           </div>
 
           {/* Right Panel Bottom: Tedavi Listesi / Fiyatlar */}
-          <div className="rounded-xl border border-[#E6E1D8] bg-[#FBFAF7] p-5 shadow-xs dark:bg-[#15221B] dark:border-[#243B2F]">
-            <div className="mb-3 flex items-center justify-between border-b border-[#E6E1D8] pb-3 dark:border-[#243B2F]">
-              <h2 className="text-sm font-serif font-bold text-[#1C211E] uppercase tracking-wider dark:text-[#ECF3EE]">
+          <div className="rounded-xl border border-neutral-border bg-neutral-surface p-5 shadow-xs">
+            <div className="mb-3 flex items-center justify-between border-b border-neutral-border pb-3">
+              <h2 className="text-sm font-serif font-bold text-text-primary uppercase tracking-wider">
                 Tedavi Listesi / Fiyatlar
               </h2>
-              <span className="text-[11px] text-[#5F665F] dark:text-[#A2B5A8]">TDB 2021</span>
+              <span className="text-[11px] text-text-secondary">TDB 2021</span>
             </div>
 
             {/* Quick search */}
             <div className="relative mb-3">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#5F665F] dark:text-[#A2B5A8]" />
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-text-secondary" />
               <input
                 type="text"
                 placeholder="Tedavi ara..."
                 value={searchPrice}
                 onChange={(e) => setSearchPrice(e.target.value)}
-                className="h-9 w-full rounded-lg border border-[#E6E1D8] bg-white pl-8 pr-3 text-xs text-[#3F4540] placeholder-[#5F665F] dark:placeholder-[#5F665F] outline-none transition focus:border-[#1F3327] focus:ring-1 focus:ring-[#1F3327] dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE]"
+                className="h-9 w-full rounded-lg border border-neutral-border bg-neutral-white pl-8 pr-3 text-xs text-text-body placeholder-text-secondary outline-none transition focus:border-green-800 focus:ring-1 focus:ring-green-800"
               />
             </div>
 
             {/* Price list */}
-            <div className="divide-y divide-[#E6E1D8] max-h-60 overflow-y-auto pr-1 dark:divide-[#243B2F]">
+            <div className="divide-y divide-neutral-border max-h-60 overflow-y-auto pr-1">
               {treatmentPrices
                 .filter((tp) =>
                   tp.name.toLowerCase().includes(searchPrice.toLowerCase())
@@ -981,12 +982,12 @@ export default function OralOdontogramPage() {
                   <div
                     key={priceItem.id}
                     onClick={() => setTreatmentType(priceItem.id)}
-                    className="flex cursor-pointer items-center justify-between py-2.5 px-2 rounded-lg hover:bg-[#F6EEDC] transition-colors group dark:hover:bg-[#1A2C23]"
+                    className="flex cursor-pointer items-center justify-between py-2.5 px-2 rounded-lg hover:bg-highlight-price-bg transition-colors group"
                   >
-                    <span className="text-xs font-medium text-[#3F4540] group-hover:text-[#1C211E] group-hover:font-semibold dark:text-[#ECF3EE] dark:group-hover:text-[#76D28F]">
+                    <span className="text-xs font-medium text-text-body group-hover:text-text-primary group-hover:font-semibold">
                       {priceItem.name}
                     </span>
-                    <span className="text-xs font-bold text-[#1F3327] whitespace-nowrap pl-2 dark:text-[#76D28F]">
+                    <span className="text-xs font-bold text-green-800 whitespace-nowrap pl-2 dark:text-status-success-text">
                       {formatCurrency(priceItem.price)} {priceItem.currency}
                     </span>
                   </div>

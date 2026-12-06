@@ -16,9 +16,9 @@ interface AlertItem {
 
 const pillStyles = {
   warning:
-    "bg-[#FEF3C7] text-[#92400E] dark:bg-[#92400E]/20 dark:text-[#FCD34D] hover:bg-[#FDE68A] dark:hover:bg-[#92400E]/30",
+    "bg-event-yellow-bg text-status-warning-text dark:bg-status-danger-bg/20 hover:bg-event-yellow-border dark:hover:bg-status-danger-bg/30",
   neutral:
-    "bg-[#F3F0EA] text-[#5F665F] dark:bg-[#243B2F] dark:text-[#A2B5A8] hover:bg-[#E6E1D8] dark:hover:bg-[#2F4D3D]",
+    "bg-neutral-bg text-text-secondary hover:bg-neutral-border",
 };
 
 /** Reminders derived from the dashboard figures; each one links to the page that resolves it. */
@@ -49,11 +49,11 @@ export default function ClinicAlertTicker({ data }: { data: DashboardData | null
 
   return (
     <div className="flex items-center gap-2 overflow-x-auto scrollbar-hide h-10 px-1 -mx-1">
-      <span className="shrink-0 inline-flex items-center gap-1.5 text-xs font-medium text-[#5F665F] dark:text-[#A2B5A8] select-none">
+      <span className="shrink-0 inline-flex items-center gap-1.5 text-xs font-medium text-text-secondary select-none">
         <Bell className="h-3.5 w-3.5" />
         Hatırlatmalar
       </span>
-      <div className="w-px h-4 bg-[#E6E1D8] dark:bg-[#243B2F] shrink-0" />
+      <div className="w-px h-4 bg-neutral-border shrink-0" />
       {alerts.map(({ id, icon: Icon, label, href, warning }) => (
         <Link
           key={id}

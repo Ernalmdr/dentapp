@@ -81,18 +81,18 @@ function TreatmentModalForm({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/50 backdrop-blur-xs animate-in fade-in duration-200">
-      <div className="w-[94%] max-h-[90vh] overflow-y-auto sm:max-w-lg md:max-w-xl mx-auto rounded-2xl bg-[#FBFAF7] dark:bg-[#15221B] border border-[#E6E1D8] dark:border-[#243B2F] shadow-2xl flex flex-col text-[#1C211E] dark:text-[#ECF3EE]">
+      <div className="w-[94%] max-h-[90vh] overflow-y-auto sm:max-w-lg md:max-w-xl mx-auto rounded-2xl bg-neutral-surface border border-neutral-border shadow-2xl flex flex-col text-text-primary">
         {/* Header */}
-        <div className="flex items-center justify-between px-4 sm:px-6 py-4 border-b border-[#E6E1D8] dark:border-[#243B2F] bg-[#EEEBE4]/60 dark:bg-[#1A2C23]">
+        <div className="flex items-center justify-between px-4 sm:px-6 py-4 border-b border-neutral-border bg-neutral-track/60 dark:bg-neutral-track">
           <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#E2EEDD] dark:bg-[#1D3328] text-[#1F3327] dark:text-[#7CC9A6]">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-status-success-bg text-green-800 dark:text-status-success-text">
               <Stethoscope className="h-5 w-5" />
             </div>
             <div>
-              <h2 className="text-sm font-serif font-bold text-[#1C211E] dark:text-[#ECF3EE]">
+              <h2 className="text-sm font-serif font-bold text-text-primary">
                 {isEditing ? "Tedavi Protokolünü Düzenle" : "Yeni Tedavi & Fiyat Tanımla"}
               </h2>
-              <p className="text-xs text-[#5F665F] dark:text-[#A2B5A8]">
+              <p className="text-xs text-text-secondary">
                 {isEditing
                   ? "Klinik liste fiyatı ve tedavi parametrelerini güncelleyin"
                   : "TDB kataloğuna veya klinik listenize yeni işlem ekleyin"}
@@ -101,7 +101,7 @@ function TreatmentModalForm({
           </div>
           <button
             onClick={onClose}
-            className="flex h-8 w-8 items-center justify-center rounded-lg text-[#5F665F] dark:text-[#A2B5A8] hover:text-[#1C211E] dark:hover:text-[#ECF3EE] hover:bg-[#EEEBE4] dark:hover:bg-[#1D3328] transition-colors cursor-pointer"
+            className="flex h-8 w-8 items-center justify-center rounded-lg text-text-secondary hover:text-text-primary hover:bg-neutral-soft transition-colors cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>
@@ -110,7 +110,7 @@ function TreatmentModalForm({
         {/* Form Body */}
         <form onSubmit={handleSubmit} className="p-6 space-y-4 max-h-[75vh] overflow-y-auto">
           {error && (
-            <div className="flex items-center gap-2 p-3 rounded-xl bg-[#FBE9E7] border border-[#B3261E]/30 text-[#B3261E] text-xs">
+            <div className="flex items-center gap-2 p-3 rounded-xl bg-status-danger-bg border border-status-danger-text/30 text-status-danger-text text-xs">
               <AlertCircle className="h-4 w-4 shrink-0" />
               <span>{error}</span>
             </div>
@@ -118,8 +118,8 @@ function TreatmentModalForm({
 
           {/* Treatment Name */}
           <div>
-            <label className="block text-xs font-semibold text-[#1C211E] dark:text-[#C5D4CB] mb-1.5">
-              Tedavi / İşlem Adı <span className="text-[#B3261E]">*</span>
+            <label className="block text-xs font-semibold text-text-primary mb-1.5">
+              Tedavi / İşlem Adı <span className="text-status-danger-text">*</span>
             </label>
             <input
               type="text"
@@ -127,23 +127,23 @@ function TreatmentModalForm({
               placeholder="Örn: Kompozit Dolgu (Tek Yüzlü)"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="w-full rounded-xl border border-[#E6E1D8] dark:border-[#243B2F] bg-[#FBFAF7] dark:bg-[#1A2C23] px-3 py-2 text-xs text-[#1C211E] dark:text-[#ECF3EE] placeholder-[#5F665F]/60 dark:placeholder-[#5E7569] outline-none focus:border-[#1F3327] focus:ring-1 focus:ring-[#1F3327]"
+              className="w-full rounded-xl border border-neutral-border bg-neutral-surface px-3 py-2 text-xs text-text-primary placeholder-text-secondary/60 dark:placeholder-text-secondary outline-none focus:border-green-800 focus:ring-1 focus:ring-green-800"
             />
           </div>
 
           {/* Category & TDB Code */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-semibold text-[#1C211E] dark:text-[#C5D4CB] mb-1.5">
+              <label className="block text-xs font-semibold text-text-primary mb-1.5">
                 Kategori
               </label>
               <select
                 value={category}
                 onChange={(e) => setCategory(e.target.value as TreatmentItem["category"])}
-                className="w-full rounded-xl border border-[#E6E1D8] dark:border-[#243B2F] bg-[#FBFAF7] dark:bg-[#1A2C23] px-3 py-2 text-xs text-[#1C211E] dark:text-[#ECF3EE] outline-none focus:border-[#1F3327] focus:ring-1 focus:ring-[#1F3327]"
+                className="w-full rounded-xl border border-neutral-border bg-neutral-surface px-3 py-2 text-xs text-text-primary outline-none focus:border-green-800 focus:ring-1 focus:ring-green-800"
               >
                 {categories.map((c) => (
-                  <option key={c} value={c} className="dark:bg-[#1A2C23]">
+                  <option key={c} value={c} className="dark:bg-neutral-white">
                     {c}
                   </option>
                 ))}
@@ -151,17 +151,17 @@ function TreatmentModalForm({
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#1C211E] dark:text-[#C5D4CB] mb-1.5">
+              <label className="block text-xs font-semibold text-text-primary mb-1.5">
                 TDB Asgari Kodu
               </label>
               <div className="relative">
-                <Hash className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[#5F665F] dark:text-[#A2B5A8]" />
+                <Hash className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-text-secondary" />
                 <input
                   type="text"
                   placeholder="TDB-1001"
                   value={tdbCode}
                   onChange={(e) => setTdbCode(e.target.value)}
-                  className="w-full rounded-xl border border-[#E6E1D8] dark:border-[#243B2F] bg-[#FBFAF7] dark:bg-[#1A2C23] pl-8 pr-3 py-2 text-xs text-[#1C211E] dark:text-[#ECF3EE] font-mono outline-none focus:border-[#1F3327] focus:ring-1 focus:ring-[#1F3327]"
+                  className="w-full rounded-xl border border-neutral-border bg-neutral-surface pl-8 pr-3 py-2 text-xs text-text-primary font-mono outline-none focus:border-green-800 focus:ring-1 focus:ring-green-800"
                 />
               </div>
             </div>
@@ -170,12 +170,12 @@ function TreatmentModalForm({
           {/* Price, Currency & VAT */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div className="sm:col-span-2">
-              <label className="block text-xs font-semibold text-[#1C211E] dark:text-[#C5D4CB] mb-1.5">
-                Klinik Liste Fiyatı <span className="text-[#B3261E]">*</span>
+              <label className="block text-xs font-semibold text-text-primary mb-1.5">
+                Klinik Liste Fiyatı <span className="text-status-danger-text">*</span>
               </label>
               <div className="flex items-center gap-2">
                 <div className="relative flex-1">
-                  <DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[#5F665F] dark:text-[#A2B5A8]" />
+                  <DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-text-secondary" />
                   <input
                     type="number"
                     min="1"
@@ -184,40 +184,40 @@ function TreatmentModalForm({
                     placeholder="0.00"
                     value={price}
                     onChange={(e) => setPrice(e.target.value)}
-                    className="w-full rounded-xl border border-[#E6E1D8] dark:border-[#243B2F] bg-[#FBFAF7] dark:bg-[#1A2C23] pl-8 pr-3 py-2 text-xs font-mono font-bold text-[#1C211E] dark:text-[#ECF3EE] outline-none focus:border-[#1F3327] focus:ring-1 focus:ring-[#1F3327]"
+                    className="w-full rounded-xl border border-neutral-border bg-neutral-surface pl-8 pr-3 py-2 text-xs font-mono font-bold text-text-primary outline-none focus:border-green-800 focus:ring-1 focus:ring-green-800"
                   />
                 </div>
                 <select
                   value={currency}
                   onChange={(e) => setCurrency(e.target.value)}
-                  className="rounded-xl border border-[#E6E1D8] dark:border-[#243B2F] bg-[#EEEBE4] dark:bg-[#1A2C23] px-2.5 py-2 text-xs font-bold text-[#1C211E] dark:text-[#ECF3EE] outline-none focus:border-[#1F3327]"
+                  className="rounded-xl border border-neutral-border bg-neutral-track px-2.5 py-2 text-xs font-bold text-text-primary outline-none focus:border-green-800"
                 >
-                  <option value="TRY" className="dark:bg-[#1A2C23]">TRY (₺)</option>
-                  <option value="USD" className="dark:bg-[#1A2C23]">USD ($)</option>
-                  <option value="EUR" className="dark:bg-[#1A2C23]">EUR (€)</option>
+                  <option value="TRY" className="dark:bg-neutral-white">TRY (₺)</option>
+                  <option value="USD" className="dark:bg-neutral-white">USD ($)</option>
+                  <option value="EUR" className="dark:bg-neutral-white">EUR (€)</option>
                 </select>
               </div>
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#1C211E] dark:text-[#C5D4CB] mb-1.5">
+              <label className="block text-xs font-semibold text-text-primary mb-1.5">
                 KDV Oranı
               </label>
               <select
                 value={vatPercent}
                 onChange={(e) => setVatPercent(Number(e.target.value))}
-                className="w-full rounded-xl border border-[#E6E1D8] dark:border-[#243B2F] bg-[#FBFAF7] dark:bg-[#1A2C23] px-3 py-2 text-xs text-[#1C211E] dark:text-[#ECF3EE] outline-none focus:border-[#1F3327] focus:ring-1 focus:ring-[#1F3327]"
+                className="w-full rounded-xl border border-neutral-border bg-neutral-surface px-3 py-2 text-xs text-text-primary outline-none focus:border-green-800 focus:ring-1 focus:ring-green-800"
               >
-                <option value={10} className="dark:bg-[#1A2C23]">%10 (Sağlık)</option>
-                <option value={20} className="dark:bg-[#1A2C23]">%20 (Standart)</option>
-                <option value={0} className="dark:bg-[#1A2C23]">%0 (Muaf)</option>
+                <option value={10} className="dark:bg-neutral-white">%10 (Sağlık)</option>
+                <option value={20} className="dark:bg-neutral-white">%20 (Standart)</option>
+                <option value={0} className="dark:bg-neutral-white">%0 (Muaf)</option>
               </select>
             </div>
           </div>
 
           {/* Duration in Minutes */}
           <div>
-            <label className="block text-xs font-semibold text-[#1C211E] dark:text-[#C5D4CB] mb-1.5">
+            <label className="block text-xs font-semibold text-text-primary mb-1.5">
               Tahmini Randevu Süresi
             </label>
             <div className="grid grid-cols-4 gap-2">
@@ -228,11 +228,11 @@ function TreatmentModalForm({
                   onClick={() => setDurationMinutes(mins)}
                   className={`py-1.5 px-2 rounded-xl text-xs font-semibold border transition-all cursor-pointer ${
                     durationMinutes === mins
-                      ? "bg-[#1F3327] text-white border-[#1F3327] shadow-2xs"
-                      : "bg-[#EEEBE4] dark:bg-[#1A2C23] hover:bg-[#E6E1D8] dark:hover:bg-[#1D3328] text-[#1C211E] dark:text-[#ECF3EE] border-[#E6E1D8] dark:border-[#243B2F]"
+                      ? "bg-green-800 text-white border-green-800 shadow-2xs"
+                      : "bg-neutral-track hover:bg-neutral-border text-text-primary border-neutral-border"
                   }`}
                 >
-                  <Clock className="h-3 w-3 inline mr-1 text-[#5F665F] dark:text-[#A2B5A8]" />
+                  <Clock className="h-3 w-3 inline mr-1 text-text-secondary" />
                   {mins} dk
                 </button>
               ))}
@@ -241,7 +241,7 @@ function TreatmentModalForm({
 
           {/* Description / Notes */}
           <div>
-            <label className="block text-xs font-semibold text-[#1C211E] dark:text-[#C5D4CB] mb-1.5">
+            <label className="block text-xs font-semibold text-text-primary mb-1.5">
               Tedavi Açıklaması & Klinik Not
             </label>
             <textarea
@@ -249,22 +249,22 @@ function TreatmentModalForm({
               placeholder="Tedavi endikasyonu, kullanılan malzeme veya hasta bilgilendirme notu..."
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              className="w-full rounded-xl border border-[#E6E1D8] dark:border-[#243B2F] bg-[#FBFAF7] dark:bg-[#1A2C23] p-3 text-xs text-[#1C211E] dark:text-[#ECF3EE] placeholder-[#5F665F]/60 dark:placeholder-[#5E7569] outline-none focus:border-[#1F3327] focus:ring-1 focus:ring-[#1F3327]"
+              className="w-full rounded-xl border border-neutral-border bg-neutral-surface p-3 text-xs text-text-primary placeholder-text-secondary/60 dark:placeholder-text-secondary outline-none focus:border-green-800 focus:ring-1 focus:ring-green-800"
             />
           </div>
 
           {/* Footer Actions */}
-          <div className="flex items-center justify-end gap-2 pt-3 border-t border-[#E6E1D8] dark:border-[#243B2F]">
+          <div className="flex items-center justify-end gap-2 pt-3 border-t border-neutral-border">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 rounded-xl border border-[#E6E1D8] dark:border-[#243B2F] bg-[#EEEBE4] dark:bg-[#1A2C23] hover:bg-[#E6E1D8] dark:hover:bg-[#1D3328] text-xs font-semibold text-[#1C211E] dark:text-[#ECF3EE] transition-colors cursor-pointer"
+              className="px-4 py-2 rounded-xl border border-neutral-border bg-neutral-track hover:bg-neutral-border text-xs font-semibold text-text-primary transition-colors cursor-pointer"
             >
               İptal
             </button>
             <button
               type="submit"
-              className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#1F3327] hover:bg-[#2D3A32] text-white text-xs font-semibold transition-colors shadow-sm cursor-pointer"
+              className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-green-800 hover:bg-green-700 text-white text-xs font-semibold transition-colors shadow-sm cursor-pointer"
             >
               <CheckCircle2 className="h-3.5 w-3.5" />
               {isEditing ? "Değişiklikleri Kaydet" : "Tedaviyi Ekle"}

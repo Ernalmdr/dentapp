@@ -51,11 +51,11 @@ function getInitials(input: string): string {
 
 const STATUS_BADGE_MAP: Record<UserMember["status"], string> = {
   Aktif:
-    "bg-[#E7F4EC] text-[#1F5E34] dark:bg-[#1E3A2A] dark:text-[#7CD99A]",
+    "bg-neutral-soft text-green-500 dark:text-status-success-text",
   Bekliyor:
-    "bg-[#FEF3C7] text-[#92400E] dark:bg-[#3B2E14] dark:text-[#FCD34D]",
+    "bg-event-yellow-bg text-status-warning-text",
   Pasif:
-    "bg-[#ECE8E1] text-[#5F665F] dark:bg-[#243B2F] dark:text-[#A2B5A8]",
+    "bg-neutral-grid text-text-secondary",
 };
 
 export default function KullanicilarTab() {
@@ -148,7 +148,7 @@ export default function KullanicilarTab() {
           <button
             type="button"
             onClick={() => setInviteOpen((prev) => !prev)}
-            className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-xl bg-[#1F3327] dark:bg-[#3F8F55] text-white text-xs font-medium hover:opacity-90 transition-opacity cursor-pointer"
+            className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-xl bg-green-800 dark:bg-green-400 text-white text-xs font-medium hover:opacity-90 transition-opacity cursor-pointer"
           >
             <UserPlus className="h-3.5 w-3.5" />
             + Kullanıcı Davet Et
@@ -158,7 +158,7 @@ export default function KullanicilarTab() {
         {inviteOpen && (
           <form
             onSubmit={handleInviteSubmit}
-            className="mb-5 p-4 rounded-xl border border-[#E6E1D8] dark:border-[#243B2F] bg-white dark:bg-[#1A2C23] space-y-3"
+            className="mb-5 p-4 rounded-xl border border-neutral-border bg-neutral-white space-y-3"
           >
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <SettingsField label="E-posta">
@@ -194,14 +194,14 @@ export default function KullanicilarTab() {
                   setInviteOpen(false);
                   setInviteIdentity("");
                 }}
-                className="h-9 px-3.5 rounded-xl border border-[#E6E1D8] dark:border-[#243B2F] text-xs font-medium text-[#5F665F] dark:text-[#A2B5A8] hover:bg-[#F3EFE8] dark:hover:bg-[#243B2F] transition-colors cursor-pointer"
+                className="h-9 px-3.5 rounded-xl border border-neutral-border text-xs font-medium text-text-secondary hover:bg-neutral-bg transition-colors cursor-pointer"
               >
                 İptal
               </button>
               <button
                 type="submit"
                 disabled={!inviteIdentity.trim()}
-                className="h-9 px-4 rounded-xl bg-[#1F3327] dark:bg-[#3F8F55] text-white text-xs font-medium hover:opacity-90 disabled:opacity-40 disabled:pointer-events-none transition-opacity cursor-pointer"
+                className="h-9 px-4 rounded-xl bg-green-800 dark:bg-green-400 text-white text-xs font-medium hover:opacity-90 disabled:opacity-40 disabled:pointer-events-none transition-opacity cursor-pointer"
               >
                 Davet Oluştur
               </button>
@@ -212,7 +212,7 @@ export default function KullanicilarTab() {
         <div className="overflow-x-auto -mx-5 sm:-mx-6 px-5 sm:px-6">
           <table className="w-full text-left border-collapse min-w-[600px]">
             <thead>
-              <tr className="border-b border-[#E6E1D8] dark:border-[#243B2F] text-[11px] font-semibold uppercase tracking-wider text-[#5F665F] dark:text-[#A2B5A8]">
+              <tr className="border-b border-neutral-border text-[11px] font-semibold uppercase tracking-wider text-text-secondary">
                 <th className="py-2.5 pr-4">Kullanıcı</th>
                 <th className="py-2.5 px-3">Rol</th>
                 <th className="py-2.5 px-3">Durum</th>
@@ -220,19 +220,19 @@ export default function KullanicilarTab() {
                 <th className="py-2.5 pl-3 text-right">İşlem</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#ECE8E1] dark:divide-[#243B2F]">
+            <tbody className="divide-y divide-neutral-grid">
               {rows.map((user) => (
                 <tr key={user.id} className="group">
                   <td className="py-3 pr-4">
                     <div className="flex items-center gap-3">
-                      <div className="h-9 w-9 rounded-full bg-[#ECE8E1] dark:bg-[#243B2F] text-[#1F3327] dark:text-[#ECF3EE] text-xs font-semibold flex items-center justify-center shrink-0">
+                      <div className="h-9 w-9 rounded-full bg-neutral-grid text-green-800 dark:text-text-primary text-xs font-semibold flex items-center justify-center shrink-0">
                         {user.initials}
                       </div>
                       <div className="min-w-0">
-                        <p className="text-[13px] font-medium text-[#1C211E] dark:text-[#ECF3EE] truncate">
+                        <p className="text-[13px] font-medium text-text-primary truncate">
                           {user.name}
                         </p>
-                        <p className="text-xs text-[#5F665F] dark:text-[#A2B5A8] truncate">
+                        <p className="text-xs text-text-secondary truncate">
                           {user.title}
                         </p>
                       </div>
@@ -245,7 +245,7 @@ export default function KullanicilarTab() {
                       disabled={user.kind === "invitation" || user.role === "owner"}
                       onChange={(e) => handleUserRoleChange(user, e.target.value)}
                       aria-label={`${user.name} rolü`}
-                      className="h-8 rounded-lg border border-[#E6E1D8] dark:border-[#243B2F] bg-white dark:bg-[#1A2C23] px-2.5 text-xs text-[#1C211E] dark:text-[#ECF3EE] outline-none focus:border-[#1F3327] dark:focus:border-[#3F8F55] cursor-pointer"
+                      className="h-8 rounded-lg border border-neutral-border bg-neutral-white px-2.5 text-xs text-text-primary outline-none focus:border-green-800 dark:focus:border-green-400 cursor-pointer"
                     >
                       {(user.role === "owner" ? ROLES : INVITABLE_ROLES).map((role) => (
                         <option key={role} value={role}>
@@ -266,7 +266,7 @@ export default function KullanicilarTab() {
                     </span>
                   </td>
 
-                  <td className="py-3 px-3 text-xs text-[#5F665F] dark:text-[#A2B5A8]">
+                  <td className="py-3 px-3 text-xs text-text-secondary">
                     {user.lastLogin}
                   </td>
 
@@ -277,7 +277,7 @@ export default function KullanicilarTab() {
                         onClick={() => copyInviteLink(user.id)}
                         aria-label={`${user.name} davet bağlantısını kopyala`}
                         title="Davet Bağlantısını Kopyala"
-                        className="inline-flex items-center justify-center h-8 w-8 rounded-lg text-[#5F665F] dark:text-[#A2B5A8] hover:text-[#1C211E] dark:hover:text-[#ECF3EE] hover:bg-[#EEEBE4] dark:hover:bg-[#1A2C23] transition-colors cursor-pointer"
+                        className="inline-flex items-center justify-center h-8 w-8 rounded-lg text-text-secondary hover:text-text-primary hover:bg-neutral-track transition-colors cursor-pointer"
                       >
                         <Link2 className="h-4 w-4" />
                       </button>
@@ -287,7 +287,7 @@ export default function KullanicilarTab() {
                       type="button"
                       onClick={() => handleDeleteUser(user)}
                       aria-label={`${user.name} kullanıcısını sil`}
-                      className="inline-flex items-center justify-center h-8 w-8 rounded-lg text-[#5F665F] dark:text-[#A2B5A8] hover:text-[#B3261E] dark:hover:text-[#F28B82] hover:bg-[#B3261E]/10 transition-colors cursor-pointer"
+                      className="inline-flex items-center justify-center h-8 w-8 rounded-lg text-text-secondary hover:text-status-danger-text hover:bg-status-danger-text/10 transition-colors cursor-pointer"
                     >
                       <Trash2 className="h-4 w-4" />
                     </button>
@@ -299,7 +299,7 @@ export default function KullanicilarTab() {
                 <tr>
                   <td
                     colSpan={5}
-                    className="py-6 text-center text-xs text-[#5F665F] dark:text-[#A2B5A8]"
+                    className="py-6 text-center text-xs text-text-secondary"
                   >
                     Henüz kayıtlı kullanıcı bulunmuyor.
                   </td>
@@ -317,7 +317,7 @@ export default function KullanicilarTab() {
         <div className="overflow-x-auto -mx-5 sm:-mx-6 px-5 sm:px-6">
           <table className="w-full text-left border-collapse min-w-[520px]">
             <thead>
-              <tr className="border-b border-[#E6E1D8] dark:border-[#243B2F] text-[11px] font-semibold uppercase tracking-wider text-[#5F665F] dark:text-[#A2B5A8]">
+              <tr className="border-b border-neutral-border text-[11px] font-semibold uppercase tracking-wider text-text-secondary">
                 <th className="py-2.5 pr-4">Yetki</th>
                 {ROLES.map((role) => (
                   <th key={role} className="py-2.5 px-3 text-center">
@@ -326,10 +326,10 @@ export default function KullanicilarTab() {
                 ))}
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#ECE8E1] dark:divide-[#243B2F]">
+            <tbody className="divide-y divide-neutral-grid">
               {CLINIC_AREAS.map((area) => (
                 <tr key={area}>
-                  <td className="py-3 pr-4 text-[13px] font-medium text-[#1C211E] dark:text-[#ECF3EE]">
+                  <td className="py-3 pr-4 text-[13px] font-medium text-text-primary">
                     {AREA_LABELS[area]}
                   </td>
                   {ROLES.map((role) => {
@@ -342,8 +342,8 @@ export default function KullanicilarTab() {
                           className={cn(
                             "inline-flex items-center justify-center h-5 w-5 rounded-md border",
                             checked
-                              ? "bg-[#1F3327] dark:bg-[#3F8F55] border-[#1F3327] dark:border-[#3F8F55] text-white"
-                              : "bg-white dark:bg-[#1A2C23] border-[#D5D0C5] dark:border-[#2A3F33]"
+                              ? "bg-green-800 dark:bg-green-400 border-green-800 dark:border-green-400 text-white"
+                              : "bg-neutral-white border-neutral-border-strong dark:border-neutral-border"
                           )}
                         >
                           {checked && <Check className="h-3.5 w-3.5 stroke-[2.5]" />}

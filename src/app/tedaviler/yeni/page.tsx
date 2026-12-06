@@ -112,9 +112,9 @@ export default function YeniTedaviEklePage() {
           <button
             type="button"
             onClick={() => router.push("/tedaviler")}
-            className="flex items-center gap-1.5 rounded-xl border border-[#E6E1D8] bg-[#EEEBE4] hover:bg-[#E6E1D8] px-3.5 py-2 text-xs font-semibold text-[#1C211E] transition-colors shadow-2xs cursor-pointer"
+            className="flex items-center gap-1.5 rounded-xl border border-neutral-border bg-neutral-soft hover:bg-neutral-border px-3.5 py-2 text-xs font-semibold text-text-primary transition-colors shadow-2xs cursor-pointer"
           >
-            <ArrowLeft className="h-4 w-4 text-[#5F665F]" />
+            <ArrowLeft className="h-4 w-4 text-text-secondary" />
             Tedaviler Listesine Dön
           </button>
         }
@@ -122,10 +122,10 @@ export default function YeniTedaviEklePage() {
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Left Form: 8 cols */}
-        <div className="lg:col-span-8 rounded-2xl bg-[#FBFAF7] p-6 border border-[#E6E1D8] shadow-xs">
+        <div className="lg:col-span-8 rounded-2xl bg-neutral-surface p-6 border border-neutral-border shadow-xs">
           <form onSubmit={handleSave} className="space-y-5">
             {error && (
-              <div className="flex items-center gap-2 p-3.5 rounded-xl bg-[#FBE9E7] border border-[#B3261E]/30 text-[#B3261E] text-xs">
+              <div className="flex items-center gap-2 p-3.5 rounded-xl bg-status-danger-bg border border-status-danger-text/30 text-status-danger-text text-xs">
                 <AlertCircle className="h-4 w-4 shrink-0" />
                 <span>{error}</span>
               </div>
@@ -133,8 +133,8 @@ export default function YeniTedaviEklePage() {
 
             {/* Treatment Name */}
             <div>
-              <label className="block text-xs font-bold text-[#1C211E] mb-1.5">
-                Tedavi & Prosedür Adı <span className="text-[#B3261E]">*</span>
+              <label className="block text-xs font-bold text-text-primary mb-1.5">
+                Tedavi & Prosedür Adı <span className="text-status-danger-text">*</span>
               </label>
               <input
                 type="text"
@@ -142,20 +142,20 @@ export default function YeniTedaviEklePage() {
                 placeholder="Örn: Kompozit Dolgu (Tek Yüzlü)"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                className="w-full h-10 rounded-xl border border-[#E6E1D8] bg-[#FBFAF7] text-xs text-[#1C211E] placeholder-[#5F665F]/60 px-3 outline-none focus:border-[#1F3327] focus:ring-1 focus:ring-[#1F3327]"
+                className="w-full h-10 rounded-xl border border-neutral-border bg-neutral-surface text-xs text-text-primary placeholder-text-secondary/60 px-3 outline-none focus:border-green-800 focus:ring-1 focus:ring-green-800"
               />
             </div>
 
             {/* Category & TDB Code */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-bold text-[#1C211E] mb-1.5">
+                <label className="block text-xs font-bold text-text-primary mb-1.5">
                   Uzmanlık / Kategori
                 </label>
                 <select
                   value={category}
                   onChange={(e) => setCategory(e.target.value as TreatmentItem["category"])}
-                  className="w-full h-10 rounded-xl border border-[#E6E1D8] bg-[#FBFAF7] px-3 text-xs text-[#1C211E] outline-none focus:border-[#1F3327] focus:ring-1 focus:ring-[#1F3327]"
+                  className="w-full h-10 rounded-xl border border-neutral-border bg-neutral-surface px-3 text-xs text-text-primary outline-none focus:border-green-800 focus:ring-1 focus:ring-green-800"
                 >
                   {categories.map((c) => (
                     <option key={c} value={c}>
@@ -166,17 +166,17 @@ export default function YeniTedaviEklePage() {
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-[#1C211E] mb-1.5">
+                <label className="block text-xs font-bold text-text-primary mb-1.5">
                   TDB 2026 Asgari Ücret Kodu
                 </label>
                 <div className="relative">
-                  <Hash className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#5F665F]" />
+                  <Hash className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-text-secondary" />
                   <input
                     type="text"
                     value={tdbCode}
                     onChange={(e) => setTdbCode(e.target.value)}
                     placeholder="Boş bırakılırsa otomatik atanır"
-                    className="w-full h-10 rounded-xl border border-[#E6E1D8] bg-[#FBFAF7] pl-9 pr-3 text-xs text-[#1C211E] font-mono outline-none focus:border-[#1F3327] focus:ring-1 focus:ring-[#1F3327]"
+                    className="w-full h-10 rounded-xl border border-neutral-border bg-neutral-surface pl-9 pr-3 text-xs text-text-primary font-mono outline-none focus:border-green-800 focus:ring-1 focus:ring-green-800"
                   />
                 </div>
               </div>
@@ -185,12 +185,12 @@ export default function YeniTedaviEklePage() {
             {/* Price, Currency & VAT */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div className="sm:col-span-2">
-                <label className="block text-xs font-bold text-[#1C211E] mb-1.5">
-                  Klinik Liste Fiyatı (KDV Hariç) <span className="text-[#B3261E]">*</span>
+                <label className="block text-xs font-bold text-text-primary mb-1.5">
+                  Klinik Liste Fiyatı (KDV Hariç) <span className="text-status-danger-text">*</span>
                 </label>
                 <div className="flex items-center gap-2">
                   <div className="relative flex-1">
-                    <DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#5F665F]" />
+                    <DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-text-secondary" />
                     <input
                       type="number"
                       min="1"
@@ -199,13 +199,13 @@ export default function YeniTedaviEklePage() {
                       placeholder="0.00"
                       value={price}
                       onChange={(e) => setPrice(e.target.value)}
-                      className="w-full h-10 rounded-xl border border-[#E6E1D8] bg-[#FBFAF7] pl-9 pr-3 text-sm font-mono font-bold text-[#1C211E] outline-none focus:border-[#1F3327] focus:ring-1 focus:ring-[#1F3327]"
+                      className="w-full h-10 rounded-xl border border-neutral-border bg-neutral-surface pl-9 pr-3 text-sm font-mono font-bold text-text-primary outline-none focus:border-green-800 focus:ring-1 focus:ring-green-800"
                     />
                   </div>
                   <select
                     value={currency}
                     onChange={(e) => setCurrency(e.target.value)}
-                    className="h-10 rounded-xl border border-[#E6E1D8] bg-[#EEEBE4] px-3 text-xs font-bold text-[#1C211E] outline-none focus:border-[#1F3327]"
+                    className="h-10 rounded-xl border border-neutral-border bg-neutral-soft px-3 text-xs font-bold text-text-primary outline-none focus:border-green-800"
                   >
                     <option value="TRY">TRY (₺)</option>
                     <option value="USD">USD ($)</option>
@@ -215,13 +215,13 @@ export default function YeniTedaviEklePage() {
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-[#1C211E] mb-1.5">
+                <label className="block text-xs font-bold text-text-primary mb-1.5">
                   KDV Oranı
                 </label>
                 <select
                   value={vatPercent}
                   onChange={(e) => setVatPercent(Number(e.target.value))}
-                  className="w-full h-10 rounded-xl border border-[#E6E1D8] bg-[#FBFAF7] px-3 text-xs text-[#1C211E] outline-none focus:border-[#1F3327] focus:ring-1 focus:ring-[#1F3327]"
+                  className="w-full h-10 rounded-xl border border-neutral-border bg-neutral-surface px-3 text-xs text-text-primary outline-none focus:border-green-800 focus:ring-1 focus:ring-green-800"
                 >
                   <option value={10}>%10 (Sağlık Hizmeti)</option>
                   <option value={20}>%20 (Standart)</option>
@@ -232,7 +232,7 @@ export default function YeniTedaviEklePage() {
 
             {/* Duration */}
             <div>
-              <label className="block text-xs font-bold text-[#1C211E] mb-2">
+              <label className="block text-xs font-bold text-text-primary mb-2">
                 Tahmini Randevu Süresi
               </label>
               <div className="grid grid-cols-5 gap-2">
@@ -243,11 +243,11 @@ export default function YeniTedaviEklePage() {
                     onClick={() => setDurationMinutes(mins)}
                     className={`py-2 px-3 rounded-xl text-xs font-semibold border transition-all cursor-pointer ${
                       durationMinutes === mins
-                        ? "bg-[#1F3327] text-white border-[#1F3327] shadow-2xs"
-                        : "bg-[#EEEBE4] hover:bg-[#E6E1D8] text-[#1C211E] border-[#E6E1D8]"
+                        ? "bg-green-800 text-white border-green-800 shadow-2xs"
+                        : "bg-neutral-soft hover:bg-neutral-border text-text-primary border-neutral-border"
                     }`}
                   >
-                    <Clock className="h-3.5 w-3.5 inline mr-1 text-[#5F665F]" />
+                    <Clock className="h-3.5 w-3.5 inline mr-1 text-text-secondary" />
                     {mins} dk
                   </button>
                 ))}
@@ -256,7 +256,7 @@ export default function YeniTedaviEklePage() {
 
             {/* Description */}
             <div>
-              <label className="block text-xs font-bold text-[#1C211E] mb-1.5">
+              <label className="block text-xs font-bold text-text-primary mb-1.5">
                 Klinik Notlar & Prosedür Detayı
               </label>
               <textarea
@@ -264,22 +264,22 @@ export default function YeniTedaviEklePage() {
                 placeholder="Tedavinin aşamaları, kullanılacak materyal veya hastaya verilecek talimatlar..."
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                className="w-full rounded-xl border border-[#E6E1D8] bg-[#FBFAF7] p-3 text-xs text-[#1C211E] placeholder-[#5F665F]/60 outline-none focus:border-[#1F3327] focus:ring-1 focus:ring-[#1F3327]"
+                className="w-full rounded-xl border border-neutral-border bg-neutral-surface p-3 text-xs text-text-primary placeholder-text-secondary/60 outline-none focus:border-green-800 focus:ring-1 focus:ring-green-800"
               />
             </div>
 
             {/* Submit */}
-            <div className="flex items-center justify-end gap-3 pt-4 border-t border-[#E6E1D8]">
+            <div className="flex items-center justify-end gap-3 pt-4 border-t border-neutral-border">
               <button
                 type="button"
                 onClick={() => router.push("/tedaviler")}
-                className="px-5 py-2.5 rounded-xl border border-[#E6E1D8] bg-[#EEEBE4] hover:bg-[#E6E1D8] text-xs font-semibold text-[#1C211E] transition-colors cursor-pointer"
+                className="px-5 py-2.5 rounded-xl border border-neutral-border bg-neutral-soft hover:bg-neutral-border text-xs font-semibold text-text-primary transition-colors cursor-pointer"
               >
                 Vazgeç
               </button>
               <button
                 type="submit"
-                className="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-[#1F3327] hover:bg-[#2D3A32] text-white text-xs font-bold transition-colors shadow-sm cursor-pointer"
+                className="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-green-800 hover:bg-green-700 text-white text-xs font-bold transition-colors shadow-sm cursor-pointer"
               >
                 <Save className="h-4 w-4" />
                 Tedaviyi Kaydet & Listeye Dön
@@ -291,24 +291,24 @@ export default function YeniTedaviEklePage() {
         {/* Right Info & Presets: 4 cols */}
         <div className="lg:col-span-4 space-y-4">
           {/* Price Calculation Summary Card */}
-          <div className="rounded-2xl bg-[#FBFAF7] p-5 border border-[#E6E1D8] shadow-xs">
-            <h3 className="text-xs font-serif font-bold uppercase tracking-wider text-[#5F665F] mb-3">
+          <div className="rounded-2xl bg-neutral-surface p-5 border border-neutral-border shadow-xs">
+            <h3 className="text-xs font-serif font-bold uppercase tracking-wider text-text-secondary mb-3">
               Mali Özet & KDV Hesaplama
             </h3>
             <div className="space-y-2.5 text-xs">
-              <div className="flex items-center justify-between text-[#5F665F]">
+              <div className="flex items-center justify-between text-text-secondary">
                 <span>Net Matrah:</span>
-                <span className="font-mono font-semibold text-[#1C211E]">
+                <span className="font-mono font-semibold text-text-primary">
                   {(Number(price) || 0).toLocaleString("tr-TR")} {currency}
                 </span>
               </div>
-              <div className="flex items-center justify-between text-[#5F665F]">
+              <div className="flex items-center justify-between text-text-secondary">
                 <span>KDV Tutarı (%{vatPercent}):</span>
-                <span className="font-mono font-semibold text-[#1C211E]">
+                <span className="font-mono font-semibold text-text-primary">
                   {calculatedVat.toLocaleString("tr-TR")} {currency}
                 </span>
               </div>
-              <div className="pt-2 border-t border-[#E6E1D8] flex items-center justify-between font-bold text-sm text-[#1F3327]">
+              <div className="pt-2 border-t border-neutral-border flex items-center justify-between font-bold text-sm text-green-800 dark:text-status-success-text">
                 <span>Toplam Fiyat:</span>
                 <span className="font-mono">
                   {calculatedTotalWithVat.toLocaleString("tr-TR")} {currency}
@@ -318,14 +318,14 @@ export default function YeniTedaviEklePage() {
           </div>
 
           {/* Quick Preset Buttons */}
-          <div className="rounded-2xl bg-[#FBFAF7] p-5 border border-[#E6E1D8] shadow-xs">
+          <div className="rounded-2xl bg-neutral-surface p-5 border border-neutral-border shadow-xs">
             <div className="flex items-center gap-2 mb-3">
-              <Sparkles className="h-4 w-4 text-[#1F3327]" />
-              <h3 className="text-xs font-serif font-bold uppercase tracking-wider text-[#1C211E]">
+              <Sparkles className="h-4 w-4 text-green-800 dark:text-status-success-text" />
+              <h3 className="text-xs font-serif font-bold uppercase tracking-wider text-text-primary">
                 Sık Kullanılan Şablonlar
               </h3>
             </div>
-            <p className="text-[11px] text-[#5F665F] mb-3">
+            <p className="text-[11px] text-text-secondary mb-3">
               Formu tek tıkla standart TDB prosedürleriyle doldurun:
             </p>
             <div className="space-y-1.5">
@@ -334,15 +334,15 @@ export default function YeniTedaviEklePage() {
                   key={idx}
                   type="button"
                   onClick={() => handleApplyPreset(p)}
-                  className="w-full text-left p-2.5 rounded-xl border border-[#E6E1D8] bg-[#EEEBE4]/60 hover:bg-[#E2EEDD] hover:border-[#C9DDC3] transition-all flex items-center justify-between group cursor-pointer"
+                  className="w-full text-left p-2.5 rounded-xl border border-neutral-border bg-neutral-soft/60 hover:bg-status-success-bg hover:border-green-200 transition-all flex items-center justify-between group cursor-pointer"
                 >
                   <div>
-                    <span className="block text-xs font-semibold text-[#1C211E] group-hover:text-[#2C6A3B]">
+                    <span className="block text-xs font-semibold text-text-primary group-hover:text-status-success-text">
                       {p.name}
                     </span>
-                    <span className="text-[10px] text-[#5F665F] font-mono">{p.code} • {p.duration} dk</span>
+                    <span className="text-[10px] text-text-secondary font-mono">{p.code} • {p.duration} dk</span>
                   </div>
-                  <span className="text-xs font-mono font-bold text-[#1C211E]">
+                  <span className="text-xs font-mono font-bold text-text-primary">
                     {p.price.toLocaleString("tr-TR")} ₺
                   </span>
                 </button>

@@ -118,8 +118,8 @@ export default function EntegrasyonlarTab({
                 className={cn(
                   "flex flex-col justify-between rounded-2xl border p-4 transition-colors",
                   isEditing
-                    ? "border-[#1F3327] dark:border-[#3F8F55] bg-[#F6F4EF] dark:bg-[#192B21]"
-                    : "border-[#E6E1D8] dark:border-[#243B2F] bg-white dark:bg-[#17261E]"
+                    ? "border-green-800 dark:border-green-400 bg-neutral-track"
+                    : "border-neutral-border bg-neutral-white"
                 )}
               >
                 <div>
@@ -129,22 +129,22 @@ export default function EntegrasyonlarTab({
                         className={cn(
                           "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl",
                           item.connected
-                            ? "bg-[#E6F4EA] dark:bg-[#1D3B28] text-[#1E6F3D] dark:text-[#7CD99A]"
-                            : "bg-[#F1EEE7] dark:bg-[#1E3026] text-[#5F665F] dark:text-[#A2B5A8]"
+                            ? "bg-neutral-bg dark:bg-neutral-border text-status-success-text"
+                            : "bg-neutral-soft text-text-secondary"
                         )}
                       >
                         <Icon className="h-4.5 w-4.5" />
                       </div>
                       <div className="min-w-0">
-                        <h3 className="text-[13px] font-semibold text-[#1C211E] dark:text-[#ECF3EE] truncate">
+                        <h3 className="text-[13px] font-semibold text-text-primary truncate">
                           {item.name}
                         </h3>
                         <span
                           className={cn(
                             "mt-1 inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium",
                             item.connected
-                              ? "bg-[#E6F4EA] dark:bg-[#1D3B28] text-[#1E6F3D] dark:text-[#7CD99A]"
-                              : "bg-[#EFECE6] dark:bg-[#22352A] text-[#5F665F] dark:text-[#A2B5A8]"
+                              ? "bg-neutral-bg dark:bg-neutral-border text-status-success-text"
+                              : "bg-neutral-soft text-text-secondary"
                           )}
                         >
                           {item.connected ? "Bağlı" : "Bağlı değil"}
@@ -160,8 +160,8 @@ export default function EntegrasyonlarTab({
                       className={cn(
                         "inline-flex shrink-0 items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer",
                         item.connected
-                          ? "border border-[#E6E1D8] dark:border-[#243B2F] bg-[#FBFAF7] dark:bg-[#1A2C23] text-[#1C211E] dark:text-[#ECF3EE] hover:bg-[#F1EEE7] dark:hover:bg-[#23392D]"
-                          : "bg-[#1F3327] dark:bg-[#3F8F55] text-white hover:bg-[#17261D] dark:hover:bg-[#357A48]"
+                          ? "border border-neutral-border bg-neutral-surface text-text-primary hover:bg-neutral-soft"
+                          : "bg-green-800 dark:bg-green-400 text-white hover:bg-text-primary dark:hover:bg-green-400"
                       )}
                     >
                       {item.connected ? (
@@ -178,12 +178,12 @@ export default function EntegrasyonlarTab({
                     </button>
                   </div>
 
-                  <p className="mt-3 text-xs leading-relaxed text-[#5F665F] dark:text-[#A2B5A8]">
+                  <p className="mt-3 text-xs leading-relaxed text-text-secondary">
                     {item.description}
                   </p>
 
                   {item.connected && item.configSummary && !isEditing && (
-                    <p className="mt-2 rounded-lg bg-[#F5F2EC] dark:bg-[#14221B] px-2.5 py-1.5 text-[11px] font-medium text-[#3F4540] dark:text-[#B9CCC0] truncate">
+                    <p className="mt-2 rounded-lg bg-neutral-surface px-2.5 py-1.5 text-[11px] font-medium text-text-body truncate">
                       {item.configSummary}
                     </p>
                   )}
@@ -192,17 +192,17 @@ export default function EntegrasyonlarTab({
                 {isEditing && (
                   <form
                     onSubmit={handleSaveConnection}
-                    className="mt-4 pt-3.5 border-t border-[#E6E1D8] dark:border-[#243B2F] space-y-3"
+                    className="mt-4 pt-3.5 border-t border-neutral-border space-y-3"
                   >
                     <div className="flex items-center justify-between">
-                      <span className="text-[11px] font-semibold uppercase tracking-wide text-[#5F665F] dark:text-[#A2B5A8]">
+                      <span className="text-[11px] font-semibold uppercase tracking-wide text-text-secondary">
                         Bağlantı Yapılandırması
                       </span>
                       <button
                         type="button"
                         onClick={() => setEditingId(null)}
                         aria-label="Paneli kapat"
-                        className="rounded-lg p-1 text-[#5F665F] hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer"
+                        className="rounded-lg p-1 text-text-secondary hover:bg-sidebar-img-dark/5 dark:hover:bg-green-50/10 cursor-pointer"
                       >
                         <X className="h-3.5 w-3.5" />
                       </button>
@@ -226,7 +226,7 @@ export default function EntegrasyonlarTab({
                         <button
                           type="button"
                           onClick={handleDisconnect}
-                          className="inline-flex items-center gap-1.5 rounded-xl border border-[#F0D3D1] dark:border-[#4B2523] px-3 py-1.5 text-xs font-medium text-[#B3261E] dark:text-[#F28B82] hover:bg-[#FDF2F2] dark:hover:bg-[#2F1B1A] transition-colors cursor-pointer"
+                          className="inline-flex items-center gap-1.5 rounded-xl border border-status-danger-border px-3 py-1.5 text-xs font-medium text-status-danger-text hover:bg-neutral-bg dark:hover:bg-event-red-bg transition-colors cursor-pointer"
                         >
                           <Unlink className="h-3.5 w-3.5" />
                           Bağlantıyı Kes
@@ -237,7 +237,7 @@ export default function EntegrasyonlarTab({
 
                       <button
                         type="submit"
-                        className="inline-flex items-center gap-1.5 rounded-xl bg-[#1F3327] dark:bg-[#3F8F55] px-3.5 py-1.5 text-xs font-medium text-white hover:bg-[#17261D] dark:hover:bg-[#357A48] transition-colors cursor-pointer"
+                        className="inline-flex items-center gap-1.5 rounded-xl bg-green-800 dark:bg-green-400 px-3.5 py-1.5 text-xs font-medium text-white hover:bg-text-primary dark:hover:bg-green-400 transition-colors cursor-pointer"
                       >
                         {item.connected ? "Ayarları Kaydet" : "Kaydet ve Bağla"}
                       </button>

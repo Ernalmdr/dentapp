@@ -169,15 +169,15 @@ function PatientRecetePageContent() {
       {/* ========================================================= */}
       {/* LEFT PANEL: Reçete Tablosu ve Detayları (8 cols) */}
       {/* ========================================================= */}
-      <div className="lg:col-span-8 flex flex-col rounded-[16px] bg-[#FBFAF7] p-6 shadow-xs border border-[#E6E1D8] space-y-5 dark:bg-[#15221B] dark:border-[#243B2F]">
+      <div className="lg:col-span-8 flex flex-col rounded-[16px] bg-neutral-surface p-6 shadow-xs border border-neutral-border space-y-5">
         {/* Header: Title + Toolbar */}
-        <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[#E6E1D8] dark:border-[#243B2F]">
+        <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-neutral-border">
           <div className="flex items-center gap-2.5">
-            <Pill className="h-5 w-5 text-[#1F3327] dark:text-[#76D28F]" />
-            <h2 className="text-xl sm:text-2xl font-serif font-bold text-[#1C211E] tracking-tight dark:text-[#ECF3EE]">
+            <Pill className="h-5 w-5 text-green-800 dark:text-status-success-text" />
+            <h2 className="text-xl sm:text-2xl font-serif font-bold text-text-primary tracking-tight">
               Reçete
             </h2>
-            <span className="rounded-full bg-[#E2EEDD] border border-[#C5D6C0] px-2.5 py-0.5 text-xs font-semibold text-[#2C6A3B] dark:bg-[#163321] dark:border-[#285A3B] dark:text-[#76D28F]">
+            <span className="rounded-full bg-status-success-bg border border-event-green-border px-2.5 py-0.5 text-xs font-semibold text-status-success-text">
               {prescriptionItems.length} / 7 İlaç
             </span>
           </div>
@@ -191,15 +191,15 @@ function PatientRecetePageContent() {
                 setPrescriptionItems([]);
                 showToast("Reçete temizlendi.", "info");
               }}
-              className="rounded-lg border border-[#E6E1D8] bg-white p-2 text-[#3F4540] shadow-2xs hover:bg-[#F3F0EA] transition-colors cursor-pointer dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE] dark:hover:bg-[#1E3026]"
+              className="rounded-lg border border-neutral-border bg-neutral-white p-2 text-text-body shadow-2xs hover:bg-neutral-bg transition-colors cursor-pointer"
             >
-              <RotateCcw className="h-4 w-4 text-[#5F665F] dark:text-[#A2B5A8]" />
+              <RotateCcw className="h-4 w-4 text-text-secondary" />
             </button>
             <button
               type="button"
               onClick={() => addMedicineToPrescription("Parol 500 mg 20 tablet")}
               title="Hızlı Parol Ekle"
-              className="rounded-lg bg-[#1F3327] p-2 text-white shadow-2xs hover:bg-[#2D3A32] transition-colors cursor-pointer"
+              className="rounded-lg bg-green-800 p-2 text-white shadow-2xs hover:bg-green-700 transition-colors cursor-pointer"
             >
               <Plus className="h-4 w-4" />
             </button>
@@ -207,74 +207,74 @@ function PatientRecetePageContent() {
               type="button"
               title="Önceki Reçete"
               onClick={() => showToast("Önceki reçete dökümü yüklendi.", "info")}
-              className="rounded-lg border border-[#E6E1D8] bg-white p-2 text-[#3F4540] shadow-2xs hover:bg-[#F3F0EA] transition-colors cursor-pointer dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE] dark:hover:bg-[#1E3026]"
+              className="rounded-lg border border-neutral-border bg-neutral-white p-2 text-text-body shadow-2xs hover:bg-neutral-bg transition-colors cursor-pointer"
             >
-              <ArrowLeft className="h-4 w-4 text-[#5F665F] dark:text-[#A2B5A8]" />
+              <ArrowLeft className="h-4 w-4 text-text-secondary" />
             </button>
             <button
               type="button"
               title="Sonraki Reçete"
               onClick={() => showToast("Sonraki reçeteye geçildi.", "info")}
-              className="rounded-lg border border-[#E6E1D8] bg-white p-2 text-[#3F4540] shadow-2xs hover:bg-[#F3F0EA] transition-colors cursor-pointer dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE] dark:hover:bg-[#1E3026]"
+              className="rounded-lg border border-neutral-border bg-neutral-white p-2 text-text-body shadow-2xs hover:bg-neutral-bg transition-colors cursor-pointer"
             >
-              <ArrowRight className="h-4 w-4 text-[#5F665F] dark:text-[#A2B5A8]" />
+              <ArrowRight className="h-4 w-4 text-text-secondary" />
             </button>
             <button
               type="button"
               title="Yazdır"
               onClick={handlePrint}
-              className="rounded-lg border border-[#E6E1D8] bg-white p-2 text-[#3F4540] shadow-2xs hover:bg-[#F3F0EA] transition-colors cursor-pointer dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE] dark:hover:bg-[#1E3026]"
+              className="rounded-lg border border-neutral-border bg-neutral-white p-2 text-text-body shadow-2xs hover:bg-neutral-bg transition-colors cursor-pointer"
             >
-              <Printer className="h-4 w-4 text-[#5F665F] dark:text-[#A2B5A8]" />
+              <Printer className="h-4 w-4 text-text-secondary" />
             </button>
           </div>
         </div>
 
         {/* Prescription Metadata Info Bar */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 rounded-xl border border-[#E6E1D8] bg-white/70 p-3 text-xs dark:bg-[#1A2C23] dark:border-[#243B2F]">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 rounded-xl border border-neutral-border bg-neutral-white/70 p-3 text-xs dark:bg-neutral-white">
           <div>
-            <span className="block text-[#5F665F] font-medium dark:text-[#A2B5A8]">Protokol No</span>
+            <span className="block text-text-secondary font-medium">Protokol No</span>
             <input
               type="text"
               value={protokolNo}
               onChange={(e) => setProtokolNo(e.target.value)}
-              className="mt-0.5 font-serif font-bold text-[#1C211E] bg-transparent outline-none w-full dark:text-[#ECF3EE]"
+              className="mt-0.5 font-serif font-bold text-text-primary bg-transparent outline-none w-full"
             />
           </div>
           <div>
-            <span className="block text-[#5F665F] font-medium dark:text-[#A2B5A8]">Reçete Tarihi</span>
+            <span className="block text-text-secondary font-medium">Reçete Tarihi</span>
             <input
               type="date"
               value={tarih}
               onChange={(e) => setTarih(e.target.value)}
-              className="mt-0.5 font-medium text-[#1C211E] bg-transparent outline-none w-full dark:text-[#ECF3EE]"
+              className="mt-0.5 font-medium text-text-primary bg-transparent outline-none w-full"
             />
           </div>
           <div>
-            <span className="block text-[#5F665F] font-medium dark:text-[#A2B5A8]">Yazan Dişhekimi</span>
+            <span className="block text-text-secondary font-medium">Yazan Dişhekimi</span>
             <input
               type="text"
               value={dishekimi}
               onChange={(e) => setDishekimi(e.target.value)}
-              className="mt-0.5 font-medium text-[#1C211E] bg-transparent outline-none w-full dark:text-[#ECF3EE]"
+              className="mt-0.5 font-medium text-text-primary bg-transparent outline-none w-full"
             />
           </div>
           <div>
-            <span className="block text-[#5F665F] font-medium dark:text-[#A2B5A8]">Endikasyon / Tanı</span>
+            <span className="block text-text-secondary font-medium">Endikasyon / Tanı</span>
             <input
               type="text"
               value={endikasyon}
               onChange={(e) => setEndikasyon(e.target.value)}
-              className="mt-0.5 font-medium text-[#1C211E] bg-transparent outline-none w-full truncate dark:text-[#ECF3EE]"
+              className="mt-0.5 font-medium text-text-primary bg-transparent outline-none w-full truncate"
             />
           </div>
         </div>
 
         {/* Prescription Table */}
-        <div className="overflow-x-auto rounded-xl border border-[#E6E1D8] bg-white dark:bg-[#15221B] dark:border-[#243B2F]">
+        <div className="overflow-x-auto rounded-xl border border-neutral-border bg-neutral-white">
           <table className="w-full min-w-[760px] text-left text-xs sm:text-sm">
             <thead>
-              <tr className="border-b border-[#E6E1D8] bg-[#EEEBE4]/60 text-[#5F665F] dark:border-[#243B2F] dark:bg-[#1A2C23]/80 dark:text-[#A2B5A8]">
+              <tr className="border-b border-neutral-border bg-neutral-track/60 text-text-secondary dark:bg-neutral-track/80">
                 <th className="py-2.5 px-3 w-8 font-semibold">#</th>
                 <th className="py-2.5 px-3 font-semibold">İlaç Adı</th>
                 <th className="py-2.5 px-3 font-semibold w-24">Dozaj / Adet</th>
@@ -288,12 +288,12 @@ function PatientRecetePageContent() {
                 prescriptionItems.map((item, idx) => (
                   <tr
                     key={item.id}
-                    className="border-b border-[#E6E1D8] hover:bg-[#F6EEDC]/40 transition-colors dark:border-[#243B2F] dark:hover:bg-[#1E3026]/50"
+                    className="border-b border-neutral-border hover:bg-highlight-price-bg/40 transition-colors dark:hover:bg-highlight-price-bg/50"
                   >
-                    <td className="py-2.5 px-3 font-semibold text-[#8A8F89] dark:text-[#A2B5A8]">
+                    <td className="py-2.5 px-3 font-semibold text-text-placeholder">
                       {idx + 1}
                     </td>
-                    <td className="py-2.5 px-3 font-medium text-[#1C211E] dark:text-[#ECF3EE]">
+                    <td className="py-2.5 px-3 font-medium text-text-primary">
                       {item.medicine}
                     </td>
                     <td className="py-2.5 px-3">
@@ -301,7 +301,7 @@ function PatientRecetePageContent() {
                         type="text"
                         value={item.dosage}
                         onChange={(e) => updateItem(item.id, "dosage", e.target.value)}
-                        className="w-full rounded-lg border border-[#E6E1D8] bg-white px-2 py-1 text-xs text-[#3F4540] outline-none focus:border-[#1F3327] dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE]"
+                        className="w-full rounded-lg border border-neutral-border bg-neutral-white px-2 py-1 text-xs text-text-body outline-none focus:border-green-800"
                       />
                     </td>
                     <td className="py-2.5 px-3">
@@ -309,7 +309,7 @@ function PatientRecetePageContent() {
                         type="text"
                         value={item.usage}
                         onChange={(e) => updateItem(item.id, "usage", e.target.value)}
-                        className="w-full rounded-lg border border-[#E6E1D8] bg-white px-2 py-1 text-xs text-[#3F4540] outline-none focus:border-[#1F3327] dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE]"
+                        className="w-full rounded-lg border border-neutral-border bg-neutral-white px-2 py-1 text-xs text-text-body outline-none focus:border-green-800"
                       />
                     </td>
                     <td className="py-2.5 px-3">
@@ -317,14 +317,14 @@ function PatientRecetePageContent() {
                         type="text"
                         value={item.description}
                         onChange={(e) => updateItem(item.id, "description", e.target.value)}
-                        className="w-full rounded-lg border border-[#E6E1D8] bg-white px-2 py-1 text-xs text-[#3F4540] outline-none focus:border-[#1F3327] dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE]"
+                        className="w-full rounded-lg border border-neutral-border bg-neutral-white px-2 py-1 text-xs text-text-body outline-none focus:border-green-800"
                       />
                     </td>
                     <td className="py-2.5 px-2 text-center">
                       <button
                         type="button"
                         onClick={() => removePrescriptionItem(item.id)}
-                        className="text-[#8A8F89] hover:text-[#B3261E] transition-colors cursor-pointer dark:hover:text-[#FF8B8B]"
+                        className="text-text-placeholder hover:text-status-danger-text transition-colors cursor-pointer"
                       >
                         <Trash2 className="h-4 w-4 inline" />
                       </button>
@@ -346,28 +346,28 @@ function PatientRecetePageContent() {
         </div>
 
         {/* Bilgilendirme Notu ("En fazla 6-7 ilaç ekleyiniz") */}
-        <div className="flex items-center gap-2.5 rounded-xl bg-[#F6EEDC] border border-[#EADFC8] p-3.5 text-xs text-[#7A5320] font-medium dark:bg-[#2C2415] dark:border-[#523E1E] dark:text-[#E8BA73]">
-          <Info className="h-4 w-4 text-[#7A5320] dark:text-[#E8BA73] shrink-0" />
+        <div className="flex items-center gap-2.5 rounded-xl bg-highlight-price-bg border border-highlight-price-border p-3.5 text-xs text-status-warning-text font-medium">
+          <Info className="h-4 w-4 text-status-warning-text shrink-0" />
           <span>
             En fazla 6-7 ilaç ekleyiniz. Günde kaç defa ve nasıl kullanılacağını (aç/tok) reçete tablosu üzerinde düzenleyebilirsiniz.
           </span>
         </div>
 
         {/* Alt Butonlar: Reçete Yazdır ve Kaydet */}
-        <div className="flex items-center justify-end gap-3 pt-3 border-t border-[#E6E1D8] dark:border-[#243B2F]">
+        <div className="flex items-center justify-end gap-3 pt-3 border-t border-neutral-border">
           <button
             type="button"
             onClick={handlePrint}
-            className="flex items-center gap-2 rounded-xl border border-[#E6E1D8] bg-white px-5 py-2.5 text-sm font-medium text-[#1C211E] shadow-2xs transition-colors hover:bg-[#F3F0EA] cursor-pointer dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE] dark:hover:bg-[#1E3026]"
+            className="flex items-center gap-2 rounded-xl border border-neutral-border bg-neutral-white px-5 py-2.5 text-sm font-medium text-text-primary shadow-2xs transition-colors hover:bg-neutral-bg cursor-pointer"
           >
-            <Printer className="h-4 w-4 text-[#5F665F] dark:text-[#A2B5A8]" />
+            <Printer className="h-4 w-4 text-text-secondary" />
             <span>Reçete Yazdır</span>
           </button>
 
           <button
             type="button"
             onClick={handleSave}
-            className="flex items-center gap-2 rounded-xl bg-[#1F3327] px-6 py-2.5 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-[#2D3A32] cursor-pointer"
+            className="flex items-center gap-2 rounded-xl bg-green-800 px-6 py-2.5 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-green-700 cursor-pointer"
           >
             <Save className="h-4 w-4 text-white" />
             <span>Kaydet</span>
@@ -378,26 +378,26 @@ function PatientRecetePageContent() {
       {/* ========================================================= */}
       {/* RIGHT PANEL: İlaç Listesi Hızlı Arama & Seçim Kartı (4 cols) */}
       {/* ========================================================= */}
-      <div className="lg:col-span-4 flex flex-col rounded-[16px] bg-[#FBFAF7] p-6 shadow-xs border border-[#E6E1D8] space-y-4 dark:bg-[#15221B] dark:border-[#243B2F]">
+      <div className="lg:col-span-4 flex flex-col rounded-[16px] bg-neutral-surface p-6 shadow-xs border border-neutral-border space-y-4">
         {/* Header */}
-        <div className="flex items-center justify-between pb-3 border-b border-[#E6E1D8] dark:border-[#243B2F]">
-          <h3 className="text-lg font-serif font-bold text-[#1C211E] tracking-tight dark:text-[#ECF3EE]">
+        <div className="flex items-center justify-between pb-3 border-b border-neutral-border">
+          <h3 className="text-lg font-serif font-bold text-text-primary tracking-tight">
             İlaç Listesi
           </h3>
-          <span className="rounded-full bg-[#EEEBE4] px-2.5 py-0.5 text-xs font-semibold text-[#3F4540] dark:bg-[#1A2C23] dark:text-[#ECF3EE]">
+          <span className="rounded-full bg-neutral-track px-2.5 py-0.5 text-xs font-semibold text-text-body">
             {medicines.length} İlaç
           </span>
         </div>
 
         {/* Search Input */}
         <div className="relative">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#5F665F] dark:text-[#A2B5A8]" />
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-secondary" />
           <input
             type="text"
             placeholder="İlaç ara..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="h-10 w-full rounded-xl border border-[#E6E1D8] bg-white pl-9 pr-3 text-xs sm:text-sm text-[#1C211E] placeholder-[#8A8F89] outline-none transition focus:border-[#1F3327] dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#ECF3EE] dark:placeholder-[#A2B5A8]"
+            className="h-10 w-full rounded-xl border border-neutral-border bg-neutral-white pl-9 pr-3 text-xs sm:text-sm text-text-primary placeholder-text-placeholder outline-none transition focus:border-green-800"
           />
         </div>
 
@@ -410,8 +410,8 @@ function PatientRecetePageContent() {
               onClick={() => setSelectedCategory(cat)}
               className={`rounded-lg px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer ${
                 selectedCategory === cat
-                  ? "bg-[#1F3327] text-white"
-                  : "bg-white border border-[#E6E1D8] text-[#5F665F] hover:bg-[#EEEBE4] dark:bg-[#1A2C23] dark:border-[#243B2F] dark:text-[#A2B5A8] dark:hover:bg-[#1E3026]"
+                  ? "bg-green-800 text-white"
+                  : "bg-neutral-white border border-neutral-border text-text-secondary hover:bg-neutral-soft"
               }`}
             >
               {cat}
@@ -431,15 +431,15 @@ function PatientRecetePageContent() {
                 onClick={() => !isAdded && addMedicineToPrescription(med)}
                 className={`group flex items-center justify-between gap-2 rounded-xl border p-2.5 transition-all cursor-pointer ${
                   isAdded
-                    ? "border-[#C5D6C0] bg-[#E2EEDD]/50 text-[#2C6A3B] dark:border-[#285A3B] dark:bg-[#163321]/50 dark:text-[#76D28F]"
-                    : "border-[#E6E1D8] bg-white hover:border-[#1F3327]/30 hover:bg-[#F3F0EA]/60 dark:border-[#243B2F] dark:bg-[#1A2C23] dark:hover:bg-[#1E3026]"
+                    ? "border-event-green-border bg-status-success-bg/50 text-status-success-text"
+                    : "border-neutral-border bg-neutral-white hover:border-green-800/30 hover:bg-neutral-bg/60 dark:hover:bg-neutral-bg"
                 }`}
               >
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-xs sm:text-sm font-medium text-[#1C211E] group-hover:text-[#1F3327] dark:text-[#ECF3EE] dark:group-hover:text-[#76D28F]">
+                  <p className="truncate text-xs sm:text-sm font-medium text-text-primary group-hover:text-green-800 dark:group-hover:text-status-success-text">
                     {med}
                   </p>
-                  <span className="inline-block mt-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#8A8F89] dark:text-[#A2B5A8]">
+                  <span className="inline-block mt-0.5 text-[10px] font-semibold uppercase tracking-wider text-text-placeholder">
                     {cat}
                   </span>
                 </div>
@@ -449,8 +449,8 @@ function PatientRecetePageContent() {
                   title={isAdded ? "Reçetede Mevcut" : "Reçeteye Ekle"}
                   className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg transition-colors cursor-pointer ${
                     isAdded
-                      ? "bg-[#2C6A3B] text-white"
-                      : "bg-[#EEEBE4] text-[#3F4540] group-hover:bg-[#1F3327] group-hover:text-white dark:bg-[#15221B] dark:text-[#A2B5A8]"
+                      ? "bg-status-success-text text-white dark:text-neutral-bg"
+                      : "bg-neutral-track text-text-body group-hover:bg-green-800 group-hover:text-white"
                   }`}
                 >
                   {isAdded ? (
@@ -464,7 +464,7 @@ function PatientRecetePageContent() {
           })}
 
           {filteredMedicines.length === 0 && (
-            <div className="py-8 text-center text-xs text-[#5F665F] dark:text-[#A2B5A8]">
+            <div className="py-8 text-center text-xs text-text-secondary">
               Aranan kriterlere uygun ilaç bulunamadı.
             </div>
           )}

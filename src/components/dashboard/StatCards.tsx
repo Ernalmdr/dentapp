@@ -27,17 +27,17 @@ function StatCard({ title, value, caption, icon: Icon, dark, trend }: StatCardPr
     <div
       className={
         dark
-          ? "relative overflow-hidden rounded-[20px] p-5 text-white shadow-xs transition-all hover:shadow-md bg-[#1F3327] border border-[#1F3327] dark:bg-[#15221B] dark:border-[#243B2F] dark:text-[#ECF3EE]"
-          : "relative overflow-hidden rounded-[20px] p-5 shadow-xs transition-all hover:shadow-md bg-[#FBFAF7] border border-[#E6E1D8] dark:bg-[#15221B] dark:border-[#243B2F] dark:text-[#ECF3EE]"
+          ? "relative overflow-hidden rounded-[20px] p-5 text-neutral-white shadow-xs transition-all hover:shadow-md bg-green-800 border border-green-800 dark:bg-neutral-surface"
+          : "relative overflow-hidden rounded-[20px] p-5 shadow-xs transition-all hover:shadow-md bg-neutral-surface border border-neutral-border dark:text-text-primary"
       }
     >
       <div className="flex items-center justify-between">
         <div
-          className={`flex h-10 w-10 items-center justify-center rounded-full ${dark ? "bg-[#34483B] dark:bg-[#1A2B21]" : "bg-[#EEEBE4] dark:bg-[#1A2B21]"}`}
+          className={`flex h-10 w-10 items-center justify-center rounded-full ${dark ?"bg-green-600 dark:bg-neutral-track" :"bg-neutral-track"}`}
         >
-          <Icon className={`h-5 w-5 ${dark ? "text-[#9AB395] dark:text-[#9AB395]" : "text-[#5F665F] dark:text-[#A2B5A8]"}`} />
+          <Icon className={`h-5 w-5 ${dark ?"text-sidebar-img-hl" :"text-text-secondary"}`} />
         </div>
-        <span className={`text-[13px] font-medium ${dark ? "text-[#CDD5CF] dark:text-[#A2B5A8]" : "text-[#5F665F] dark:text-[#A2B5A8]"}`}>
+        <span className={`text-[13px] font-medium ${dark ?"text-sidebar-text dark:text-text-secondary" :"text-text-secondary"}`}>
           {title}
         </span>
       </div>
@@ -45,11 +45,11 @@ function StatCard({ title, value, caption, icon: Icon, dark, trend }: StatCardPr
       <div className="mt-4 flex items-end justify-between gap-3">
         <div className="min-w-0">
           <span
-            className={`block truncate text-4xl font-normal tracking-tight font-serif ${dark ? "text-white dark:text-[#ECF3EE]" : "text-[#1C211E] dark:text-[#ECF3EE]"}`}
+            className={`block truncate text-4xl font-normal tracking-tight font-serif ${dark ?"text-neutral-white" :"text-text-primary"}`}
           >
             {value}
           </span>
-          <span className={`text-xs ${dark ? "text-[#CDD5CF] dark:text-[#A2B5A8]" : "text-[#5F665F] dark:text-[#A2B5A8]"}`}>{caption}</span>
+          <span className={`text-xs ${dark ?"text-sidebar-text dark:text-text-secondary" :"text-text-secondary"}`}>{caption}</span>
         </div>
 
         {trend && trend.length > 1 && (

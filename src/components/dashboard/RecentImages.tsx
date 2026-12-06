@@ -18,21 +18,21 @@ export default function RecentImages() {
 
   return (
     <div
-      className="rounded-[20px] p-6 shadow-xs bg-[#FBFAF7] border border-[#E6E1D8] dark:bg-[#15221B] dark:border-[#243B2F]"
+      className="rounded-[20px] p-6 shadow-xs bg-neutral-surface border border-neutral-border"
     >
       {/* Header */}
       <div className="flex items-center justify-between mb-4">
         <h2
-          className="text-xl md:text-[22px] font-normal tracking-tight font-serif text-[#1C211E] dark:text-[#ECF3EE]"
+          className="text-xl md:text-[22px] font-normal tracking-tight font-serif text-text-primary"
         >
           Son Görüntüler
         </h2>
         <Link
           href="/goruntuler"
-          className="inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-xs font-semibold transition-all hover:shadow-xs cursor-pointer bg-[#FBFAF7] border border-[#E6E1D8] text-[#1C211E] hover:bg-[#EEEBE4] dark:bg-[#1A2B21] dark:border-[#243B2F] dark:text-[#ECF3EE] dark:hover:bg-[#243B2F]"
+          className="inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-xs font-semibold transition-all hover:shadow-xs cursor-pointer bg-neutral-surface border border-neutral-border text-text-primary hover:bg-neutral-soft"
         >
           <span>Tümünü Gör</span>
-          <ArrowRight className="h-3.5 w-3.5 text-[#5F665F] dark:text-[#A2B5A8]" />
+          <ArrowRight className="h-3.5 w-3.5 text-text-secondary" />
         </Link>
       </div>
 
@@ -57,7 +57,7 @@ export default function RecentImages() {
             >
               {/* Image Container with Expand Icon */}
               <div
-                className="relative aspect-[4/3] w-full overflow-hidden rounded-[14px] shadow-2xs transition-transform duration-200 bg-[#121815] border border-[rgba(230,225,216,0.7)] dark:border-[#243B2F]"
+                className="relative aspect-[4/3] w-full overflow-hidden rounded-[14px] shadow-2xs transition-transform duration-200 bg-green-900 border border-[rgba(230,225,216,0.7)] dark:border-neutral-border"
               >
                 <Image
                   src={src}
@@ -67,7 +67,7 @@ export default function RecentImages() {
                   className="object-cover group-hover:scale-105 transition-transform duration-300"
                 />
                 {/* Maximize Icon */}
-                <div className="absolute top-2 right-2 flex h-6 w-6 items-center justify-center rounded-lg bg-black/60 backdrop-blur-xs text-white/80 group-hover:text-white group-hover:bg-[#1F3327] dark:group-hover:bg-[#2D4C3C] transition-all shadow-xs">
+                <div className="absolute top-2 right-2 flex h-6 w-6 items-center justify-center rounded-lg bg-black/60 backdrop-blur-xs text-white/80 group-hover:text-white group-hover:bg-green-800 dark:group-hover:bg-neutral-border-strong transition-all shadow-xs">
                   <Maximize2 className="h-3 w-3" />
                 </div>
               </div>
@@ -75,12 +75,12 @@ export default function RecentImages() {
               {/* Patient Info */}
               <div className="mt-2.5">
                 <p
-                  className="text-xs font-bold truncate transition-colors group-hover:text-[#2F5A3D] dark:group-hover:text-[#4ADE80] text-[#1C211E] dark:text-[#ECF3EE]"
+                  className="text-xs font-bold truncate transition-colors group-hover:text-green-500 dark:group-hover:text-status-success-dot text-text-primary"
                 >
                   {img.patientName}
                 </p>
                 <p
-                  className="text-[11px] font-medium truncate mt-0.5 text-[#5F665F] dark:text-[#A2B5A8]"
+                  className="text-[11px] font-medium truncate mt-0.5 text-text-secondary"
                 >
                   {img.type} • {img.date}
                 </p>
