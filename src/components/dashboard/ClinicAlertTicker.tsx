@@ -1,94 +1,69 @@
 "use client";
 
-import React, { useState } from "react";
+import Link from "next/link";
+import type { LucideIcon } from "lucide-react";
+import { AlertTriangle, Bell, CalendarDays, ClipboardCheck, Receipt, Wallet } from "lucide-react";
+import { formatCurrency } from "@/lib/utils";
+import type { DashboardData } from "@/lib/reports";
 
 interface AlertItem {
   id: string;
-  emoji: string;
+  icon: LucideIcon;
   label: string;
-  type: "financial" | "neutral" | "warning";
-  detail: string;
+  href: string;
+  warning?: boolean;
 }
 
-const ALERTS: AlertItem[] = [
-  {
-    id: "installment",
-    emoji: "💰",
-    label: "2 Hastanın Taksiti Geldi (₺3.500)",
-    type: "financial",
-    detail: "Taksit ödemesi bekleyen hastaları görüntüleyin.",
-  },
-  {
-    id: "rent",
-    emoji: "📅",
-    label: "Kira Günü (3 Gün Kaldı)",
-    type: "neutral",
-    detail: "Kira ödeme tarihi yaklaşıyor.",
-  },
-  {
-    id: "consent",
-    emoji: "📝",
-    label: "1 Onam Formu Eksik",
-    type: "warning",
-    detail: "Eksik onam formunu tamamlayın.",
-  },
-  {
-    id: "lab",
-    emoji: "🦷",
-    label: "Lab İşi Teslim (Bugün)",
-    type: "neutral",
-    detail: "Bugün teslim edilecek laboratuvar işi var.",
-  },
-];
-
-const pillStyles: Record<AlertItem["type"], string> = {
-  financial:
+const pillStyles = {
+  warning:
     "bg-event-yellow-bg text-status-warning-text dark:bg-status-danger-bg/20 hover:bg-event-yellow-border dark:hover:bg-status-danger-bg/30",
   neutral:
     "bg-neutral-bg text-text-secondary hover:bg-neutral-border",
-  warning:
-    "bg-event-yellow-bg text-status-warning-text dark:bg-status-danger-bg/20 hover:bg-event-yellow-border dark:hover:bg-status-danger-bg/30",
 };
 
-export default function ClinicAlertTicker() {
-  const [toast, setToast] = useState<string | null>(null);
+/** Reminders derived from the dashboard figures; each one links to the page that resolves it. */
+function alertsFrom(data: DashboardData): AlertItem[] {
+  const alerts: AlertItem[] = [];
+  if (data.todayAppointments > 0) {
+    alerts.push({ id: "today", icon: CalendarDays, label: `Bugün ${data.todayAppointments} randevu`, href: "/randevular" });
+  }
+  if (data.pendingApprovals > 0) {
+    alerts.push({ id: "approval", icon: ClipboardCheck, label: `${data.pendingApprovals} tedavi onay bekliyor`, href: "/hastalar", warning: true });
+  }
+  if (data.criticalStock) {
+    alerts.push({ id: "stock", icon: AlertTriangle, label: `${data.criticalStock} üründe kritik stok`, href: "/stok", warning: true });
+  }
+  if (data.pendingExpenses?.count) {
+    const { count, total } = data.pendingExpenses;
+    alerts.push({ id: "expense", icon: Receipt, label: `${count} gider ödeme bekliyor (${formatCurrency(total)} ₺)`, href: "/finans", warning: true });
+  }
+  if (data.receivables) {
+    alerts.push({ id: "receivable", icon: Wallet, label: `Bekleyen alacak ${formatCurrency(data.receivables)} ₺`, href: "/finans" });
+  }
+  return alerts;
+}
 
-  const handleClick = (alert: AlertItem) => {
-    setToast(alert.detail);
-    setTimeout(() => setToast(null), 2500);
-  };
-
-  if (ALERTS.length === 0) return null;
+export default function ClinicAlertTicker({ data }: { data: DashboardData | null }) {
+  const alerts = data ? alertsFrom(data) : [];
+  if (alerts.length === 0) return null;
 
   return (
-    <div className="relative">
-      {/* Ticker Strip */}
-      <div className="flex items-center gap-2 overflow-x-auto scrollbar-hide h-10 px-1 -mx-1">
-        <span className="shrink-0 text-xs font-medium text-text-secondary select-none">
-          ⚡ Hatırlatmalar
-        </span>
-        <div className="w-px h-4 bg-neutral-border shrink-0" />
-        {ALERTS.map((alert) => (
-          <button
-            key={alert.id}
-            onClick={() => handleClick(alert)}
-            className={`shrink-0 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium transition-colors cursor-pointer ${pillStyles[alert.type]}`}
-            title={alert.detail}
-          >
-            <span className="text-sm leading-none">{alert.emoji}</span>
-            {alert.label}
-          </button>
-        ))}
-      </div>
-
-      {/* Toast Notification */}
-      {toast && (
-        <div className="absolute top-full left-1/2 -translate-x-1/2 mt-2 z-50 animate-in fade-in slide-in-from-top-1 duration-200">
-          <div className="bg-green-800 dark:bg-green-50 text-neutral-white text-xs font-medium px-4 py-2 rounded-xl shadow-lg whitespace-nowrap">
-            {toast}
-          </div>
-        </div>
-      )}
+    <div className="flex items-center gap-2 overflow-x-auto scrollbar-hide h-10 px-1 -mx-1">
+      <span className="shrink-0 inline-flex items-center gap-1.5 text-xs font-medium text-text-secondary select-none">
+        <Bell className="h-3.5 w-3.5" />
+        Hatırlatmalar
+      </span>
+      <div className="w-px h-4 bg-neutral-border shrink-0" />
+      {alerts.map(({ id, icon: Icon, label, href, warning }) => (
+        <Link
+          key={id}
+          href={href}
+          className={`shrink-0 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium transition-colors ${warning ? pillStyles.warning : pillStyles.neutral}`}
+        >
+          <Icon className="h-3.5 w-3.5" />
+          {label}
+        </Link>
+      ))}
     </div>
   );
 }

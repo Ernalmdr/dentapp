@@ -3,9 +3,27 @@
 import Image from "next/image";
 import { Calendar, Pencil } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
+import type { DashboardData } from "@/lib/reports";
+import { useClinicToday } from "@/lib/use-clinic-today";
 
-export default function WelcomeBanner() {
+/** "Pazar" and "6 Aralık 2026" for a clinic-time YYYY-MM-DD. */
+function dateLabels(iso: string) {
+  const date = new Date(`${iso}T12:00:00Z`);
+  const format = (options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("tr-TR", { timeZone: "UTC", ...options }).format(date);
+  return { weekday: format({ weekday: "long" }), date: format({ day: "numeric", month: "long", year: "numeric" }) };
+}
+
+function summary(data: DashboardData | null) {
+  if (!data) return "";
+  const appointments = data.todayAppointments ? `Bugün ${data.todayAppointments} randevunuz` : "Bugün randevunuz yok";
+  const approvals = data.pendingApprovals ? ` ve onay bekleyen ${data.pendingApprovals} tedavi var.` : ".";
+  return `${appointments}${approvals} `;
+}
+
+export default function WelcomeBanner({ data }: { data: DashboardData | null }) {
   const { user, openProfileModal } = useAuth();
+  const today = useClinicToday();
+  const labels = today ? dateLabels(today.iso) : null;
 
   return (
     <div className="relative flex flex-col md:flex-row md:items-center justify-between pb-4 pt-2 overflow-hidden">
@@ -31,7 +49,8 @@ export default function WelcomeBanner() {
           suppressHydrationWarning
           className="mt-2.5 text-[14px] leading-relaxed max-w-md font-medium text-text-secondary"
         >
-          Bugün 12 randevunuz ve bekleyen 4 onayınız var. {user.clinicName} klinik süreçlerinizi buradan yönetebilirsiniz.
+          {summary(data)}
+          {user.clinicName} klinik süreçlerinizi buradan yönetebilirsiniz.
         </p>
       </div>
 
@@ -43,10 +62,10 @@ export default function WelcomeBanner() {
         >
           <div className="text-right">
             <p className="text-[11px] font-medium text-text-secondary">
-              Perşembe
+              {labels?.weekday ?? "\u00a0"}
             </p>
             <p className="text-sm font-bold tracking-tight font-serif text-text-primary">
-              27 Ekim 2026
+              {labels?.date ?? "\u00a0"}
             </p>
           </div>
           <div
