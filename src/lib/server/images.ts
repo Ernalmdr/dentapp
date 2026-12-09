@@ -131,6 +131,8 @@ export async function createImage(
 /** Edits the record only; the file itself is never replaced. */
 export async function updateImage(clinicId: string, id: string, patch: z.infer<typeof imageUpdate>): Promise<PatientImage | null> {
   if (!z.uuid().safeParse(id).success) return null;
+  // Nothing to change: answer like a read (null when the image is not this clinic's).
+  if (Object.keys(patch).length === 0) return getImage(clinicId, id);
   await assertDentist(clinicId, patch.dentistId);
   const rows = await db
     .update(img)

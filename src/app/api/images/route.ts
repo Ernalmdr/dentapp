@@ -14,7 +14,8 @@ export const GET = withClinic("clinical", async (req, { clinicId }) => {
 
 /** multipart/form-data: `file` plus the fields of imageInput. */
 export const POST = withClinic("clinical", async (req, { clinicId, user }) => {
-  const form = await req.formData();
+  const form = await req.formData().catch(() => null);
+  if (!form) return NextResponse.json({ error: "Dosya yüklenemedi: istek multipart/form-data olmalı." }, { status: 400 });
   const file = imageFile.safeParse(form.get("file"));
   if (!file.success) return NextResponse.json({ error: file.error.issues[0].message }, { status: 400 });
 
