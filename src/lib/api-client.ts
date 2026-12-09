@@ -1,5 +1,12 @@
 import { isStandalonePage } from "./public-routes";
 
+/** A failed API call; `status` lets callers tell "no permission" (403) from other errors. */
+export class ApiError extends Error {
+  constructor(message: string, readonly status: number) {
+    super(message);
+  }
+}
+
 // Small fetch wrapper for the app's own JSON API routes (browser only).
 export async function api<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, {
@@ -13,7 +20,7 @@ export async function api<T>(url: string, init?: RequestInit): Promise<T> {
   }
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));
-    throw new Error(body.error ?? `İstek başarısız (${res.status})`);
+    throw new ApiError(body.error ?? `İstek başarısız (${res.status})`, res.status);
   }
   return (res.status === 204 ? undefined : await res.json()) as T;
 }

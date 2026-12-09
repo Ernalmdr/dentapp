@@ -13,6 +13,7 @@ import {
   settingsInputClass,
   settingsSelectClass,
 } from "@/components/settings/SettingsUI";
+import { AccessLogCard } from "@/components/settings/AccessLogCard";
 
 interface GuvenlikTabProps {
   value: SecuritySettings;
@@ -247,6 +248,8 @@ export default function GuvenlikTab({
           })}
         </div>
       </SettingsCard>
+
+      <AccessLogCard />
     </div>
   );
 }

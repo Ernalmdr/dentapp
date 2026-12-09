@@ -1,9 +1,10 @@
 import "server-only";
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
 import { unstable_rethrow } from "next/navigation";
 import { ZodError } from "zod";
 import type { ClinicArea } from "@/lib/permissions";
 import { patientInClinic } from "./scope";
+import { recordAccess } from "./audit";
 import { ConflictError, ForbiddenError, UnauthorizedError, requireMember, type ClinicContext } from "./dal";
 
 function toErrorResponse(err: unknown): Response {
@@ -44,7 +45,8 @@ function postgresErrorCode(err: unknown): string | undefined {
 
 /**
  * Wraps a route handler: requires a member of the active clinic (with access
- * to `area` when given) and maps errors to JSON responses.
+ * to `area` when given), maps errors to JSON responses and records successful
+ * writes and patient record reads in the access log.
  */
 export function withClinic<Ctx>(
   area: ClinicArea | null,
@@ -53,7 +55,10 @@ export function withClinic<Ctx>(
   return async (req: Request, ctx: Ctx) => {
     try {
       const clinic = await requireMember(req.headers, area ?? undefined);
-      return await handler(req, clinic, ctx);
+      const res = await handler(req, clinic, ctx);
+      // Access log (KVKK): written after the response is sent, so it adds no latency.
+      if (res.status < 400) after(() => recordAccess(req, clinic));
+      return res;
     } catch (err) {
       return toErrorResponse(err);
     }

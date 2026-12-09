@@ -1,0 +1,91 @@
+// What the access log (audit_log) records for an API request. Pure, so the
+// rules can be tested; src/lib/server/audit.ts writes the rows.
+
+export type AuditAction = "view" | "create" | "update" | "delete";
+
+export const AUDIT_ACTION_LABELS: Record<AuditAction, string> = {
+  view: "Görüntüleme",
+  create: "Ekleme",
+  update: "Güncelleme",
+  delete: "Silme",
+};
+
+const METHOD_ACTIONS: Record<string, AuditAction> = { GET: "view", POST: "create", PUT: "update", PATCH: "update", DELETE: "delete" };
+
+/** Reads that open patient records. Other reads (calendar, stock, reports) are not logged. */
+const LOGGED_READS = [/^\/api\/patients(\/|$)/, /^\/api\/images(\/|$)/, /^\/api\/consent-forms(\/|$)/, /^\/api\/contracts(\/|$)/];
+
+/** Routes never logged: the bell's own bookkeeping would drown out real access. */
+const NEVER_LOGGED = [/^\/api\/notifications(\/|$)/];
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/** Record ids: uuids (clinic data) and Better Auth's 32-character ids (users, invitations). */
+const isId = (segment: string) => UUID.test(segment) || /^[A-Za-z0-9]{24,}$/.test(segment);
+
+export interface AuditEntry {
+  action: AuditAction;
+  resource: string;
+  recordId: string | null;
+  patientId: string | null;
+}
+
+/** The log entry for a successful API request, or null when it is not logged. */
+export function describeRequest(method: string, url: string): AuditEntry | null {
+  const { pathname, searchParams } = new URL(url, "http://local");
+  const action = METHOD_ACTIONS[method.toUpperCase()];
+  if (!action || NEVER_LOGGED.some((re) => re.test(pathname))) return null;
+  if (action === "view" && !LOGGED_READS.some((re) => re.test(pathname))) return null;
+
+  const segments = pathname.split("/");
+  const recordId = segments.find(isId) ?? null;
+  const resource = segments.map((s) => (isId(s) ? ":id" : s)).join("/");
+  const pathPatient = /^\/api\/patients\/([^/]+)/.exec(pathname)?.[1];
+  const queryPatient = searchParams.get("patientId");
+  const patientId = [pathPatient, queryPatient].find((id): id is string => Boolean(id && UUID.test(id))) ?? null;
+  return { action, resource, recordId, patientId };
+}
+
+/** Turkish names for the logged resources; unknown ones show their route. */
+const RESOURCE_LABELS: Record<string, string> = {
+  "/api/patients": "Hasta listesi",
+  "/api/patients/:id": "Hasta kartı",
+  "/api/patients/:id/account": "Hasta hesabı",
+  "/api/patients/:id/anamnesis": "Anamnez",
+  "/api/patients/:id/invoices": "Faturalar",
+  "/api/patients/:id/invoices/:id": "Fatura",
+  "/api/patients/:id/invoices/billable": "Faturalanabilir tedaviler",
+  "/api/patients/:id/notes": "Hasta notları",
+  "/api/patients/:id/notes/:id": "Hasta notu",
+  "/api/patients/:id/payments": "Tahsilatlar",
+  "/api/patients/:id/payments/:id": "Tahsilat",
+  "/api/patients/:id/prescriptions": "Reçeteler",
+  "/api/patients/:id/prescriptions/:id": "Reçete",
+  "/api/patients/:id/reports": "İstirahat raporları",
+  "/api/patients/:id/treatments": "Tedaviler",
+  "/api/patients/:id/treatments/:id": "Tedavi",
+  "/api/images": "Görüntüler",
+  "/api/images/:id": "Görüntü",
+  "/api/images/:id/file": "Görüntü dosyası",
+  "/api/consent-forms": "Onam formları",
+  "/api/consent-forms/:id": "Onam formu",
+  "/api/contracts": "Sözleşmeler",
+  "/api/contracts/:id": "Sözleşme",
+  "/api/appointments": "Randevu",
+  "/api/appointments/:id": "Randevu",
+  "/api/expenses": "Gider",
+  "/api/expenses/:id": "Gider",
+  "/api/stock": "Stok ürünü",
+  "/api/stock/:id": "Stok ürünü",
+  "/api/stock/:id/movements": "Stok hareketi",
+  "/api/suppliers": "Firma",
+  "/api/tariffs": "Tarife",
+  "/api/tariffs/:id": "Tarife",
+  "/api/tariffs/:id/prices": "Tarife fiyatları",
+  "/api/treatments": "Tedavi kataloğu",
+  "/api/treatments/:id": "Tedavi kataloğu",
+  "/api/treatments/reset": "Tedavi kataloğu",
+  "/api/team": "Ekip",
+};
+
+export const resourceLabel = (resource: string) =>
+  RESOURCE_LABELS[resource] ?? (resource.startsWith("/api/settings") ? "Ayarlar" : resource);
