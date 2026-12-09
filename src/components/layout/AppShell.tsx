@@ -8,10 +8,11 @@ import { SidebarProvider, useSidebar } from "@/lib/sidebar-context";
 import { DoctorProfileModal } from "@/components/modals/DoctorProfileModal";
 import HelpWidget from "@/components/layout/HelpWidget";
 import { cn } from "@/lib/utils";
+import { isStandalonePage } from "@/lib/public-routes";
 
 function AppShellInner({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const isAuthPage = pathname === "/login" || pathname === "/register" || pathname.startsWith("/davet/");
+  const isAuthPage = isStandalonePage(pathname);
   const { isCollapsed, isMobileOpen, toggleMobile } = useSidebar();
 
   if (isAuthPage) {

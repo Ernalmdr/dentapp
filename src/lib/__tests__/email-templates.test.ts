@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { appointmentReminderEmail, escapeHtml, fillTemplate, invitationEmail } from "../email-templates";
+import { appointmentReminderEmail, escapeHtml, fillTemplate, invitationEmail, passwordResetEmail } from "../email-templates";
 
 describe("fillTemplate", () => {
   it("fills known placeholders and keeps unknown ones", () => {
@@ -23,5 +23,15 @@ describe("e-mail bodies", () => {
     expect(mail.subject).toContain("Klinik");
     expect(mail.html).toContain('href="https://x.test/davet/1"');
     expect(mail.text).toContain("https://x.test/davet/1");
+  });
+});
+
+describe("passwordResetEmail", () => {
+  it("links to the reset page and states how long the link is valid", () => {
+    const mail = passwordResetEmail({ name: "Ayşe <b>", link: "https://app.test/sifre-sifirla?token=abc", validMinutes: 30 });
+    expect(mail.text).toContain("https://app.test/sifre-sifirla?token=abc");
+    expect(mail.text).toContain("30 dakika");
+    expect(mail.html).toContain("Ayşe &lt;b&gt;");
+    expect(mail.html).not.toContain("<b>");
   });
 });

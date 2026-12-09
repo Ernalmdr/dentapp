@@ -65,3 +65,16 @@ export function dailySummaryEmail(p: { clinicName: string; date: string; lines: 
     text: `${intro}\n${p.lines.join("\n")}\n\n${p.link}\n\n${footer}`,
   };
 }
+
+export function passwordResetEmail(p: { name: string; link: string; validMinutes: number }): RenderedEmail {
+  const lines = [
+    `Merhaba ${p.name},`,
+    `DentaSphere hesabınız için şifre sıfırlama isteği aldık. Yeni şifrenizi belirlemek için aşağıdaki bağlantıyı açın. Bağlantı ${p.validMinutes} dakika geçerlidir ve bir kez kullanılabilir.`,
+  ];
+  const footer = "Bu isteği siz yapmadıysanız e-postayı yok sayın; şifreniz değişmez.";
+  return {
+    subject: "DentaSphere şifre sıfırlama",
+    html: layout("Şifre Sıfırlama", lines, { label: "Yeni Şifre Belirle", href: p.link }, footer),
+    text: `${lines.join("\n\n")}\n\n${p.link}\n\n${footer}`,
+  };
+}

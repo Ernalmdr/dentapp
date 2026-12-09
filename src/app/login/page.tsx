@@ -171,16 +171,12 @@ function LoginForm() {
                 <label className="block text-xs font-bold text-text-body">
                   Şifre
                 </label>
-                <a
-                  href="#"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    showToast("Şifre sıfırlama bağlantısı e-postanıza iletildi.", "info");
-                  }}
+                <Link
+                  href={email ? `/sifremi-unuttum?email=${encodeURIComponent(email)}` : "/sifremi-unuttum"}
                   className="text-xs font-semibold text-green-600 dark:text-status-success-text hover:underline"
                 >
                   Şifremi unuttum?
-                </a>
+                </Link>
               </div>
               <div className="relative">
                 <Lock className="absolute left-3.5 top-3 h-4 w-4 text-text-icon-muted" />
