@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { FileCheck2, Printer } from "lucide-react";
+import { Download, FileCheck2, Printer } from "lucide-react";
 import { useModal } from "@/components/modals/ModalContext";
 import { SettingsToggleRow } from "@/components/settings/SettingsUI";
 import { useAuth } from "@/lib/auth-context";
@@ -31,6 +31,21 @@ export function PatientConsentsCard({ patientId, patientName }: { patientId: str
     }
   };
 
+  /** KVKK m.11 request: every record of the patient as a JSON file (clinic managers only). */
+  const download = async () => {
+    const res = await fetch(`/api/patients/${patientId}/export`);
+    if (!res.ok) {
+      const body = await res.json().catch(() => ({}));
+      showToast(res.status === 403 ? "Hasta verisini dışa aktarma yetkisi yalnızca klinik yöneticilerinde." : (body.error ?? "Dışa aktarılamadı."), "error");
+      return;
+    }
+    const name = /filename="([^"]+)"/.exec(res.headers.get("Content-Disposition") ?? "")?.[1] ?? "hasta-verileri.json";
+    const url = URL.createObjectURL(await res.blob());
+    const a = Object.assign(document.createElement("a"), { href: url, download: name });
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   const print = () =>
     openPrintPreview({
       type: "kvkk",
@@ -47,6 +62,15 @@ export function PatientConsentsCard({ patientId, patientName }: { patientId: str
           <FileCheck2 className="h-4 w-4 text-green-800 dark:text-status-success-text" />
           <h3 className="text-xs font-serif font-bold uppercase tracking-wider text-text-primary">KVKK ve Rızalar</h3>
         </div>
+        <div className="flex items-center gap-1.5">
+        <button
+          type="button"
+          onClick={download}
+          title="Hastanın tüm verilerini indir (KVKK başvurusu)"
+          className="flex h-8 w-8 items-center justify-center rounded-lg border border-neutral-border text-text-body transition-colors hover:bg-neutral-track hover:text-text-primary cursor-pointer"
+        >
+          <Download className="h-4 w-4" />
+        </button>
         <button
           type="button"
           onClick={print}
@@ -55,6 +79,7 @@ export function PatientConsentsCard({ patientId, patientName }: { patientId: str
         >
           <Printer className="h-4 w-4" />
         </button>
+        </div>
       </div>
 
       {!consents ? (
