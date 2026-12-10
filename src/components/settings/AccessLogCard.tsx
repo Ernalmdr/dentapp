@@ -8,6 +8,7 @@ import { useAuditLog } from "@/lib/audit-client";
 import { toDayAndTime } from "@/lib/calendar-week";
 import { toTrDate } from "@/lib/account-client";
 import { SettingsCard } from "@/components/settings/SettingsUI";
+import { SkeletonLines } from "@/components/ui/Skeleton";
 
 /** Who opened or changed which records. Shown only to members with the settings area (owner, admin). */
 export function AccessLogCard() {
@@ -30,7 +31,7 @@ export function AccessLogCard() {
       }
     >
       {entries.length === 0 ? (
-        <p className="text-xs text-text-secondary">{loading ? "Yükleniyor..." : "Henüz kayıt yok."}</p>
+        loading ? <SkeletonLines rows={5} /> : <p className="text-xs text-text-secondary">Henüz kayıt yok.</p>
       ) : (
         <div className="overflow-x-auto -mx-5 sm:-mx-6 px-5 sm:px-6">
           <table className="w-full text-left border-collapse min-w-[640px]">

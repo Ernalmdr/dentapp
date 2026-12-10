@@ -74,11 +74,8 @@ export default function TreatmentDistributionChart({ period }: { period: ReportP
               </PieChart>
             </ResponsiveContainer>
           ) : (
-            <div
-              className="h-full w-full flex items-center justify-center text-xs text-text-placeholder"
-            >
-              Yükleniyor...
-            </div>
+            // Donut-shaped placeholder until the chart can measure its box
+            <div role="status" aria-label="Yükleniyor" className="h-full w-full animate-pulse rounded-full border-[20px] border-neutral-soft" />
           )}
 
           {/* Donut Center Text: Figma Node 7:2709 Total Case Count */}
