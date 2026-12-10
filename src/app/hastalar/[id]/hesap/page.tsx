@@ -1,5 +1,6 @@
 "use client";
 
+import { SHOW_SIMULATIONS } from "@/lib/app-mode";
 import React, { useContext, useState } from "react";
 import { useParams } from "next/navigation";
 import { useAuth } from "@/lib/auth-context";
@@ -349,6 +350,7 @@ export default function PatientHesapPage() {
                 >
                   <Settings className="h-4 w-4 text-text-secondary" />
                 </button>
+                {SHOW_SIMULATIONS && (
                 <button
                   type="button"
                   title="E-Fatura / Muhasebeye Gönder"
@@ -357,6 +359,8 @@ export default function PatientHesapPage() {
                 >
                   <Send className="h-4 w-4 text-white" />
                 </button>
+                )}
+                {SHOW_SIMULATIONS && (
                 <button
                   type="button"
                   title="Hastaya Bakiye SMS Hatırlatması"
@@ -365,6 +369,7 @@ export default function PatientHesapPage() {
                 >
                   <Bell className="h-4 w-4 text-text-secondary" />
                 </button>
+                )}
                 <button
                   type="button"
                   title="Tabloyu Temizle"
@@ -615,7 +620,7 @@ export default function PatientHesapPage() {
                               openPrintPreview({
                                 type: "receipt",
                                 title: "Tahsilat Makbuzu",
-                                patientName: "Tuğçe Üngör",
+                                patientName: patient ? `${patient.firstName} ${patient.lastName}` : "",
                                 date: p.date,
                                 doctorName: p.dentist,
                                 total: p.amount,

@@ -1,5 +1,6 @@
 "use client";
 
+import { SHOW_SIMULATIONS } from "@/lib/app-mode";
 import React, { useState, useMemo } from "react";
 import BannerHeader from "@/components/layout/BannerHeader";
 import { useModal } from "@/components/modals/ModalContext";
@@ -461,7 +462,7 @@ export default function OnamFormlariPage() {
                           </button>
 
                           {/* SMS Reminder if pending */}
-                          {form.status === "Bekliyor" && (
+                          {SHOW_SIMULATIONS && form.status === "Bekliyor" && (
                             <button
                               onClick={() => handleSendReminderSms(form)}
                               className="p-1.5 rounded-lg text-status-warning-text hover:bg-status-warning-bg transition-colors"

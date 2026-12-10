@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import { useModal } from "@/components/modals/ModalContext";
+import { IS_LIVE } from "@/lib/app-mode";
 import { DEMO_EMAIL, DEMO_PASSWORD } from "@/lib/demo";
 import { TWO_FACTOR_VERIFY_PATH } from "@/lib/two-factor";
 import { safeNext } from "@/lib/public-routes";
@@ -238,6 +239,7 @@ function LoginForm() {
                 </>
               )}
             </button>
+            {!IS_LIVE && (
             <button
               type="button"
               disabled={loading}
@@ -247,6 +249,7 @@ function LoginForm() {
               <Stethoscope className="h-4 w-4" />
               <span>Demo Hesabıyla Giriş Yap</span>
             </button>
+            )}
           </form>
 
           {/* Footer switch to register */}

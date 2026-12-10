@@ -19,7 +19,7 @@ export interface ToastData {
 
 export interface PrintDocumentData {
   isOpen: boolean;
-  type: "prescription" | "invoice" | "receipt" | "patient_card" | "consent";
+  type: "prescription" | "invoice" | "receipt" | "patient_card" | "consent" | "report";
   title: string;
   patientName: string;
   date: string;

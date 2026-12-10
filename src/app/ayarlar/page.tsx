@@ -1,5 +1,6 @@
 "use client";
 
+import { SHOW_SIMULATIONS } from "@/lib/app-mode";
 import React, { useState, useCallback, useMemo, Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import BannerHeader from "@/components/layout/BannerHeader";
@@ -57,7 +58,7 @@ const SETTINGS_TABS: NavTabItem[] = [
   { id: "randevu", label: "Randevu Ayarları", icon: CalendarClock },
   { id: "fatura", label: "Fatura ve Ödeme", icon: Receipt },
   { id: "tedavi", label: "Tedavi ve Fiyat Listesi", icon: ListChecks },
-  { id: "ai", label: "AI Destek", icon: Sparkles },
+  ...(SHOW_SIMULATIONS ? [{ id: "ai", label: "AI Destek", icon: Sparkles } satisfies NavTabItem] : []),
   { id: "gorunum", label: "Görünüm", icon: Palette },
   { id: "guvenlik", label: "Güvenlik", icon: ShieldCheck },
   { id: "yedekleme", label: "Yedekleme ve Veri", icon: DatabaseBackup },

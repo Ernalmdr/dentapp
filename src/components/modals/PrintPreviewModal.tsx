@@ -1,22 +1,48 @@
 "use client";
 
-import React, { useRef } from "react";
-import { useModal } from "./ModalContext";
-import { X, Printer, Download, FileText, CheckCircle2, Building, ShieldCheck } from "lucide-react";
+import React from "react";
+import { useModal, type PrintDocumentData } from "./ModalContext";
+import { X, Printer, FileText } from "lucide-react";
+import { useAuth } from "@/lib/auth-context";
+import { useClinicSettings } from "@/lib/settings-client";
+import { formatCurrency } from "@/lib/utils";
+
+const TYPE_LABELS: Record<PrintDocumentData["type"], string> = {
+  prescription: "Reçete",
+  invoice: "Fatura / Döküm",
+  receipt: "Tahsilat Makbuzu",
+  patient_card: "Klinik Kart",
+  consent: "Onam Belgesi",
+  report: "Rapor",
+};
+
+/** Amounts arrive as numbers (TL) or as already formatted text. */
+const money = (value: number | string | undefined) =>
+  value === undefined ? "—" : typeof value === "number" ? `${formatCurrency(value)} ₺` : value;
 
 export function PrintPreviewModal() {
-  const { printData, closePrintPreview, showToast } = useModal();
-  const printContentRef = useRef<HTMLDivElement>(null);
+  const { printData } = useModal();
+  // The document is a separate component so that clinic settings load only when something is printed.
+  return printData.isOpen ? <PrintDocument /> : null;
+}
 
-  if (!printData.isOpen) return null;
+function PrintDocument() {
+  const { printData, closePrintPreview, showToast } = useModal();
+  const { user } = useAuth();
+  const { settings } = useClinicSettings();
+
+  const info = settings?.clinic;
+  const clinicName = info?.clinicName || user?.clinicName || "";
+  const contact = [info?.address, info?.cityDistrict, info?.phone && `Tel: ${info.phone}`, info?.email]
+    .filter(Boolean)
+    .join(" • ");
 
   const handlePrint = () => {
     window.print();
     showToast("✓ Yazdırma penceresi açıldı.", "info");
   };
 
-  const clinicName = "DENTASPHERE AĞIZ VE DİŞ SAĞLIĞI POLİKLİNİĞİ";
-  const clinicAddress = "Bağdat Caddesi No: 244/4 Kadıköy / İSTANBUL • Tel: +90 (216) 450 00 24 • info@dentasphere.com";
+  const showAmounts = printData.type !== "prescription" && (printData.items !== undefined || printData.total !== undefined);
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/70 backdrop-blur-xs animate-in fade-in duration-200 overflow-y-auto">
@@ -28,11 +54,9 @@ export function PrintPreviewModal() {
               <FileText className="h-4 w-4" />
             </div>
             <div>
-              <h2 className="text-xs sm:text-sm font-bold text-text-primary">
-                Resmi Belge Yazdırma Önizleme
-              </h2>
+              <h2 className="text-xs sm:text-sm font-bold text-text-primary">Yazdırma Önizleme</h2>
               <p className="text-[11px] text-status-neutral-dot dark:text-text-secondary">
-                {printData.title || "Resmi Klinik Dökümü"}
+                {printData.title || TYPE_LABELS[printData.type]}
               </p>
             </div>
           </div>
@@ -44,11 +68,12 @@ export function PrintPreviewModal() {
               className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-green-600 text-white text-xs font-semibold hover:bg-sidebar-img-wave transition-colors shadow-xs"
             >
               <Printer className="h-3.5 w-3.5" />
-              <span>Yazdır (Print)</span>
+              <span>Yazdır</span>
             </button>
             <button
               type="button"
               onClick={closePrintPreview}
+              aria-label="Kapat"
               className="flex h-8 w-8 items-center justify-center rounded-lg text-text-icon-muted hover:text-text-body dark:hover:text-text-primary hover:bg-neutral-soft transition-colors"
             >
               <X className="h-4 w-4" />
@@ -58,31 +83,18 @@ export function PrintPreviewModal() {
 
         {/* Scrollable Printable A4 Canvas */}
         <div className="p-4 sm:p-8 overflow-y-auto max-h-[82vh] flex justify-center">
-          <div
-            ref={printContentRef}
-            className="w-full max-w-2xl bg-white text-green-900 p-8 sm:p-10 rounded-xl shadow-md border border-neutral-border font-sans print:shadow-none print:border-none print:p-0 print:m-0"
-          >
-            {/* Clinic Letterhead Header */}
-            <div className="border-b-2 border-green-600 pb-4 mb-6 flex items-start justify-between">
+          <div className="w-full max-w-2xl bg-white text-green-900 p-8 sm:p-10 rounded-xl shadow-md border border-neutral-border font-sans print:shadow-none print:border-none print:p-0 print:m-0">
+            {/* Clinic Letterhead Header (from Ayarlar > Klinik Bilgileri) */}
+            <div className="border-b-2 border-green-600 pb-4 mb-6 flex items-start justify-between gap-4">
               <div>
                 <h1 className="text-base sm:text-lg font-black tracking-wider text-green-600 uppercase font-serif">
                   {clinicName}
                 </h1>
-                <p className="text-[10px] sm:text-[11px] text-status-neutral-dot mt-1 max-w-md">
-                  {clinicAddress}
-                </p>
+                {contact && <p className="text-[10px] sm:text-[11px] text-status-neutral-dot mt-1 max-w-md">{contact}</p>}
               </div>
-              <div className="text-right">
+              <div className="text-right shrink-0">
                 <span className="inline-block px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-neutral-surface text-text-body border border-neutral-border">
-                  {printData.type === "prescription"
-                    ? "E-Reçete Dökümü"
-                    : printData.type === "invoice"
-                    ? "Mali E-Makbuz"
-                    : printData.type === "receipt"
-                    ? "Tahsilat Dekontu"
-                    : printData.type === "patient_card"
-                    ? "Hasta Dosyası"
-                    : "Hukuki Onam Belgesi"}
+                  {TYPE_LABELS[printData.type]}
                 </span>
                 <p className="text-[11px] font-mono text-status-neutral-dot mt-1">
                   Tarih: {printData.date || new Date().toLocaleDateString("tr-TR")}
@@ -92,9 +104,7 @@ export function PrintPreviewModal() {
 
             {/* Document Title */}
             <div className="text-center my-4">
-              <h2 className="text-sm sm:text-base font-bold text-green-900 uppercase tracking-wide">
-                {printData.title}
-              </h2>
+              <h2 className="text-sm sm:text-base font-bold text-green-900 uppercase tracking-wide">{printData.title}</h2>
             </div>
 
             {/* Patient Header Block */}
@@ -123,130 +133,26 @@ export function PrintPreviewModal() {
               </div>
             )}
 
-            {/* Specific Layout By Type: PRESCRIPTION */}
             {printData.type === "prescription" && (
-              <div className="space-y-4 mb-6">
-                <div className="border border-neutral-border rounded-lg overflow-hidden">
-                  <table className="w-full text-left text-xs">
-                    <thead className="bg-neutral-surface border-b border-neutral-border text-status-neutral-text font-bold uppercase text-[10px]">
-                      <tr>
-                        <th className="py-2 px-3">İlaç Adı</th>
-                        <th className="py-2 px-3">Dozaj</th>
-                        <th className="py-2 px-3">Kullanım Şekli</th>
-                        <th className="py-2 px-3">Açıklama</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-status-danger-bg">
-                      {printData.items && printData.items.length > 0 ? (
-                        printData.items.map((item, idx) => (
-                          <tr key={idx} className="hover:bg-neutral-surface/50">
-                            <td className="py-2.5 px-3 font-semibold text-text-primary">{item.name}</td>
-                            <td className="py-2.5 px-3 text-status-neutral-text">{item.detail || "1 Kutu"}</td>
-                            <td className="py-2.5 px-3 font-medium text-text-body">2x1 Tok Karnına</td>
-                            <td className="py-2.5 px-3 text-status-neutral-dot text-[11px]">—</td>
-                          </tr>
-                        ))
-                      ) : (
-                        <>
-                          <tr>
-                            <td className="py-2 px-3 font-semibold text-text-primary">Augmentin-BID 1000 mg Film Tablet</td>
-                            <td className="py-2 px-3 text-status-neutral-text">1 Kutu (14 Tablet)</td>
-                            <td className="py-2 px-3 font-medium text-text-body">2x1 Tok Karnına</td>
-                            <td className="py-2 px-3 text-status-neutral-dot text-[11px]">12 saat arayla düzenli</td>
-                          </tr>
-                          <tr>
-                            <td className="py-2 px-3 font-semibold text-text-primary">Majezik 100 mg Film Tablet</td>
-                            <td className="py-2 px-3 text-status-neutral-text">1 Kutu (15 Tablet)</td>
-                            <td className="py-2 px-3 font-medium text-text-body">Gerektiğinde Tok</td>
-                            <td className="py-2 px-3 text-status-neutral-dot text-[11px]">Ağrı durumunda günde max 2</td>
-                          </tr>
-                          <tr>
-                            <td className="py-2 px-3 font-semibold text-text-primary">Kloroben Ağız Çalkalama Gargarası</td>
-                            <td className="py-2 px-3 text-status-neutral-text">1 Şişe (200 ml)</td>
-                            <td className="py-2 px-3 font-medium text-text-body">Günde 3 Defa</td>
-                            <td className="py-2 px-3 text-status-neutral-dot text-[11px]">Yemeklerden sonra 1 dk gargara</td>
-                          </tr>
-                        </>
-                      )}
-                    </tbody>
-                  </table>
-                </div>
-
-                {/* E-Reçete Barcode Mockup */}
-                <div className="flex items-center justify-between p-3 rounded-lg bg-neutral-surface border border-neutral-border">
-                  <div className="flex flex-col">
-                    <span className="text-[10px] font-mono text-text-icon-muted">E-REÇETE NO</span>
-                    <span className="text-sm font-bold font-mono tracking-widest text-text-primary">
-                      REC-2026-99418
-                    </span>
-                  </div>
-                  <div className="h-8 w-36 bg-[repeating-linear-gradient(90deg,#000,#000_2px,#fff_2px,#fff_4px,#000_4px,#000_5px,#fff_5px,#fff_7px,#000_7px,#000_10px)] opacity-70" />
-                </div>
-              </div>
+              <ItemsTable
+                head={["İlaç", "Kullanım"]}
+                empty="Reçetede ilaç yok."
+                rows={(printData.items ?? []).map((item) => [item.name, item.detail ?? "—"])}
+              />
             )}
 
-            {/* Specific Layout By Type: INVOICE & RECEIPT */}
-            {(printData.type === "invoice" || printData.type === "receipt") && (
-              <div className="space-y-4 mb-6">
-                <div className="border border-neutral-border rounded-lg overflow-hidden">
-                  <table className="w-full text-left text-xs">
-                    <thead className="bg-neutral-surface border-b border-neutral-border text-status-neutral-text font-bold uppercase text-[10px]">
-                      <tr>
-                        <th className="py-2 px-3">Hizmet / İşlem Açıklaması</th>
-                        <th className="py-2 px-3 text-center">Birim</th>
-                        <th className="py-2 px-3 text-right">Tutar</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-status-danger-bg">
-                      {printData.items && printData.items.length > 0 ? (
-                        printData.items.map((item, idx) => (
-                          <tr key={idx}>
-                            <td className="py-2.5 px-3 font-medium text-text-primary">{item.name}</td>
-                            <td className="py-2.5 px-3 text-center text-status-neutral-dot">1</td>
-                            <td className="py-2.5 px-3 text-right font-semibold text-green-900">
-                              {typeof item.price === "number" ? `${item.price.toLocaleString("tr-TR")} ₺` : item.price}
-                            </td>
-                          </tr>
-                        ))
-                      ) : (
-                        <>
-                          <tr>
-                            <td className="py-2.5 px-3 font-medium text-text-primary">Kompozit Dolgu (Tek Yüzlü - No: 16)</td>
-                            <td className="py-2.5 px-3 text-center text-status-neutral-dot">1</td>
-                            <td className="py-2.5 px-3 text-right font-semibold text-green-900">1.650 ₺</td>
-                          </tr>
-                          <tr>
-                            <td className="py-2.5 px-3 font-medium text-text-primary">Detertraj (Diş Taşı Temizliği)</td>
-                            <td className="py-2.5 px-3 text-center text-status-neutral-dot">1</td>
-                            <td className="py-2.5 px-3 text-right font-semibold text-green-900">2.200 ₺</td>
-                          </tr>
-                        </>
-                      )}
-                    </tbody>
-                    <tfoot className="bg-neutral-surface border-t border-neutral-border font-bold">
-                      <tr>
-                        <td colSpan={2} className="py-2 px-3 text-right text-status-neutral-text uppercase text-[10px]">KDV (%10):</td>
-                        <td className="py-2 px-3 text-right text-text-body font-mono">350 ₺</td>
-                      </tr>
-                      <tr className="border-t border-neutral-border text-sm">
-                        <td colSpan={2} className="py-2.5 px-3 text-right text-green-900 uppercase">Toplam Tutar:</td>
-                        <td className="py-2.5 px-3 text-right text-green-600 font-bold font-mono">
-                          {printData.total ? `${printData.total} ₺` : "3.850 ₺"}
-                        </td>
-                      </tr>
-                    </tfoot>
-                  </table>
-                </div>
-
-                <div className="p-3 bg-neutral-surface border border-neutral-border rounded-lg text-xs space-y-1">
-                  <span className="block text-[10px] font-bold text-text-icon-muted uppercase">Ödeme Bilgisi</span>
-                  <p className="text-text-body">Ödeme Şekli: <span className="font-semibold">Kredi Kartı / POS Tek Çekim</span></p>
-                  <p className="text-text-body">Klinik IBAN: <span className="font-mono text-xs">TR33 0006 1005 1928 3746 5000 01</span> (Garanti BBVA)</p>
-                </div>
-              </div>
+            {showAmounts && (
+              <ItemsTable
+                head={["Açıklama", "Tutar"]}
+                empty="Kalem yok."
+                rows={(printData.items ?? []).map((item) => [
+                  item.detail ? `${item.name} — ${item.detail}` : item.name,
+                  money(item.price),
+                ])}
+                total={printData.total !== undefined ? money(printData.total) : undefined}
+              />
             )}
 
-            {/* Specific Layout By Type: CONSENT / LEGAL FORM */}
             {printData.type === "consent" && (
               <div className="space-y-4 mb-6 text-xs text-text-body leading-relaxed">
                 <p>
@@ -265,9 +171,7 @@ export function PrintPreviewModal() {
             {/* Signature & Seal Area */}
             <div className="grid grid-cols-2 gap-8 pt-8 mt-6 border-t border-neutral-border">
               <div className="text-center">
-                <span className="block text-[11px] font-bold text-status-neutral-text uppercase">
-                  Hasta / Kanuni Temsilci
-                </span>
+                <span className="block text-[11px] font-bold text-status-neutral-text uppercase">Hasta / Kanuni Temsilci</span>
                 <p className="text-xs text-text-primary font-semibold mt-1">{printData.patientName}</p>
                 <div className="h-14 mt-2 flex items-center justify-center text-xs text-text-icon-muted border border-dashed border-neutral-border rounded">
                   İmza
@@ -275,29 +179,64 @@ export function PrintPreviewModal() {
               </div>
 
               <div className="text-center">
-                <span className="block text-[11px] font-bold text-status-neutral-text uppercase">
-                  Mesul Müdür / Diş Hekimi
-                </span>
-                <p className="text-xs text-text-primary font-semibold mt-1">
-                  {printData.doctorName}
-                </p>
-                <div className="h-14 mt-2 flex flex-col items-center justify-center border border-dashed border-neutral-border rounded">
-                  <span className="text-[10px] font-bold text-green-600 uppercase tracking-wider">
-                    DENTASPHERE KAŞE / E-İMZA
-                  </span>
-                  <span className="text-[9px] font-mono text-text-icon-muted">Diploma No: 34-4821</span>
+                <span className="block text-[11px] font-bold text-status-neutral-text uppercase">Diş Hekimi</span>
+                <p className="text-xs text-text-primary font-semibold mt-1">{printData.doctorName}</p>
+                <div className="h-14 mt-2 flex items-center justify-center text-xs text-text-icon-muted border border-dashed border-neutral-border rounded">
+                  Kaşe / İmza
                 </div>
               </div>
             </div>
 
-            {/* Verification Footer */}
-            <div className="mt-8 pt-4 border-t border-status-danger-bg flex items-center justify-between text-[10px] text-text-icon-muted font-mono">
-              <span>Bu belge elektronik ortamda doğrulanabilir: dentasphere.com/e-dogrula</span>
-              <span>Sayfa 1 / 1</span>
+            {/* Footer: what this document is not */}
+            <div className="mt-8 pt-4 border-t border-status-danger-bg flex items-start justify-between gap-4 text-[10px] text-text-icon-muted">
+              <span>
+                Bu belge klinik kayıtlarından DentaSphere ile oluşturulmuştur. Resmi e-Fatura, e-Arşiv fatura veya e-Reçete
+                yerine geçmez.
+              </span>
+              <span className="font-mono shrink-0">Sayfa 1 / 1</span>
             </div>
           </div>
         </div>
       </div>
+    </div>
+  );
+}
+
+function ItemsTable({ head, rows, empty, total }: { head: [string, string]; rows: string[][]; empty: string; total?: string }) {
+  return (
+    <div className="mb-6 border border-neutral-border rounded-lg overflow-hidden">
+      <table className="w-full text-left text-xs">
+        <thead className="bg-neutral-surface border-b border-neutral-border text-status-neutral-text font-bold uppercase text-[10px]">
+          <tr>
+            <th className="py-2 px-3">{head[0]}</th>
+            <th className="py-2 px-3 text-right">{head[1]}</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-status-danger-bg">
+          {rows.length > 0 ? (
+            rows.map(([a, b], idx) => (
+              <tr key={idx}>
+                <td className="py-2.5 px-3 font-medium text-text-primary">{a}</td>
+                <td className="py-2.5 px-3 text-right font-semibold text-green-900">{b}</td>
+              </tr>
+            ))
+          ) : (
+            <tr>
+              <td colSpan={2} className="py-3 px-3 text-center text-text-icon-muted">
+                {empty}
+              </td>
+            </tr>
+          )}
+        </tbody>
+        {total !== undefined && (
+          <tfoot className="bg-neutral-surface border-t border-neutral-border font-bold">
+            <tr className="text-sm">
+              <td className="py-2.5 px-3 text-right text-green-900 uppercase text-[11px]">Toplam:</td>
+              <td className="py-2.5 px-3 text-right text-green-600 font-bold font-mono">{total}</td>
+            </tr>
+          </tfoot>
+        )}
+      </table>
     </div>
   );
 }

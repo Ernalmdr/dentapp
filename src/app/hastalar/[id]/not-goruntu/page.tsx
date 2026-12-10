@@ -1,5 +1,6 @@
 "use client";
 
+import { SHOW_SIMULATIONS } from "@/lib/app-mode";
 import React, { useState } from "react";
 import { useParams } from "next/navigation";
 import {
@@ -55,7 +56,7 @@ export default function NotGoruntuPage() {
   const imageIndex = Math.max(0, Math.min(pickedIndex, images.length - 1));
   const current: PatientImage | undefined = images[imageIndex];
   const [viewMode, setViewMode] = useState<"single" | "compare" | "grid">("single");
-  const [showAiBoxes, setShowAiBoxes] = useState(true);
+  const [showAiBoxes, setShowAiBoxes] = useState(SHOW_SIMULATIONS);
   const [zoomLevel, setZoomLevel] = useState(1);
 
 
@@ -141,8 +142,9 @@ export default function NotGoruntuPage() {
   return (
     <div className="space-y-6">
       {/* ============================================================ */}
-      {/* 1. ÜST KISIM: AI Analiz Bilgilendirme Banner'ı */}
+      {/* 1. ÜST KISIM: AI Analiz Bilgilendirme Banner'ı (yalnızca demo) */}
       {/* ============================================================ */}
+      {SHOW_SIMULATIONS && (
       <div className="rounded-[16px] border border-event-green-border bg-status-success-bg p-5 shadow-2xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div className="flex items-start gap-4">
           <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-status-success-text text-neutral-white shadow-xs">
@@ -170,6 +172,7 @@ export default function NotGoruntuPage() {
           <span>AI Analizini Başlat</span>
         </button>
       </div>
+      )}
 
       {/* ============================================================ */}
       {/* 2. İKİ KOLONLU ANA PANEL: Notlar (Sol) | Görüntüleme (Sağ) */}
@@ -573,6 +576,7 @@ export default function NotGoruntuPage() {
           {/* Bottom Actions Bar */}
           <div className="mt-4 pt-3 border-t border-neutral-border flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2">
+              {SHOW_SIMULATIONS && (
               <button
                 type="button"
                 onClick={() => setShowAiBoxes(!showAiBoxes)}
@@ -584,6 +588,7 @@ export default function NotGoruntuPage() {
               >
                 {showAiBoxes ? "✓ AI İşaretçileri Açık" : "AI İşaretçilerini Göster"}
               </button>
+              )}
             </div>
 
             <div className="flex items-center gap-2">
@@ -596,6 +601,7 @@ export default function NotGoruntuPage() {
                 <span>Tam Ekran İncele</span>
               </button>
 
+              {SHOW_SIMULATIONS && (
               <button
                 type="button"
                 onClick={() => {
@@ -607,6 +613,7 @@ export default function NotGoruntuPage() {
                 <Sparkles className="h-3.5 w-3.5" />
                 <span>Yapay Zeka ile Analiz Et</span>
               </button>
+              )}
             </div>
           </div>
         </div>

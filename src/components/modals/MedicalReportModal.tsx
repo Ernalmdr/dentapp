@@ -51,8 +51,8 @@ function MedicalReportForm({ patientId }: { patientId: string }) {
   const printReport = (r: MedicalReport) => {
     const { start, back } = reportDates(r.issuedAt, r.restDays);
     openPrintPreview({
-      type: "consent",
-      title: "Resmi İstirahat & İş Göremezlik Raporu",
+      type: "report",
+      title: "İstirahat Raporu",
       patientName: reportData.patientName,
       date: start,
       doctorName: r.dentistName ?? "",

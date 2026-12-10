@@ -1,5 +1,6 @@
 "use client";
 
+import { SHOW_SIMULATIONS } from "@/lib/app-mode";
 import React, { useState } from "react";
 import { useParams } from "next/navigation";
 import EmptyState from "@/components/ui/EmptyState";
@@ -270,18 +271,16 @@ function PatientFaturaPageContent() {
             onClick={() => {
               openPrintPreview({
                 type: "invoice",
-                title: "E-Serbest Meslek Makbuzu / Fatura",
+                title: "Fatura",
                 patientName: `${patient.firstName} ${patient.lastName}`,
                 date: tarih,
                 doctorName: faturayiKesen,
-                total: totalAmount > 0 ? totalAmount : 1650,
-                items: items.length > 0 ? items.map((it) => ({
+                total: totalAmount,
+                items: items.map((it) => ({
                   name: `${it.treatment} (Diş No: ${it.toothNo})`,
                   detail: `${it.amount} ₺ + %${it.vatPercent} KDV`,
                   price: it.total,
-                })) : [
-                  { name: "Kompozit Dolgu (Diş No: 16)", detail: "1.500 ₺ + %10 KDV", price: 1650 },
-                ],
+                })),
                 extraInfo: {
                   "Fatura No": faturaNo,
                   "Fatura Türü": faturaTuru,
@@ -294,6 +293,7 @@ function PatientFaturaPageContent() {
           >
             <Printer className="h-4 w-4" />
           </button>
+          {SHOW_SIMULATIONS && (
           <button
             type="button"
             title="Fatura Ayarları"
@@ -302,6 +302,7 @@ function PatientFaturaPageContent() {
           >
             <Settings className="h-4 w-4" />
           </button>
+          )}
         </div>
       </div>
 

@@ -2,7 +2,8 @@
  * Demo clinic seed: one clinic, one doctor account (src/lib/demo.ts) and the old mock data
  * (patients, this week's appointments, treatment catalog, patient treatments, payments, an invoice).
  *
- * Run with: npm run db:seed. Vercel builds run it too (scripts in package.json), unless DEMO_SEED=false.
+ * Run with: npm run db:seed. Vercel builds run it too (scripts in package.json), unless DEMO_SEED=false
+ * or the deployment is live (NEXT_PUBLIC_APP_MODE=live, src/lib/app-mode.ts).
  * Idempotent: each part is only created when it is missing, so it never touches real clinics or
  * data someone added to the demo clinic later.
  */
@@ -209,6 +210,11 @@ const DEMO_IMAGES = [
 ] as const;
 
 async function main() {
+  const { IS_LIVE } = await import("@/lib/app-mode");
+  if (IS_LIVE) {
+    console.log("[seed] NEXT_PUBLIC_APP_MODE=live, demo seed skipped.");
+    return;
+  }
   if (process.env.DEMO_SEED === "false") {
     console.log("[seed] DEMO_SEED=false, demo seed skipped.");
     return;
