@@ -1,5 +1,5 @@
 import "server-only";
-import { and, desc, eq, inArray, like, lt, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, like, lt, or, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { describeRequest, type AuditAction } from "@/lib/audit";
 import { DEMO_CLINIC_SLUG_PREFIX } from "@/lib/demo";
@@ -81,19 +81,38 @@ export async function listAuditLog(clinicId: string, opts: { before?: Date; pati
   }));
 }
 
-/** Days the public demo clinic keeps its access log; real clinics keep theirs (retention not decided yet). */
+/**
+ * How long the access log is kept. Real clinics: 2 years, the minimum the SBYS
+ * regulation (m.17) asks of health information systems; to be confirmed by the lawyer.
+ * The public demo clinic: 1 day, since anyone can use it.
+ */
+export const AUDIT_RETENTION_DAYS = 730;
 const DEMO_AUDIT_RETENTION_DAYS = 1;
 
-/** Daily cron: anyone can use the demo clinic, so its log is trimmed instead of growing forever. */
-export async function purgeDemoAuditLog(now: Date = new Date()): Promise<number> {
-  const cutoff = new Date(now.getTime() - DEMO_AUDIT_RETENTION_DAYS * 24 * 60 * 60 * 1000);
+const daysBefore = (now: Date, days: number) => new Date(now.getTime() - days * 24 * 60 * 60 * 1000);
+
+/**
+ * Daily cron: deletes entries past their retention period. audit_log is
+ * append-only in the database (migration 0018); this transaction is the only
+ * place that lifts the delete guard, and only for itself.
+ */
+export async function purgeAuditLog(now: Date = new Date()): Promise<number> {
+  const log = schema.auditLog;
   const demoClinics = db
     .select({ id: schema.organization.id })
     .from(schema.organization)
     .where(like(schema.organization.slug, `${DEMO_CLINIC_SLUG_PREFIX}%`));
-  const rows = await db
-    .delete(schema.auditLog)
-    .where(and(inArray(schema.auditLog.clinicId, demoClinics), lt(schema.auditLog.createdAt, cutoff)))
-    .returning({ id: schema.auditLog.id });
-  return rows.length;
+  return db.transaction(async (tx) => {
+    await tx.execute(sql`select set_config('dentapp.audit_purge', 'on', true)`);
+    const rows = await tx
+      .delete(log)
+      .where(
+        or(
+          lt(log.createdAt, daysBefore(now, AUDIT_RETENTION_DAYS)),
+          and(inArray(log.clinicId, demoClinics), lt(log.createdAt, daysBefore(now, DEMO_AUDIT_RETENTION_DAYS))),
+        ),
+      )
+      .returning({ id: log.id });
+    return rows.length;
+  });
 }

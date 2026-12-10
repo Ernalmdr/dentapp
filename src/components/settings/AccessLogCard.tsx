@@ -17,7 +17,7 @@ export function AccessLogCard() {
   return (
     <SettingsCard
       title="Erişim Kayıtları"
-      description="Hasta kayıtlarını kimin, ne zaman görüntülediği ve klinik verisinde yapılan tüm değişiklikler. Kayıtlar düzenlenemez."
+      description="Hasta kayıtlarını kimin, ne zaman görüntülediği ve klinik verisinde yapılan tüm değişiklikler. Kayıtlar düzenlenemez ve silinemez; 2 yıl saklanır, sonra otomatik silinir."
       action={
         <button
           type="button"
