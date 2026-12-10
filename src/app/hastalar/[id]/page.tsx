@@ -1,5 +1,6 @@
 "use client";
 
+import { PatientConsentsCard } from "@/components/patients/PatientConsentsCard";
 import { SHOW_SIMULATIONS } from "@/lib/app-mode";
 import React, { useState } from "react";
 import {
@@ -866,8 +867,8 @@ function PatientInfoPageContent() {
         {/* ======================================================== */}
         {/* Right Sidebar Panel: 2x3 Grid of Action Buttons */}
         {/* ======================================================== */}
-        <div className="xl:col-span-3">
-          <div className="sticky top-20 rounded-xl border border-neutral-border bg-neutral-surface p-5 shadow-xs">
+        <div className="xl:col-span-3 space-y-6">
+          <div className="rounded-xl border border-neutral-border bg-neutral-surface p-5 shadow-xs">
             <h3 className="mb-4 text-xs font-serif font-bold uppercase tracking-wider text-text-primary">
               Hızlı İşlemler
             </h3>
@@ -921,6 +922,7 @@ function PatientInfoPageContent() {
               })}
             </div>
           </div>
+          <PatientConsentsCard patientId={currentId} patientName={`${formData.firstName} ${formData.lastName}`} />
         </div>
       </div>
     </div>

@@ -14,6 +14,7 @@ const TYPE_LABELS: Record<PrintDocumentData["type"], string> = {
   patient_card: "Klinik Kart",
   consent: "Onam Belgesi",
   report: "Rapor",
+  kvkk: "KVKK Bilgilendirme",
 };
 
 /** Amounts arrive as numbers (TL) or as already formatted text. */
@@ -129,6 +130,14 @@ function PrintDocument() {
                     <span className="text-[10px] font-medium text-text-icon-muted uppercase">{k}:</span>
                     <span className="font-medium text-text-primary">{v}</span>
                   </div>
+                ))}
+              </div>
+            )}
+
+            {printData.paragraphs && printData.paragraphs.length > 0 && (
+              <div className="space-y-2.5 mb-6 text-xs text-text-body leading-relaxed">
+                {printData.paragraphs.map((text, idx) => (
+                  <p key={idx}>{text}</p>
                 ))}
               </div>
             )}
