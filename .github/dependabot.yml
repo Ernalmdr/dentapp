@@ -12,6 +12,13 @@ updates:
     groups:
       npm-minor-patch:
         update-types: [minor, patch]
+    ignore:
+      # Major versions of these change the build itself; upgrade them on purpose, not by bot.
+      # @types/node follows the Node version the app runs on (22), not the newest Node.
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions
     directory: /
     schedule:
