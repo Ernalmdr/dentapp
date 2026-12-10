@@ -128,6 +128,9 @@ export async function deletePatient(clinicId: string, id: string): Promise<boole
     .limit(1);
   if (invoice) throw new ConflictError("Faturası olan hasta silinemez. Hastayı arşive alabilirsiniz.");
   const files = await patientImagePathnames(clinicId, id);
+  // Appointments only lose their link on delete (walk-ins have none) but keep the name and phone,
+  // so a patient's own appointments go with them (KVKK erasure).
+  await db.delete(schema.appointments).where(and(eq(schema.appointments.clinicId, clinicId), eq(schema.appointments.patientId, id)));
   const rows = await db.delete(schema.patients).where(inClinic(clinicId, id)).returning({ id: schema.patients.id });
   if (rows.length > 0) await deleteFiles(files);
   return rows.length > 0;
