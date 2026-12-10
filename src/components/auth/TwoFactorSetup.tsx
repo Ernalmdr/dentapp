@@ -7,6 +7,7 @@ import { ArrowRight, Copy, Download } from "lucide-react";
 import { renderSVG } from "uqr";
 import { authClient, authErrorText } from "@/lib/auth-client";
 import { AuthCard, authInput, authPrimaryButton, authSecondaryButton } from "@/components/auth/AuthCard";
+import { saveBlob } from "@/lib/download";
 
 type Enrollment = { totpURI: string; backupCodes: string[] };
 
@@ -71,10 +72,7 @@ export function TwoFactorSetup({ emailAvailable }: { emailAvailable: boolean }) 
 
   const backupText = enrollment ? enrollment.backupCodes.join("\n") : "";
   const downloadCodes = () => {
-    const url = URL.createObjectURL(new Blob([`DentaSphere yedek kodları (${session?.user.email})\n\n${backupText}\n`], { type: "text/plain" }));
-    const a = Object.assign(document.createElement("a"), { href: url, download: "dentasphere-yedek-kodlar.txt" });
-    a.click();
-    URL.revokeObjectURL(url);
+    saveBlob(new Blob([`DentaSphere yedek kodları (${session?.user.email})\n\n${backupText}\n`], { type: "text/plain" }), "dentasphere-yedek-kodlar.txt");
   };
 
   if (isPending) return null;

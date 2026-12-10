@@ -24,6 +24,10 @@ describe("describeRequest", () => {
     expect(describeRequest("GET", `http://x/api/images?patientId=${P}`)).toMatchObject({ action: "view", patientId: P });
   });
 
+  it("logs the clinic-wide export", () => {
+    expect(describeRequest("GET", "/api/export?modules=patients")).toMatchObject({ action: "view", resource: "/api/export" });
+  });
+
   it("does not log ordinary reads or notification bookkeeping", () => {
     expect(describeRequest("GET", "/api/appointments?from=2026-12-01")).toBeNull();
     expect(describeRequest("GET", "/api/stock")).toBeNull();

@@ -23,7 +23,7 @@ export const PATIENT_TABLES = {
 
 /** Internal columns left out of the export. */
 const INTERNAL = new Set(["clinicId", "pathname"]);
-const omit = (row: Record<string, unknown>) => Object.fromEntries(Object.entries(row).filter(([key]) => !INTERNAL.has(key)));
+export const omit = (row: Record<string, unknown>) => Object.fromEntries(Object.entries(row).filter(([key]) => !INTERNAL.has(key)));
 
 /**
  * Everything the clinic holds about one patient, for a KVKK m.11 request.
