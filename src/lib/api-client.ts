@@ -16,7 +16,11 @@ export async function api<T>(url: string, init?: RequestInit): Promise<T> {
     headers: init?.body instanceof FormData ? init.headers : { "Content-Type": "application/json", ...init?.headers },
   });
   if (res.status === 401) {
-    if (!isStandalonePage(window.location.pathname)) window.location.href = "/login";
+    const { pathname, search } = window.location;
+    if (!isStandalonePage(pathname)) {
+      // Back to the same page after signing in again.
+      window.location.href = `/login?reason=expired&next=${encodeURIComponent(pathname + search)}`;
+    }
     throw new Error("Oturum açmanız gerekiyor.");
   }
   if (!res.ok) {

@@ -17,11 +17,15 @@ import {
   ShieldCheck,
   AlertTriangle,
   BarChart3,
+  UserX,
 } from "lucide-react";
 import { usePatient } from "@/lib/patients-client";
 import { CurrentPatientContext } from "@/lib/current-patient";
 import { cn, formatPhone } from "@/lib/utils";
 import { useModal } from "@/components/modals/ModalContext";
+import StatusPage from "@/components/ui/StatusPage";
+import { PageSkeleton } from "@/components/ui/Skeleton";
+import { primaryButton } from "@/components/ui/button-styles";
 
 // Simple custom tooth icon for the Oral tab
 function ToothIcon({ className = "w-4 h-4" }: { className?: string }) {
@@ -63,14 +67,20 @@ function PatientLayoutContent({
     // so the segment is never dropped from the tree.
     return (
       <CurrentPatientContext.Provider value={null}>
-        <div className="p-6 text-sm text-text-secondary">
-          {loading && !notFound ? "Hasta kaydı yükleniyor..." : (
-            <>
-              Hasta kaydı bulunamadı.{" "}
-              <Link href="/hastalar" className="underline">Hasta listesine dön</Link>
-            </>
-          )}
-        </div>
+        {loading && !notFound ? (
+          <PageSkeleton />
+        ) : (
+          <StatusPage
+            icon={UserX}
+            code="404"
+            title="Hasta Kaydı Bulunamadı"
+            description="Bu hasta kaydı silinmiş ya da bağlantı hatalı olabilir."
+          >
+            <Link href="/hastalar" className={primaryButton}>
+              Hasta Listesine Dön
+            </Link>
+          </StatusPage>
+        )}
         <div hidden>{children}</div>
       </CurrentPatientContext.Provider>
     );
@@ -322,7 +332,7 @@ export default function PatientLayout({
   children: React.ReactNode;
 }) {
   return (
-    <React.Suspense fallback={<div className="p-6 text-text-secondary">Yükleniyor...</div>}>
+    <React.Suspense fallback={<PageSkeleton />}>
       <PatientLayoutContent>{children}</PatientLayoutContent>
     </React.Suspense>
   );
