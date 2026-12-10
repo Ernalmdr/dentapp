@@ -13,7 +13,7 @@ export const AUDIT_ACTION_LABELS: Record<AuditAction, string> = {
 const METHOD_ACTIONS: Record<string, AuditAction> = { GET: "view", POST: "create", PUT: "update", PATCH: "update", DELETE: "delete" };
 
 /** Reads that open patient records. Other reads (calendar, stock, reports) are not logged. */
-const LOGGED_READS = [/^\/api\/patients(\/|$)/, /^\/api\/images(\/|$)/, /^\/api\/consent-forms(\/|$)/, /^\/api\/contracts(\/|$)/];
+const LOGGED_READS = [/^\/api\/patients(\/|$)/, /^\/api\/export$/, /^\/api\/images(\/|$)/, /^\/api\/consent-forms(\/|$)/, /^\/api\/contracts(\/|$)/];
 
 /** Routes never logged: the bell's own bookkeeping would drown out real access. */
 const NEVER_LOGGED = [/^\/api\/notifications(\/|$)/];
@@ -51,6 +51,8 @@ const RESOURCE_LABELS: Record<string, string> = {
   "/api/patients/:id": "Hasta kartı",
   "/api/patients/:id/account": "Hasta hesabı",
   "/api/patients/:id/anamnesis": "Anamnez",
+  "/api/patients/:id/consents": "KVKK ve rızalar",
+  "/api/patients/:id/export": "Hasta verisi dışa aktarma",
   "/api/patients/:id/invoices": "Faturalar",
   "/api/patients/:id/invoices/:id": "Fatura",
   "/api/patients/:id/invoices/billable": "Faturalanabilir tedaviler",
@@ -85,6 +87,7 @@ const RESOURCE_LABELS: Record<string, string> = {
   "/api/treatments/:id": "Tedavi kataloğu",
   "/api/treatments/reset": "Tedavi kataloğu",
   "/api/team": "Ekip",
+  "/api/export": "Klinik verisi dışa aktarma",
 };
 
 export const resourceLabel = (resource: string) =>

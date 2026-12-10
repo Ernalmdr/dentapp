@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { downloadFromApi } from "@/lib/download";
 import { Download, FileCheck2, Printer } from "lucide-react";
 import { useModal } from "@/components/modals/ModalContext";
 import { SettingsToggleRow } from "@/components/settings/SettingsUI";
@@ -33,17 +34,10 @@ export function PatientConsentsCard({ patientId, patientName }: { patientId: str
 
   /** KVKK m.11 request: every record of the patient as a JSON file (clinic managers only). */
   const download = async () => {
-    const res = await fetch(`/api/patients/${patientId}/export`);
-    if (!res.ok) {
-      const body = await res.json().catch(() => ({}));
-      showToast(res.status === 403 ? "Hasta verisini dışa aktarma yetkisi yalnızca klinik yöneticilerinde." : (body.error ?? "Dışa aktarılamadı."), "error");
-      return;
+    const failure = await downloadFromApi(`/api/patients/${patientId}/export`, "hasta-verileri.json");
+    if (failure) {
+      showToast(failure.status === 403 ? "Hasta verisini dışa aktarma yetkisi yalnızca klinik yöneticilerinde." : failure.error, "error");
     }
-    const name = /filename="([^"]+)"/.exec(res.headers.get("Content-Disposition") ?? "")?.[1] ?? "hasta-verileri.json";
-    const url = URL.createObjectURL(await res.blob());
-    const a = Object.assign(document.createElement("a"), { href: url, download: name });
-    a.click();
-    URL.revokeObjectURL(url);
   };
 
   const print = () =>
