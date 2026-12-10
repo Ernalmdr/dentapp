@@ -74,6 +74,7 @@ import { useModal } from "@/components/modals/ModalContext";
 import { useRouter, useParams } from "next/navigation";
 import StaffSelect from "@/components/ui/StaffSelect";
 import { useAuth } from "@/lib/auth-context";
+import { maskPhone, maskTcNo } from "@/lib/mask";
 
 export default function PatientInfoPage() {
   return (
@@ -893,9 +894,9 @@ function PatientInfoPageContent() {
                           date: new Date().toLocaleDateString("tr-TR"),
                           doctorName: formData.dentist,
                           extraInfo: {
-                            "T.C. Kimlik No": formData.tcNo,
+                            "T.C. Kimlik No": maskTcNo(formData.tcNo),
                             "Doğum Tarihi": formData.birthDate,
-                            "Telefon": formData.mobilePhone,
+                            "Telefon": maskPhone(formData.mobilePhone),
                             "Kan Grubu": formData.bloodGroup,
                             "Adres": formData.address,
                             "Kontrol Periyodu": formData.controlPeriod,
