@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
+import { LegalLinks } from "@/components/auth/LegalPage";
 import { useRouter, useSearchParams } from "next/navigation";
 import Image from "next/image";
 import {
@@ -280,8 +281,9 @@ function LoginForm() {
         </div>
 
         {/* Legal Footer */}
-        <p className="text-[11px] text-center text-text-icon-muted dark:text-neutral-border-strong">
-          © 2026 DentaSphere Sistemleri. Tüm hakları saklıdır.
+        <p className="text-[11px] text-center text-text-icon-muted dark:text-neutral-border-strong space-x-3">
+          <span>© 2026 DentaSphere</span>
+          <LegalLinks />
         </p>
       </div>
     </div>

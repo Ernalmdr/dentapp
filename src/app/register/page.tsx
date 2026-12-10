@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
+import { LegalLinks } from "@/components/auth/LegalPage";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   User,
@@ -43,7 +44,7 @@ function RegisterForm() {
   const [email, setEmail] = useState(searchParams.get("email") ?? "");
   const [phone, setPhone] = useState("+90 (5");
   const [password, setPassword] = useState("");
-  const [terms, setTerms] = useState(true);
+  const [terms, setTerms] = useState(false);
   const [loading, setLoading] = useState(false);
 
   const handleRegister = async (e: React.FormEvent) => {
@@ -321,9 +322,19 @@ function RegisterForm() {
                 className="h-4 w-4 rounded border-neutral-border-strong text-green-600 focus:ring-green-600 mt-0.5"
               />
               <label htmlFor="terms" className="text-[11px] leading-tight text-status-neutral-text dark:text-text-secondary cursor-pointer">
-                DentaSphere Kullanım Koşulları ve Kişisel Verilerin Korunması (KVKK) Aydınlatma Metni&apos;ni okudum, kabul ediyorum.
+                <Link href="/kullanim-kosullari" target="_blank" className="font-semibold underline">
+                  Kullanım Koşulları
+                </Link>
+                &apos;nı okudum, kabul ediyorum.
               </label>
             </div>
+            <p className="text-[11px] leading-tight text-status-neutral-text dark:text-text-secondary">
+              Hesap bilgileriniz{" "}
+              <Link href="/gizlilik" target="_blank" className="font-semibold underline">
+                Gizlilik Politikası
+              </Link>{" "}
+              kapsamında işlenir.
+            </p>
 
             {/* Submit Button */}
             <button
@@ -356,8 +367,9 @@ function RegisterForm() {
           </div>
         </div>
 
-        <p className="text-[11px] text-center text-text-icon-muted dark:text-neutral-border-strong">
-          © 2026 DentaSphere Sistemleri. Tüm hakları saklıdır.
+        <p className="text-[11px] text-center text-text-icon-muted dark:text-neutral-border-strong space-x-3">
+          <span>© 2026 DentaSphere</span>
+          <LegalLinks />
         </p>
       </div>
     </div>
