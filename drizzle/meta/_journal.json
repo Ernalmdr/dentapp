@@ -120,6 +120,13 @@
       "when": 1796591824960,
       "tag": "0016_two_factor",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1796865396225,
+      "tag": "0017_patient_consents",
+      "breakpoints": true
     }
   ]
 }

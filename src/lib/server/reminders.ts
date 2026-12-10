@@ -7,6 +7,7 @@ import { appointmentReminderEmail, fillTemplate } from "@/lib/email-templates";
 import { todayRange } from "@/lib/reports";
 import { DEFAULT_SETTINGS } from "@/lib/settings-types";
 import { emailEnabled, sendEmail } from "./email";
+import { consentGranted } from "./consents";
 import { getClinicSettings } from "./settings";
 
 const a = schema.appointments;
@@ -24,7 +25,7 @@ export interface ReminderRun {
 
 /**
  * E-mails every patient who has an appointment tomorrow (clinic time), for clinics
- * that turned on "E-posta ile hatırlatma". Runs once a day from Vercel Cron.
+ * that turned on "E-posta ile hatırlatma" and who consented to reminders. Runs once a day from Vercel Cron.
  * Each appointment is reminded once (reminder_sent_at); the demo clinic never sends.
  */
 export async function sendAppointmentReminders(now: Date = new Date()): Promise<ReminderRun> {
@@ -58,6 +59,8 @@ export async function sendAppointmentReminders(now: Date = new Date()): Promise<
           isNull(a.reminderSentAt),
           isNotNull(p.email),
           ne(p.email, ""),
+          // KVKK: reminders are not treatment, so only patients who consented get them.
+          consentGranted(p.id, "reminders"),
         ),
       )
       .limit(MAX_REMINDERS_PER_RUN - sent - failed);

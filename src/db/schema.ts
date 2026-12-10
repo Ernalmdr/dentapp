@@ -594,6 +594,25 @@ export const patientNotes = pgTable(
   (t) => [index("patient_notes_patient_idx").on(t.clinicId, t.patientId, t.createdAt)],
 );
 
+// KVKK: privacy notice given and explicit consents, append-only (the latest row per
+// purpose is the current state; older rows are the proof). Purposes: src/lib/consents.ts.
+export const consentPurposeEnum = pgEnum("consent_purpose", ["notice", "reminders", "education", "marketing"]);
+export const patientConsents = pgTable(
+  "patient_consents",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    clinicId: clinicId(),
+    patientId: uuid("patient_id")
+      .notNull()
+      .references(() => patients.id, { onDelete: "cascade" }),
+    purpose: consentPurposeEnum("purpose").notNull(),
+    granted: boolean("granted").notNull(),
+    recordedBy: text("recorded_by").references(() => user.id, { onDelete: "set null" }),
+    recordedAt: timestamp("recorded_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("patient_consents_patient_idx").on(t.clinicId, t.patientId, t.purpose, t.recordedAt)],
+);
+
 // Prescriptions written for a patient. Items are a snapshot of what was printed.
 export const prescriptions = pgTable(
   "prescriptions",

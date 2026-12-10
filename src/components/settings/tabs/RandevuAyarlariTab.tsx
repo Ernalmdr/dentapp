@@ -241,7 +241,7 @@ export default function RandevuAyarlariTab({
         />
         <SettingsToggleRow
           title="E-posta ile randevu hatırlatma"
-          description="Her sabah 09:00'da ertesi gün randevusu olan ve e-posta adresi kayıtlı hastalara gönderilir."
+          description="Her sabah 09:00'da ertesi gün randevusu olan, e-posta adresi kayıtlı ve hasta kartında hatırlatma rızası işaretli hastalara gönderilir."
           checked={value.emailReminderEnabled}
           onChange={(checked) =>
             onChange({ ...value, emailReminderEnabled: checked })

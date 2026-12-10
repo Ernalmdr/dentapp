@@ -19,7 +19,7 @@ export interface ToastData {
 
 export interface PrintDocumentData {
   isOpen: boolean;
-  type: "prescription" | "invoice" | "receipt" | "patient_card" | "consent" | "report";
+  type: "prescription" | "invoice" | "receipt" | "patient_card" | "consent" | "report" | "kvkk";
   title: string;
   patientName: string;
   date: string;
@@ -27,6 +27,8 @@ export interface PrintDocumentData {
   items?: Array<{ name: string; detail?: string; price?: number | string }>;
   total?: number | string;
   extraInfo?: Record<string, string>;
+  /** Free text printed under the info grid, one paragraph each. */
+  paragraphs?: string[];
 }
 
 export interface SmsData {
