@@ -3,12 +3,12 @@ import { betterAuth } from "better-auth";
 import { APIError, createAuthMiddleware, getSessionFromCtx } from "better-auth/api";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { nextCookies } from "better-auth/next-js";
-import { organization } from "better-auth/plugins";
+import { organization, twoFactor } from "better-auth/plugins";
 import { and, asc, count, eq, gt } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { toTrDate } from "@/lib/calendar-week";
 import { DEMO_EMAIL, isDemoClinicSlug } from "@/lib/demo";
-import { invitationEmail, passwordResetEmail } from "@/lib/email-templates";
+import { invitationEmail, passwordResetEmail, twoFactorCodeEmail } from "@/lib/email-templates";
 import { ROLE_LABELS, ac, isClinicRole, roles } from "@/lib/permissions";
 import { invitationPath } from "@/lib/team";
 import { appUrl, sendEmail } from "./email";
@@ -54,6 +54,19 @@ async function assertSignupAllowed(email: string) {
 /** Account changes that would lock other visitors out of the shared demo account. */
 const DEMO_LOCKED_PATHS = new Set(["/change-password", "/change-email", "/delete-user"]);
 
+/** How long an e-mailed sign-in code stays valid. */
+const TWO_FACTOR_CODE_MINUTES = 5;
+
+/** True when the user confirmed an authenticator app; such accounts get no e-mailed codes. */
+async function usesAuthenticatorApp(userId: string) {
+  const [row] = await db
+    .select({ id: schema.twoFactor.id })
+    .from(schema.twoFactor)
+    .where(and(eq(schema.twoFactor.userId, userId), eq(schema.twoFactor.verified, true)))
+    .limit(1);
+  return Boolean(row);
+}
+
 /** How long a password reset link stays valid. */
 const RESET_PASSWORD_MINUTES = 30;
 
@@ -82,6 +95,7 @@ export const auth = betterAuth({
       member: schema.member,
       invitation: schema.invitation,
       rateLimit: schema.rateLimit,
+      twoFactor: schema.twoFactor,
     },
   }),
   emailAndPassword: {
@@ -183,6 +197,22 @@ export const auth = betterAuth({
         // New clinics start with the default TDB treatment catalog.
         afterCreateOrganization: async ({ organization }) => {
           await resetTreatments(organization.id);
+        },
+      },
+    }),
+    // Every account except the demo must enable 2FA (enforced in dal.ts), with the method the user
+    // picks: an authenticator app (TOTP, with backup codes) or a code e-mailed at each sign-in.
+    // "Trust this device" skips the code on that browser for 30 days.
+    twoFactor({
+      issuer: "DentaSphere",
+      otpOptions: {
+        period: TWO_FACTOR_CODE_MINUTES,
+        storeOTP: "hashed",
+        sendOTP: async ({ user, otp }) => {
+          // Someone who chose the app must not be able to fall back to (weaker) e-mail.
+          if (await usesAuthenticatorApp(user.id)) return;
+          const mail = twoFactorCodeEmail({ name: user.name, code: otp, validMinutes: TWO_FACTOR_CODE_MINUTES });
+          await sendEmail({ to: { email: user.email, name: user.name }, ...mail, tags: ["giris-kodu"] });
         },
       },
     }),

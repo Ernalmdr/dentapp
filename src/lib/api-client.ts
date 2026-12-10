@@ -1,4 +1,5 @@
 import { isStandalonePage } from "./public-routes";
+import { TWO_FACTOR_REQUIRED, TWO_FACTOR_SETUP_PATH } from "./two-factor";
 
 /** A failed API call; `status` lets callers tell "no permission" (403) from other errors. */
 export class ApiError extends Error {
@@ -20,6 +21,9 @@ export async function api<T>(url: string, init?: RequestInit): Promise<T> {
   }
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));
+    if (body.code === TWO_FACTOR_REQUIRED && window.location.pathname !== TWO_FACTOR_SETUP_PATH) {
+      window.location.href = TWO_FACTOR_SETUP_PATH;
+    }
     throw new ApiError(body.error ?? `İstek başarısız (${res.status})`, res.status);
   }
   return (res.status === 204 ? undefined : await res.json()) as T;

@@ -140,6 +140,14 @@ beforeAll(async () => {
   });
   if (!res.ok) throw new Error(`Sign-in failed: ${res.status}`);
   cookie = res.headers.get("set-cookie")!.split(";")[0];
+  // Marked as set up after signing in (so no code step): the API refuses accounts without 2FA
+  // (TWO_FACTOR_REQUIRED) before any clinic check, which would make every call below pass trivially.
+  await db.update(schema.user).set({ twoFactorEnabled: true }).where(eq(schema.user.id, otherUserId));
+
+  // The other clinic's owner must reach their own data, or a 401/403 everywhere would hide leaks.
+  const { GET } = await import("@/app/api/team/route");
+  const own = await GET(new Request(`${ORIGIN}/api/team`, { headers: { cookie } }), undefined as never);
+  if (own.status !== 200) throw new Error(`The other clinic cannot read its own team: ${own.status}`);
 });
 
 afterAll(async () => {

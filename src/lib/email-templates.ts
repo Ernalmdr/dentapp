@@ -78,3 +78,13 @@ export function passwordResetEmail(p: { name: string; link: string; validMinutes
     text: `${lines.join("\n\n")}\n\n${p.link}\n\n${footer}`,
   };
 }
+
+export function twoFactorCodeEmail(p: { name: string; code: string; validMinutes: number }): RenderedEmail {
+  const lines = [`Merhaba ${p.name},`, `DentaSphere giriş kodunuz: ${p.code}`, `Kod ${p.validMinutes} dakika geçerlidir. Kimseyle paylaşmayın; DentaSphere ekibi bu kodu asla sormaz.`];
+  const footer = "Giriş yapmaya çalışan siz değilseniz şifrenizi hemen değiştirin.";
+  return {
+    subject: `DentaSphere giriş kodu: ${p.code}`,
+    html: layout("Giriş Kodu", lines, undefined, footer),
+    text: `${lines.join("\n\n")}\n\n${footer}`,
+  };
+}

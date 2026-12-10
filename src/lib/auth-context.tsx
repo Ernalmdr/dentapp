@@ -8,6 +8,8 @@ import { AuthUser, GUEST_USER, UserRecord, toAuthUser } from "./auth-data";
 export type { AuthUser } from "./auth-data";
 
 type Result = { ok: true } | { ok: false; error: string };
+/** After the password: signed in, or a second-factor code is needed (TWO_FACTOR_VERIFY_PATH). */
+type LoginResult = { ok: true; twoFactor?: { email: boolean } } | { ok: false; error: string };
 
 export interface RegisterInput extends Partial<AuthUser> {
   email: string;
@@ -37,7 +39,7 @@ interface AuthContextType {
   isProfileModalOpen: boolean;
   openProfileModal: () => void;
   closeProfileModal: () => void;
-  login: (email: string, password: string, rememberMe?: boolean) => Promise<Result>;
+  login: (email: string, password: string, rememberMe?: boolean) => Promise<LoginResult>;
   /** Signs out and sends the user to /login with the other doctor's email filled in. */
   switchUser: (targetUser: AuthUser) => Promise<void>;
   register: (data: RegisterInput) => Promise<Result>;
@@ -70,12 +72,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [isAuthenticated, session?.user.id, session?.session.activeOrganizationId]);
 
   const login: AuthContextType["login"] = async (email, password, rememberMe = true) => {
-    const { error } = await authClient.signIn.email({
+    const { data, error } = await authClient.signIn.email({
       email: email.trim().toLowerCase(),
       password,
       rememberMe,
     });
     if (error) return { ok: false, error: authErrorText(error, "E-posta veya şifre hatalı.") };
+    if (data && "twoFactorRedirect" in data && data.twoFactorRedirect) {
+      // Accounts with a confirmed authenticator app list "totp"; the others get an e-mailed code.
+      const methods = ("twoFactorMethods" in data ? data.twoFactorMethods : []) as string[];
+      return { ok: true, twoFactor: { email: !methods.includes("totp") } };
+    }
     await refetch();
     return { ok: true };
   };
