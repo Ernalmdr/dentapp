@@ -17,6 +17,8 @@ import {
 } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import { useModal } from "@/components/modals/ModalContext";
+import { checkInboxPath } from "@/lib/email-verification";
+import { invitationPath } from "@/lib/team";
 
 export default function RegisterPage() {
   return (
@@ -82,14 +84,7 @@ function RegisterForm() {
       return;
     }
 
-    showToast(
-      invitationId
-        ? `✓ Hoş geldiniz ${name.trim()}! Hesabınız oluşturuldu ve ${clinicName.trim()} kliniğine katıldınız.`
-        : `✓ Hoş geldiniz ${name.trim()}! Hesabınız ve kliniğiniz başarıyla oluşturuldu.`,
-      "success"
-    );
-    router.push("/");
-    router.refresh();
+    router.push(checkInboxPath(email.trim().toLowerCase(), invitationId ? invitationPath(invitationId) : "/"));
   };
 
   return (

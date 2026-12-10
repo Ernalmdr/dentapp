@@ -23,6 +23,8 @@ const ERROR_MESSAGES: Record<string, string> = {
   TWO_FACTOR_NOT_ENABLED: "Yedek kodlar yalnızca doğrulayıcı uygulama kullanan hesaplarda var.",
   OTP_HAS_EXPIRED: "Kodun süresi doldu. Yeni kod isteyin.",
   TOO_MANY_ATTEMPTS_REQUEST_NEW_CODE: "Çok fazla hatalı deneme. Yeni kod isteyin.",
+  EMAIL_NOT_VERIFIED: "E-posta adresiniz henüz doğrulanmadı. Size yeni bir doğrulama bağlantısı gönderdik.",
+  TOKEN_EXPIRED: "Bağlantının süresi dolmuş. Yeni bir bağlantı isteyin.",
   INVALID_TOKEN: "Bağlantının süresi dolmuş ya da daha önce kullanılmış. Yeni bir bağlantı isteyin.",
 };
 

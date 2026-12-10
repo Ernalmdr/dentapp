@@ -22,6 +22,7 @@ import { IS_LIVE } from "@/lib/app-mode";
 import { DEMO_EMAIL, DEMO_PASSWORD } from "@/lib/demo";
 import { TWO_FACTOR_VERIFY_PATH } from "@/lib/two-factor";
 import { safeNext } from "@/lib/public-routes";
+import { checkInboxPath } from "@/lib/email-verification";
 
 export default function LoginPage() {
   return (
@@ -45,13 +46,17 @@ function LoginForm() {
 
   const signIn = async (loginEmail: string, loginPassword: string) => {
     setLoading(true);
-    const result = await login(loginEmail, loginPassword, rememberMe);
+    const next = safeNext(searchParams.get("next"));
+    const result = await login(loginEmail, loginPassword, rememberMe, next);
     setLoading(false);
     if (!result.ok) {
+      if (result.unverified) {
+        router.push(checkInboxPath(loginEmail.trim().toLowerCase(), next));
+        return;
+      }
       showToast(result.error, "error");
       return;
     }
-    const next = safeNext(searchParams.get("next"));
     if (result.twoFactor) {
       router.push(`${TWO_FACTOR_VERIFY_PATH}?next=${encodeURIComponent(next)}${result.twoFactor.email ? "&yontem=eposta" : ""}`);
       return;

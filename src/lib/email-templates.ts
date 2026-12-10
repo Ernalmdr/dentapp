@@ -88,3 +88,16 @@ export function twoFactorCodeEmail(p: { name: string; code: string; validMinutes
     text: `${lines.join("\n\n")}\n\n${footer}`,
   };
 }
+
+export function emailVerificationEmail(p: { name: string; link: string; validHours: number }): RenderedEmail {
+  const lines = [
+    `Merhaba ${p.name},`,
+    `DentaSphere hesabınızı etkinleştirmek için e-posta adresinizi doğrulayın. Bağlantı ${p.validHours} saat geçerlidir.`,
+  ];
+  const footer = "Bu hesabı siz açmadıysanız e-postayı yok sayın; doğrulanmayan hesapla giriş yapılamaz.";
+  return {
+    subject: "DentaSphere e-posta doğrulama",
+    html: layout("E-posta Doğrulama", lines, { label: "E-postamı Doğrula", href: p.link }, footer),
+    text: `${lines.join("\n\n")}\n\n${p.link}\n\n${footer}`,
+  };
+}
