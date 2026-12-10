@@ -25,6 +25,7 @@ import { MAX_PRESCRIPTION_ITEMS } from "@/lib/prescription";
 import { usePrescriptions } from "@/lib/prescriptions-client";
 import { useClinicToday } from "@/lib/use-clinic-today";
 import { useModal } from "@/components/modals/ModalContext";
+import { maskTcNo } from "@/lib/mask";
 
 export default function PatientRecetePage() {
   return (
@@ -150,7 +151,7 @@ function PatientRecetePageContent() {
       extraInfo: {
         "Protokol No": protokolNo,
         "Endikasyon": shownIndication || "-",
-        "Hasta T.C.": patient.tcNo || "-",
+        "Hasta T.C.": maskTcNo(patient.tcNo) || "-",
         "Tesis": user.clinicName,
       },
     });

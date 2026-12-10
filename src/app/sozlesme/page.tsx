@@ -32,6 +32,7 @@ import {
   Calendar,
   Lock,
 } from "lucide-react";
+import { maskPhone, maskTcNo } from "@/lib/mask";
 
 export default function SozlesmePage() {
   const { showToast, openPrintPreview, openSmsModal } = useModal();
@@ -93,8 +94,8 @@ export default function SozlesmePage() {
       doctorName: c.doctorName,
       extraInfo: {
         "Sözleşme No": c.contractNo,
-        "T.C. Kimlik": c.patientTc,
-        "Telefon": c.patientPhone,
+        "T.C. Kimlik": maskTcNo(c.patientTc),
+        "Telefon": maskPhone(c.patientPhone),
         "Sözleşme Türü": c.contractType,
         "Yürürlük Durumu": c.status,
         "Garanti Süresi": c.warrantyPeriod || "Belirtilmedi",

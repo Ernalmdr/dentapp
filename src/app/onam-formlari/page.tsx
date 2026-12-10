@@ -30,6 +30,7 @@ import {
   FileText,
   RotateCcw,
 } from "lucide-react";
+import { maskPhone, maskTcNo } from "@/lib/mask";
 
 export default function OnamFormlariPage() {
   const { showToast, openPrintPreview, openSmsModal } = useModal();
@@ -91,8 +92,8 @@ export default function OnamFormlariPage() {
       doctorName: form.doctorName,
       extraInfo: {
         "Protokol No": form.protocolNo,
-        "T.C. Kimlik": form.patientTc,
-        "Telefon": form.patientPhone,
+        "T.C. Kimlik": maskTcNo(form.patientTc),
+        "Telefon": maskPhone(form.patientPhone),
         "Tedavi Branşı": form.treatmentCategory,
         "Risk Seviyesi": form.riskLevel,
         "Onay Durumu": form.status,
