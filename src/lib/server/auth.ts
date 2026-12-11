@@ -40,15 +40,17 @@ async function membershipCount(userId: string) {
  * Sign-up is open for the very first account (the first clinic owner), for
  * people with a pending clinic invitation, and for everyone only when
  * AUTH_ALLOW_SIGNUP=true. Patient data should not be reachable by anyone who
- * finds the /register page.
+ * finds the /register page: new clinics are opened by the operator (npm run db:create-clinic).
  */
 async function assertSignupAllowed(email: string) {
   if (process.env.AUTH_ALLOW_SIGNUP === "true") return;
   if (await hasPendingInvitation(email)) return;
   const [{ value }] = await db.select({ value: count() }).from(schema.user);
   if (value > 0) {
-    throw new APIError("FORBIDDEN", {
+    // Not 403: with e-mail verification on, Better Auth turns a 403 here into a fake "check your inbox" reply.
+    throw new APIError("BAD_REQUEST", {
       message: "Yeni hesap oluşturma kapalı. Klinik yöneticinizden davet isteyin.",
+      code: "SIGNUP_CLOSED",
     });
   }
 }
