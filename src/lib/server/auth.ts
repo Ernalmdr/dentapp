@@ -9,10 +9,11 @@ import { db, schema } from "@/db";
 import { toTrDate } from "@/lib/calendar-week";
 import { IS_LIVE } from "@/lib/app-mode";
 import { DEMO_EMAIL, isDemoClinicSlug } from "@/lib/demo";
-import { invitationEmail, passwordResetEmail, twoFactorCodeEmail } from "@/lib/email-templates";
+import { emailVerificationEmail, invitationEmail, passwordResetEmail, twoFactorCodeEmail } from "@/lib/email-templates";
+import { clinicSlug } from "@/lib/clinic-slug";
 import { ROLE_LABELS, ac, isClinicRole, roles } from "@/lib/permissions";
 import { invitationPath } from "@/lib/team";
-import { appUrl, sendEmail } from "./email";
+import { appUrl, emailEnabled, sendEmail } from "./email";
 import { resetTreatments } from "./treatments";
 
 async function hasPendingInvitation(email: string) {
@@ -39,15 +40,17 @@ async function membershipCount(userId: string) {
  * Sign-up is open for the very first account (the first clinic owner), for
  * people with a pending clinic invitation, and for everyone only when
  * AUTH_ALLOW_SIGNUP=true. Patient data should not be reachable by anyone who
- * finds the /register page.
+ * finds the /register page: new clinics are opened by the operator (npm run db:create-clinic).
  */
 async function assertSignupAllowed(email: string) {
   if (process.env.AUTH_ALLOW_SIGNUP === "true") return;
   if (await hasPendingInvitation(email)) return;
   const [{ value }] = await db.select({ value: count() }).from(schema.user);
   if (value > 0) {
-    throw new APIError("FORBIDDEN", {
+    // Not 403: with e-mail verification on, Better Auth turns a 403 here into a fake "check your inbox" reply.
+    throw new APIError("BAD_REQUEST", {
       message: "Yeni hesap oluşturma kapalı. Klinik yöneticinizden davet isteyin.",
+      code: "SIGNUP_CLOSED",
     });
   }
 }
@@ -66,6 +69,23 @@ async function usesAuthenticatorApp(userId: string) {
     .where(and(eq(schema.twoFactor.userId, userId), eq(schema.twoFactor.verified, true)))
     .limit(1);
   return Boolean(row);
+}
+
+/** How long an e-mail verification link stays valid. */
+const VERIFY_EMAIL_HOURS = 24;
+
+/** Longest clinic name accepted at sign-up (the clinic can be renamed later). */
+const MAX_CLINIC_NAME = 120;
+
+/**
+ * Opens the clinic named at sign-up, once the owner's e-mail is verified, so unverified sign-ups
+ * never create clinics. Invited staff have no pending name and join their clinic instead.
+ */
+async function openPendingClinic(user: { id: string; pendingClinicName?: string | null }) {
+  const name = user.pendingClinicName?.trim();
+  if (!name || (await membershipCount(user.id)) > 0) return;
+  await auth.api.createOrganization({ body: { name, slug: clinicSlug(name), userId: user.id } });
+  await db.update(schema.user).set({ pendingClinicName: null }).where(eq(schema.user.id, user.id));
 }
 
 /** How long a password reset link stays valid. */
@@ -102,6 +122,8 @@ export const auth = betterAuth({
   emailAndPassword: {
     enabled: true,
     minPasswordLength: 8,
+    // No session until the address is proven; signing in unverified re-sends the link.
+    requireEmailVerification: true,
     resetPasswordTokenExpiresIn: RESET_PASSWORD_MINUTES * 60,
     // A reset signs out every device, in case the old password was stolen.
     revokeSessionsOnPasswordReset: true,
@@ -109,6 +131,21 @@ export const auth = betterAuth({
       const link = `${appUrl(request)}${RESET_PASSWORD_PATH}?token=${encodeURIComponent(token)}`;
       const mail = passwordResetEmail({ name: user.name, link, validMinutes: RESET_PASSWORD_MINUTES });
       await sendEmail({ to: { email: user.email, name: user.name }, ...mail, tags: ["sifre-sifirlama"] });
+    },
+  },
+  emailVerification: {
+    sendOnSignIn: true,
+    autoSignInAfterVerification: true,
+    expiresIn: VERIFY_EMAIL_HOURS * 60 * 60,
+    sendVerificationEmail: async ({ user, url }) => {
+      // Without Brevo (local, previews) the link goes to the server log so sign-up can still be tested.
+      // A live deployment never logs it: it must have e-mail set up.
+      if (!emailEnabled() && !IS_LIVE) console.info("[email] Verification link for", user.email, url);
+      const mail = emailVerificationEmail({ name: user.name, link: url, validHours: VERIFY_EMAIL_HOURS });
+      await sendEmail({ to: { email: user.email, name: user.name }, ...mail, tags: ["eposta-dogrulama"] });
+    },
+    afterEmailVerification: async (user) => {
+      await openPendingClinic(user as { id: string; pendingClinicName?: string | null });
     },
   },
   // Counted in the database: on Vercel each function instance would keep its own in-memory count,
@@ -124,6 +161,7 @@ export const auth = betterAuth({
       "/request-password-reset": { window: 15 * 60, max: 3 },
       "/reset-password": { window: 15 * 60, max: 5 },
       "/change-password": { window: 15 * 60, max: 5 },
+      "/send-verification-email": { window: 15 * 60, max: 3 },
     },
   },
   session: {
@@ -135,6 +173,7 @@ export const auth = betterAuth({
       title: { type: "string", required: false, defaultValue: "Diş Hekimi" },
       specialty: { type: "string", required: false },
       phone: { type: "string", required: false },
+      pendingClinicName: { type: "string", required: false, returned: false },
     },
   },
   hooks: {
@@ -158,7 +197,8 @@ export const auth = betterAuth({
       create: {
         before: async (data) => {
           await assertSignupAllowed(data.email);
-          return { data };
+          const pendingClinicName = typeof data.pendingClinicName === "string" ? data.pendingClinicName.trim().slice(0, MAX_CLINIC_NAME) : null;
+          return { data: { ...data, pendingClinicName: pendingClinicName || null } };
         },
       },
     },
