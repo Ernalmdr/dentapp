@@ -4,12 +4,15 @@ import React, { createContext, useContext, useEffect, useMemo, useState } from "
 import { authClient, authErrorText } from "./auth-client";
 import { api } from "./api-client";
 import { AuthUser, GUEST_USER, UserRecord, toAuthUser } from "./auth-data";
+import { verifiedRedirect } from "./email-verification";
+import { invitationPath } from "./team";
 
 export type { AuthUser } from "./auth-data";
 
 type Result = { ok: true } | { ok: false; error: string };
 /** After the password: signed in, or a second-factor code is needed (TWO_FACTOR_VERIFY_PATH). */
-type LoginResult = { ok: true; twoFactor?: { email: boolean } } | { ok: false; error: string };
+/** `unverified`: the e-mail is not verified yet; a new link was sent. */
+type LoginResult = { ok: true; twoFactor?: { email: boolean } } | { ok: false; error: string; unverified?: boolean };
 
 export interface RegisterInput extends Partial<AuthUser> {
   email: string;
@@ -18,17 +21,6 @@ export interface RegisterInput extends Partial<AuthUser> {
   /** Joins that clinic instead of opening a new one named `clinicName`. */
   invitationId?: string;
 }
-
-// Unique, URL-safe clinic slug; the name itself stays editable.
-const clinicSlug = (name: string) =>
-  `${name
-    .toLocaleLowerCase("tr")
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/ı/g, "i")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "")
-    .slice(0, 40)}-${crypto.randomUUID().slice(0, 6)}`;
 
 interface AuthContextType {
   user: AuthUser;
@@ -39,9 +31,11 @@ interface AuthContextType {
   isProfileModalOpen: boolean;
   openProfileModal: () => void;
   closeProfileModal: () => void;
-  login: (email: string, password: string, rememberMe?: boolean) => Promise<LoginResult>;
+  /** `next`: where to continue after sign-in, also after verifying the e-mail if that is still needed. */
+  login: (email: string, password: string, rememberMe?: boolean, next?: string) => Promise<LoginResult>;
   /** Signs out and sends the user to /login with the other doctor's email filled in. */
   switchUser: (targetUser: AuthUser) => Promise<void>;
+  /** Opens the account; it can be used once the e-mailed link is clicked (see VERIFY_EMAIL_PATH). */
   register: (data: RegisterInput) => Promise<Result>;
   updateDoctorProfile: (updated: Partial<AuthUser>) => Promise<Result>;
   logout: () => Promise<void>;
@@ -71,13 +65,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     loadStaff();
   }, [isAuthenticated, session?.user.id, session?.session.activeOrganizationId]);
 
-  const login: AuthContextType["login"] = async (email, password, rememberMe = true) => {
+  const login: AuthContextType["login"] = async (email, password, rememberMe = true, next = "/") => {
     const { data, error } = await authClient.signIn.email({
       email: email.trim().toLowerCase(),
       password,
       rememberMe,
+      callbackURL: verifiedRedirect(next),
     });
-    if (error) return { ok: false, error: authErrorText(error, "E-posta veya şifre hatalı.") };
+    if (error) {
+      return {
+        ok: false,
+        error: authErrorText(error, "E-posta veya şifre hatalı."),
+        unverified: error.code === "EMAIL_NOT_VERIFIED",
+      };
+    }
     if (data && "twoFactorRedirect" in data && data.twoFactorRedirect) {
       // Accounts with a confirmed authenticator app list "totp"; the others get an e-mailed code.
       const methods = ("twoFactorMethods" in data ? data.twoFactorMethods : []) as string[];
@@ -88,6 +89,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const register: AuthContextType["register"] = async (data) => {
+    // The clinic is opened on the server once the e-mail is verified; invited staff join theirs instead.
     const { error } = await authClient.signUp.email({
       email: data.email.trim().toLowerCase(),
       password: data.password,
@@ -95,15 +97,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       title: data.title?.trim() || "Diş Hekimi",
       specialty: data.specialty?.trim() || undefined,
       phone: data.phone?.trim() || undefined,
+      pendingClinicName: data.invitationId ? undefined : data.clinicName?.trim() || "DentaSphere Kliniği",
+      callbackURL: verifiedRedirect(data.invitationId ? invitationPath(data.invitationId) : "/"),
     });
     if (error) return { ok: false, error: authErrorText(error, "Kayıt oluşturulamadı.") };
-
-    const clinicName = data.clinicName?.trim() || "DentaSphere Kliniği";
-    const joined = data.invitationId
-      ? await authClient.organization.acceptInvitation({ invitationId: data.invitationId })
-      : await authClient.organization.create({ name: clinicName, slug: clinicSlug(clinicName) });
-    if (joined.error) return { ok: false, error: authErrorText(joined.error, "Klinik oluşturulamadı.") };
-    await refetch();
     return { ok: true };
   };
 
