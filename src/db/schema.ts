@@ -33,6 +33,8 @@ export const user = pgTable("user", {
   title: text("title").notNull().default("Diş Hekimi"),
   specialty: text("specialty"),
   phone: text("phone"),
+  // Clinic name typed at sign-up; the clinic is opened once the e-mail is verified, then this is cleared.
+  pendingClinicName: text("pending_clinic_name"),
   // Better Auth twoFactor plugin; required for every account except the shared demo.
   twoFactorEnabled: boolean("two_factor_enabled").notNull().default(false),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),

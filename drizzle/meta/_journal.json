@@ -131,8 +131,15 @@
     {
       "idx": 18,
       "version": "7",
-      "when": 1796945366678,
-      "tag": "0018_audit_log_append_only",
+      "when": 1796945273289,
+      "tag": "0018_email_verification",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1797276792632,
+      "tag": "0019_audit_log_append_only",
       "breakpoints": true
     }
   ]

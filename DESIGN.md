@@ -126,6 +126,10 @@ Etiket: `text-xs font-semibold text-text-secondary`, alanın üstünde, `mb-1`. 
 - Başlık `font-serif text-lg font-bold`, sağ üstte `X` kapatma ikonu; altta sağa yaslı `İptal` (hayalet) + birincil buton.
 - Global modallar `ModalContext` üzerinden açılır ve `layout.tsx`'e eklenir; sayfa içinde kopya modal state'i kurulmaz.
 
+**Yükleme**: veri gelene kadar `Skeleton` / `SkeletonLines` / `PageSkeleton` (`src/components/ui/Skeleton.tsx`) gösterilir; düz "Yükleniyor..." yazısı ya da boş liste/0 gösterilmez. Düğme içinde bekleme metni ("Kaydediliyor...") kullanılabilir.
+
+**Tam sayfa durumları** (404, beklenmeyen hata, yetki yok): `StatusPage` (`src/components/ui/StatusPage.tsx`). Hata için `tone="danger"`. Link olarak verilen butonlar `button-styles.ts` içindeki `primaryButton` / `softButton` sınıflarını kullanır.
+
 **Bildirim**: geri bildirim için yalnızca `showToast(mesaj, "success" | "info" | "error")` (`ModalContext`). `alert()` / `confirm()` kullanılmaz.
 
 ## 6. Yerleşim

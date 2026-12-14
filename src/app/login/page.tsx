@@ -22,6 +22,13 @@ import { IS_LIVE } from "@/lib/app-mode";
 import { DEMO_EMAIL, DEMO_PASSWORD } from "@/lib/demo";
 import { TWO_FACTOR_VERIFY_PATH } from "@/lib/two-factor";
 import { safeNext } from "@/lib/public-routes";
+import { checkInboxPath } from "@/lib/email-verification";
+
+/** Why the user landed here signed out (`?reason=`), shown above the form. */
+const SIGN_OUT_NOTICES: Partial<Record<string, string>> = {
+  idle: "Uzun süre işlem yapılmadığı için güvenlik amacıyla oturumunuz kapatıldı.",
+  expired: "Oturumunuzun süresi doldu. Tekrar giriş yaptığınızda kaldığınız sayfaya döneceksiniz.",
+};
 
 export default function LoginPage() {
   return (
@@ -38,6 +45,8 @@ function LoginForm() {
   const { showToast } = useModal();
 
   const [email, setEmail] = useState(searchParams.get("email") ?? "");
+  const reason = searchParams.get("reason") ?? "";
+  const signOutNotice = Object.hasOwn(SIGN_OUT_NOTICES, reason) ? SIGN_OUT_NOTICES[reason] : undefined;
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
@@ -45,13 +54,17 @@ function LoginForm() {
 
   const signIn = async (loginEmail: string, loginPassword: string) => {
     setLoading(true);
-    const result = await login(loginEmail, loginPassword, rememberMe);
+    const next = safeNext(searchParams.get("next"));
+    const result = await login(loginEmail, loginPassword, rememberMe, next);
     setLoading(false);
     if (!result.ok) {
+      if (result.unverified) {
+        router.push(checkInboxPath(loginEmail.trim().toLowerCase(), next));
+        return;
+      }
       showToast(result.error, "error");
       return;
     }
-    const next = safeNext(searchParams.get("next"));
     if (result.twoFactor) {
       router.push(`${TWO_FACTOR_VERIFY_PATH}?next=${encodeURIComponent(next)}${result.twoFactor.email ? "&yontem=eposta" : ""}`);
       return;
@@ -153,9 +166,9 @@ function LoginForm() {
             </p>
           </div>
 
-          {searchParams.get("reason") === "idle" && (
+          {signOutNotice && (
             <p className="rounded-xl border border-neutral-border bg-status-warning-bg px-3.5 py-2.5 text-xs text-status-warning-text">
-              Uzun süre işlem yapılmadığı için güvenlik amacıyla oturumunuz kapatıldı.
+              {signOutNotice}
             </p>
           )}
 
