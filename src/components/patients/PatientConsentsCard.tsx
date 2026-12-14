@@ -4,6 +4,7 @@ import { useState } from "react";
 import { downloadFromApi } from "@/lib/download";
 import { Download, FileCheck2, Printer } from "lucide-react";
 import { useModal } from "@/components/modals/ModalContext";
+import { SkeletonLines } from "@/components/ui/Skeleton";
 import { SettingsToggleRow } from "@/components/settings/SettingsUI";
 import { useAuth } from "@/lib/auth-context";
 import { CONSENT_LABELS, CONSENT_PURPOSES, NOTICE, type ConsentRecordPurpose } from "@/lib/consents";
@@ -77,7 +78,7 @@ export function PatientConsentsCard({ patientId, patientName }: { patientId: str
       </div>
 
       {!consents ? (
-        <p className="py-3 text-xs text-text-secondary">Yükleniyor...</p>
+        <SkeletonLines rows={4} className="py-3" />
       ) : (
         <>
           <div className="border-b border-neutral-grid py-3">
