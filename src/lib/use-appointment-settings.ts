@@ -1,0 +1,33 @@
+"use client";
+
+import { useMemo } from "react";
+import { buildTimeSlots, minutesFrom } from "./appointment-slots";
+import { useClinicSettings } from "./settings-client";
+import { DEFAULT_SETTINGS } from "./settings-types";
+
+/** The calendar's slots, default duration and appointment types from the clinic settings. */
+export function useAppointmentSettings() {
+  const { settings } = useClinicSettings();
+  const appointments = settings?.appointments ?? DEFAULT_SETTINGS.appointments;
+  const clinic = settings?.clinic ?? DEFAULT_SETTINGS.clinic;
+
+  const timeSlots = useMemo(
+    () =>
+      buildTimeSlots({
+        dayStart: appointments.dayStart,
+        dayEnd: appointments.dayEnd,
+        intervalMinutes: minutesFrom(appointments.calendarInterval, 30),
+        lunchStart: clinic.lunchStart,
+        lunchEnd: clinic.lunchEnd,
+      }),
+    [appointments.dayStart, appointments.dayEnd, appointments.calendarInterval, clinic.lunchStart, clinic.lunchEnd],
+  );
+
+  return {
+    loaded: settings !== null,
+    timeSlots,
+    defaultDuration: minutesFrom(appointments.defaultDuration, 30),
+    appointmentTypes: appointments.appointmentTypes,
+    calendarView: appointments.calendarView,
+  };
+}
