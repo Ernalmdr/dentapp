@@ -38,6 +38,8 @@ export const CLINIC_EXPORT: Record<ExportModule, Record<string, Section>> = {
   },
   billing: {
     tahsilatlar: { table: s.payments },
+    odemePlanlari: { table: s.paymentPlans },
+    odemePlanTaksitleri: { table: s.paymentPlanInstallments },
     faturalar: { table: s.invoices },
     faturaKalemleri: { table: s.invoiceItems, parent: s.invoices, column: s.invoiceItems.invoiceId },
     giderler: { table: s.expenses },
