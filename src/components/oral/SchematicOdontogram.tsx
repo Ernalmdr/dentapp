@@ -357,7 +357,7 @@ export default function SchematicOdontogram({
             Şematik Klinik Blok Odontogramı
           </span>
           <span className="text-[11px] text-text-secondary">
-            (4 Kadran & PPD/Mobilite)
+            (4 Kadran, tedavi kayıtlarından)
           </span>
         </div>
 
@@ -498,8 +498,9 @@ export default function SchematicOdontogram({
                           </div>
                         </div>
 
-                        {/* Middle: Status Badge */}
-                        <div className="my-1">
+                        {/* Middle: Status Badge (none for a tooth without records) */}
+                        <div className="my-1 min-h-[22px]">
+                          {data.status !== "kayit_yok" && (
                           <span
                             className={cn(
                               "inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-semibold border",
@@ -519,6 +520,7 @@ export default function SchematicOdontogram({
                             />
                             {statusConf.label}
                           </span>
+                          )}
                         </div>
 
                         {/* Clinical Diagnosis Tags */}
