@@ -1,4 +1,5 @@
 import type { CalendarAppointment } from "./appointments-data";
+import { slotOf } from "./appointment-slots";
 import { DAY_KEYS, addDays, startOfClinicWeekFor, toDayAndTime } from "./calendar-week";
 
 /**
@@ -13,8 +14,6 @@ export const MONTH_NAMES = [
 
 /** The calendar's working week: Monday to Saturday. */
 export const DAY_LABELS = ["Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi"];
-
-export const TIME_SLOTS = ["09:00", "09:45", "10:30", "11:15", "12:00", "13:30", "14:15", "15:00", "15:45", "16:30"];
 
 export const ALL_DENTISTS = "Tüm Hekimler";
 export const ALL_STATUSES = "Tümü";
@@ -145,21 +144,14 @@ export function getDayAppointments(appointments: CalendarAppointment[], dayKey: 
   return appointments.filter((a) => a.day === dayKey);
 }
 
-/** The appointment drawn in a week/day grid slot (first match wins). */
-export function getSlotAppointment(
-  appointments: CalendarAppointment[],
-  dayKey: string,
-  time: string
-): CalendarAppointment | undefined {
-  return appointments.find((a) => a.day === dayKey && a.time === time);
-}
-
+/** Every appointment drawn in a week/day grid slot (see slotOf in appointment-slots.ts). */
 export function getSlotAppointments(
   appointments: CalendarAppointment[],
   dayKey: string,
-  time: string
+  time: string,
+  slots: string[]
 ): CalendarAppointment[] {
-  return appointments.filter((a) => a.day === dayKey && a.time === time);
+  return appointments.filter((a) => a.day === dayKey && slotOf(a.time, slots) === time);
 }
 
 /** Moves the day view by `delta` days, wrapping around the working week. */

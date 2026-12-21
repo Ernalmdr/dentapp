@@ -5,7 +5,6 @@ import { DAY_KEYS, addDays, startOfClinicWeekFor } from "@/lib/calendar-week";
 import {
   ALL_DENTISTS,
   ALL_STATUSES,
-  TIME_SLOTS,
   buildMonthGrid,
   calendarWeekStartFor,
   buildWeekDays,
@@ -14,7 +13,6 @@ import {
   getMonthCellAppointments,
   getMonthDate,
   getMonthLabel,
-  getSlotAppointment,
   getSlotAppointments,
   getWeekDay,
   shiftDay,
@@ -97,24 +95,16 @@ describe("week view", () => {
     expect(week.some((d) => d.isToday)).toBe(false); // Sunday has no column
   });
 
-  it("has ascending, unique time slots", () => {
-    expect(new Set(TIME_SLOTS).size).toBe(TIME_SLOTS.length);
-    expect([...TIME_SLOTS].sort()).toEqual(TIME_SLOTS);
-  });
-
-  it("puts the first matching appointment in a slot", () => {
-    expect(getSlotAppointment(sample, "Per", "10:30")?.id).toBe("a");
-    expect(getSlotAppointment(sample, "Per", "12:00")).toBeUndefined();
-  });
-
-  it("can list every appointment that shares a slot", () => {
-    expect(getSlotAppointments(sample, "Per", "10:30").map((a) => a.id)).toEqual(["a", "d"]);
+  it("lists every appointment that falls in a slot", () => {
+    const slots = ["09:00", "10:00", "11:00", "12:00"];
+    expect(getSlotAppointments(sample, "Per", "10:00", slots).map((a) => a.id)).toEqual(["a", "d"]);
+    expect(getSlotAppointments(sample, "Per", "12:00", slots)).toEqual([]);
   });
 
   it("places every seeded appointment on a working day and a time slot", () => {
     for (const a of initialAppointmentsList) {
       expect(thisWeek.map((d) => d.key)).toContain(a.day);
-      expect(TIME_SLOTS).toContain(a.time);
+      expect(a.time).toMatch(/^\d{2}:\d{2}$/);
     }
   });
 });

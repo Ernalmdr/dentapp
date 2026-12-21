@@ -30,7 +30,6 @@ import {
 } from "@/lib/appointments-data";
 import { addDays } from "@/lib/calendar-week";
 import {
-  TIME_SLOTS,
   buildWeekDays,
   weekRangeLabel,
   filterAppointments,
@@ -40,8 +39,11 @@ import {
   shiftDay,
   getWeekDay,
   calendarWeekStartFor,
+  getSlotAppointments,
 } from "@/lib/calendar";
 import { useClinicToday, type ClinicToday } from "@/lib/use-clinic-today";
+import { useDepsChanged } from "@/lib/use-deps-changed";
+import { useAppointmentSettings } from "@/lib/use-appointment-settings";
 import StaffSelect from "@/components/ui/StaffSelect";
 import { useAuth } from "@/lib/auth-context";
 
@@ -77,7 +79,7 @@ function RandevularCalendar({ today }: { today: ClinicToday }) {
   // Create appointment modal state
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [createPatient, setCreatePatient] = useState("");
-  const [createTreatment, setCreateTreatment] = useState("Kontrol & Muayene");
+  const [createTreatment, setCreateTreatment] = useState("");
   const [createDentist, setCreateDentist] = useState("");
   const [createTime, setCreateTime] = useState("10:30");
   const [createDay, setCreateDay] = useState("Per");
@@ -114,7 +116,14 @@ function RandevularCalendar({ today }: { today: ClinicToday }) {
   const weekYear = days[0].iso.slice(0, 4);
   const currentWeek = weekRangeLabel(days);
 
-  const timeSlots = TIME_SLOTS;
+  const { loaded, timeSlots, defaultDuration, appointmentTypes, calendarView } = useAppointmentSettings();
+  // Open on the clinic's default view (Ayarlar > Randevu Ayarları) once the settings arrive.
+  if (useDepsChanged([loaded]) && loaded) {
+    setDesktopViewMode(calendarView === "Gün" ? "day" : calendarView === "Ay" ? "month" : "week");
+  }
+  const inSlot = (dayKey: string, time: string) => getSlotAppointments(filtered, dayKey, time, timeSlots);
+  const durationFor = (treatment: string) =>
+    appointmentTypes.find((t) => t.name === treatment)?.duration ?? defaultDuration;
 
   // Exact Figma Event Colors
   const getAppointmentCardClasses = (status: string) => {
@@ -236,7 +245,7 @@ function RandevularCalendar({ today }: { today: ClinicToday }) {
 
   const handleOpenSlotCreate = (dayKey: string, time: string) => {
     setCreatePatient("");
-    setCreateTreatment("Kontrol & Muayene");
+    setCreateTreatment(appointmentTypes[0]?.name ?? "Kontrol");
     setCreateDentist("");
     setCreateDay(dayKey);
     setCreateTime(time);
@@ -254,6 +263,7 @@ function RandevularCalendar({ today }: { today: ClinicToday }) {
         patientName: createPatient.trim(),
         dentist: createDentist || user.name,
         treatment: createTreatment,
+        durationMinutes: durationFor(createTreatment),
         // Exact instant in the displayed week (clinic time is UTC+3)
         startsAt: dayIso ? `${dayIso}T${createTime}:00+03:00` : undefined,
         day: createDay,
@@ -541,7 +551,7 @@ function RandevularCalendar({ today }: { today: ClinicToday }) {
             {/* Altta seçili günün dikey saat ajandası */}
             <div className="flex flex-col gap-2 rounded-2xl p-3 bg-neutral-surface border border-neutral-border">
               {timeSlots.map((time) => {
-                const appointment = filtered.find((a) => a.day === mobileDay && a.time === time);
+                const slotApts = inSlot(mobileDay, time);
 
                 return (
                   <div key={time} className="flex items-start gap-3 py-1">
@@ -554,29 +564,34 @@ function RandevularCalendar({ today }: { today: ClinicToday }) {
 
                     {/* Sağ tarafta o saate ait randevu kartı veya boş saat dilimi */}
                     <div className="flex-1 min-w-0">
-                      {appointment ? (
-                        <div
-                          onClick={() => handleOpenSelected(appointment)}
-                          className={`p-3 rounded-xl shadow-2xs border transition-all cursor-pointer hover:shadow-md ${getAppointmentCardClasses(
-                            appointment.status
-                          )}`}
-                        >
-                          <div className="flex items-center justify-between gap-2 mb-1">
-                            <span className="font-bold text-xs truncate">
-                              {appointment.patientName}
-                            </span>
-                            {renderStatusBadge(appointment.status)}
-                          </div>
-                          <p className="text-xs font-medium opacity-90 truncate">
-                            {appointment.treatment}
-                          </p>
-                          <div className="flex items-center justify-between mt-2 pt-1.5 border-t border-sidebar-img-dark/10 dark:border-green-50/10 text-[11px] opacity-80">
-                            <span className="flex items-center gap-1 font-semibold">
-                              <User className="h-3 w-3" />
-                              {appointment.dentist}
-                            </span>
-                            <span className="font-mono text-[10px]">{appointment.time}</span>
-                          </div>
+                      {slotApts.length > 0 ? (
+                        <div className="flex h-full flex-col gap-1">
+                          {slotApts.map((appointment) => (
+                            <div
+                              key={appointment.id}
+                              onClick={() => handleOpenSelected(appointment)}
+                              className={`p-3 rounded-xl shadow-2xs border transition-all cursor-pointer hover:shadow-md ${getAppointmentCardClasses(
+                                appointment.status
+                              )}`}
+                            >
+                              <div className="flex items-center justify-between gap-2 mb-1">
+                                <span className="font-bold text-xs truncate">
+                                  {appointment.patientName}
+                                </span>
+                                {renderStatusBadge(appointment.status)}
+                              </div>
+                              <p className="text-xs font-medium opacity-90 truncate">
+                                {appointment.treatment}
+                              </p>
+                              <div className="flex items-center justify-between mt-2 pt-1.5 border-t border-sidebar-img-dark/10 dark:border-green-50/10 text-[11px] opacity-80">
+                                <span className="flex items-center gap-1 font-semibold">
+                                  <User className="h-3 w-3" />
+                                  {appointment.dentist}
+                                </span>
+                                <span className="font-mono text-[10px]">{appointment.time}</span>
+                              </div>
+                            </div>
+                          ))}
                         </div>
                       ) : (
                         <button
@@ -659,41 +674,46 @@ function RandevularCalendar({ today }: { today: ClinicToday }) {
 
                     {/* Days Columns */}
                     {days.map((day) => {
-                      const appointment = filtered.find((a) => a.day === day.key && a.time === time);
+                      const slotApts = inSlot(day.key, time);
 
                       return (
                         <div
                           key={day.key}
-                          onClick={() => !appointment && handleOpenSlotCreate(day.key, time)}
+                          onClick={() => slotApts.length === 0 && handleOpenSlotCreate(day.key, time)}
                           className={`p-1 transition-colors relative group border-r border-neutral-grid ${
                             day.isToday
                               ? "bg-[rgba(221,235,216,0.15)] dark:bg-[rgba(31,51,39,0.2)]"
                               : "bg-transparent"
                           }`}
                         >
-                          {appointment ? (
-                            <div
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                handleOpenSelected(appointment);
-                              }}
-                              className={`h-full p-2 rounded-xl shadow-2xs flex flex-col justify-between cursor-pointer hover:shadow-md transition-all border ${getAppointmentCardClasses(
-                                appointment.status
-                              )}`}
-                            >
-                              <div>
-                                <div className="flex items-center justify-between gap-1 mb-1">
-                                  <p className="text-[11px] font-bold leading-tight truncate">
-                                    {appointment.patientName}
-                                  </p>
+                          {slotApts.length > 0 ? (
+                            <div className="flex h-full flex-col gap-1">
+                              {slotApts.map((appointment) => (
+                                <div
+                                  key={appointment.id}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    handleOpenSelected(appointment);
+                                  }}
+                                  className={`flex-1 p-2 rounded-xl shadow-2xs flex flex-col justify-between cursor-pointer hover:shadow-md transition-all border ${getAppointmentCardClasses(
+                                    appointment.status
+                                  )}`}
+                                >
+                                  <div>
+                                    <div className="flex items-center justify-between gap-1 mb-1">
+                                      <p className="text-[11px] font-bold leading-tight truncate">
+                                        {appointment.patientName}
+                                      </p>
+                                    </div>
+                                    <p className="text-[10px] opacity-85 leading-tight truncate font-medium">
+                                      {appointment.treatment}
+                                    </p>
+                                  </div>
+                                  <span className="text-[9px] font-semibold opacity-75 mt-1">
+                                    {appointment.dentist.split(" ")[1]}
+                                  </span>
                                 </div>
-                                <p className="text-[10px] opacity-85 leading-tight truncate font-medium">
-                                  {appointment.treatment}
-                                </p>
-                              </div>
-                              <span className="text-[9px] font-semibold opacity-75 mt-1">
-                                {appointment.dentist.split(" ")[1]}
-                              </span>
+                              ))}
                             </div>
                           ) : (
                             <div className="h-full w-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity rounded-lg hover:bg-neutral-bg cursor-pointer">
@@ -771,42 +791,47 @@ function RandevularCalendar({ today }: { today: ClinicToday }) {
 
                 {/* Days Columns */}
                 {days.map((day) => {
-                  const appointment = filtered.find((a) => a.day === day.key && a.time === time);
+                  const slotApts = inSlot(day.key, time);
 
                   return (
                     <div
                       key={day.key}
-                      onClick={() => !appointment && handleOpenSlotCreate(day.key, time)}
+                      onClick={() => slotApts.length === 0 && handleOpenSlotCreate(day.key, time)}
                       className={`p-1.5 transition-colors relative group border-r border-neutral-grid ${
                         day.isToday
                           ? "bg-[rgba(221,235,216,0.15)] dark:bg-[rgba(31,51,39,0.2)]"
                           : "bg-transparent"
                       }`}
                     >
-                      {appointment ? (
-                        <div
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleOpenSelected(appointment);
-                          }}
-                          className={`h-full p-2.5 rounded-xl shadow-2xs flex flex-col justify-between cursor-pointer hover:shadow-md transition-all border ${getAppointmentCardClasses(
-                            appointment.status
-                          )}`}
-                        >
-                          <div>
-                            <div className="flex items-center justify-between gap-1 mb-1">
-                              <p className="text-xs font-bold leading-tight truncate">
-                                {appointment.patientName}
-                              </p>
-                              {renderStatusBadge(appointment.status)}
+                      {slotApts.length > 0 ? (
+                        <div className="flex h-full flex-col gap-1">
+                          {slotApts.map((appointment) => (
+                            <div
+                              key={appointment.id}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleOpenSelected(appointment);
+                              }}
+                              className={`flex-1 p-2.5 rounded-xl shadow-2xs flex flex-col justify-between cursor-pointer hover:shadow-md transition-all border ${getAppointmentCardClasses(
+                                appointment.status
+                              )}`}
+                            >
+                              <div>
+                                <div className="flex items-center justify-between gap-1 mb-1">
+                                  <p className="text-xs font-bold leading-tight truncate">
+                                    {appointment.patientName}
+                                  </p>
+                                  {renderStatusBadge(appointment.status)}
+                                </div>
+                                <p className="text-[11px] opacity-85 leading-tight truncate font-medium">
+                                  {appointment.treatment}
+                                </p>
+                              </div>
+                              <span className="text-[10px] font-semibold opacity-75 mt-1">
+                                {appointment.dentist.split(" ")[1]}
+                              </span>
                             </div>
-                            <p className="text-[11px] opacity-85 leading-tight truncate font-medium">
-                              {appointment.treatment}
-                            </p>
-                          </div>
-                          <span className="text-[10px] font-semibold opacity-75 mt-1">
-                            {appointment.dentist.split(" ")[1]}
-                          </span>
+                          ))}
                         </div>
                       ) : (
                         <div className="h-full w-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity rounded-lg hover:bg-neutral-bg cursor-pointer">
@@ -979,7 +1004,7 @@ function RandevularCalendar({ today }: { today: ClinicToday }) {
 
             <div className="divide-y divide-neutral-grid">
               {timeSlots.map((time) => {
-                const slotApts = filtered.filter((a) => a.day === mobileDay && a.time === time);
+                const slotApts = inSlot(mobileDay, time);
                 return (
                   <div key={time} className="flex items-stretch gap-4 py-3">
                     <div className="w-16 pt-2 shrink-0 text-right">
@@ -1209,7 +1234,7 @@ function RandevularCalendar({ today }: { today: ClinicToday }) {
                     onChange={(e) => setEditTime(e.target.value)}
                     className="w-full h-10 rounded-xl px-2.5 outline-none font-mono font-bold transition-all focus:ring-1 focus:ring-green-800 dark:focus:ring-green-400 bg-neutral-white border border-neutral-border text-text-primary"
                   >
-                    {timeSlots.map((ts) => (
+                    {(timeSlots.includes(editTime) ? timeSlots : [editTime, ...timeSlots]).map((ts) => (
                       <option key={ts} value={ts}>
                         {ts}
                       </option>
@@ -1320,13 +1345,11 @@ function RandevularCalendar({ today }: { today: ClinicToday }) {
                   onChange={(e) => setCreateTreatment(e.target.value)}
                   className="w-full h-10 rounded-xl px-2.5 outline-none transition-all focus:ring-1 focus:ring-green-800 dark:focus:ring-green-400 bg-neutral-white border border-neutral-border text-text-primary"
                 >
-                  <option value="Kontrol & Muayene">Kontrol & Muayene</option>
-                  <option value="Kompozit Dolgu">Kompozit Dolgu</option>
-                  <option value="Kanal Tedavisi">Kanal Tedavisi</option>
-                  <option value="Ortodonti Seansı">Ortodonti Seansı</option>
-                  <option value="İmplant Cerrahisi">İmplant Cerrahisi</option>
-                  <option value="Diş Çekimi">Diş Çekimi</option>
-                  <option value="Diş Taşı Temizliği">Diş Taşı Temizliği</option>
+                  {appointmentTypes.map((t) => (
+                    <option key={t.id} value={t.name}>
+                      {t.name} ({t.duration} dk)
+                    </option>
+                  ))}
                 </select>
               </div>
 
