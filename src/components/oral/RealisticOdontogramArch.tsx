@@ -49,25 +49,8 @@ export interface RealisticOdontogramArchProps {
   className?: string;
 }
 
-// Initial clinical dataset reflecting a realistic patient before/after simulation case
-const DEFAULT_CLINICAL_DATA: ToothConditionRecord = {
-  // Upper Jaw
-  16: { condition: "filling", hasDolgu: true, hasFilling: true, treatment: "Oklüzal Kompozit Dolgu" },
-  14: { condition: "caries", hasCaries: true, treatment: "Arayüz Çürük Tedavisi Planlandı" },
-  12: { condition: "caries", hasCaries: true, treatment: "Kolesel Çürük" },
-  11: { condition: "healthy", treatment: "Estetik Gülüş Tasarımı" },
-  21: { condition: "healthy", treatment: "Estetik Gülüş Tasarımı" },
-  25: { condition: "crown", hasCrown: true, treatment: "Zirkonyum Kron" },
-  26: { condition: "endodontic", hasKanal: true, hasEndo: true, hasCrown: true, treatment: "Kanal Tedavisi + Zirkon Kron" },
-  // Lower Jaw
-  36: { condition: "endodontic", hasKanal: true, hasEndo: true, hasDolgu: true, treatment: "Kanal Tedavisi & Dolgu" },
-  35: { condition: "caries", hasCaries: true, treatment: "Distal Çürük" },
-  46: { condition: "missing", isMissing: true, treatment: "Çekilmiş Diş - İmplant Planlandı" },
-  47: { condition: "filling", hasDolgu: true, hasFilling: true, treatment: "Kompozit Dolgu" },
-};
-
 export function RealisticOdontogramArch({
-  initialData = DEFAULT_CLINICAL_DATA,
+  initialData = {},
   selectedTooth: externalSelectedTooth,
   onToothSelect,
   onToothDoubleClick,
@@ -77,7 +60,7 @@ export function RealisticOdontogramArch({
   const [teethData, setTeethData] = useState<ToothConditionRecord>(initialData);
 
   // Selected tooth
-  const [internalSelectedTooth, setInternalSelectedTooth] = useState<number | null>(36);
+  const [internalSelectedTooth, setInternalSelectedTooth] = useState<number | null>(null);
   const activeSelectedTooth = externalSelectedTooth !== undefined ? externalSelectedTooth : internalSelectedTooth;
 
   // View & Simulation controls
