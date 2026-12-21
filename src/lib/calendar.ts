@@ -71,13 +71,14 @@ export function weekRangeLabel(days: WeekDay[]): string {
   return `${days[0].date} – ${last.date} ${last.iso.slice(0, 4)}`;
 }
 
+/** `dentistId`: a member's user id, or ALL_DENTISTS. */
 export function filterAppointments(
   appointments: CalendarAppointment[],
-  dentist: string,
+  dentistId: string,
   status: string
 ): CalendarAppointment[] {
   return appointments.filter((a) => {
-    const matchDentist = dentist === ALL_DENTISTS || a.dentist === dentist;
+    const matchDentist = dentistId === ALL_DENTISTS || a.dentistId === dentistId;
     const matchStatus = status === ALL_STATUSES || a.status === status;
     return matchDentist && matchStatus;
   });

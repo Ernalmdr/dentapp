@@ -55,7 +55,7 @@ export default function RandevularPage() {
 }
 
 function RandevularCalendar({ today }: { today: ClinicToday }) {
-  const { user } = useAuth();
+  const { defaultDentist } = useAuth();
   const { showToast } = useModal();
   const [appointments, setAppointments] = useState<CalendarAppointment[]>([]);
   const [selectedDentist, setSelectedDentist] = useState("Tüm Hekimler");
@@ -190,7 +190,7 @@ function RandevularCalendar({ today }: { today: ClinicToday }) {
     setSelectedApt(apt);
     setEditPatient(apt.patientName);
     setEditTreatment(apt.treatment);
-    setEditDentist(apt.dentist);
+    setEditDentist(apt.dentistId ?? "");
     setEditTime(apt.time);
     setEditDay(apt.day);
     setEditPhone(apt.phone || "");
@@ -204,7 +204,8 @@ function RandevularCalendar({ today }: { today: ClinicToday }) {
       await updateAppointment(selectedApt.id, {
         patientName: editPatient.trim(),
         treatment: editTreatment.trim(),
-        dentist: editDentist.trim() || user.name,
+        // Unchanged when an older, unlinked appointment's dentist was not picked again.
+        dentistId: editDentist || undefined,
         // Day + time are resolved within the appointment's own week on the server.
         day: editDay,
         time: editTime.trim(),
@@ -261,7 +262,7 @@ function RandevularCalendar({ today }: { today: ClinicToday }) {
     try {
       await createAppointment({
         patientName: createPatient.trim(),
-        dentist: createDentist || user.name,
+        dentistId: createDentist || defaultDentist.id,
         treatment: createTreatment,
         durationMinutes: durationFor(createTreatment),
         // Exact instant in the displayed week (clinic time is UTC+3)
@@ -450,7 +451,6 @@ function RandevularCalendar({ today }: { today: ClinicToday }) {
             <Filter className="h-3.5 w-3.5" />
             <span>Hekim:</span>
             <StaffSelect
-              by="name"
               value={selectedDentist}
               onChange={setSelectedDentist}
               allOption="Tüm Hekimler"
@@ -1199,7 +1199,6 @@ function RandevularCalendar({ today }: { today: ClinicToday }) {
                     Diş Hekimi
                   </label>
                   <StaffSelect
-                    by="name"
                     value={editDentist}
                     onChange={setEditDentist}
                     className="w-full h-10 rounded-xl px-2.5 outline-none transition-all focus:ring-1 focus:ring-green-800 dark:focus:ring-green-400 bg-neutral-white border border-neutral-border text-text-primary"
@@ -1359,7 +1358,6 @@ function RandevularCalendar({ today }: { today: ClinicToday }) {
                     Diş Hekimi
                   </label>
                   <StaffSelect
-                    by="name"
                     value={createDentist}
                     onChange={setCreateDentist}
                     className="w-full h-10 rounded-xl px-2.5 outline-none transition-all focus:ring-1 focus:ring-green-800 dark:focus:ring-green-400 bg-neutral-white border border-neutral-border text-text-primary"

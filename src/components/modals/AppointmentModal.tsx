@@ -12,7 +12,7 @@ import StaffSelect from "@/components/ui/StaffSelect";
 import { useAuth } from "@/lib/auth-context";
 
 export function AppointmentModal() {
-  const { user } = useAuth();
+  const { defaultDentist } = useAuth();
   const { isAppointmentModalOpen, closeAppointmentModal, appointmentPatientName, showToast } = useModal();
 
   const [patientQuery, setPatientQuery] = useState("");
@@ -62,7 +62,7 @@ export function AppointmentModal() {
         patientId: match?.id,
         patientName: patientQuery.trim(),
         phone: match?.phone,
-        dentist: selectedDentist || user.name,
+        dentistId: selectedDentist || defaultDentist.id,
         treatment,
         durationMinutes: appointmentTypes.find((t) => t.name === treatment)?.duration ?? defaultDuration,
         startsAt: `${date}T${time}:00+03:00`,
@@ -143,7 +143,6 @@ export function AppointmentModal() {
                 Diş Hekimi
               </label>
               <StaffSelect
-                by="name"
                 value={selectedDentist}
                 onChange={setSelectedDentist}
                 className="w-full h-10 rounded-xl border border-neutral-border bg-neutral-surface/60 dark:bg-neutral-surface text-text-primary px-3 text-sm focus:border-status-success-dot outline-none"

@@ -1,7 +1,7 @@
 import "server-only";
 import { and, asc, eq, gt, max } from "drizzle-orm";
 import { db, schema } from "@/db";
-import type { InvitationPreview, Team } from "@/lib/team";
+import { isDentistMember, type InvitationPreview, type Team } from "@/lib/team";
 
 const m = schema.member;
 const u = schema.user;
@@ -17,7 +17,7 @@ export async function listTeam(clinicId: string): Promise<Team> {
 
   const [members, invitations] = await Promise.all([
     db
-      .select({ memberId: m.id, userId: u.id, name: u.name, title: u.title, email: u.email, role: m.role, lastLogin: lastLogin.at })
+      .select({ memberId: m.id, userId: u.id, name: u.name, title: u.title, email: u.email, role: m.role, isDentist: m.isDentist, lastLogin: lastLogin.at })
       .from(m)
       .innerJoin(u, eq(u.id, m.userId))
       .leftJoin(lastLogin, eq(lastLogin.userId, u.id))
@@ -31,7 +31,11 @@ export async function listTeam(clinicId: string): Promise<Team> {
   ]);
 
   return {
-    members: members.map((r) => ({ ...r, lastLogin: r.lastLogin?.toISOString() })),
+    members: members.map((r) => ({
+      ...r,
+      isDentist: isDentistMember(r.role, r.isDentist),
+      lastLogin: r.lastLogin?.toISOString(),
+    })),
     invitations: invitations.map((r) => ({ ...r, role: r.role ?? "hekim", expiresAt: r.expiresAt.toISOString() })),
   };
 }
@@ -53,4 +57,27 @@ export async function getInvitationPreview(id: string): Promise<InvitationPrevie
     role: row.role ?? "hekim",
     valid: row.status === "pending" && row.expiresAt > new Date(),
   };
+}
+
+/** Sets whether a member of the clinic is listed as a dentist. False when no such member. */
+export async function setMemberDentist(clinicId: string, memberId: string, isDentist: boolean): Promise<boolean> {
+  const rows = await db
+    .update(m)
+    .set({ isDentist })
+    .where(and(eq(m.organizationId, clinicId), eq(m.id, memberId)))
+    .returning({ id: m.id });
+  return rows.length > 0;
+}
+
+/** The clinic member with this user id, or with exactly this name (older appointments store names). */
+export async function findClinicMember(clinicId: string, by: { userId?: string | null; name?: string }) {
+  const where = by.userId ? eq(u.id, by.userId) : by.name ? eq(u.name, by.name) : undefined;
+  if (!where) return undefined;
+  const [row] = await db
+    .select({ userId: u.id, name: u.name })
+    .from(m)
+    .innerJoin(u, eq(u.id, m.userId))
+    .where(and(eq(m.organizationId, clinicId), where))
+    .limit(1);
+  return row;
 }

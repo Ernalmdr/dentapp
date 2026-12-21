@@ -29,6 +29,8 @@ interface Row {
   name: string;
   title: string;
   role: string;
+  /** Members only: listed in dentist pickers. */
+  isDentist?: boolean;
   status: UserMember["status"];
   lastLogin: string;
 }
@@ -60,8 +62,8 @@ const STATUS_BADGE_MAP: Record<UserMember["status"], string> = {
 
 export default function KullanicilarTab() {
   const { showToast } = useModal();
-  const { user } = useAuth();
-  const { team, invite, changeRole, remove, cancelInvite } = useTeam();
+  const { user, reloadStaff } = useAuth();
+  const { team, invite, changeRole, setDentist, remove, cancelInvite } = useTeam();
   const [inviteOpen, setInviteOpen] = useState(false);
   const [inviteIdentity, setInviteIdentity] = useState("");
   const [inviteRole, setInviteRole] = useState<Exclude<ClinicRole, "owner">>("hekim");
@@ -74,6 +76,7 @@ export default function KullanicilarTab() {
       name: m.userId === user.id ? `${m.name} (Siz)` : m.name,
       title: `${m.title} · ${m.email}`,
       role: m.role,
+      isDentist: m.isDentist,
       status: "Aktif" as const,
       lastLogin: m.lastLogin ? toTrDate(m.lastLogin) : "-",
     })),
@@ -129,6 +132,19 @@ export default function KullanicilarTab() {
     try {
       await changeRole(row.id, role);
       showToast(`${row.name} rolü ${roleLabel(role)} olarak güncellendi.`, "success");
+    } catch (err) {
+      fail(err);
+    }
+  };
+
+  const handleDentistChange = async (row: Row, isDentist: boolean) => {
+    try {
+      await setDentist(row.id, isDentist);
+      await reloadStaff();
+      showToast(
+        isDentist ? `${row.name} hekim listelerine eklendi.` : `${row.name} hekim listelerinden çıkarıldı.`,
+        "success",
+      );
     } catch (err) {
       fail(err);
     }
@@ -220,6 +236,9 @@ export default function KullanicilarTab() {
               <tr className="border-b border-neutral-border text-[11px] font-semibold uppercase tracking-wider text-text-secondary">
                 <th className="py-2.5 pr-4">Kullanıcı</th>
                 <th className="py-2.5 px-3">Rol</th>
+                <th className="py-2.5 px-3" title="Randevu, tedavi ve tahsilattaki hekim listelerinde görünür">
+                  Hekim
+                </th>
                 <th className="py-2.5 px-3">Durum</th>
                 <th className="py-2.5 px-3">Son Giriş</th>
                 <th className="py-2.5 pl-3 text-right">İşlem</th>
@@ -258,6 +277,18 @@ export default function KullanicilarTab() {
                         </option>
                       ))}
                     </select>
+                  </td>
+
+                  <td className="py-3 px-3">
+                    {user.kind === "member" && (
+                      <input
+                        type="checkbox"
+                        checked={user.isDentist ?? false}
+                        onChange={(e) => handleDentistChange(user, e.target.checked)}
+                        aria-label={`${user.name} hekim`}
+                        className="h-4 w-4 rounded border-neutral-border accent-green-800 cursor-pointer"
+                      />
+                    )}
                   </td>
 
                   <td className="py-3 px-3">

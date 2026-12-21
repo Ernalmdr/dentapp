@@ -44,8 +44,7 @@ function PatientRecetePageContent() {
 
   const fullNameUpper = `${patient.firstName} ${patient.lastName}`.toLocaleUpperCase("tr-TR");
 
-  const { user, registeredUsers } = useAuth();
-  const staff = registeredUsers.length > 0 ? registeredUsers : [user];
+  const { user, dentists: staff, defaultDentist } = useAuth();
   const today = useClinicToday();
   const { prescriptions, savePrescription, deletePrescription } = usePrescriptions(patientId);
 
@@ -63,7 +62,7 @@ function PatientRecetePageContent() {
   const tarih = viewed?.prescribedAt ?? (tarihInput || today?.iso || "");
   const protokolNo = viewed?.number ?? "Yeni reçete";
   const shownIndication = viewed ? (viewed.indication ?? "") : endikasyon;
-  const shownDentistId = viewed?.dentistId ?? (dentistId || user.id);
+  const shownDentistId = viewed?.dentistId ?? (dentistId || defaultDentist.id);
   const dishekimi = viewed?.dentistName ?? staff.find((s) => s.id === shownDentistId)?.name ?? user.name;
   const prescriptionItems: PrescriptionItem[] = viewed
     ? viewed.items.map((item, i) => ({ ...item, id: String(i) }))

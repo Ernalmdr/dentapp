@@ -338,8 +338,7 @@ export default function OralOdontogramPage() {
   const params = useParams();
   const patientId = params?.id as string | undefined;
   const { showToast } = useModal();
-  const { user, registeredUsers } = useAuth();
-  const staff = registeredUsers.length > 0 ? registeredUsers : [user];
+  const { user, dentists: staff, defaultDentist } = useAuth();
   const account = usePatientAccount(patientId);
   const { treatments: catalog } = useTreatments();
 
@@ -426,7 +425,7 @@ export default function OralOdontogramPage() {
         treatmentId,
         tariffId: tariff || undefined,
         toothNo: selectedTooth,
-        dentistId: dentist || user.id,
+        dentistId: dentist || defaultDentist.id,
         notes: findings || undefined,
         status: "Planlandı",
       });
@@ -812,7 +811,7 @@ export default function OralOdontogramPage() {
               <div className="space-y-1">
                 <label className="font-medium text-text-secondary">Diş Hekimi</label>
                 <select
-                  value={dentist || user.id}
+                  value={dentist || defaultDentist.id}
                   onChange={(e) => setDentist(e.target.value)}
                   className="h-10 w-full rounded-lg border border-neutral-border bg-neutral-white px-3 text-sm text-text-body outline-none transition focus:border-green-800 focus:ring-1 focus:ring-green-800"
                 >

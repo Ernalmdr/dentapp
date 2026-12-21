@@ -141,6 +141,8 @@ export const member = pgTable(
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
     role: text("role").notNull().default("hekim"),
+    // Whether the member treats patients (listed as "Hekim"). Null: decided by role (see isDentistMember).
+    isDentist: boolean("is_dentist"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [uniqueIndex("member_org_user_idx").on(t.organizationId, t.userId), index("member_user_id_idx").on(t.userId)],
@@ -233,6 +235,8 @@ export const appointments = pgTable(
     patientId: uuid("patient_id").references(() => patients.id, { onDelete: "set null" }),
     patientName: text("patient_name").notNull(),
     phone: text("phone"),
+    // The treating member; `dentist` keeps their name as shown (and older free-text names).
+    dentistId: text("dentist_id").references(() => user.id, { onDelete: "set null" }),
     dentist: text("dentist").notNull(),
     treatment: text("treatment").notNull(),
     startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
@@ -248,6 +252,7 @@ export const appointments = pgTable(
   (t) => [
     index("appointments_clinic_starts_at_idx").on(t.clinicId, t.startsAt),
     index("appointments_patient_id_idx").on(t.patientId),
+    index("appointments_clinic_dentist_idx").on(t.clinicId, t.dentistId, t.startsAt),
   ],
 );
 

@@ -63,7 +63,7 @@ export default function PatientHesapPage() {
   const { showToast, openPrintPreview } = useModal();
 
   // Account data comes from the API; the page keeps its existing row shapes.
-  const { user, registeredUsers } = useAuth();
+  const { user, dentists: staff, defaultDentist } = useAuth();
   const patient = useContext(CurrentPatientContext);
   const account = usePatientAccount(patientId);
   // Every treatment except cancelled ones; only charged ones count toward the totals (server summary).
@@ -88,7 +88,6 @@ export default function PatientHesapPage() {
     currency: "TRY",
   }));
   const discount = account.summary.discount;
-  const staff = registeredUsers.length > 0 ? registeredUsers : [user];
   const fail = (e: unknown) => showToast((e as Error).message, "error");
 
   const [selectedTreatments, setSelectedTreatments] = useState<string[]>([]);
@@ -129,7 +128,7 @@ export default function PatientHesapPage() {
     const amountVal = parsePositiveAmount(payAmount);
     if (amountVal === null) return;
     try {
-      await account.addPayment({ amount: amountVal, method: payMethod, dentistId: payDentist || user.id });
+      await account.addPayment({ amount: amountVal, method: payMethod, dentistId: payDentist || defaultDentist.id });
       setIsPaymentModalOpen(false);
       setPayAmount("");
       showToast(`✓ Tahsilat kaydedildi: ${formatCurrency(amountVal)} TL (${payMethod})`, "success");
@@ -150,7 +149,7 @@ export default function PatientHesapPage() {
         price: feeVal,
         toothNo: tooth >= 11 && tooth <= 85 ? tooth : null,
         status: "Onaylandı",
-        dentistId: treatmentDoctor || user.id,
+        dentistId: treatmentDoctor || defaultDentist.id,
       });
       setIsTreatmentModalOpen(false);
       showToast(`✓ Yeni tedavi eklendi: ${treatmentName} (${formatCurrency(feeVal)} TL)`, "success");
@@ -744,7 +743,7 @@ export default function PatientHesapPage() {
               <div>
                 <label className="block font-semibold mb-1.5 text-text-secondary">Tahsilatı Alan Hekim</label>
                 <select
-                  value={payDentist || user.id}
+                  value={payDentist || defaultDentist.id}
                   onChange={(e) => setPayDentist(e.target.value)}
                   className="w-full h-11 rounded-xl border border-neutral-border bg-neutral-white px-3 text-text-body outline-none focus:border-green-800"
                 >
@@ -831,7 +830,7 @@ export default function PatientHesapPage() {
               <div>
                 <label className="block font-semibold mb-1.5 text-text-secondary">Uygulayan Dişhekimi</label>
                 <select
-                  value={treatmentDoctor || user.id}
+                  value={treatmentDoctor || defaultDentist.id}
                   onChange={(e) => setTreatmentDoctor(e.target.value)}
                   className="w-full h-11 rounded-xl border border-neutral-border bg-neutral-white px-3 text-text-body outline-none focus:border-green-800"
                 >

@@ -23,7 +23,7 @@ import {
 const apt = (overrides: Partial<CalendarAppointment>): CalendarAppointment => ({
   id: "x",
   patientName: "Hasta",
-  dentist: "Dr. Selin Yılmaz",
+  dentistId: "selin", dentist: "Dr. Selin Yılmaz",
   treatment: "Kontrol & Muayene",
   time: "09:00",
   day: "Per",
@@ -32,10 +32,10 @@ const apt = (overrides: Partial<CalendarAppointment>): CalendarAppointment => ({
 });
 
 const sample: CalendarAppointment[] = [
-  apt({ id: "a", day: "Per", time: "10:30", dentist: "Dr. Selin Yılmaz", status: "Bekliyor" }),
-  apt({ id: "b", day: "Per", time: "09:00", dentist: "Dr. Can Öz", status: "Tamamlandı" }),
-  apt({ id: "c", day: "Pzt", time: "09:00", dentist: "Dr. Selin Yılmaz", status: "İptal" }),
-  apt({ id: "d", day: "Per", time: "10:30", dentist: "Dr. Can Öz", status: "Bekliyor" }),
+  apt({ id: "a", day: "Per", time: "10:30", dentistId: "selin", dentist: "Dr. Selin Yılmaz", status: "Bekliyor" }),
+  apt({ id: "b", day: "Per", time: "09:00", dentistId: "can", dentist: "Dr. Can Öz", status: "Tamamlandı" }),
+  apt({ id: "c", day: "Pzt", time: "09:00", dentistId: "selin", dentist: "Dr. Selin Yılmaz", status: "İptal" }),
+  apt({ id: "d", day: "Per", time: "10:30", dentistId: "can", dentist: "Dr. Can Öz", status: "Bekliyor" }),
 ];
 
 // "Today" for these tests: Thursday 26 Kasım 2026. Its week runs 23–28 Kasım (Pzt..Cmt).
@@ -54,7 +54,7 @@ describe("filterAppointments", () => {
   });
 
   it("filters by dentist", () => {
-    expect(filterAppointments(sample, "Dr. Can Öz", ALL_STATUSES).map((a) => a.id)).toEqual(["b", "d"]);
+    expect(filterAppointments(sample, "can", ALL_STATUSES).map((a) => a.id)).toEqual(["b", "d"]);
   });
 
   it("filters by status", () => {
@@ -62,7 +62,7 @@ describe("filterAppointments", () => {
   });
 
   it("combines dentist and status filters", () => {
-    expect(filterAppointments(sample, "Dr. Selin Yılmaz", "İptal").map((a) => a.id)).toEqual(["c"]);
+    expect(filterAppointments(sample, "selin", "İptal").map((a) => a.id)).toEqual(["c"]);
     expect(filterAppointments(sample, "Dr. Selin Yılmaz", "Tamamlandı")).toEqual([]);
   });
 });
