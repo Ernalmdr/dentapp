@@ -2,25 +2,20 @@
 
 import React, { useState, useMemo } from "react";
 import {
-  Activity,
-  AlertCircle,
   Check,
-  CheckCircle2,
-  ChevronRight,
-  Clock,
-  Layers,
-  Sparkles,
   Stethoscope,
-  XCircle,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { TreatmentRecord } from "@/lib/types";
+import { toothStatusFromTreatment } from "@/lib/odontogram";
 
 // Types
 export type ToothType = "incisor" | "canine" | "premolar" | "molar";
 
+// "kayit_yok": no treatment record says anything about this tooth (not "healthy":
+// examination findings are not recorded yet).
 export type ClinicalStatus =
-  | "saglam"
+  | "kayit_yok"
   | "dolgu"
   | "kanal"
   | "implant"
@@ -31,12 +26,7 @@ export interface ToothClinicalData {
   toothNo: number;
   type: ToothType;
   status: ClinicalStatus;
-  ppd: number; // Periodontal Pocket Depth in mm (1-9)
-  mobility: 0 | 1 | 2 | 3; // Mobility score
   diagnosisTags: string[];
-  vitality: "vital" | "devital";
-  furcation?: number; // 0-3 for molars
-  notes?: string;
 }
 
 export interface SchematicOdontogramProps {
@@ -46,8 +36,6 @@ export interface SchematicOdontogramProps {
   onClick?: (toothNo: number) => void;
   records?: TreatmentRecord[];
   dentitionType?: "daimi" | "sut";
-  diffDiagnosis?: boolean;
-  onInspectTooth?: (toothNo: number) => void;
   className?: string;
 }
 
@@ -168,15 +156,15 @@ const STATUS_CONFIG: Record<
     dotColor: string;
   }
 > = {
-  saglam: {
-    label: "Sağlam",
-    bgLight: "bg-status-success-bg",
-    textLight: "text-status-success-text",
-    borderLight: "border-event-green-border",
+  kayit_yok: {
+    label: "Kayıt Yok",
+    bgLight: "bg-neutral-white",
+    textLight: "text-text-secondary",
+    borderLight: "border-neutral-border",
     bgDark: "dark:bg-neutral-soft",
-    textDark: "dark:text-status-success-text",
-    borderDark: "dark:border-event-green-border",
-    dotColor: "bg-green-400",
+    textDark: "dark:text-text-secondary",
+    borderDark: "dark:border-neutral-border",
+    dotColor: "bg-neutral-border-strong",
   },
   dolgu: {
     label: "Dolgu",
@@ -230,73 +218,6 @@ const STATUS_CONFIG: Record<
   },
 };
 
-// Mock base clinical records for teeth not in active records
-const DEFAULT_DIAGNOSES: Record<number, Partial<ToothClinicalData>> = {
-  36: {
-    status: "kanal",
-    ppd: 4,
-    mobility: 1,
-    diagnosisTags: ["Kanal Tedavisi", "Periapikal Lezyon"],
-    vitality: "devital",
-  },
-  16: {
-    status: "dolgu",
-    ppd: 3,
-    mobility: 0,
-    diagnosisTags: ["Kompozit Dolgu (MOD)"],
-    vitality: "vital",
-  },
-  25: {
-    status: "implant",
-    ppd: 2,
-    mobility: 0,
-    diagnosisTags: ["Titanium İmplant", "Zirkon Kuron"],
-    vitality: "devital",
-  },
-  14: {
-    status: "curuk",
-    ppd: 3,
-    mobility: 0,
-    diagnosisTags: ["Oklüzal Çürük"],
-    vitality: "vital",
-  },
-  18: {
-    status: "eksik",
-    ppd: 0,
-    mobility: 0,
-    diagnosisTags: ["Gömülü Çekim"],
-    vitality: "devital",
-  },
-  48: {
-    status: "eksik",
-    ppd: 0,
-    mobility: 0,
-    diagnosisTags: ["Eksik Diş"],
-    vitality: "devital",
-  },
-  46: {
-    status: "dolgu",
-    ppd: 3,
-    mobility: 0,
-    diagnosisTags: ["Kompozit Dolgu (O)"],
-    vitality: "vital",
-  },
-  11: {
-    status: "saglam",
-    ppd: 2,
-    mobility: 0,
-    diagnosisTags: ["Sağlam", "Estetik Lamina Adayı"],
-    vitality: "vital",
-  },
-  21: {
-    status: "saglam",
-    ppd: 2,
-    mobility: 0,
-    diagnosisTags: ["Sağlam"],
-    vitality: "vital",
-  },
-};
-
 export default function SchematicOdontogram({
   selectedTooth,
   onToothSelect,
@@ -304,8 +225,6 @@ export default function SchematicOdontogram({
   onClick,
   records = [],
   dentitionType = "daimi",
-  diffDiagnosis = false,
-  onInspectTooth,
   className,
 }: SchematicOdontogramProps) {
   // Handle flexible selection callback
@@ -320,7 +239,7 @@ export default function SchematicOdontogram({
     "all" | 1 | 2 | 3 | 4
   >("all");
 
-  // Derive clinical data for all teeth merging mock data and active patient treatment records
+  // Derive each tooth's status from the patient's treatment records only
   const teethDataMap = useMemo(() => {
     const map = new Map<number, ToothClinicalData>();
 
@@ -345,60 +264,18 @@ export default function SchematicOdontogram({
 
     targetNumbers.forEach((num) => {
       const type = getToothType(num);
-      const defaultInfo = DEFAULT_DIAGNOSES[num] || {};
+      let status: ClinicalStatus = "kayit_yok";
+      const tags: string[] = [];
 
-      // Check matching records in patient's active treatments
-      const matchingRecords = records.filter((r) => r.toothNo === num);
-
-      let status: ClinicalStatus = defaultInfo.status || "saglam";
-      const tags: string[] = defaultInfo.diagnosisTags
-        ? [...defaultInfo.diagnosisTags]
-        : [];
-
-      if (matchingRecords.length > 0) {
-        matchingRecords.forEach((rec) => {
-          const tLower = rec.treatment.toLowerCase();
-          if (tLower.includes("kanal")) {
-            status = "kanal";
-            if (!tags.includes("Kanal Tedavisi")) tags.unshift("Kanal Tedavisi");
-          } else if (tLower.includes("dolgu") || tLower.includes("kompozit")) {
-            status = "dolgu";
-            if (!tags.includes("Dolgu")) tags.unshift("Dolgu");
-          } else if (tLower.includes("implant")) {
-            status = "implant";
-            if (!tags.includes("İmplant")) tags.unshift("İmplant");
-          } else if (tLower.includes("çekim") || tLower.includes("eksik")) {
-            status = "eksik";
-            if (!tags.includes("Eksik")) tags.unshift("Eksik");
-          } else if (tLower.includes("çürük") || tLower.includes("karies")) {
-            status = "curuk";
-            if (!tags.includes("Çürük")) tags.unshift("Çürük");
-          } else {
-            tags.unshift(rec.treatment);
-          }
+      records
+        .filter((r) => r.toothNo === num)
+        .forEach((rec) => {
+          const derived = toothStatusFromTreatment(rec.treatment);
+          if (derived) status = derived;
+          if (!tags.includes(rec.treatment)) tags.push(rec.treatment);
         });
-      }
 
-      // Default PPD calculation if not explicit
-      let ppd = defaultInfo.ppd !== undefined ? defaultInfo.ppd : 2;
-      if (status === "kanal" && ppd < 4) ppd = 4;
-      if (status === "curuk" && ppd < 3) ppd = 3;
-
-      const mobility = defaultInfo.mobility !== undefined ? defaultInfo.mobility : 0;
-      const vitality =
-        status === "kanal" || status === "implant" || status === "eksik"
-          ? "devital"
-          : defaultInfo.vitality || "vital";
-
-      map.set(num, {
-        toothNo: num,
-        type,
-        status,
-        ppd,
-        mobility,
-        diagnosisTags: tags.length > 0 ? tags : ["Normal Muayene"],
-        vitality,
-      });
+      map.set(num, { toothNo: num, type, status, diagnosisTags: tags });
     });
 
     return map;
@@ -529,46 +406,7 @@ export default function SchematicOdontogram({
                 {STATUS_CONFIG[activeToothData.status]?.label}
               </span>
               <span className="text-[11px] text-text-secondary">
-                {activeToothData.diagnosisTags.join(" • ")}
-              </span>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-4 text-[11px]">
-            <div className="flex items-center gap-1.5">
-              <span className="text-text-secondary">PPD:</span>
-              <span
-                className={cn(
-                  "font-bold font-mono px-1.5 py-0.5 rounded",
-                  activeToothData.ppd <= 3
-                    ? "bg-status-success-bg text-status-success-text"
-                    : activeToothData.ppd <= 5
-                    ? "bg-status-warning-bg text-status-warning-text"
-                    : "bg-status-danger-bg text-status-danger-text"
-                )}
-              >
-                {activeToothData.ppd} mm
-              </span>
-            </div>
-
-            <div className="flex items-center gap-1.5">
-              <span className="text-text-secondary">Mobilite:</span>
-              <span className="font-bold font-mono px-1.5 py-0.5 rounded bg-neutral-track text-text-body">
-                Derece {activeToothData.mobility}
-              </span>
-            </div>
-
-            <div className="flex items-center gap-1.5">
-              <span className="text-text-secondary">Vitalite:</span>
-              <span
-                className={cn(
-                  "font-semibold text-[10px] uppercase px-1.5 py-0.5 rounded",
-                  activeToothData.vitality === "vital"
-                    ? "bg-status-success-bg text-status-success-text"
-                    : "bg-status-warning-bg text-status-warning-text"
-                )}
-              >
-                {activeToothData.vitality}
+                {activeToothData.diagnosisTags.join(" • ") || "Bu dişe ait tedavi kaydı yok"}
               </span>
             </div>
           </div>
@@ -689,39 +527,8 @@ export default function SchematicOdontogram({
                             className="text-[10px] font-medium text-text-body line-clamp-2 leading-tight"
                             title={data.diagnosisTags.join(", ")}
                           >
-                            {data.diagnosisTags[0] || "Normal"}
+                            {data.diagnosisTags[0] || "–"}
                           </p>
-                        </div>
-
-                        {/* Bottom: PPD & Mobility Bar */}
-                        <div className="mt-1.5 pt-1.5 border-t border-neutral-border/60 flex items-center justify-between text-[9px] font-mono text-text-secondary">
-                          {/* PPD Badge */}
-                          <span
-                            className={cn(
-                              "px-1 py-0.5 rounded font-bold",
-                              data.ppd <= 3
-                                ? "bg-status-success-bg text-status-success-text"
-                                : data.ppd <= 5
-                                ? "bg-status-warning-bg text-status-warning-text"
-                                : "bg-status-danger-bg text-status-danger-text"
-                            )}
-                            title={`Periodontal Cep Derinliği: ${data.ppd}mm`}
-                          >
-                            PPD:{data.ppd}m
-                          </span>
-
-                          {/* Mobility Badge */}
-                          <span
-                            className={cn(
-                              "px-1 py-0.5 rounded",
-                              data.mobility > 0
-                                ? "bg-status-danger-bg text-status-danger-text font-bold"
-                                : "text-text-secondary"
-                            )}
-                            title={`Mobilite: Derece ${data.mobility}`}
-                          >
-                            M:{data.mobility}
-                          </span>
                         </div>
                       </div>
                     );
@@ -738,30 +545,12 @@ export default function SchematicOdontogram({
           <span>Klinik Renk Kodları:</span>
         </div>
         <div className="flex flex-wrap items-center gap-3 text-[11px]">
-          <span className="flex items-center gap-1">
-            <span className="h-2 w-2 rounded-full bg-green-400" />
-            Sağlam
-          </span>
-          <span className="flex items-center gap-1">
-            <span className="h-2 w-2 rounded-full bg-status-info-text" />
-            Dolgu
-          </span>
-          <span className="flex items-center gap-1">
-            <span className="h-2 w-2 rounded-full bg-status-warning-dot" />
-            Kanal
-          </span>
-          <span className="flex items-center gap-1">
-            <span className="h-2 w-2 rounded-full bg-green-500" />
-            İmplant
-          </span>
-          <span className="flex items-center gap-1">
-            <span className="h-2 w-2 rounded-full bg-status-danger-text" />
-            Çürük
-          </span>
-          <span className="flex items-center gap-1">
-            <span className="h-2 w-2 rounded-full bg-status-neutral-dot" />
-            Eksik
-          </span>
+          {Object.values(STATUS_CONFIG).map((conf) => (
+            <span key={conf.label} className="flex items-center gap-1">
+              <span className={cn("h-2 w-2 rounded-full", conf.dotColor)} />
+              {conf.label}
+            </span>
+          ))}
         </div>
         <div className="text-[10px] italic">
           * Diş seçildiğinde sağ panelde ilgili tedaviler görüntülenir.
