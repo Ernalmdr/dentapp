@@ -12,6 +12,7 @@ import { cn } from "@/lib/utils";
 import { isStandalonePage } from "@/lib/public-routes";
 import { authClient } from "@/lib/auth-client";
 import { TWO_FACTOR_SETUP_PATH, needsTwoFactorSetup } from "@/lib/two-factor";
+import { IdleWarningModal } from "@/components/auth/IdleWarningModal";
 import { useIdleLogout } from "@/lib/use-idle-logout";
 
 /** Signed-in pages: send accounts without 2FA to its setup, and sign out after inactivity. */
@@ -22,8 +23,9 @@ function SessionGuards() {
   React.useEffect(() => {
     if (mustSetUp) router.replace(TWO_FACTOR_SETUP_PATH);
   }, [mustSetUp, router]);
-  useIdleLogout(Boolean(session));
-  return null;
+  const { secondsLeft, stay, signOutNow } = useIdleLogout(Boolean(session));
+  if (secondsLeft === null) return null;
+  return <IdleWarningModal secondsLeft={secondsLeft} onStay={stay} onSignOut={signOutNow} />;
 }
 
 function AppShellInner({ children }: { children: React.ReactNode }) {

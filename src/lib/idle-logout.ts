@@ -24,3 +24,20 @@ export function idleTimeoutMs(storedSettings: string | null): number {
     return DEFAULT_IDLE_MINUTES * 60_000;
   }
 }
+
+/** How long before the sign-out the countdown window opens. */
+export const IDLE_WARNING_MS = 60_000;
+
+export type IdleState = { phase: "active" | "expired" } | { phase: "warning"; secondsLeft: number };
+
+/** Where a browser stands between its last activity and the automatic sign-out. */
+export function idleState(lastActivity: number, now: number, timeoutMs: number): IdleState {
+  const left = timeoutMs - (now - lastActivity);
+  if (left <= 0) return { phase: "expired" };
+  if (left > IDLE_WARNING_MS) return { phase: "active" };
+  return { phase: "warning", secondsLeft: Math.ceil(left / 1000) };
+}
+
+/** 65 → "01:05" */
+export const formatCountdown = (seconds: number) =>
+  [Math.floor(seconds / 60), seconds % 60].map((n) => String(n).padStart(2, "0")).join(":");
