@@ -12,6 +12,7 @@ export const PATIENT_TABLES = {
   odemeler: schema.payments,
   faturalar: schema.invoices,
   notlar: schema.patientNotes,
+  disBulgulari: schema.toothFindings,
   rizalar: schema.patientConsents,
   receteler: schema.prescriptions,
   anamnez: schema.patientAnamnesis,

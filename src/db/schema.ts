@@ -601,6 +601,39 @@ export const patientNotes = pgTable(
   (t) => [index("patient_notes_patient_idx").on(t.clinicId, t.patientId, t.createdAt)],
 );
 
+// Examination findings per tooth (odontogram). Dated and kept: a finding that no longer
+// holds gets removed_at instead of being deleted, so earlier examinations stay readable.
+export const toothFindingEnum = pgEnum("tooth_finding", [
+  "Çürük",
+  "Mevcut Dolgu",
+  "Kanal Tedavili",
+  "Kron",
+  "İmplant",
+  "Eksik",
+]);
+export const toothFindings = pgTable(
+  "tooth_findings",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    clinicId: clinicId(),
+    patientId: uuid("patient_id")
+      .notNull()
+      .references(() => patients.id, { onDelete: "cascade" }),
+    toothNo: integer("tooth_no").notNull(),
+    // M, D, O, B or L for surface findings (Çürük, Mevcut Dolgu); null for the whole tooth.
+    surface: text("surface"),
+    finding: toothFindingEnum("finding").notNull(),
+    foundOn: date("found_on").notNull(),
+    dentistId: text("dentist_id").references(() => user.id, { onDelete: "set null" }),
+    notes: text("notes"),
+    removedAt: timestamp("removed_at", { withTimezone: true }),
+    removedBy: text("removed_by").references(() => user.id, { onDelete: "set null" }),
+    createdBy: text("created_by").references(() => user.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("tooth_findings_patient_idx").on(t.clinicId, t.patientId, t.foundOn)],
+);
+
 // KVKK: privacy notice given and explicit consents, append-only (the latest row per
 // purpose is the current state; older rows are the proof). Purposes: src/lib/consents.ts.
 export const consentPurposeEnum = pgEnum("consent_purpose", ["notice", "reminders", "education", "marketing"]);

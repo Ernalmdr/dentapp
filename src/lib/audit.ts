@@ -63,6 +63,7 @@ const RESOURCE_LABELS: Record<string, string> = {
   "/api/patients/:id/prescriptions": "Reçeteler",
   "/api/patients/:id/prescriptions/:id": "Reçete",
   "/api/patients/:id/reports": "İstirahat raporları",
+  "/api/patients/:id/tooth-findings": "Diş bulguları",
   "/api/patients/:id/treatments": "Tedaviler",
   "/api/patients/:id/treatments/:id": "Tedavi",
   "/api/images": "Görüntüler",

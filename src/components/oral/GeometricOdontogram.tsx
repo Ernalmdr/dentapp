@@ -3,7 +3,6 @@
 import React, { useState, useMemo } from 'react';
 import FitToWidth from '@/components/ui/FitToWidth';
 import {
-  RotateCcw,
   CheckCircle2,
   AlertTriangle,
   HelpCircle,
@@ -589,16 +588,6 @@ export const GeometricOdontogram: React.FC<GeometricOdontogramProps> = ({
     }));
   };
 
-  // Tüm odontogramı sıfırla
-  const handleResetAll = () => {
-    if (readOnly) return;
-    if (confirm('Tüm odontogram verilerini sıfırlamak istediğinize emin misiniz?')) {
-      const emptyState: Record<number, ToothState> = {};
-      setTeeth(emptyState);
-      onChange?.(emptyState);
-    }
-  };
-
   // İstatistikler
   const stats = useMemo(() => {
     let decayCount = 0;
@@ -679,17 +668,6 @@ export const GeometricOdontogram: React.FC<GeometricOdontogramProps> = ({
             </button>
           </div>
 
-          {!readOnly && (
-            <button
-              type="button"
-              onClick={handleResetAll}
-              className="p-2 text-xs font-medium text-text-body bg-neutral-white hover:bg-neutral-surface dark:hover:bg-event-red-bg/20 hover:text-status-danger-text border border-neutral-border rounded-xl flex items-center gap-1.5 transition-colors shadow-2xs"
-              title="Tüm odontogramı sıfırla"
-            >
-              <RotateCcw className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Sıfırla</span>
-            </button>
-          )}
         </div>
       </div>
 
