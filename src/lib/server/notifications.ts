@@ -2,7 +2,7 @@ import "server-only";
 import { after } from "next/server";
 import { and, asc, count, desc, eq, gte, inArray, isNull, lt, ne } from "drizzle-orm";
 import { db, schema } from "@/db";
-import { toDayAndTime, toTrDate } from "@/lib/calendar-week";
+import { toDayAndTime, toTrDate, toTrDateWithWeekday } from "@/lib/calendar-week";
 import { isDemoClinicSlug } from "@/lib/demo";
 import { dailySummaryEmail, notificationEmail } from "@/lib/email-templates";
 import { channelsFor, pickRecipients, type NotificationFeed, type NotificationKind } from "@/lib/notifications";
@@ -63,7 +63,14 @@ export async function notify(clinicId: string, event: NotificationEvent, now: Da
     );
   }
   if (channels.email && emailEnabled() && !isDemoClinicSlug(clinic.slug)) {
-    const mail = notificationEmail({ clinicName: clinic.name, title: event.title, body: event.body, link: event.link && appUrl() + event.link });
+    const mail = notificationEmail({
+      kind: event.kind,
+      clinicName: clinic.name,
+      title: event.title,
+      body: event.body,
+      link: event.link && appUrl() + event.link,
+      settingsLink: `${appUrl()}/ayarlar`,
+    });
     await Promise.all(recipients.map((r) => sendEmail({ to: { email: r.email, name: r.name }, ...mail, tags: [`bildirim-${event.kind}`] })));
   }
 }
@@ -163,8 +170,14 @@ export async function sendDailySummaries(now: Date = new Date()): Promise<{ clin
       );
     }
     if (sendMail) {
-      const lines = appointments.map((x) => `${toDayAndTime(x.startsAt).time} · ${x.patientName} · ${x.treatment} · ${x.dentist}`);
-      const mail = dailySummaryEmail({ clinicName: clinic.name, date, lines, link: `${appUrl()}/randevular` });
+      const mail = dailySummaryEmail({
+        clinicName: clinic.name,
+        date,
+        day: toTrDateWithWeekday(now),
+        appointments: appointments.map(({ startsAt, ...x }) => ({ ...x, time: toDayAndTime(startsAt).time })),
+        link: `${appUrl()}/randevular`,
+        settingsLink: `${appUrl()}/ayarlar`,
+      });
       for (const r of recipients.slice(0, MAX_SUMMARY_EMAILS - emails)) {
         if (await sendEmail({ to: { email: r.email, name: r.name }, ...mail, tags: ["gunluk-ozet"] })) emails++;
       }

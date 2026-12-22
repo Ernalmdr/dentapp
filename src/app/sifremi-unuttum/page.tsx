@@ -3,9 +3,25 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { ArrowRight, MailCheck } from "lucide-react";
-import { authClient, authErrorText } from "@/lib/auth-client";
-import { AuthCard, authInput, authPrimaryButton, authSecondaryButton } from "@/components/auth/AuthCard";
+import { Clock, Mail, MailCheck, RefreshCw } from "lucide-react";
+import { authClient, authErrorText, onRateLimited } from "@/lib/auth-client";
+import { formatCountdown } from "@/lib/idle-logout";
+import { useCountdown } from "@/lib/use-countdown";
+import { AuthLayout } from "@/components/auth/AuthLayout";
+import {
+  AuthBackLink,
+  AuthField,
+  AuthHeading,
+  AuthNotice,
+  AuthSubmit,
+  RateLimitNotice,
+  authLink,
+  authPrimaryButton,
+  authSecondaryButton,
+} from "@/components/auth/AuthUI";
+import { PASSWORD_PANEL } from "@/components/auth/panels";
+
+const RESEND_WAIT_SECONDS = 60;
 
 /** Asks for a password reset e-mail. The answer is the same whether or not the address has an account. */
 export default function ForgotPasswordPage() {
@@ -20,59 +36,122 @@ function ForgotPassword() {
   const searchParams = useSearchParams();
   const [email, setEmail] = useState(searchParams.get("email") ?? "");
   const [sending, setSending] = useState(false);
-  const [sent, setSent] = useState(false);
+  const [sent, setSent] = useState<"first" | "again" | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const { secondsLeft: blockedFor, start: block } = useCountdown();
+  const { secondsLeft: resendIn, start: waitToResend } = useCountdown();
 
-  const submit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const send = async () => {
     setSending(true);
     setError(null);
-    const { error } = await authClient.requestPasswordReset({ email: email.trim().toLowerCase() });
+    const { error } = await authClient.requestPasswordReset({ email: email.trim().toLowerCase() }, onRateLimited(block));
     setSending(false);
-    if (error) setError(authErrorText(error, "İstek gönderilemedi."));
-    else setSent(true);
+    if (error) {
+      if (error.status !== 429) setError(authErrorText(error, "İstek gönderilemedi."));
+      return;
+    }
+    if (sent) waitToResend(RESEND_WAIT_SECONDS);
+    setSent(sent ? "again" : "first");
   };
 
-  return (
-    <AuthCard title="Şifremi Unuttum">
-      {sent ? (
-        <div className="space-y-4">
-          <p className="flex items-start gap-2 text-sm text-text-primary">
-            <MailCheck className="h-4 w-4 mt-0.5 shrink-0 text-status-success-dot" />
-            Bu adrese kayıtlı bir hesap varsa şifre sıfırlama bağlantısı gönderildi. Bağlantı 30 dakika geçerlidir.
-          </p>
-          <p className="text-xs text-text-secondary">E-posta birkaç dakikada gelmezse gereksiz (spam) klasörünü kontrol edin.</p>
-          <Link href="/login" className={authSecondaryButton}>
+  if (sent) {
+    return (
+      <AuthLayout panel={PASSWORD_PANEL}>
+        <AuthHeading title="E-postanızı Kontrol Edin" icon={MailCheck} tone="success">
+          <p>Bu adrese kayıtlı bir hesap varsa şifre sıfırlama bağlantısını gönderdik:</p>
+          <p className="mt-1 break-words font-semibold text-text-primary">{email.trim()}</p>
+        </AuthHeading>
+        <div className="space-y-3">
+          {blockedFor > 0 ? (
+            <RateLimitNotice secondsLeft={blockedFor} />
+          ) : sent === "again" ? (
+            <AuthNotice tone="success" title="Bağlantı tekrar gönderildi.">
+              Gelen kutunuzdaki en son e-postadaki bağlantıyı kullanın.
+            </AuthNotice>
+          ) : (
+            <AuthNotice tone="info">
+              Bağlantı 30 dakika geçerlidir. E-posta birkaç dakika içinde gelmezse <strong>Spam</strong> veya <strong>Gereksiz</strong>{" "}
+              klasörünü kontrol edin.
+            </AuthNotice>
+          )}
+          {error && <AuthNotice tone="danger">{error}</AuthNotice>}
+          {resendIn > 0 ? (
+            <div className="space-y-2 pt-2 text-xs text-text-secondary">
+              <p className="flex justify-between">
+                Yeni bağlantı isteyebilmek için
+                <strong className="tabular-nums text-text-primary">{formatCountdown(resendIn)}</strong>
+              </p>
+              <progress
+                aria-label="Yeni bağlantı için kalan süre"
+                max={RESEND_WAIT_SECONDS}
+                value={resendIn}
+                className="block h-1 w-full appearance-none overflow-hidden rounded-full [&::-moz-progress-bar]:bg-green-400 [&::-webkit-progress-bar]:bg-neutral-border [&::-webkit-progress-value]:bg-green-400"
+              />
+            </div>
+          ) : (
+            <p className="pt-2 text-center text-xs text-text-secondary">E-posta gelmedi mi?</p>
+          )}
+          <button type="button" onClick={send} disabled={sending || resendIn > 0 || blockedFor > 0} className={authSecondaryButton}>
+            {resendIn > 0 ? <Clock className="h-4 w-4" /> : <RefreshCw className="h-4 w-4" />}
+            {sending ? "Gönderiliyor..." : "Tekrar Gönder"}
+          </button>
+          <Link href="/login" className={authPrimaryButton}>
             Girişe Dön
           </Link>
         </div>
-      ) : (
-        <form onSubmit={submit} className="space-y-4">
-          <p className="text-sm text-text-body">Hesabınızın e-posta adresini girin, size yeni şifre belirleme bağlantısı gönderelim.</p>
-          <div>
-            <label htmlFor="email" className="block text-xs font-semibold text-text-body mb-1.5">
-              E-posta
-            </label>
-            <input
-              id="email"
-              type="email"
-              required
-              autoComplete="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="hekim@klinik.com"
-              className={authInput}
-            />
-          </div>
-          {error && <p className="text-xs text-status-danger-text">{error}</p>}
-          <button type="submit" disabled={sending} className={authPrimaryButton}>
-            {sending ? "Gönderiliyor..." : "Bağlantı Gönder"} {!sending && <ArrowRight className="h-4 w-4" />}
+        <p className="mt-6 text-center text-xs text-text-secondary">
+          Yanlış adres mi?{" "}
+          <button
+            type="button"
+            onClick={() => {
+              setSent(null);
+              setError(null);
+            }}
+            className={authLink}
+          >
+            Farklı E-posta Girin
           </button>
-          <Link href="/login" className={authSecondaryButton}>
-            Girişe Dön
-          </Link>
-        </form>
-      )}
-    </AuthCard>
+        </p>
+      </AuthLayout>
+    );
+  }
+
+  return (
+    <AuthLayout panel={PASSWORD_PANEL}>
+      <AuthBackLink />
+      <AuthHeading title="Şifremi Unuttum">
+        Hesabınıza kayıtlı e-posta adresini girin. Şifrenizi yenilemeniz için size bir bağlantı gönderelim.
+      </AuthHeading>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          void send();
+        }}
+        className="space-y-6"
+      >
+        {blockedFor > 0 && <RateLimitNotice secondsLeft={blockedFor} />}
+        <AuthField
+          label="E-posta"
+          icon={Mail}
+          type="email"
+          required
+          autoComplete="email"
+          placeholder="ornek@klinik.com"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          disabled={sending}
+          error={error}
+        />
+        <AuthSubmit busy={sending} busyLabel="Gönderiliyor..." disabled={blockedFor > 0}>
+          Sıfırlama Bağlantısı Gönder
+        </AuthSubmit>
+      </form>
+      <p className="mt-6 text-center text-xs text-text-secondary">
+        Şifrenizi hatırladınız mı?{" "}
+        <Link href="/login" className={authLink}>
+          Giriş Yap
+        </Link>
+      </p>
+    </AuthLayout>
   );
 }

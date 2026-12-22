@@ -28,12 +28,23 @@ export interface Team {
 export interface InvitationPreview {
   email: string;
   clinicName: string;
+  inviterName: string;
   role: string;
-  /** pending and not expired */
-  valid: boolean;
+  expiresAt: string;
+  /** Only "pending" can be accepted. "cancelled" covers invitations the invitee turned down too. */
+  status: "pending" | "expired" | "accepted" | "cancelled";
+}
+
+export function invitationStatus(status: string, expiresAt: Date, now: Date = new Date()): InvitationPreview["status"] {
+  if (status === "accepted") return "accepted";
+  if (status !== "pending") return "cancelled";
+  return expiresAt > now ? "pending" : "expired";
 }
 
 export const invitationPath = (id: string) => `/davet/${id}`;
+
+/** The invitation id when `path` is an invitation link. */
+export const invitationIdOf = (path: string) => /^\/davet\/([\w-]+)$/.exec(path)?.[1];
 
 /**
  * Whether a member is listed as a dentist ("Hekim"). An explicit choice in Ayarlar > Kullanıcılar

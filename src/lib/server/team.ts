@@ -1,7 +1,7 @@
 import "server-only";
 import { and, asc, eq, gt, max } from "drizzle-orm";
 import { db, schema } from "@/db";
-import { isDentistMember, type InvitationPreview, type Team } from "@/lib/team";
+import { invitationStatus, isDentistMember, type InvitationPreview, type Team } from "@/lib/team";
 
 const m = schema.member;
 const u = schema.user;
@@ -46,16 +46,19 @@ export async function listTeam(clinicId: string): Promise<Team> {
  */
 export async function getInvitationPreview(id: string): Promise<InvitationPreview | null> {
   const [row] = await db
-    .select({ email: inv.email, role: inv.role, status: inv.status, expiresAt: inv.expiresAt, clinicName: schema.organization.name })
+    .select({ email: inv.email, role: inv.role, status: inv.status, expiresAt: inv.expiresAt, clinicName: schema.organization.name, inviterName: u.name })
     .from(inv)
     .innerJoin(schema.organization, eq(schema.organization.id, inv.organizationId))
+    .innerJoin(u, eq(u.id, inv.inviterId))
     .where(eq(inv.id, id));
   if (!row) return null;
   return {
     email: row.email,
     clinicName: row.clinicName,
+    inviterName: row.inviterName,
     role: row.role ?? "hekim",
-    valid: row.status === "pending" && row.expiresAt > new Date(),
+    expiresAt: row.expiresAt.toISOString(),
+    status: invitationStatus(row.status, row.expiresAt),
   };
 }
 

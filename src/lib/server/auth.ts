@@ -36,6 +36,13 @@ async function membershipCount(userId: string) {
   return value;
 }
 
+/** Whether someone without an invitation may open an account (see assertSignupAllowed). */
+export async function isSignupOpen() {
+  if (process.env.AUTH_ALLOW_SIGNUP === "true") return true;
+  const [{ value }] = await db.select({ value: count() }).from(schema.user);
+  return value === 0;
+}
+
 /**
  * Sign-up is open for the very first account (the first clinic owner), for
  * people with a pending clinic invitation, and for everyone only when
@@ -43,10 +50,8 @@ async function membershipCount(userId: string) {
  * finds the /register page: new clinics are opened by the operator (npm run db:create-clinic).
  */
 async function assertSignupAllowed(email: string) {
-  if (process.env.AUTH_ALLOW_SIGNUP === "true") return;
   if (await hasPendingInvitation(email)) return;
-  const [{ value }] = await db.select({ value: count() }).from(schema.user);
-  if (value > 0) {
+  if (!(await isSignupOpen())) {
     // Not 403: with e-mail verification on, Better Auth turns a 403 here into a fake "check your inbox" reply.
     throw new APIError("BAD_REQUEST", {
       message: "Yeni hesap oluşturma kapalı. Klinik yöneticinizden davet isteyin.",
@@ -129,7 +134,7 @@ export const auth = betterAuth({
     revokeSessionsOnPasswordReset: true,
     sendResetPassword: async ({ user, token }, request) => {
       const link = `${appUrl(request)}${RESET_PASSWORD_PATH}?token=${encodeURIComponent(token)}`;
-      const mail = passwordResetEmail({ name: user.name, link, validMinutes: RESET_PASSWORD_MINUTES });
+      const mail = passwordResetEmail({ email: user.email, link, validMinutes: RESET_PASSWORD_MINUTES });
       await sendEmail({ to: { email: user.email, name: user.name }, ...mail, tags: ["sifre-sifirlama"] });
     },
   },
@@ -256,7 +261,7 @@ export const auth = betterAuth({
         sendOTP: async ({ user, otp }) => {
           // Someone who chose the app must not be able to fall back to (weaker) e-mail.
           if (await usesAuthenticatorApp(user.id)) return;
-          const mail = twoFactorCodeEmail({ name: user.name, code: otp, validMinutes: TWO_FACTOR_CODE_MINUTES });
+          const mail = twoFactorCodeEmail({ code: otp, validMinutes: TWO_FACTOR_CODE_MINUTES });
           await sendEmail({ to: { email: user.email, name: user.name }, ...mail, tags: ["giris-kodu"] });
         },
       },

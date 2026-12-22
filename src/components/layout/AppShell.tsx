@@ -12,6 +12,7 @@ import { cn } from "@/lib/utils";
 import { isStandalonePage } from "@/lib/public-routes";
 import { authClient } from "@/lib/auth-client";
 import { TWO_FACTOR_SETUP_PATH, needsTwoFactorSetup } from "@/lib/two-factor";
+import { useModal } from "@/components/modals/ModalContext";
 import { IdleWarningModal } from "@/components/auth/IdleWarningModal";
 import { useIdleLogout } from "@/lib/use-idle-logout";
 
@@ -24,8 +25,13 @@ function SessionGuards() {
     if (mustSetUp) router.replace(TWO_FACTOR_SETUP_PATH);
   }, [mustSetUp, router]);
   const { secondsLeft, stay, signOutNow } = useIdleLogout(Boolean(session));
+  const { showToast } = useModal();
   if (secondsLeft === null) return null;
-  return <IdleWarningModal secondsLeft={secondsLeft} onStay={stay} onSignOut={signOutNow} />;
+  const onStay = () => {
+    stay();
+    showToast("Oturumunuz devam ediyor.", "success");
+  };
+  return <IdleWarningModal secondsLeft={secondsLeft} onStay={onStay} onSignOut={signOutNow} />;
 }
 
 function AppShellInner({ children }: { children: React.ReactNode }) {

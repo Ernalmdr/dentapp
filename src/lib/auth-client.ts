@@ -17,7 +17,7 @@ const ERROR_MESSAGES: Record<string, string> = {
   PASSWORD_TOO_SHORT: "Şifre en az 8 karakter olmalı.",
   PASSWORD_TOO_LONG: "Şifre çok uzun.",
   SESSION_EXPIRED: "Güvenlik için tekrar giriş yapın.",
-  INVALID_CODE: "Kod hatalı. Uygulamadaki güncel kodu girin.",
+  INVALID_CODE: "Kod hatalı. Lütfen kontrol edip tekrar deneyin.",
   INVALID_TWO_FACTOR_COOKIE: "Doğrulama süresi doldu. Lütfen yeniden giriş yapın.",
   INVALID_BACKUP_CODE: "Yedek kod hatalı ya da daha önce kullanılmış.",
   TWO_FACTOR_NOT_ENABLED: "Yedek kodlar yalnızca doğrulayıcı uygulama kullanan hesaplarda var.",
@@ -35,6 +35,13 @@ export function authErrorText(error: { code?: string; message?: string; status?:
   if (error.status === 429) return TOO_MANY_REQUESTS;
   return (error.code && ERROR_MESSAGES[error.code]) || error.message || fallback;
 }
+
+/** Client call option: tells how many seconds to wait when the server answers "too many requests". */
+export const onRateLimited = (wait: (seconds: number) => void) => ({
+  onError: ({ response }: { response: Response }) => {
+    if (response.status === 429) wait(Number(response.headers.get("X-Retry-After")) || 60);
+  },
+});
 
 /** Returns the data of a Better Auth client call, or throws its error so pages can show it. */
 export async function unwrap<T>(

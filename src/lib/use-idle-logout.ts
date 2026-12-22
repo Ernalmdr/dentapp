@@ -49,7 +49,8 @@ export function useIdleLogout(enabled: boolean) {
       setSecondsLeft(state.phase === "warning" ? state.secondsLeft : null);
       if (state.phase !== "expired") return;
       window.clearInterval(timer);
-      void endSession("/login?reason=idle");
+      const { pathname, search } = window.location;
+      void endSession(`/login?reason=idle&next=${encodeURIComponent(pathname + search)}`);
     }, CHECK_EVERY_MS);
 
     return () => {

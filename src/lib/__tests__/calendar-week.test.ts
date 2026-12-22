@@ -5,6 +5,7 @@ import {
   startOfClinicWeek,
   startOfClinicWeekFor,
   toDayAndTime,
+  toTrDateWithWeekday,
 } from "@/lib/calendar-week";
 
 // Clinic time is Europe/Istanbul, a fixed UTC+3.
@@ -70,5 +71,12 @@ describe("addDays", () => {
     const d = new Date("2026-12-31T21:00:00Z");
     expect(addDays(d, 1).toISOString()).toBe("2027-01-01T21:00:00.000Z");
     expect(addDays(d, -7).toISOString()).toBe("2026-12-24T21:00:00.000Z");
+  });
+});
+
+describe("toTrDateWithWeekday", () => {
+  it("uses the clinic's day, not the UTC one", () => {
+    expect(toTrDateWithWeekday(new Date("2026-12-16T08:15:00Z"))).toBe("16.12.2026, Çarşamba");
+    expect(toTrDateWithWeekday(new Date("2026-11-29T21:15:00Z"))).toBe("30.11.2026, Pazartesi");
   });
 });
