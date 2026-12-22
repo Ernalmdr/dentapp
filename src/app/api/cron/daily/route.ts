@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { unstable_rethrow } from "next/navigation";
 import { notifyOverdueInstallments, purgeOldNotifications, sendDailySummaries } from "@/lib/server/notifications";
 import { sendAppointmentReminders } from "@/lib/server/reminders";
-import { purgeDemoAuditLog } from "@/lib/server/audit";
+import { purgeAuditLog } from "@/lib/server/audit";
 
 // Called once a day (06:00 UTC = 09:00 clinic time) by Vercel Cron (vercel.json), which sends CRON_SECRET as a Bearer token.
 // Patient reminders, the daily summary for the team, newly overdue installments, notification cleanup and the demo clinic's access log cleanup. One job failing does not stop the others.
