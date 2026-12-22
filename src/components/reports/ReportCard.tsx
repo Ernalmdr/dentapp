@@ -35,7 +35,7 @@ export default function ReportCard({ title, description, aside, defaultView = "c
     >
       <div className="mb-4 flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h2 id={headingId} className="font-serif text-lg font-bold text-text-primary">
+          <h2 id={headingId} className="font-serif text-lg text-text-primary">
             {title}
           </h2>
           <p className="mt-0.5 text-xs text-text-secondary">{description}</p>

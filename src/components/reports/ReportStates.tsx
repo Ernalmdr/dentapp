@@ -25,7 +25,7 @@ function ReportNotice({ icon: Icon, title, text, children, actions }: ReportNoti
       <span className="rounded-2xl bg-green-50 p-4 text-green-500 dark:bg-status-success-bg dark:text-status-success-text">
         <Icon className="h-8 w-8" />
       </span>
-      <h2 className="mt-4 max-w-sm font-serif text-xl font-bold text-text-primary">{title}</h2>
+      <h2 className="mt-4 max-w-sm font-serif text-xl text-text-primary">{title}</h2>
       <p className="mt-2 max-w-md text-sm leading-relaxed text-text-secondary">{text}</p>
       {children}
       <div className="mt-6 flex w-full flex-col justify-center gap-2.5 sm:w-auto sm:flex-row">{actions}</div>
