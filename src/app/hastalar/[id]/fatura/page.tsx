@@ -17,6 +17,7 @@ import {
   Minus,
   ChevronDown,
   Mail,
+  Receipt,
 } from "lucide-react";
 import { PatientGate, useCurrentPatient } from "@/lib/current-patient";
 import { formatCurrency } from "@/lib/utils";
@@ -356,7 +357,7 @@ function PatientFaturaPageContent() {
 
           {/* Alıcı Subheader */}
           <div className="pt-2">
-            <span className="text-xs font-serif font-bold uppercase tracking-wider text-text-primary">
+            <span className="text-xs font-bold uppercase tracking-wider text-text-primary">
               Alıcı
             </span>
           </div>
@@ -492,7 +493,7 @@ function PatientFaturaPageContent() {
                 value={vergiNo}
                 onChange={(e) => setVergiNo(e.target.value)}
                 placeholder="Vergi Numarası"
-                className="h-10 w-full rounded-lg border border-neutral-border bg-neutral-white px-3 font-mono text-sm text-text-body placeholder-text-secondary outline-none focus:border-green-800 focus:ring-1 focus:ring-green-800 transition-colors"
+                className="h-10 w-full rounded-lg border border-neutral-border bg-neutral-white px-3 tabular-nums text-sm text-text-body placeholder-text-secondary outline-none focus:border-green-800 focus:ring-1 focus:ring-green-800 transition-colors"
               />
             </div>
           </div>
@@ -646,10 +647,10 @@ function PatientFaturaPageContent() {
 
         {/* Empty State */}
         {items.length === 0 && (
-          <div className="py-16">
+          <div className="p-4">
             <EmptyState
-              icon="receipt"
-              message="Eşleşen Kayıt Bulunmadı"
+              icon={Receipt}
+              message="Henüz Fatura Kalemi Yok"
             />
           </div>
         )}

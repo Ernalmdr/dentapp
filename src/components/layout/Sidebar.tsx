@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
 import {
+  CircleHelp,
   Pencil,
   LogIn,
   LogOut,
@@ -31,6 +32,7 @@ const navItems: NavItem[] = [
   { name: "Rapor", href: "/raporlar", iconSrc: "/images/figma/nav-rapor.svg" },
   { name: "Belgeler", href: "/belgeler", iconSrc: "/images/figma/nav-belgeler.svg" },
   { name: "Ayarlar", href: "/ayarlar", iconSrc: "/images/figma/nav-ayarlar.svg" },
+  { name: "Yardım ve Yenilikler", href: "/yardim", lucideIcon: CircleHelp },
 ];
 
 export default function Sidebar() {
@@ -168,7 +170,7 @@ export default function Sidebar() {
                   "relative flex items-center h-[46px] rounded-[10px] transition-all duration-150 group text-[15px] font-medium leading-[21px]",
                   isCollapsed
                     ? "justify-center w-[46px] mx-auto px-0"
-                    : "px-4",
+                    : "pl-4 pr-2",
                   isActive
                     ? "bg-green-700 text-white font-medium"
                     : "text-sidebar-text hover:text-white hover:bg-green-700/40"

@@ -1,6 +1,8 @@
 // Dashboard and Raporlar types, plus the clinic-time period math shared by client and server.
 // Clinic time is Europe/Istanbul, a fixed UTC+3 (see calendar-week.ts).
 
+import type { ReminderSettings } from "./settings-types";
+
 export const CLINIC_TIME_ZONE = "Europe/Istanbul";
 const OFFSET_MS = 3 * 60 * 60 * 1000;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -44,6 +46,10 @@ export interface DashboardData {
   pendingExpenses: { count: number; total: number } | null;
   /** null when the member has no access to stock. */
   criticalStock: number | null;
+  /** Reminders the clinic chose to show (Ayarlar > Bildirimler). */
+  reminders: ReminderSettings;
+  /** Whether this member may change that choice. */
+  canEditReminders: boolean;
 }
 
 /** Inclusive range of clinic days, YYYY-MM-DD. */

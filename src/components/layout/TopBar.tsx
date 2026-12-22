@@ -7,16 +7,18 @@ import { NotificationsPopover } from "@/components/modals/NotificationsPopover";
 import { ShortcutsPopover } from "@/components/modals/ShortcutsPopover";
 import { useAuth } from "@/lib/auth-context";
 import { useSidebar } from "@/lib/sidebar-context";
+import { cn } from "@/lib/utils";
 import { useNotifications } from "@/lib/notifications-client";
 
 export default function TopBar() {
-  const { openCommandPalette, toggleNotifications, toggleShortcuts, openAppointmentModal } = useModal();
+  const { openCommandPalette, isNotificationsOpen, toggleNotifications, toggleShortcuts, openAppointmentModal } = useModal();
   const { user, isAuthenticated, openProfileModal } = useAuth();
-  const notifications = useNotifications(isAuthenticated, user.id);
+  const { reload: reloadNotifications, ...notifications } = useNotifications(isAuthenticated, user.id);
   const { isCollapsed, toggleCollapse, toggleMobile } = useSidebar();
 
   return (
-    <header className="sticky top-0 z-30 flex h-16 items-center justify-between px-3.5 sm:px-6 md:px-8 backdrop-blur-md transition-colors bg-neutral-bg/92 border-b border-neutral-border gap-2">
+    // The blur sits on a pseudo-element: on the header itself it would trap the popovers' fixed layers inside the bar.
+    <header className="sticky top-0 z-30 flex h-16 items-center justify-between px-3.5 sm:px-6 md:px-8 transition-colors border-b border-neutral-border gap-2 before:absolute before:inset-0 before:-z-10 before:bg-neutral-bg/92 before:backdrop-blur-md">
       {/* Left Area: Toggle + Search Bar */}
       <div className="flex items-center gap-2 sm:gap-3 flex-1 max-w-xs sm:max-w-md min-w-0">
         {/* Desktop Sidebar Toggle Button */}
@@ -55,7 +57,7 @@ export default function TopBar() {
               </span>
             </div>
             <kbd
-              className="hidden sm:inline-block pointer-events-none rounded px-2 py-0.5 text-[10px] font-mono font-medium shadow-2xs bg-neutral-track border border-neutral-border text-text-secondary shrink-0"
+              className="hidden sm:inline-block pointer-events-none rounded px-2 py-0.5 text-[10px] tabular-nums font-medium shadow-2xs bg-neutral-track border border-neutral-border text-text-secondary shrink-0"
             >
               ⌘K
             </kbd>
@@ -74,21 +76,24 @@ export default function TopBar() {
             type="button"
             onClick={() => {
               // Opening the bell also checks for anything new since the last poll.
-              notifications.reload();
+              reloadNotifications();
               toggleNotifications();
             }}
             aria-label={notifications.unreadCount ? `Bildirimler, ${notifications.unreadCount} okunmamış` : "Bildirimler"}
-            className="relative h-9 w-9 rounded-xl flex items-center justify-center transition-colors cursor-pointer shadow-2xs bg-neutral-surface border border-neutral-border text-text-body"
+            aria-expanded={isNotificationsOpen}
+            className={cn(
+              "relative h-9 w-9 rounded-xl flex items-center justify-center transition-colors cursor-pointer shadow-2xs bg-neutral-surface border text-text-body",
+              isNotificationsOpen ? "border-green-400 ring-2 ring-green-400/30" : "border-neutral-border",
+            )}
           >
             <Bell className="h-4 w-4" />
-            {notifications.unreadCount > 0 && <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-green-400" />}
+            {notifications.unreadCount > 0 && (
+              <span className="absolute -right-1.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-status-danger-text px-1 text-[10px] font-bold text-white dark:text-green-900">
+                {notifications.unreadCount > 99 ? "99+" : notifications.unreadCount}
+              </span>
+            )}
           </button>
-          <NotificationsPopover
-            items={notifications.items}
-            unreadCount={notifications.unreadCount}
-            onMarkRead={notifications.markRead}
-            onClear={notifications.clear}
-          />
+          <NotificationsPopover {...notifications} onRetry={reloadNotifications} />
         </div>
 
         {/* Apps Grid Shortcuts */}

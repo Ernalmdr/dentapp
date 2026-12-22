@@ -26,6 +26,7 @@ import {
 } from "@/lib/reports";
 import { isDentistMember } from "@/lib/team";
 import { getReceivables } from "./account";
+import { getClinicSettings } from "./settings";
 
 const appt = schema.appointments;
 const pt = schema.patientTreatments;
@@ -49,7 +50,7 @@ export async function getDashboard(clinicId: string, role: string, now: Date = n
   const exp = schema.expenses;
   const stock = schema.stockItems;
 
-  const [perDay, [pending], [completed], receivables, [expenses], [critical]] = await Promise.all([
+  const [perDay, [pending], [completed], receivables, [expenses], [critical], settings] = await Promise.all([
     db
       .select({ day: bucketOf(appt.startsAt, "day"), value: count() })
       .from(appt)
@@ -70,6 +71,7 @@ export async function getDashboard(clinicId: string, role: string, now: Date = n
     seeStock
       ? db.select({ value: count() }).from(stock).where(and(eq(stock.clinicId, clinicId), lte(stock.quantity, stock.minThreshold)))
       : [null],
+    getClinicSettings(clinicId),
   ]);
 
   const byDay = new Map(perDay.map((r) => [r.day, r.value]));
@@ -83,6 +85,8 @@ export async function getDashboard(clinicId: string, role: string, now: Date = n
     receivables,
     pendingExpenses: expenses ? { count: expenses.count, total: fromKurus(num(expenses.total)) } : null,
     criticalStock: critical ? critical.value : null,
+    reminders: settings.notifications.reminders,
+    canEditReminders: canAccess(role, "settings"),
   };
 }
 

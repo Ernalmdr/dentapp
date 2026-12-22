@@ -5,6 +5,7 @@ import Link from "next/link";
 import {
   User,
   ArrowRight,
+  CalendarPlus,
   Check,
   CheckCircle2,
   Clock,
@@ -16,11 +17,12 @@ import { useModal } from "@/components/modals/ModalContext";
 import { CalendarAppointment, updateAppointment, deleteAppointment } from "@/lib/appointments-data";
 import { useWeekAppointments } from "@/lib/use-appointments";
 import { useClinicToday } from "@/lib/use-clinic-today";
+import EmptyState from "@/components/ui/EmptyState";
 import StaffSelect from "@/components/ui/StaffSelect";
 
 export default function AppointmentsList() {
-  const { showToast } = useModal();
-  const { appointments } = useWeekAppointments();
+  const { showToast, openAppointmentModal } = useModal();
+  const { appointments, loaded } = useWeekAppointments();
   const [activeMenuId, setActiveMenuId] = useState<string | null>(null);
 
   // Detail / Edit modal on homepage
@@ -121,7 +123,16 @@ export default function AppointmentsList() {
 
       {/* Appointment Rows List */}
       <div className="flex-1 flex flex-col justify-between gap-2.5">
-        {todayList.map((item, index) => {
+        {loaded && today && todayList.length === 0 && (
+          <EmptyState
+            icon={CalendarPlus}
+            message="Bugün Randevu Bulunmuyor"
+            subMessage="Bugün için planlanmış randevu yok. Yeni bir randevu oluşturarak başlayabilirsiniz."
+            action={{ label: "Randevu Oluştur", onClick: () => openAppointmentModal() }}
+            className="flex-1"
+          />
+        )}
+        {todayList.map((item) => {
           // Highlight row #3 (10:30 Zeynep Arslan) or current active appointment like in Figma screenshot
           const isHighlighted = item.id === "apt-3" || (item.time === "10:30" && item.status !== "Tamamlandı");
           const isActiveMenu = activeMenuId === item.id;
@@ -157,7 +168,7 @@ export default function AppointmentsList() {
 
                 {/* Time */}
                 <span
-                  className={`text-xs font-semibold w-12 shrink-0 font-mono ${
+                  className={`text-xs font-semibold w-12 shrink-0 tabular-nums ${
                     isHighlighted ? "text-neutral-white" : "text-text-primary"
                   }`}
                 >
@@ -166,7 +177,7 @@ export default function AppointmentsList() {
 
                 {/* Avatar Icon */}
                 <div
-                  className={`flex h-8 w-8 items-center justify-center rounded-full shrink-0 ${
+                  className={`hidden h-8 w-8 items-center justify-center rounded-full shrink-0 sm:flex ${
                     isHighlighted
                       ? "bg-white/12 text-white"
                       : "bg-neutral-track text-text-secondary"
@@ -178,7 +189,7 @@ export default function AppointmentsList() {
                 {/* Patient Name & Treatment */}
                 <div className="min-w-0 flex items-center gap-2 sm:gap-6">
                   <p
-                    className={`text-sm font-bold tracking-tight truncate min-w-[100px] sm:min-w-[120px] ${
+                    className={`text-sm font-bold tracking-tight truncate sm:min-w-[120px] ${
                       isHighlighted ? "text-neutral-white" : "text-text-primary"
                     }`}
                   >
@@ -407,7 +418,7 @@ export default function AppointmentsList() {
                     type="text"
                     value={editTime}
                     onChange={(e) => setEditTime(e.target.value)}
-                    className="w-full h-10 rounded-xl px-3 outline-none font-mono transition-all focus:ring-1 focus:ring-green-800 dark:focus:ring-green-400 bg-neutral-white border border-neutral-border text-text-primary"
+                    className="w-full h-10 rounded-xl px-3 outline-none tabular-nums transition-all focus:ring-1 focus:ring-green-800 dark:focus:ring-green-400 bg-neutral-white border border-neutral-border text-text-primary"
                   />
                 </div>
 

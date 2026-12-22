@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
+import Breadcrumbs from "@/components/layout/Breadcrumbs";
 import { usePathname, useParams } from "next/navigation";
 import {
   Users,
@@ -185,15 +186,10 @@ function PatientLayoutLoaded({
 
   return (
     <div className="space-y-6">
-      {/* Breadcrumbs */}
-      <div className="flex items-center gap-2 text-sm text-text-secondary">
-        <Link href="/hastalar" className="hover:text-green-800 dark:hover:text-status-success-text transition-colors">
-          Hastalar
-        </Link>
-        <span className="text-neutral-border">/</span>
-        <span className="font-medium text-text-primary font-serif">
-          {currentTab?.name || "Hasta Kartı"}
-        </span>
+      <div>
+        <Breadcrumbs
+          items={[{ label: "Ana Sayfa", href: "/" }, { label: "Hastalar", href: "/hastalar" }, { label: currentTab?.name || "Hasta Kartı" }]}
+        />
       </div>
 
       {/* ============================================================ */}

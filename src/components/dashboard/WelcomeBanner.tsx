@@ -1,9 +1,11 @@
 "use client";
 
-import Image from "next/image";
-import { Calendar, Pencil } from "lucide-react";
+import Link from "next/link";
+import { Calendar, Plus } from "lucide-react";
+import Breadcrumbs from "@/components/layout/Breadcrumbs";
+import { useModal } from "@/components/modals/ModalContext";
+import { primaryButton } from "@/components/ui/button-styles";
 import { useAuth } from "@/lib/auth-context";
-import type { DashboardData } from "@/lib/reports";
 import { useClinicToday } from "@/lib/use-clinic-today";
 
 /** "Pazar" and "6 Aralık 2026" for a clinic-time YYYY-MM-DD. */
@@ -13,67 +15,45 @@ function dateLabels(iso: string) {
   return { weekday: format({ weekday: "long" }), date: format({ day: "numeric", month: "long", year: "numeric" }) };
 }
 
-function summary(data: DashboardData | null) {
-  if (!data) return "";
-  const appointments = data.todayAppointments ? `Bugün ${data.todayAppointments} randevunuz` : "Bugün randevunuz yok";
-  const approvals = data.pendingApprovals ? ` ve onay bekleyen ${data.pendingApprovals} tedavi var.` : ".";
-  return `${appointments}${approvals} `;
-}
-
-export default function WelcomeBanner({ data }: { data: DashboardData | null }) {
-  const { user, openProfileModal } = useAuth();
+export default function WelcomeBanner() {
+  const { user } = useAuth();
+  const { openAppointmentModal } = useModal();
   const today = useClinicToday();
   const labels = today ? dateLabels(today.iso) : null;
 
   return (
-    <div className="relative flex flex-col md:flex-row md:items-center justify-between pb-4 pt-2 overflow-hidden">
-      {/* Left: Greeting & Description */}
-      <div className="z-10 max-w-xl">
-        <h1
-          className="text-3xl lg:text-[42px] leading-[1.12] tracking-tight font-serif text-text-primary"
-        >
-          Hoş Geldiniz, <br />
-          <span className="font-semibold inline-flex items-center gap-2 group">
-            <span suppressHydrationWarning>{user.name}</span>
-            <button
-              type="button"
-              onClick={openProfileModal}
-              title="Doktor ismini değiştir"
-              className="inline-flex items-center justify-center h-7 w-7 rounded-lg transition-all opacity-60 group-hover:opacity-100 cursor-pointer bg-neutral-track border border-neutral-border text-text-primary"
-            >
-              <Pencil className="h-3.5 w-3.5" />
-            </button>
-          </span>
+    <div className="flex flex-col gap-5 pb-2 lg:flex-row lg:items-end lg:justify-between">
+      <div className="min-w-0">
+        <Breadcrumbs items={[{ label: "Ana Sayfa" }]} />
+        <h1 className="font-serif text-3xl font-normal leading-[1.1] tracking-tight text-text-primary md:text-[44px] lg:text-[48px]">
+          Hoş Geldiniz,
+          <br />
+          <span suppressHydrationWarning>{user.name}</span>
         </h1>
-        <p
-          suppressHydrationWarning
-          className="mt-2.5 text-[14px] leading-relaxed max-w-md font-medium text-text-secondary"
-        >
-          {summary(data)}
-          {user.clinicName} klinik süreçlerinizi buradan yönetebilirsiniz.
+        <p className="mt-3 max-w-md text-sm leading-relaxed text-text-secondary">
+          Klinik süreçlerinize buradan kolayca ulaşabilir, hastalarınızı ve tedavilerinizi yönetebilirsiniz.
         </p>
       </div>
 
-      {/* Right/Center: Date Badge */}
-      <div className="relative z-10 mt-4 md:mt-0 flex items-center gap-4 self-start md:self-auto">
-        {/* Date Badge — Figma Neutral/Surface #FBFAF7 */}
-        <div
-          className="flex items-center gap-3 px-4 py-2.5 rounded-2xl shadow-2xs bg-neutral-surface border border-neutral-border"
-        >
-          <div className="text-right">
-            <p className="text-[11px] font-medium text-text-secondary">
-              {labels?.weekday ?? "\u00a0"}
-            </p>
-            <p className="text-sm font-bold tracking-tight font-serif text-text-primary">
-              {labels?.date ?? "\u00a0"}
-            </p>
+      <div className="flex shrink-0 items-center justify-between gap-4 lg:flex-col lg:items-end">
+        <div className="flex items-center gap-3">
+          <div className="lg:text-right">
+            <p className="text-xs text-text-secondary">{labels?.weekday ?? "\u00a0"}</p>
+            <p className="text-sm font-semibold text-text-primary">{labels?.date ?? "\u00a0"}</p>
           </div>
-          <div
-            className="flex h-9 w-9 items-center justify-center rounded-xl shadow-2xs bg-green-50 border border-green-200 text-green-800 dark:bg-neutral-track dark:border-neutral-border dark:text-text-secondary"
+          <Link
+            href="/randevular"
+            aria-label="Randevu Takvimini Aç"
+            title="Randevu Takvimini Aç"
+            className="flex h-10 w-10 items-center justify-center rounded-xl border border-green-200 bg-green-100 text-green-800 shadow-2xs transition-colors hover:bg-green-200 dark:border-neutral-border dark:bg-neutral-track dark:text-text-secondary dark:hover:bg-neutral-soft"
           >
             <Calendar className="h-4 w-4" />
-          </div>
+          </Link>
         </div>
+        <button type="button" onClick={() => openAppointmentModal()} className={primaryButton}>
+          <Plus className="h-4 w-4" />
+          Yeni Randevu
+        </button>
       </div>
     </div>
   );

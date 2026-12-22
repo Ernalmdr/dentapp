@@ -419,7 +419,7 @@ export const ToothNode: React.FC<ToothNodeProps> = ({
         {/* Küçük Durum Rozeti (Varsa) */}
         {state.condition && state.condition !== 'healthy' && (
           <span
-            className={`absolute -top-1.5 -right-1.5 w-3.5 h-3.5 rounded-full flex items-center justify-center text-[9px] font-black text-white shadow-xs ${
+            className={`absolute -top-1.5 -right-1.5 w-3.5 h-3.5 rounded-full flex items-center justify-center text-[9px] font-bold text-white shadow-xs ${
               state.condition === 'root_canal'
                 ? 'bg-status-info-dot'
                 : state.condition === 'crown'

@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import type { NotificationSettings } from "@/lib/settings-types";
+import type { NotificationSettings, ReminderSettings } from "@/lib/settings-types";
 import {
   SettingsCard,
   SettingsToggleRow,
@@ -9,6 +9,14 @@ import {
 } from "@/components/settings/SettingsUI";
 import { PREFERENCE_LABELS, UNSUPPORTED_PREFERENCE_IDS } from "@/lib/notifications";
 import { cn } from "@/lib/utils";
+
+const REMINDERS: { id: keyof ReminderSettings; title: string; description: string }[] = [
+  { id: "today", title: "Bugünkü randevular", description: "Bugünün randevu sayısı." },
+  { id: "approval", title: "Onay bekleyen tedaviler", description: "Hastanın onayını bekleyen planlı tedaviler." },
+  { id: "stock", title: "Kritik stok", description: "Eşiğin altına inen ürünler. Stok yetkisi olanlar görür." },
+  { id: "expense", title: "Ödeme bekleyen giderler", description: "Ödenmemiş giderlerin sayısı ve toplamı. Fatura yetkisi olanlar görür." },
+  { id: "receivable", title: "Bekleyen alacak", description: "Hastaların toplam borcu. Fatura yetkisi olanlar görür." },
+];
 
 interface BildirimlerTabProps {
   value: NotificationSettings;
@@ -119,6 +127,24 @@ export default function BildirimlerTab({
               })}
             </tbody>
           </table>
+        </div>
+      </SettingsCard>
+
+      <SettingsCard
+        title="Ana Sayfa Hatırlatmaları"
+        description="Ana sayfadaki Hatırlatmalar satırında hangi maddelerin görüneceğini seçin."
+      >
+        <div className="divide-y divide-neutral-grid">
+          {REMINDERS.map(({ id, title, description }) => (
+            <SettingsToggleRow
+              key={id}
+              title={title}
+              description={description}
+              checked={value.reminders[id]}
+              onChange={(checked) => onChange({ ...value, reminders: { ...value.reminders, [id]: checked } })}
+              noBorder
+            />
+          ))}
         </div>
       </SettingsCard>
 
