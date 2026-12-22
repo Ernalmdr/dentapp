@@ -17,10 +17,8 @@ import { CalendarAppointment, updateAppointment, deleteAppointment } from "@/lib
 import { useWeekAppointments } from "@/lib/use-appointments";
 import { useClinicToday } from "@/lib/use-clinic-today";
 import StaffSelect from "@/components/ui/StaffSelect";
-import { useAuth } from "@/lib/auth-context";
 
 export default function AppointmentsList() {
-  const { user } = useAuth();
   const { showToast } = useModal();
   const { appointments } = useWeekAppointments();
   const [activeMenuId, setActiveMenuId] = useState<string | null>(null);
@@ -69,7 +67,7 @@ export default function AppointmentsList() {
     setEditPatient(apt.patientName);
     setEditTreatment(apt.treatment);
     setEditTime(apt.time);
-    setEditDentist(apt.dentist);
+    setEditDentist(apt.dentistId ?? "");
     setEditNotes(apt.notes || "");
   };
 
@@ -80,7 +78,8 @@ export default function AppointmentsList() {
       patientName: editPatient.trim(),
       treatment: editTreatment.trim(),
       time: editTime.trim(),
-      dentist: editDentist.trim() || user.name,
+      // Unchanged when an older, unlinked appointment's dentist was not picked again.
+      dentistId: editDentist || undefined,
       notes: editNotes.trim(),
     })
       .then(() => {
@@ -417,7 +416,6 @@ export default function AppointmentsList() {
                     Diş Hekimi
                   </label>
                   <StaffSelect
-                    by="name"
                     value={editDentist}
                     onChange={setEditDentist}
                     className="w-full h-10 rounded-xl px-2.5 outline-none transition-all focus:ring-1 focus:ring-green-800 dark:focus:ring-green-400 bg-neutral-white border border-neutral-border text-text-primary"

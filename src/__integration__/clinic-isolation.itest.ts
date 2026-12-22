@@ -45,6 +45,7 @@ const ID_SOURCES: Record<string, string> = {
   images: "patient_images",
   "consent-forms": "consent_forms",
   contracts: "contracts",
+  "team/members": "member",
 };
 
 let db: Db["db"];
@@ -107,7 +108,10 @@ beforeAll(async () => {
   const [tariff] = await db.select({ id: schema.tariffs.id }).from(schema.tariffs).where(eq(schema.tariffs.clinicId, demoClinicId)).limit(1);
   if (!tariff) await db.insert(schema.tariffs).values({ id: fixtureTariffId, clinicId: demoClinicId, name: `İzolasyon testi ${fixtureTariffId.slice(0, 8)}` });
 
-  for (const table of new Set(Object.values(ID_SOURCES))) {
+  // Members belong to a clinic through organization_id, not clinic_id.
+  const [demoMemberRow] = await db.select({ id: schema.member.id }).from(schema.member).where(eq(schema.member.organizationId, demoClinicId)).limit(1);
+  demoIds.set("member", demoMemberRow.id);
+  for (const table of new Set(Object.values(ID_SOURCES).filter((t) => t !== "member"))) {
     const [row] = await db.execute<{ id: string }>(
       sql`select id::text as id from ${sql.identifier(table)} where clinic_id = ${demoClinicId} limit 1`,
     );

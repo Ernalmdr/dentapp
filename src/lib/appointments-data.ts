@@ -7,6 +7,8 @@ export interface CalendarAppointment {
   startsAt?: string; // ISO instant
   durationMinutes?: number;
   patientName: string;
+  /** The treating member (older appointments may only have a name). */
+  dentistId?: string;
   dentist: string;
   treatment: string;
   time: string;
@@ -127,8 +129,8 @@ export function fetchAppointments(range?: { from: Date; to: Date }) {
   return api<CalendarAppointment[]>(`/api/appointments${qs}`);
 }
 
-export type AppointmentDraft = Pick<CalendarAppointment, "patientName" | "dentist" | "treatment"> &
-  Partial<Pick<CalendarAppointment, "patientId" | "phone" | "notes" | "status" | "durationMinutes" | "day" | "time" | "startsAt">>;
+export type AppointmentDraft = Pick<CalendarAppointment, "patientName" | "treatment"> &
+  Partial<Pick<CalendarAppointment, "dentistId" | "dentist" | "patientId" | "phone" | "notes" | "status" | "durationMinutes" | "day" | "time" | "startsAt">>;
 
 export async function createAppointment(draft: AppointmentDraft) {
   const created = await api<CalendarAppointment>("/api/appointments", {

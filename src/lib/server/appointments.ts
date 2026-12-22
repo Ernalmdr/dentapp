@@ -5,6 +5,8 @@ import { db, schema } from "@/db";
 import type { AppointmentRow } from "@/db/schema";
 import type { CalendarAppointment } from "@/lib/appointments-data";
 import { patientInClinic } from "./scope";
+import { ConflictError } from "./errors";
+import { findClinicMember } from "./team";
 import { addDays, fromDayAndTime, startOfClinicWeek, toDayAndTime } from "@/lib/calendar-week";
 
 const status = z.enum(["Bekliyor", "Devam Ediyor", "Tamamlandı", "İptal"]);
@@ -15,7 +17,9 @@ export const appointmentInput = z
     patientId: z.uuid().optional().nullable(),
     patientName: z.string().trim().min(1).max(200),
     phone: z.string().trim().max(30).optional().nullable(),
-    dentist: z.string().trim().min(1).max(200),
+    // The treating member; `dentist` (a name) is still accepted from older clients.
+    dentistId: z.string().min(1).max(100).optional(),
+    dentist: z.string().trim().min(1).max(200).optional(),
     treatment: z.string().trim().min(1).max(200),
     startsAt: z.iso.datetime({ offset: true }).optional(),
     day: z.string().optional(),
@@ -24,11 +28,13 @@ export const appointmentInput = z
     status: status.optional(),
     notes: z.string().trim().max(2000).optional().nullable(),
   })
-  .refine((v) => v.startsAt || (v.day && v.time), { message: "startsAt or day + time is required" });
+  .refine((v) => v.startsAt || (v.day && v.time), { message: "startsAt or day + time is required" })
+  .refine((v) => v.dentistId || v.dentist, { message: "dentistId or dentist is required" });
 
 export const appointmentUpdate = z.object({
   patientName: z.string().trim().min(1).max(200).optional(),
   phone: z.string().trim().max(30).optional().nullable(),
+  dentistId: z.string().min(1).max(100).optional(),
   dentist: z.string().trim().min(1).max(200).optional(),
   treatment: z.string().trim().min(1).max(200).optional(),
   startsAt: z.iso.datetime({ offset: true }).optional(),
@@ -39,12 +45,30 @@ export const appointmentUpdate = z.object({
   notes: z.string().trim().max(2000).optional().nullable(),
 });
 
+/**
+ * The dentist columns for a dentistId (must be a member of the clinic) or, from older
+ * clients, a name (linked when it matches a member, otherwise kept as free text).
+ */
+async function resolveDentist(clinicId: string, v: { dentistId?: string; dentist?: string }) {
+  if (v.dentistId) {
+    const member = await findClinicMember(clinicId, { userId: v.dentistId });
+    if (!member) throw new ConflictError("Seçilen hekim bu kliniğin ekibinde değil.");
+    return { dentistId: member.userId, dentist: member.name };
+  }
+  if (v.dentist) {
+    const member = await findClinicMember(clinicId, { name: v.dentist });
+    return { dentistId: member?.userId ?? null, dentist: v.dentist };
+  }
+  return {};
+}
+
 export function toCalendarAppointment(row: AppointmentRow): CalendarAppointment {
   const { day, time, date } = toDayAndTime(row.startsAt);
   return {
     id: row.id,
     patientId: row.patientId ?? undefined,
     patientName: row.patientName,
+    dentistId: row.dentistId ?? undefined,
     dentist: row.dentist,
     treatment: row.treatment,
     time,
@@ -90,19 +114,21 @@ function resolveStart(v: { startsAt?: string; day?: string; time?: string }, cur
 }
 
 export async function createAppointment(clinicId: string, input: z.infer<typeof appointmentInput>, userId: string) {
-  const { day: _d, time: _t, startsAt: _s, ...rest } = input;
+  const { day: _d, time: _t, startsAt: _s, dentistId: _i, dentist: _n, ...rest } = input;
+  const dentist = await resolveDentist(clinicId, input);
   // A patient from another clinic must not be linkable by id.
   if (rest.patientId && !(await patientInClinic(clinicId, rest.patientId))) rest.patientId = null;
   const [row] = await db
     .insert(schema.appointments)
-    .values({ ...rest, clinicId, startsAt: resolveStart(input)!, createdBy: userId })
+    .values({ ...rest, dentistId: dentist.dentistId, dentist: dentist.dentist!, clinicId, startsAt: resolveStart(input)!, createdBy: userId })
     .returning();
   return toCalendarAppointment(row);
 }
 
 export async function updateAppointment(clinicId: string, id: string, input: z.infer<typeof appointmentUpdate>) {
   if (!z.uuid().safeParse(id).success) return null;
-  const { day: _d, time: _t, startsAt: _s, ...rest } = input;
+  const { day: _d, time: _t, startsAt: _s, dentistId: _i, dentist: _n, ...rest } = input;
+  const dentist = await resolveDentist(clinicId, input);
   let startsAt: Date | undefined;
   if (input.startsAt || input.day || input.time) {
     const [current] = await db
@@ -115,7 +141,7 @@ export async function updateAppointment(clinicId: string, id: string, input: z.i
   const [row] = await db
     .update(schema.appointments)
     // A moved appointment gets a fresh reminder for its new day.
-    .set({ ...rest, ...(startsAt ? { startsAt, reminderSentAt: null } : {}), updatedAt: new Date() })
+    .set({ ...rest, ...dentist, ...(startsAt ? { startsAt, reminderSentAt: null } : {}), updatedAt: new Date() })
     .where(inClinic(clinicId, id))
     .returning();
   return row ? toCalendarAppointment(row) : null;
