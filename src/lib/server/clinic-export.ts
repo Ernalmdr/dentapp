@@ -23,6 +23,7 @@ export const CLINIC_EXPORT: Record<ExportModule, Record<string, Section>> = {
     cariHesaplar: { table: s.patientAccounts, parent: s.patients, column: s.patientAccounts.patientId },
     anamnez: { table: s.patientAnamnesis },
     notlar: { table: s.patientNotes },
+    disBulgulari: { table: s.toothFindings },
     rizalar: { table: s.patientConsents },
     raporlar: { table: s.medicalReports },
     receteler: { table: s.prescriptions },
@@ -37,6 +38,8 @@ export const CLINIC_EXPORT: Record<ExportModule, Record<string, Section>> = {
   },
   billing: {
     tahsilatlar: { table: s.payments },
+    odemePlanlari: { table: s.paymentPlans },
+    odemePlanTaksitleri: { table: s.paymentPlanInstallments },
     faturalar: { table: s.invoices },
     faturaKalemleri: { table: s.invoiceItems, parent: s.invoices, column: s.invoiceItems.invoiceId },
     giderler: { table: s.expenses },

@@ -1,3 +1,4 @@
+import { sql } from "drizzle-orm";
 import {
   pgTable,
   pgEnum,
@@ -377,6 +378,50 @@ export const payments = pgTable(
   (t) => [index("payments_patient_idx").on(t.clinicId, t.patientId)],
 );
 
+// Payment plan (taksit planı) of a patient, made by hand or from a contract. One active plan per
+// patient. Installments are fixed when the plan is made; payments made from start_date on are
+// spread over them oldest due first (src/lib/payment-plan.ts), so paid/overdue is not stored.
+export const paymentPlanStatusEnum = pgEnum("payment_plan_status", ["Aktif", "İptal"]);
+export const paymentPlans = pgTable(
+  "payment_plans",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    clinicId: clinicId(),
+    patientId: uuid("patient_id")
+      .notNull()
+      .references(() => patients.id, { onDelete: "cascade" }),
+    contractId: uuid("contract_id").references(() => contracts.id, { onDelete: "set null" }),
+    totalKurus: integer("total_kurus").notNull(),
+    downPaymentKurus: integer("down_payment_kurus").notNull().default(0),
+    installmentCount: integer("installment_count").notNull(),
+    startDate: date("start_date").notNull(),
+    status: paymentPlanStatusEnum("status").notNull().default("Aktif"),
+    notes: text("notes"),
+    createdBy: text("created_by").references(() => user.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    cancelledAt: timestamp("cancelled_at", { withTimezone: true }),
+  },
+  (t) => [
+    index("payment_plans_patient_idx").on(t.clinicId, t.patientId),
+    uniqueIndex("payment_plans_one_active_idx").on(t.patientId).where(sql`status = 'Aktif'`),
+  ],
+);
+
+export const paymentPlanInstallments = pgTable(
+  "payment_plan_installments",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    clinicId: clinicId(),
+    planId: uuid("plan_id")
+      .notNull()
+      .references(() => paymentPlans.id, { onDelete: "cascade" }),
+    seq: integer("seq").notNull(),
+    dueDate: date("due_date").notNull(),
+    amountKurus: integer("amount_kurus").notNull(),
+  },
+  (t) => [uniqueIndex("payment_plan_installments_plan_seq_idx").on(t.planId, t.seq), index("payment_plan_installments_due_idx").on(t.clinicId, t.dueDate)],
+);
+
 // Patient-level discount on the account (Hesap > İndirim).
 export const patientAccounts = pgTable("patient_accounts", {
   patientId: uuid("patient_id")
@@ -599,6 +644,39 @@ export const patientNotes = pgTable(
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("patient_notes_patient_idx").on(t.clinicId, t.patientId, t.createdAt)],
+);
+
+// Examination findings per tooth (odontogram). Dated and kept: a finding that no longer
+// holds gets removed_at instead of being deleted, so earlier examinations stay readable.
+export const toothFindingEnum = pgEnum("tooth_finding", [
+  "Çürük",
+  "Mevcut Dolgu",
+  "Kanal Tedavili",
+  "Kron",
+  "İmplant",
+  "Eksik",
+]);
+export const toothFindings = pgTable(
+  "tooth_findings",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    clinicId: clinicId(),
+    patientId: uuid("patient_id")
+      .notNull()
+      .references(() => patients.id, { onDelete: "cascade" }),
+    toothNo: integer("tooth_no").notNull(),
+    // M, D, O, B or L for surface findings (Çürük, Mevcut Dolgu); null for the whole tooth.
+    surface: text("surface"),
+    finding: toothFindingEnum("finding").notNull(),
+    foundOn: date("found_on").notNull(),
+    dentistId: text("dentist_id").references(() => user.id, { onDelete: "set null" }),
+    notes: text("notes"),
+    removedAt: timestamp("removed_at", { withTimezone: true }),
+    removedBy: text("removed_by").references(() => user.id, { onDelete: "set null" }),
+    createdBy: text("created_by").references(() => user.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("tooth_findings_patient_idx").on(t.clinicId, t.patientId, t.foundOn)],
 );
 
 // KVKK: privacy notice given and explicit consents, append-only (the latest row per

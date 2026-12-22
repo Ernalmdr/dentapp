@@ -2,7 +2,7 @@
 import { canAccess, type ClinicArea } from "./permissions";
 import type { NotificationSettings } from "./settings-types";
 
-export type NotificationKind = "appointment" | "payment" | "stock" | "image" | "summary";
+export type NotificationKind = "appointment" | "payment" | "overdue" | "stock" | "image" | "summary";
 
 interface EventDefinition {
   /** Row id in Ayarlar > Bildirimler > Bildirim Tercihleri. */
@@ -16,6 +16,7 @@ interface EventDefinition {
 export const NOTIFICATION_EVENTS: Record<NotificationKind, EventDefinition> = {
   appointment: { preferenceId: "n2", area: "appointment", skipActor: true },
   payment: { preferenceId: "n3", area: "billing", skipActor: true },
+  overdue: { preferenceId: "n4", area: "billing", skipActor: false },
   stock: { preferenceId: "n5", area: "stock", skipActor: false },
   image: { preferenceId: "n6", area: "clinical", skipActor: true },
   summary: { preferenceId: "n7", area: "appointment", skipActor: false },
@@ -32,8 +33,8 @@ export const PREFERENCE_LABELS: Record<string, string> = {
   n7: "Günlük randevu özeti (09:00)",
 };
 
-/** Preference rows with no event behind them yet (no online booking, no due dates). */
-export const UNSUPPORTED_PREFERENCE_IDS = new Set(["n1", "n4"]);
+/** Preference rows with no event behind them yet (no online booking). */
+export const UNSUPPORTED_PREFERENCE_IDS = new Set(["n1"]);
 
 export interface NotificationItem {
   id: string;

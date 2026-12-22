@@ -15,7 +15,10 @@ import {
 } from "lucide-react";
 import { formatCurrency, cn } from "@/lib/utils";
 import { TreatmentRecord } from "@/lib/types";
-import { GeometricOdontogram } from "@/components/oral/GeometricOdontogram";
+import { GeometricOdontogram, type ToothState } from "@/components/oral/GeometricOdontogram";
+import ToothFindingsHistory from "@/components/oral/ToothFindingsHistory";
+import { useToothFindings } from "@/lib/tooth-findings-client";
+import { chartOfFindings } from "@/lib/tooth-findings";
 import SchematicOdontogram from "@/components/oral/SchematicOdontogram";
 import RealisticOdontogramArch, { type ToothConditionRecord } from "@/components/oral/RealisticOdontogramArch";
 import FitToWidth from "@/components/ui/FitToWidth";
@@ -340,6 +343,9 @@ export default function OralOdontogramPage() {
   const { showToast } = useModal();
   const { user, dentists: staff, defaultDentist } = useAuth();
   const account = usePatientAccount(patientId);
+  const toothFindings = useToothFindings(patientId);
+  // Bumped to redraw the chart from the saved findings after a failed save.
+  const [findingsKey, setFindingsKey] = useState(0);
   const { treatments: catalog } = useTreatments();
 
   // Right Panel Form State ("" = the signed-in dentist / the list price)
@@ -414,6 +420,14 @@ export default function OralOdontogramPage() {
     } catch (e) {
       showToast((e as Error).message, "error");
     }
+  };
+
+  // Each change on the findings chart is recorded right away (dated, with the selected dentist).
+  const handleChartChange = (chart: Record<number, ToothState>) => {
+    toothFindings.saveChart(chart, dentist || defaultDentist.id).catch((e: Error) => {
+      showToast(`Bulgu kaydedilemedi: ${e.message}`, "error");
+      setFindingsKey((k) => k + 1);
+    });
   };
 
   // Adds the selected catalog treatment to the plan for the selected tooth.
@@ -495,12 +509,8 @@ export default function OralOdontogramPage() {
                 >
                   <option value="Anatomik">Anatomik (2D)</option>
                   <option value="Şematik">Şematik (Klinik Blok)</option>
-                  {SHOW_SIMULATIONS && (
-                    <>
-                      <option value="Geometrik">Geometrik (5 Yüzey)</option>
-                      <option value="3D Gerçekçi">3D Gerçekçi Model</option>
-                    </>
-                  )}
+                  <option value="Geometrik">Diş Bulguları (5 Yüzey)</option>
+                  {SHOW_SIMULATIONS && <option value="3D Gerçekçi">3D Gerçekçi Model</option>}
                 </select>
               </div>
             </div>
@@ -537,9 +547,13 @@ export default function OralOdontogramPage() {
             {chartView === "Geometrik" ? (
               <div className="py-2">
                 <GeometricOdontogram
+                  key={`${toothFindings.loaded}-${findingsKey}`}
+                  initialData={chartOfFindings(toothFindings.findings)}
+                  onChange={handleChartChange}
                   selectedTooth={selectedTooth}
                   onSelectTooth={setSelectedTooth}
                 />
+                <ToothFindingsHistory findings={toothFindings.findings} />
               </div>
             ) : chartView === "Şematik" ? (
               <div className="py-2">

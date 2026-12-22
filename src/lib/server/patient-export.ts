@@ -10,8 +10,10 @@ export const PATIENT_TABLES = {
   randevular: schema.appointments,
   tedaviler: schema.patientTreatments,
   odemeler: schema.payments,
+  odemePlanlari: schema.paymentPlans,
   faturalar: schema.invoices,
   notlar: schema.patientNotes,
+  disBulgulari: schema.toothFindings,
   rizalar: schema.patientConsents,
   receteler: schema.prescriptions,
   anamnez: schema.patientAnamnesis,
@@ -50,6 +52,11 @@ export async function exportPatient(clinicId: string, patientId: string) {
   const invoiceIds = (sections.faturalar as { id: string }[]).map((i) => i.id);
   sections.faturaKalemleri = invoiceIds.length
     ? await db.select().from(schema.invoiceItems).where(inArray(schema.invoiceItems.invoiceId, invoiceIds))
+    : [];
+
+  const planIds = (sections.odemePlanlari as { id: string }[]).map((p) => p.id);
+  sections.odemePlanTaksitleri = planIds.length
+    ? (await db.select().from(schema.paymentPlanInstallments).where(inArray(schema.paymentPlanInstallments.planId, planIds))).map(omit)
     : [];
 
   return { disaAktarimTarihi: new Date().toISOString(), hasta: { ...omit(patient), hsNo: patient.hsNo }, ...sections };
