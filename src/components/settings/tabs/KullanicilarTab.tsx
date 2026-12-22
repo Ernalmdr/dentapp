@@ -2,13 +2,14 @@
 
 import React, { useState } from "react";
 import { Check, Link2, Trash2, UserPlus } from "lucide-react";
-import type { AccessSettings, UserMember } from "@/lib/settings-types";
+import type { UserMember } from "@/lib/settings-types";
 import { useModal } from "@/components/modals/ModalContext";
 import { useAuth } from "@/lib/auth-context";
 import { AREA_LABELS, CLINIC_AREAS, ROLE_LABELS, canAccess, isClinicRole, type ClinicRole } from "@/lib/permissions";
 import { useTeam } from "@/lib/team-client";
 import { invitationPath } from "@/lib/team";
 import { toTrDate } from "@/lib/account-client";
+import type { AccessSettings } from "@/lib/settings-types";
 import {
   SettingsCard,
   SettingsField,
