@@ -261,7 +261,7 @@ function PatientInfoPageContent() {
           <div className="rounded-xl border border-neutral-border bg-neutral-surface p-5 shadow-xs">
             <div className="mb-4 flex items-center gap-2 border-b border-neutral-border pb-3">
               <UserCheck className="h-4 w-4 text-green-800 dark:text-status-success-text" />
-              <h2 className="text-sm font-serif font-bold text-text-primary uppercase tracking-wider">
+              <h2 className="text-sm font-bold text-text-primary uppercase tracking-wider">
                 Kişisel Bilgiler
               </h2>
             </div>
@@ -379,7 +379,7 @@ function PatientInfoPageContent() {
                     maxLength={11}
                     value={formData.tcNo}
                     onChange={(e) => handleChange("tcNo", e.target.value)}
-                    className="h-10 w-full rounded-lg border border-neutral-border bg-neutral-white px-3 font-mono text-sm text-text-body outline-none transition focus:border-green-800 focus:ring-1 focus:ring-green-800"
+                    className="h-10 w-full rounded-lg border border-neutral-border bg-neutral-white px-3 tabular-nums text-sm text-text-body outline-none transition focus:border-green-800 focus:ring-1 focus:ring-green-800"
                   />
                 </div>
 
@@ -423,7 +423,7 @@ function PatientInfoPageContent() {
           <div className="rounded-xl border border-neutral-border bg-neutral-surface p-5 shadow-xs">
             <div className="mb-4 flex items-center gap-2 border-b border-neutral-border pb-3">
               <Phone className="h-4 w-4 text-green-800 dark:text-status-success-text" />
-              <h2 className="text-sm font-serif font-bold text-text-primary uppercase tracking-wider">
+              <h2 className="text-sm font-bold text-text-primary uppercase tracking-wider">
                 İletişim Bilgileri
               </h2>
             </div>
@@ -576,7 +576,7 @@ function PatientInfoPageContent() {
           <div className="rounded-xl border border-neutral-border bg-neutral-surface p-5 shadow-xs">
             <div className="mb-4 flex items-center gap-2 border-b border-neutral-border pb-3">
               <Info className="h-4 w-4 text-green-800 dark:text-status-success-text" />
-              <h2 className="text-sm font-serif font-bold text-text-primary uppercase tracking-wider">
+              <h2 className="text-sm font-bold text-text-primary uppercase tracking-wider">
                 Diğer Bilgiler
               </h2>
             </div>
@@ -870,7 +870,7 @@ function PatientInfoPageContent() {
         {/* ======================================================== */}
         <div className="xl:col-span-3 space-y-6">
           <div className="rounded-xl border border-neutral-border bg-neutral-surface p-5 shadow-xs">
-            <h3 className="mb-4 text-xs font-serif font-bold uppercase tracking-wider text-text-primary">
+            <h3 className="mb-4 text-xs font-bold uppercase tracking-wider text-text-primary">
               Hızlı İşlemler
             </h3>
 

@@ -30,6 +30,8 @@ import {
   CheckCircle2,
   AlertCircle,
   FileOutput,
+  Stethoscope,
+  Wallet,
 } from "lucide-react";
 import { formatCurrency } from "@/lib/utils";
 import { TreatmentRecord, Payment } from "@/lib/types";
@@ -276,7 +278,7 @@ export default function PatientHesapPage() {
 
       {/* Action Buttons Row */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-[16px] border border-neutral-border bg-neutral-surface p-4 shadow-2xs">
-        <div className="flex items-center gap-2 text-sm font-serif font-bold text-text-primary">
+        <div className="flex items-center gap-2 text-sm font-bold text-text-primary">
           <Receipt className="h-4 w-4 text-green-800 dark:text-status-success-text" />
           <span>Hızlı Kasa İşlemleri</span>
         </div>
@@ -490,10 +492,11 @@ export default function PatientHesapPage() {
 
             {/* Empty State */}
             {treatments.length === 0 && (
-              <div className="py-12">
+              <div className="p-4">
                 <EmptyState
-                  icon="clipboard"
-                  message="Eşleşen Tedavi Kaydı Bulunmadı"
+                  icon={Stethoscope}
+                  message="Henüz Tedavi Kaydı Yok"
+                  subMessage="Bu hasta için henüz tedavi planı veya uygulanan tedavi kaydedilmemiş."
                 />
               </div>
             )}
@@ -507,7 +510,7 @@ export default function PatientHesapPage() {
                   ? `${selectedTreatments.length} tedavi seçili`
                   : `Toplam ${treatments.length} tedavi kaydı`}
               </span>
-              <span className="font-serif font-bold text-text-primary text-sm">
+              <span className="font-bold text-text-primary text-sm">
                 Ara Toplam: {formatCurrency(totalFee)} TL
               </span>
             </div>
@@ -672,10 +675,11 @@ export default function PatientHesapPage() {
 
             {/* Empty State */}
             {payments.length === 0 && (
-              <div className="py-12">
+              <div className="p-4">
                 <EmptyState
-                  icon="wallet"
-                  message="Henüz Tahsilat Kaydı Bulunmuyor"
+                  icon={Wallet}
+                  message="Henüz Tahsilat Kaydı Yok"
+                  subMessage="Hastadan alınan ödemeler burada listelenir."
                 />
               </div>
             )}
@@ -685,7 +689,7 @@ export default function PatientHesapPage() {
           {payments.length > 0 && (
             <div className="mt-4 pt-3 border-t border-neutral-border flex items-center justify-between text-xs text-text-secondary">
               <span>Toplam {payments.length} tahsilat kaydı</span>
-              <span className="font-serif font-bold text-status-success-text text-sm">
+              <span className="font-bold text-status-success-text text-sm">
                 Tahsil Edilen: {formatCurrency(totalPaid)} TL
               </span>
             </div>
@@ -725,7 +729,7 @@ export default function PatientHesapPage() {
                   {...amountInputProps}
                   value={payAmount}
                   onChange={(e) => setPayAmount(e.target.value)}
-                  className="w-full h-11 rounded-xl border border-neutral-border bg-neutral-white px-3 font-mono font-bold text-base text-text-primary outline-none focus:border-green-800"
+                  className="w-full h-11 rounded-xl border border-neutral-border bg-neutral-white px-3 tabular-nums font-bold text-base text-text-primary outline-none focus:border-green-800"
                   autoFocus
                   required
                 />
@@ -806,7 +810,7 @@ export default function PatientHesapPage() {
                     placeholder="ör. 16, 21, 36"
                     value={treatmentTooth}
                     onChange={(e) => setTreatmentTooth(e.target.value)}
-                    className="w-full h-11 rounded-xl border border-neutral-border bg-neutral-white px-3 font-mono font-medium text-text-primary outline-none focus:border-green-800"
+                    className="w-full h-11 rounded-xl border border-neutral-border bg-neutral-white px-3 tabular-nums font-medium text-text-primary outline-none focus:border-green-800"
                   />
                 </div>
                 <div>
@@ -815,7 +819,7 @@ export default function PatientHesapPage() {
                     {...amountInputProps}
                     value={treatmentFee}
                     onChange={(e) => setTreatmentFee(e.target.value)}
-                    className="w-full h-11 rounded-xl border border-neutral-border bg-neutral-white px-3 font-mono font-bold text-text-primary outline-none focus:border-green-800"
+                    className="w-full h-11 rounded-xl border border-neutral-border bg-neutral-white px-3 tabular-nums font-bold text-text-primary outline-none focus:border-green-800"
                     required
                   />
                 </div>
@@ -891,7 +895,7 @@ export default function PatientHesapPage() {
                   {...amountInputProps}
                   value={discountInput}
                   onChange={(e) => setDiscountInput(e.target.value)}
-                  className="w-full h-11 rounded-xl border border-neutral-border bg-neutral-white px-3 font-mono font-bold text-text-primary outline-none focus:border-green-800"
+                  className="w-full h-11 rounded-xl border border-neutral-border bg-neutral-white px-3 tabular-nums font-bold text-text-primary outline-none focus:border-green-800"
                   autoFocus
                   required
                 />

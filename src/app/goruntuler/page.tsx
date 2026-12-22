@@ -15,6 +15,7 @@ import {
   AlertTriangle,
   ArrowUpDown,
   ExternalLink,
+  Image as ImageIcon,
 } from "lucide-react";
 import { useModal } from "@/components/modals/ModalContext";
 import { ImageUploadModal } from "@/components/modals/ImageUploadModal";
@@ -103,7 +104,7 @@ export default function GoruntulerPage() {
         title="Röntgen & Görüntü Arşivi"
         description="Klinik hastalarına ait panoramik, periapikal, CBCT 3D tomografi ve yapay zeka destekli radyoloji analizi."
         breadcrumbs={[
-          { label: "Anasayfa", href: "/" },
+          { label: "Ana Sayfa", href: "/" },
           { label: "Görüntüler" },
         ]}
         actions={
@@ -120,7 +121,7 @@ export default function GoruntulerPage() {
               className="flex items-center gap-2 rounded-xl bg-green-800 hover:bg-green-700 px-4 py-2.5 text-xs font-semibold text-white transition-colors shadow-sm cursor-pointer"
             >
               <UploadCloud className="h-4 w-4" />
-              + Röntgen Yükle
+              Röntgen Yükle
             </button>
           </div>
         }
@@ -143,7 +144,7 @@ export default function GoruntulerPage() {
                       : "bg-neutral-soft hover:bg-neutral-border text-text-primary"
                   }`}
                 >
-                  {t} <span className="text-[10px] opacity-75 font-mono">({count})</span>
+                  {t} <span className="text-[10px] opacity-75 tabular-nums">({count})</span>
                 </button>
               );
             })}
@@ -214,7 +215,7 @@ export default function GoruntulerPage() {
                 </div>
 
                 {img.region && (
-                  <div className="absolute bottom-2 left-2 bg-black/75 backdrop-blur-xs text-sidebar-text text-[10px] font-mono px-2 py-0.5 rounded border border-white/10">
+                  <div className="absolute bottom-2 left-2 bg-black/75 backdrop-blur-xs text-sidebar-text text-[10px] tabular-nums px-2 py-0.5 rounded border border-white/10">
                     Bölge: {img.region}
                   </div>
                 )}
@@ -224,10 +225,10 @@ export default function GoruntulerPage() {
               <div className="mt-3.5 flex flex-col justify-between flex-1">
                 <div>
                   <div className="flex items-center justify-between">
-                    <h3 className="text-sm font-serif font-bold text-text-primary group-hover:text-green-800 dark:group-hover:text-status-success-text transition-colors">
+                    <h3 className="text-sm font-bold text-text-primary group-hover:text-green-800 dark:group-hover:text-status-success-text transition-colors">
                       {img.patientName}
                     </h3>
-                    <span className="text-[11px] text-text-secondary font-mono">{toTrDate(img.takenAt)}</span>
+                    <span className="text-[11px] text-text-secondary tabular-nums">{toTrDate(img.takenAt)}</span>
                   </div>
                   <p className="mt-1 text-xs text-text-secondary line-clamp-2">
                     {img.notes}
@@ -268,19 +269,27 @@ export default function GoruntulerPage() {
             </div>
           ))
         ) : (
-          <div className="col-span-full rounded-2xl bg-neutral-surface border border-neutral-border">
-            <EmptyState
-              icon="image"
-              message={loading ? "Görüntüler Yükleniyor" : images.length === 0 ? "Henüz Görüntü Yok" : "Eşleşen Görüntü Bulunmadı"}
-              subMessage={
-                loading
-                  ? "Arşiv kayıtları getiriliyor."
-                  : images.length === 0
-                    ? "İlk röntgeni yüklemek için Röntgen Yükle düğmesini kullanın."
-                    : "Filtreleri temizleyebilir veya yeni bir röntgen yükleyebilirsiniz."
-              }
-            />
-          </div>
+          <EmptyState
+            icon={images.length === 0 ? ImageIcon : undefined}
+            variant={images.length === 0 && !loading ? "start" : "filter"}
+            size="page"
+            message={loading ? "Görüntüler Yükleniyor" : images.length === 0 ? "Henüz Görüntü Yüklenmemiş" : "Eşleşen Kayıt Bulunamadı"}
+            subMessage={
+              loading
+                ? "Arşiv kayıtları getiriliyor."
+                : images.length === 0
+                  ? "Röntgen ve ağız içi fotoğrafları yükleyerek hasta kaydında saklayın."
+                  : "Aramanızla eşleşen bir kayıt bulunamadı. Filtrelerinizi değiştirebilir veya temizleyebilirsiniz."
+            }
+            action={
+              loading
+                ? undefined
+                : images.length === 0
+                  ? { label: "Görüntü Yükle", onClick: () => { setEditingImage(null); setIsModalOpen(true); } }
+                  : { label: "Filtreleri Temizle", onClick: () => { setSearchQuery(""); setFilterType("Tümü"); } }
+            }
+            className="col-span-full"
+          />
         )}
       </div>
 
@@ -301,7 +310,7 @@ export default function GoruntulerPage() {
                 <AlertTriangle className="h-5 w-5" />
               </div>
               <div>
-                <h3 className="text-sm font-serif font-bold text-text-primary">
+                <h3 className="text-sm font-bold text-text-primary">
                   Radyoloji Kaydını Sil
                 </h3>
                 <p className="text-xs text-text-secondary">

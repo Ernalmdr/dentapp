@@ -13,7 +13,7 @@ export default function ToothFindingsHistory({ findings }: { findings: ToothFind
     <div className="mt-4 rounded-xl border border-neutral-border bg-neutral-surface shadow-xs overflow-hidden">
       <div className="flex items-center gap-2 border-b border-neutral-border px-5 py-4">
         <ClipboardList className="h-4 w-4 text-green-800 dark:text-status-success-text" />
-        <h2 className="text-sm font-serif font-bold text-text-primary uppercase tracking-wider">Bulgu Geçmişi</h2>
+        <h2 className="text-sm font-bold text-text-primary uppercase tracking-wider">Bulgu Geçmişi</h2>
         <span className="rounded-full bg-neutral-track px-2.5 py-0.5 text-xs font-semibold text-text-body">
           {findings.length} Kayıt
         </span>
@@ -39,8 +39,8 @@ export default function ToothFindingsHistory({ findings }: { findings: ToothFind
             <tbody className="divide-y divide-neutral-grid">
               {rows.map((f) => (
                 <tr key={f.id} className={f.removedAt ? "text-text-secondary" : "text-text-body"}>
-                  <td className="px-5 py-2.5 font-mono">{toTrDate(f.foundOn)}</td>
-                  <td className="px-3 py-2.5 font-mono font-semibold">#{f.toothNo}</td>
+                  <td className="px-5 py-2.5 tabular-nums">{toTrDate(f.foundOn)}</td>
+                  <td className="px-3 py-2.5 tabular-nums font-semibold">#{f.toothNo}</td>
                   <td className="px-3 py-2.5">{f.surface ? SURFACE_DESCRIPTIONS[f.surface].name : "Tüm diş"}</td>
                   <td className="px-3 py-2.5 font-medium">{f.finding}</td>
                   <td className="px-3 py-2.5">{f.dentistName ?? "-"}</td>

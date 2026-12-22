@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import type { LucideIcon } from "lucide-react";
-import { AlertTriangle, Bell, CalendarDays, ClipboardCheck, Receipt, Wallet } from "lucide-react";
+import { AlertTriangle, Bell, CalendarDays, ClipboardCheck, Receipt, Settings2, Wallet } from "lucide-react";
 import { formatCurrency } from "@/lib/utils";
 import type { DashboardData } from "@/lib/reports";
+import type { ReminderSettings } from "@/lib/settings-types";
 
 interface AlertItem {
-  id: string;
+  id: keyof ReminderSettings;
   icon: LucideIcon;
   label: string;
   href: string;
@@ -21,7 +22,7 @@ const pillStyles = {
     "bg-neutral-bg text-text-secondary hover:bg-neutral-border",
 };
 
-/** Reminders derived from the dashboard figures; each one links to the page that resolves it. */
+/** Reminders the clinic turned on, derived from the dashboard figures; each one links to the page that resolves it. */
 function alertsFrom(data: DashboardData): AlertItem[] {
   const alerts: AlertItem[] = [];
   if (data.todayAppointments > 0) {
@@ -40,12 +41,12 @@ function alertsFrom(data: DashboardData): AlertItem[] {
   if (data.receivables) {
     alerts.push({ id: "receivable", icon: Wallet, label: `Bekleyen alacak ${formatCurrency(data.receivables)} ₺`, href: "/finans" });
   }
-  return alerts;
+  return alerts.filter((a) => data.reminders[a.id]);
 }
 
 export default function ClinicAlertTicker({ data }: { data: DashboardData | null }) {
   const alerts = data ? alertsFrom(data) : [];
-  if (alerts.length === 0) return null;
+  if (!data || alerts.length === 0) return null;
 
   return (
     <div className="flex items-center gap-2 overflow-x-auto scrollbar-hide h-10 px-1 -mx-1">
@@ -64,6 +65,16 @@ export default function ClinicAlertTicker({ data }: { data: DashboardData | null
           {label}
         </Link>
       ))}
+      {data.canEditReminders && (
+        <Link
+          href="/ayarlar?tab=bildirimler"
+          title="Hatırlatmaları Düzenle"
+          aria-label="Hatırlatmaları Düzenle"
+          className="shrink-0 rounded-lg p-1.5 text-text-secondary transition-colors hover:bg-neutral-soft hover:text-text-primary"
+        >
+          <Settings2 className="h-3.5 w-3.5" />
+        </Link>
+      )}
     </div>
   );
 }

@@ -140,7 +140,7 @@ export default function TedavilerPage() {
         title="Tedavi Protokolleri & Fiyat Listesi"
         description="Türk Dişhekimleri Birliği (TDB) 2026 asgari tarifesi ve klinik özel tedavi fiyatlandırmaları."
         breadcrumbs={[
-          { label: "Anasayfa", href: "/" },
+          { label: "Ana Sayfa", href: "/" },
           { label: "Tedaviler" },
         ]}
         actions={
@@ -183,7 +183,7 @@ export default function TedavilerPage() {
                       : "bg-neutral-soft hover:bg-neutral-border text-text-primary"
                   }`}
                 >
-                  {c} <span className="text-[10px] opacity-75 font-mono">({count})</span>
+                  {c} <span className="text-[10px] opacity-75 tabular-nums">({count})</span>
                 </button>
               );
             })}
@@ -282,13 +282,13 @@ export default function TedavilerPage() {
                     </td>
 
                     {/* TDB Code */}
-                    <td className="py-3.5 px-4 font-mono text-text-secondary">
+                    <td className="py-3.5 px-4 tabular-nums text-text-secondary">
                       {item.tdbCode}
                     </td>
 
                     {/* Duration */}
                     <td className="py-3.5 px-4 text-text-secondary">
-                      <span className="inline-flex items-center gap-1 font-mono">
+                      <span className="inline-flex items-center gap-1 tabular-nums">
                         <Clock className="h-3 w-3 text-text-secondary" />
                         {item.durationMinutes || 30} dk
                       </span>
@@ -300,7 +300,7 @@ export default function TedavilerPage() {
                         type="button"
                         onClick={() => handleOpenEditModal(item)}
                         title="Fiyatı Düzenle"
-                        className="font-mono font-bold text-sm text-green-800 dark:text-status-success-text hover:underline cursor-pointer"
+                        className="tabular-nums font-bold text-sm text-green-800 dark:text-status-success-text hover:underline cursor-pointer"
                       >
                         {formatCurrency(item.price)} {item.currency}
                       </button>
@@ -361,7 +361,7 @@ export default function TedavilerPage() {
                 <AlertTriangle className="h-5 w-5" />
               </div>
               <div>
-                <h3 className="text-sm font-serif font-bold text-text-primary">
+                <h3 className="text-sm font-bold text-text-primary">
                   Tedaviyi Silmek İstiyor musunuz?
                 </h3>
                 <p className="text-xs text-text-secondary">
@@ -374,7 +374,7 @@ export default function TedavilerPage() {
               <span className="font-semibold text-text-primary block">
                 {treatmentToDelete.name}
               </span>
-              <span className="font-mono text-text-secondary text-[11px]">
+              <span className="tabular-nums text-text-secondary text-[11px]">
                 {treatmentToDelete.tdbCode} • {formatCurrency(treatmentToDelete.price)} {treatmentToDelete.currency}
               </span>
             </div>

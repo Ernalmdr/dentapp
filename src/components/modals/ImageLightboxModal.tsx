@@ -72,7 +72,7 @@ export function ImageLightboxModal() {
             <div className="min-w-0">
               <h3 className="text-xs sm:text-sm font-bold text-white tracking-tight flex items-center gap-2 truncate">
                 {lightboxData.patientName} — {lightboxData.type}
-                <span className="hidden sm:inline-block text-[10px] font-mono px-2 py-0.5 rounded bg-green-800 text-sidebar-text">
+                <span className="hidden sm:inline-block text-[10px] tabular-nums px-2 py-0.5 rounded bg-green-800 text-sidebar-text">
                   DICOM 3.0
                 </span>
               </h3>
@@ -156,7 +156,7 @@ export function ImageLightboxModal() {
 
                   {/* Box 3: Marginal Bone Loss indicator */}
                   <div className="absolute left-[24%] top-[48%] w-24 h-1 border-t-2 border-dashed border-green-300 bg-transparent">
-                    <span className="absolute -top-5 left-0 bg-status-info-dot text-white text-[9px] font-mono px-1 py-0.5 rounded shadow dark:text-neutral-bg">
+                    <span className="absolute -top-5 left-0 bg-status-info-dot text-white text-[9px] tabular-nums px-1 py-0.5 rounded shadow dark:text-neutral-bg">
                       Kemik Kaybı: 3.2mm
                     </span>
                   </div>
@@ -174,7 +174,7 @@ export function ImageLightboxModal() {
                     <Sparkles className="h-3.5 w-3.5 text-sidebar-img-hl" />
                     AI Tespit Raporu
                   </span>
-                  <span className="text-[10px] text-sidebar-img-hl bg-green-800/60 px-2 py-0.5 rounded-full border border-green-500 font-mono">
+                  <span className="text-[10px] text-sidebar-img-hl bg-green-800/60 px-2 py-0.5 rounded-full border border-green-500 tabular-nums">
                     YOLOv8-Dental
                   </span>
                 </div>
@@ -183,7 +183,7 @@ export function ImageLightboxModal() {
                 <div className="p-3 rounded-xl bg-sidebar-bg/30 border border-status-danger-text/40 space-y-1">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-bold text-sidebar-text-muted">36 Nolu Diş — Derin Dentin Çürüğü</span>
-                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-status-danger-text text-white font-mono dark:text-neutral-bg">%94 Güven</span>
+                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-status-danger-text text-white tabular-nums dark:text-neutral-bg">%94 Güven</span>
                   </div>
                   <p className="text-[11px] text-sidebar-text">
                     Oklüzal-distal yüzeyde pulpaya yakın radyolüsensi. Endodontik değerlendirme önerilir.
@@ -194,7 +194,7 @@ export function ImageLightboxModal() {
                 <div className="p-3 rounded-xl bg-green-800/30 border border-status-warning-text/40 space-y-1">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-bold text-green-200">24 Nolu Diş — Apikal Radyolüsensi</span>
-                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-status-warning-dot text-white font-mono dark:text-neutral-bg">%89 Güven</span>
+                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-status-warning-dot text-white tabular-nums dark:text-neutral-bg">%89 Güven</span>
                   </div>
                   <p className="text-[11px] text-sidebar-text">
                     Kök ucunda periapikal periodontit şüphesi. Kanal dolgusunun yenilenmesi (Retreatment) önerilir.
@@ -205,7 +205,7 @@ export function ImageLightboxModal() {
                 <div className="p-3 rounded-xl bg-green-800/30 border border-status-info-text/40 space-y-1">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-bold text-sidebar-text-muted">Horizontal Marjinal Kemik Kaybı</span>
-                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-status-info-dot text-white font-mono dark:text-neutral-bg">%92 Güven</span>
+                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-status-info-dot text-white tabular-nums dark:text-neutral-bg">%92 Güven</span>
                   </div>
                   <p className="text-[11px] text-sidebar-text">
                     Sol alt molar bölgede 3.2 mm seviyesinde alveol kret rezorpsiyonu. Subgingival küretaj planlanabilir.
@@ -258,7 +258,7 @@ export function ImageLightboxModal() {
               >
                 <ZoomOut className="h-4 w-4" />
               </button>
-              <span className="font-mono text-text-icon-muted w-10 text-center">{Math.round(zoom * 100)}%</span>
+              <span className="tabular-nums text-text-icon-muted w-10 text-center">{Math.round(zoom * 100)}%</span>
               <button
                 onClick={() => setZoom((z) => Math.min(3, z + 0.2))}
                 className="p-1.5 rounded-lg bg-green-800 hover:bg-green-600 text-sidebar-text"

@@ -402,7 +402,7 @@ export default function IsaretDiliPage() {
                 </span>
 
                 {/* Big Patient Headline */}
-                <h2 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-black text-text-primary tracking-tight leading-tight max-w-lg mb-4">
+                <h2 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-bold text-text-primary tracking-tight leading-tight max-w-lg mb-4">
                   {activeFlashcard.patientDisplayPhrase}
                 </h2>
 

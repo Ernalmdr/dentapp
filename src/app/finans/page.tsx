@@ -344,7 +344,7 @@ export default function FinansPage() {
             : "Klinik gelirleri, giderleri, tahsilat makbuzları, kasa hareketleri ve gün sonu raporlama."
         }
         breadcrumbs={[
-          { label: "Anasayfa", href: "/" },
+          { label: "Ana Sayfa", href: "/" },
           { label: "Finans", href: "#" },
           { label: activeTab === "gider-karti" ? "Gider Kartı" : "Gider Hareketleri & Rapor" },
         ]}
@@ -1048,7 +1048,7 @@ export default function FinansPage() {
             <div className="rounded-2xl bg-gradient-to-br from-green-800 to-green-900 p-5 text-white shadow-sm border border-green-800/50">
               <span className="text-xs font-medium text-green-200">Net Kasa</span>
               <div className="mt-2 flex items-baseline justify-between">
-                <span className="text-2xl font-bold font-mono tracking-tight">
+                <span className="text-2xl font-bold tabular-nums tracking-tight">
                   {formatCurrency(netKasa)} ₺
                 </span>
               </div>
@@ -1059,7 +1059,7 @@ export default function FinansPage() {
             <div className="rounded-2xl bg-neutral-surface p-5 shadow-xs border border-neutral-border">
               <span className="text-xs font-medium text-text-secondary">Toplam Tahsilat</span>
               <div className="mt-2 flex items-baseline justify-between">
-                <span className="text-2xl font-bold font-mono tracking-tight text-status-success-text">
+                <span className="text-2xl font-bold tabular-nums tracking-tight text-status-success-text">
                   +{formatCurrency(totalGelir)} ₺
                 </span>
                 <span className="text-xs font-semibold text-status-success-text bg-status-success-bg px-2 py-0.5 rounded-full">
@@ -1073,7 +1073,7 @@ export default function FinansPage() {
             <div className="rounded-2xl bg-neutral-surface p-5 shadow-xs border border-neutral-border">
               <span className="text-xs font-medium text-text-secondary">Klinik Giderleri</span>
               <div className="mt-2 flex items-baseline justify-between">
-                <span className="text-2xl font-bold font-mono tracking-tight text-status-danger-text">
+                <span className="text-2xl font-bold tabular-nums tracking-tight text-status-danger-text">
                   -{formatCurrency(totalGider)} ₺
                 </span>
                 <span className="text-xs font-semibold text-status-danger-text bg-status-danger-bg px-2 py-0.5 rounded-full">
@@ -1087,7 +1087,7 @@ export default function FinansPage() {
             <div className="rounded-2xl bg-neutral-surface p-5 shadow-xs border border-neutral-border">
               <span className="text-xs font-medium text-text-secondary">Bekleyen Alacaklar</span>
               <div className="mt-2 flex items-baseline justify-between">
-                <span className="text-2xl font-bold font-mono tracking-tight text-status-warning-text">
+                <span className="text-2xl font-bold tabular-nums tracking-tight text-status-warning-text">
                   {formatCurrency(overview.receivables)} ₺
                 </span>
                 <span className="text-xs font-semibold text-status-warning-text bg-status-warning-bg px-2 py-0.5 rounded-full">
@@ -1178,7 +1178,7 @@ export default function FinansPage() {
                         key={t.id}
                         className="hover:bg-neutral-bg/70 transition-colors group cursor-default dark:hover:bg-neutral-bg/60"
                       >
-                        <td className="py-3 px-4 font-mono text-text-secondary whitespace-nowrap">
+                        <td className="py-3 px-4 tabular-nums text-text-secondary whitespace-nowrap">
                           {t.date}
                         </td>
                         <td className="py-3 px-4">
@@ -1187,7 +1187,7 @@ export default function FinansPage() {
                               {t.patientName}
                             </span>
                             {t.invoiceNo && (
-                              <span className="text-[10px] text-text-secondary font-mono">
+                              <span className="text-[10px] text-text-secondary tabular-nums">
                                 Fatura: {t.invoiceNo}
                               </span>
                             )}
@@ -1216,7 +1216,7 @@ export default function FinansPage() {
                         </td>
                         <td
                           className={cn(
-                            "py-3 px-4 text-right font-mono font-bold whitespace-nowrap text-sm",
+                            "py-3 px-4 text-right tabular-nums font-bold whitespace-nowrap text-sm",
                             t.type === "Gelir" ? "text-status-success-text" : "text-status-danger-text"
                           )}
                         >
@@ -1282,7 +1282,7 @@ export default function FinansPage() {
               </p>
               <p
                 className={cn(
-                  "font-mono font-bold mt-2 text-sm",
+                  "tabular-nums font-bold mt-2 text-sm",
                   transactionToDelete.type === "Gelir"
                     ? "text-status-success-text"
                     : "text-status-danger-text"

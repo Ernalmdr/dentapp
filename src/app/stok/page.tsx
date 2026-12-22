@@ -260,7 +260,7 @@ export default function StokPage() {
             : "Malzeme adetleri, kritik stok seviyeleri ve anlık tüketim takibi."
         }
         breadcrumbs={[
-          { label: "Anasayfa", href: "/" },
+          { label: "Ana Sayfa", href: "/" },
           { label: "Stok", href: "#" },
           { label: activeTab === "stok-karti" ? "Stok Kartı" : "Stok Listesi & Hareketler" },
         ]}
@@ -436,7 +436,7 @@ export default function StokPage() {
                     value={barcode}
                     onChange={(e) => setBarcode(e.target.value)}
                     placeholder="DNTS-309"
-                    className="h-10 w-full rounded-xl border border-neutral-border bg-neutral-white pl-3.5 pr-8 text-sm font-mono text-text-primary outline-none transition-colors hover:border-neutral-border-strong focus:border-green-800 focus:ring-1 focus:ring-green-800 dark:placeholder-text-placeholder"
+                    className="h-10 w-full rounded-xl border border-neutral-border bg-neutral-white pl-3.5 pr-8 text-sm tabular-nums text-text-primary outline-none transition-colors hover:border-neutral-border-strong focus:border-green-800 focus:ring-1 focus:ring-green-800 dark:placeholder-text-placeholder"
                   />
                   <Barcode className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-text-secondary" />
                 </div>
@@ -592,7 +592,7 @@ export default function StokPage() {
                   required
                   value={quantity}
                   onChange={(e) => setQuantity(e.target.value)}
-                  className="h-10 w-full rounded-xl border border-neutral-border bg-neutral-white px-3.5 text-sm font-semibold font-mono text-text-primary outline-none transition-colors hover:border-neutral-border-strong focus:border-green-800 focus:ring-1 focus:ring-green-800"
+                  className="h-10 w-full rounded-xl border border-neutral-border bg-neutral-white px-3.5 text-sm font-semibold tabular-nums text-text-primary outline-none transition-colors hover:border-neutral-border-strong focus:border-green-800 focus:ring-1 focus:ring-green-800"
                 />
               </div>
 
@@ -607,7 +607,7 @@ export default function StokPage() {
                   step="any"
                   value={minThreshold}
                   onChange={(e) => setMinThreshold(e.target.value)}
-                  className="h-10 w-full rounded-xl border border-neutral-border bg-neutral-white px-3.5 text-sm font-semibold font-mono text-text-primary outline-none transition-colors hover:border-neutral-border-strong focus:border-green-800 focus:ring-1 focus:ring-green-800"
+                  className="h-10 w-full rounded-xl border border-neutral-border bg-neutral-white px-3.5 text-sm font-semibold tabular-nums text-text-primary outline-none transition-colors hover:border-neutral-border-strong focus:border-green-800 focus:ring-1 focus:ring-green-800"
                 />
               </div>
 
@@ -637,7 +637,7 @@ export default function StokPage() {
                     {...amountInputProps}
                     value={purchasePrice}
                     onChange={(e) => setPurchasePrice(e.target.value)}
-                    className="h-10 w-full rounded-xl border border-neutral-border bg-neutral-white pl-3.5 pr-8 text-sm font-mono text-text-primary outline-none transition-colors hover:border-neutral-border-strong focus:border-green-800"
+                    className="h-10 w-full rounded-xl border border-neutral-border bg-neutral-white pl-3.5 pr-8 text-sm tabular-nums text-text-primary outline-none transition-colors hover:border-neutral-border-strong focus:border-green-800"
                   />
                   <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-text-secondary">
                     ₺
@@ -689,7 +689,7 @@ export default function StokPage() {
                   {...amountInputProps}
                   value={usagePrice}
                   onChange={(e) => setUsagePrice(e.target.value)}
-                  className="h-10 w-full rounded-xl border border-neutral-border bg-neutral-white px-3.5 text-sm font-mono text-text-primary outline-none transition-colors hover:border-neutral-border-strong focus:border-green-800"
+                  className="h-10 w-full rounded-xl border border-neutral-border bg-neutral-white px-3.5 text-sm tabular-nums text-text-primary outline-none transition-colors hover:border-neutral-border-strong focus:border-green-800"
                 />
               </div>
             </div>
@@ -774,7 +774,7 @@ export default function StokPage() {
                   value={altBarcode}
                   onChange={(e) => setAltBarcode(e.target.value)}
                   placeholder="İkincil barkod"
-                  className="h-10 w-full rounded-xl border border-neutral-border bg-neutral-white px-3.5 text-sm font-mono text-text-primary outline-none transition-colors hover:border-neutral-border-strong focus:border-green-800 dark:placeholder-text-placeholder"
+                  className="h-10 w-full rounded-xl border border-neutral-border bg-neutral-white px-3.5 text-sm tabular-nums text-text-primary outline-none transition-colors hover:border-neutral-border-strong focus:border-green-800 dark:placeholder-text-placeholder"
                 />
               </div>
             </div>
@@ -884,7 +884,7 @@ export default function StokPage() {
             <div className="rounded-2xl bg-neutral-surface p-5 shadow-xs border border-neutral-border">
               <span className="text-xs font-medium text-text-secondary">Kayıtlı Malzeme Çeşidi</span>
               <div className="mt-2 flex items-baseline justify-between">
-                <span className="text-2xl font-bold font-mono tracking-tight text-text-primary">
+                <span className="text-2xl font-bold tabular-nums tracking-tight text-text-primary">
                   {items.length} Kalem
                 </span>
                 <span className="text-xs font-semibold text-green-500 bg-green-50 px-2 py-0.5 rounded-full dark:bg-neutral-soft dark:text-status-success-text">
@@ -898,7 +898,7 @@ export default function StokPage() {
             <div className="rounded-2xl bg-neutral-surface p-5 shadow-xs border border-neutral-border">
               <span className="text-xs font-medium text-text-secondary">Kritik Eşikteki Malzemeler</span>
               <div className="mt-2 flex items-baseline justify-between">
-                <span className="text-2xl font-bold font-mono tracking-tight text-status-danger-text">
+                <span className="text-2xl font-bold tabular-nums tracking-tight text-status-danger-text">
                   {criticalItems.length} Ürün
                 </span>
                 <span className="text-xs font-semibold text-status-danger-text bg-status-danger-bg px-2 py-0.5 rounded-full">
@@ -912,7 +912,7 @@ export default function StokPage() {
             <div className="rounded-2xl bg-neutral-surface p-5 shadow-xs border border-neutral-border">
               <span className="text-xs font-medium text-text-secondary">Yeterli Stok Seviyesi</span>
               <div className="mt-2 flex items-baseline justify-between">
-                <span className="text-2xl font-bold font-mono tracking-tight text-status-success-text">
+                <span className="text-2xl font-bold tabular-nums tracking-tight text-status-success-text">
                   {normalItems.length} Ürün
                 </span>
                 <span className="text-xs font-semibold text-status-success-text bg-status-success-bg px-2 py-0.5 rounded-full">
@@ -926,7 +926,7 @@ export default function StokPage() {
             <div className="rounded-2xl bg-neutral-surface p-5 shadow-xs border border-neutral-border">
               <span className="text-xs font-medium text-text-secondary">Toplam Envanter Adedi</span>
               <div className="mt-2 flex items-baseline justify-between">
-                <span className="text-2xl font-bold font-mono tracking-tight text-green-800 dark:text-status-success-text">
+                <span className="text-2xl font-bold tabular-nums tracking-tight text-green-800 dark:text-status-success-text">
                   {totalStockCount} Birim
                 </span>
                 <span className="text-xs font-semibold text-status-warning-text bg-status-warning-bg px-2 py-0.5 rounded-full">
@@ -1025,7 +1025,7 @@ export default function StokPage() {
                             </span>
                             <div className="flex items-center gap-2 mt-0.5">
                               {item.barcode && (
-                                <span className="text-[10px] text-text-secondary font-mono bg-neutral-white px-1.5 py-0.5 rounded border border-neutral-border">
+                                <span className="text-[10px] text-text-secondary tabular-nums bg-neutral-white px-1.5 py-0.5 rounded border border-neutral-border">
                                   {item.barcode}
                                 </span>
                               )}
@@ -1058,7 +1058,7 @@ export default function StokPage() {
                             >
                               <MinusCircle className="h-4 w-4" />
                             </button>
-                            <span className="font-mono font-bold text-sm text-text-primary min-w-[3rem] text-center">
+                            <span className="tabular-nums font-bold text-sm text-text-primary min-w-[3rem] text-center">
                               {item.quantity} {item.unit}
                             </span>
                             <button
@@ -1071,7 +1071,7 @@ export default function StokPage() {
                             </button>
                           </div>
                         </td>
-                        <td className="py-3 px-4 text-center font-mono text-text-secondary whitespace-nowrap">
+                        <td className="py-3 px-4 text-center tabular-nums text-text-secondary whitespace-nowrap">
                           {item.minThreshold} {item.unit}
                         </td>
                         <td className="py-3 px-4 text-center whitespace-nowrap">
@@ -1151,7 +1151,7 @@ export default function StokPage() {
               <p className="text-text-secondary mt-1">
                 Kategori: {itemToDelete.category} • Konum: {itemToDelete.shelfLocation || "Belirtilmedi"}
               </p>
-              <p className="font-mono font-bold mt-2 text-sm text-text-primary">
+              <p className="tabular-nums font-bold mt-2 text-sm text-text-primary">
                 Mevcut Miktar: {itemToDelete.quantity} {itemToDelete.unit}
               </p>
             </div>

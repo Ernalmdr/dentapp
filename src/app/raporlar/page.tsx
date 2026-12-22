@@ -166,7 +166,7 @@ export default function RaporlarPage() {
         </div>
 
         {report && report.dentists.length === 0 ? (
-          <EmptyState message="Bu dönemde hekim kaydı yok" icon="table" />
+          <EmptyState message="Bu Dönemde Hekim Kaydı Yok" icon={Stethoscope} />
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">

@@ -16,7 +16,7 @@ export default function DashboardPage() {
   return (
     <div className="flex flex-col gap-5 pb-8">
       {/* 1. Welcome Section */}
-      <WelcomeBanner data={dashboard} />
+      <WelcomeBanner />
 
       {/* 2. Alert Ticker Band */}
       <ClinicAlertTicker data={dashboard} />

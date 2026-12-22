@@ -18,7 +18,7 @@ export default function YeniGoruntuYuklePage() {
         title="Yeni Radyoloji Görüntüsü Yükle"
         description="Röntgen cihazından veya bilgisayarınızdan JPEG, PNG ya da WebP formatında çekim aktarın."
         breadcrumbs={[
-          { label: "Anasayfa", href: "/" },
+          { label: "Ana Sayfa", href: "/" },
           { label: "Görüntüler", href: "/goruntuler" },
           { label: "Yeni Görüntü Yükle" },
         ]}
