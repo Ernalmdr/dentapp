@@ -15,6 +15,7 @@ import { ROLE_LABELS, ac, isClinicRole, roles } from "@/lib/permissions";
 import { invitationPath } from "@/lib/team";
 import { appUrl, emailEnabled, sendEmail } from "./email";
 import { resetTreatments } from "./treatments";
+import { twoFactorMethod, usesAuthenticatorApp } from "./two-factor-method";
 
 async function hasPendingInvitation(email: string) {
   const [row] = await db
@@ -61,20 +62,10 @@ async function assertSignupAllowed(email: string) {
 }
 
 /** Account changes that would lock other visitors out of the shared demo account. */
-const DEMO_LOCKED_PATHS = new Set(["/change-password", "/change-email", "/delete-user"]);
+const DEMO_LOCKED_PATHS = new Set(["/change-password", "/change-email", "/delete-user", "/two-factor/enable"]);
 
 /** How long an e-mailed sign-in code stays valid. */
 const TWO_FACTOR_CODE_MINUTES = 5;
-
-/** True when the user confirmed an authenticator app; such accounts get no e-mailed codes. */
-async function usesAuthenticatorApp(userId: string) {
-  const [row] = await db
-    .select({ id: schema.twoFactor.id })
-    .from(schema.twoFactor)
-    .where(and(eq(schema.twoFactor.userId, userId), eq(schema.twoFactor.verified, true)))
-    .limit(1);
-  return Boolean(row);
-}
 
 /** How long an e-mail verification link stays valid. */
 const VERIFY_EMAIL_HOURS = 24;
@@ -166,6 +157,9 @@ export const auth = betterAuth({
       "/request-password-reset": { window: 15 * 60, max: 3 },
       "/reset-password": { window: 15 * 60, max: 5 },
       "/change-password": { window: 15 * 60, max: 5 },
+      // Read on every visit to the settings; Better Auth allows only 3 calls in 10 s under /two-factor.
+      "/two-factor/status": { window: 60, max: 60 },
+      "/two-factor/switch-to-email": { window: 15 * 60, max: 5 },
       "/send-verification-email": { window: 15 * 60, max: 3 },
     },
   },
@@ -193,7 +187,7 @@ export const auth = betterAuth({
       if (!DEMO_LOCKED_PATHS.has(ctx.path)) return;
       const session = await getSessionFromCtx(ctx);
       if (session?.user.email === DEMO_EMAIL) {
-        throw new APIError("FORBIDDEN", { message: "Demo hesabının şifresi ve e-postası değiştirilemez." });
+        throw new APIError("FORBIDDEN", { message: "Demo hesabının şifresi, e-postası ve giriş doğrulaması değiştirilemez." });
       }
     }),
   },
@@ -251,21 +245,24 @@ export const auth = betterAuth({
       },
     }),
     // Every account except the demo must enable 2FA (enforced in dal.ts), with the method the user
-    // picks: an authenticator app (TOTP, with backup codes) or a code e-mailed at each sign-in.
+    // picks: an authenticator app (TOTP) or a code e-mailed at each sign-in. Both get backup codes.
     // "Trust this device" skips the code on that browser for 30 days.
     twoFactor({
       issuer: "DentaSphere",
       otpOptions: {
         period: TWO_FACTOR_CODE_MINUTES,
         storeOTP: "hashed",
-        sendOTP: async ({ user, otp }) => {
-          // Someone who chose the app must not be able to fall back to (weaker) e-mail.
-          if (await usesAuthenticatorApp(user.id)) return;
+        sendOTP: async ({ user, otp }, ctx) => {
+          // At sign-in, someone who chose the app must not be able to fall back to (weaker) e-mail.
+          // Once signed in they may ask for a code, to switch to e-mail.
+          const session = ctx && (await getSessionFromCtx(ctx));
+          if (session?.user.id !== user.id && (await usesAuthenticatorApp(user.id))) return;
           const mail = twoFactorCodeEmail({ code: otp, validMinutes: TWO_FACTOR_CODE_MINUTES });
           await sendEmail({ to: { email: user.email, name: user.name }, ...mail, tags: ["giris-kodu"] });
         },
       },
     }),
+    twoFactorMethod((headers, code): Promise<unknown> => auth.api.verifyTwoFactorOTP({ headers, body: { code } })),
     // nextCookies must be the last plugin.
     nextCookies(),
   ],

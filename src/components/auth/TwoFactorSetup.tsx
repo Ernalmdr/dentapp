@@ -1,11 +1,11 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Check, Copy, Download, ExternalLink, KeyRound, Lock, Mail, Printer, QrCode, ShieldCheck, Smartphone, TriangleAlert, type LucideIcon } from "lucide-react";
 import { renderSVG } from "uqr";
-import { authClient, authErrorText, onRateLimited } from "@/lib/auth-client";
+import { authClient, authErrorText, fetchTwoFactorStatus, onRateLimited, switchToEmailCodes } from "@/lib/auth-client";
 import { useAuth } from "@/lib/auth-context";
 import { saveBlob } from "@/lib/download";
 import { useCountdown } from "@/lib/use-countdown";
@@ -29,19 +29,20 @@ import { TWO_FACTOR_PANEL } from "@/components/auth/panels";
 
 type Enrollment = { totpURI: string; backupCodes: string[] };
 type Method = "app" | "email";
-/** Screens in order. The e-mail method has no password, QR or backup code screen. */
+/** Screens in order. Only the app method has the scan screen. */
 type Step = "intro" | "method" | "password" | "scan" | "code" | "backup" | "done";
 
 /** `device`: the QR code, or on phones (which cannot scan their own screen) a link to the app and the key. */
 type ScanView = "device" | "qr" | "key";
 
-const STEPS: Record<Method, string[]> = { app: ["Yöntem", "Doğrulama", "Yedek Kodlar"], email: ["Yöntem", "Doğrulama"] };
+const STEPS = ["Yöntem", "Doğrulama", "Yedek Kodlar"];
 const RESEND_WAIT_SECONDS = 60;
+const SETTINGS_PATH = "/ayarlar?tab=guvenlik";
 
 const INTRO_POINTS: { icon: LucideIcon; text: string }[] = [
   { icon: Lock, text: "Her girişte şifrenize ek olarak 6 haneli bir kod istenir." },
   { icon: Smartphone, text: "Kodu telefonunuzdaki doğrulayıcı uygulamadan ya da e-postanızdan alırsınız." },
-  { icon: KeyRound, text: "Uygulamayı seçerseniz, telefonunuza erişemediğinizde yedek kodlarla giriş yapabilirsiniz." },
+  { icon: KeyRound, text: "Telefonunuza ya da e-postanıza erişemezseniz yedek kodlarla giriş yapabilirsiniz." },
 ];
 
 const SCAN_STEPS = [
@@ -54,9 +55,12 @@ const SCAN_STEPS = [
 const secretOf = (uri: string) => (new URL(uri).searchParams.get("secret") ?? "").replace(/(.{4})(?=.)/g, "$1 ");
 
 /**
- * First-time 2FA setup. Every account except the demo is sent here until it is done
- * (the API answers TWO_FACTOR_REQUIRED). The user picks the authenticator app (password,
- * scan, confirm one code, save the backup codes) or e-mailed codes (confirm one e-mailed code).
+ * 2FA setup. Every account except the demo is sent here until it is done (the API answers
+ * TWO_FACTOR_REQUIRED). The user picks the authenticator app or e-mailed codes, enters the
+ * password, confirms one code and saves the backup codes.
+ *
+ * Accounts that already have 2FA come here from Ayarlar > Güvenlik to change the method. The old
+ * method keeps working until the new one is confirmed; moving to e-mail keeps the backup codes.
  */
 export function TwoFactorSetup({ emailAvailable }: { emailAvailable: boolean }) {
   const router = useRouter();
@@ -64,6 +68,9 @@ export function TwoFactorSetup({ emailAvailable }: { emailAvailable: boolean }) 
   const { data: session, isPending } = authClient.useSession();
   const [step, setStep] = useState<Step>("intro");
   const [method, setMethod] = useState<Method>("app");
+  /** Method in use when the page opened; null for a first setup, undefined while loading. */
+  const [current, setCurrent] = useState<Method | null | undefined>(undefined);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [password, setPassword] = useState("");
   const [enrollment, setEnrollment] = useState<Enrollment | null>(null);
   const [scanView, setScanView] = useState<ScanView>("device");
@@ -72,12 +79,28 @@ export function TwoFactorSetup({ emailAvailable }: { emailAvailable: boolean }) 
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /** On the code screen: the error is about the password field, not the code. */
+  const [wrongPassword, setWrongPassword] = useState(false);
   const { secondsLeft: resendIn, start: waitToResend } = useCountdown();
 
   const qr = useMemo(
     () => (enrollment ? `data:image/svg+xml;utf8,${encodeURIComponent(renderSVG(enrollment.totpURI, { border: 2 }))}` : null),
     [enrollment],
   );
+
+  const userId = session?.user.id;
+  useEffect(() => {
+    if (!userId) return;
+    fetchTwoFactorStatus()
+      .then(({ method }) => {
+        setCurrent(method);
+        if (!method) return;
+        setMethod(method === "app" ? "email" : "app");
+        setStep("method");
+      })
+      .catch(() => setLoadFailed(true));
+  }, [userId]);
+  const switchingToEmail = current === "app" && method === "email";
 
   const goTo = (to: Step) => {
     setStep(to);
@@ -93,8 +116,10 @@ export function TwoFactorSetup({ emailAvailable }: { emailAvailable: boolean }) 
     setBusy(false);
     if (error || !data) return setError(authErrorText(error ?? {}, "Kurulum başlatılamadı."));
     setPassword("");
+    // For e-mailed codes only the backup codes are used; the app secret stays unconfirmed.
     setEnrollment(data as Enrollment);
-    goTo("scan");
+    if (method === "email") await sendEmailCode();
+    else goTo("scan");
   };
 
   const sendEmailCode = async () => {
@@ -110,7 +135,8 @@ export function TwoFactorSetup({ emailAvailable }: { emailAvailable: boolean }) 
 
   const chooseMethod = (e: React.FormEvent) => {
     e.preventDefault();
-    if (method === "email") void sendEmailCode();
+    // Switching to e-mail asks for the password together with the code.
+    if (switchingToEmail) void sendEmailCode();
     else goTo("password");
   };
 
@@ -118,10 +144,15 @@ export function TwoFactorSetup({ emailAvailable }: { emailAvailable: boolean }) 
     e.preventDefault();
     setBusy(true);
     setError(null);
-    const { error } = method === "email" ? await authClient.twoFactor.verifyOtp({ code }) : await authClient.twoFactor.verifyTotp({ code });
+    const { error } = switchingToEmail
+      ? await switchToEmailCodes(password, code)
+      : method === "email"
+        ? await authClient.twoFactor.verifyOtp({ code })
+        : await authClient.twoFactor.verifyTotp({ code });
     setBusy(false);
+    setWrongPassword(error?.code === "INVALID_PASSWORD");
     if (error) return setError(authErrorText(error, "Kod doğrulanamadı."));
-    goTo(method === "app" ? "backup" : "done");
+    goTo(switchingToEmail ? "done" : "backup");
   };
 
   const copy = async (text: string) => {
@@ -130,7 +161,19 @@ export function TwoFactorSetup({ emailAvailable }: { emailAvailable: boolean }) 
   };
 
   // Confirming a code reloads the session; keep the screens (and the backup codes) while it does.
-  if (isPending && !session) return null;
+  if (loadFailed) {
+    return (
+      <AuthLayout panel={TWO_FACTOR_PANEL}>
+        <AuthHeading title="Bilgiler Yüklenemedi" icon={ShieldCheck}>
+          Doğrulama yönteminiz okunamadı. İnternet bağlantınızı kontrol edip yeniden deneyin.
+        </AuthHeading>
+        <button type="button" onClick={() => window.location.reload()} className={authPrimaryButton}>
+          Yeniden Dene
+        </button>
+      </AuthLayout>
+    );
+  }
+  if ((isPending && !session) || (session && current === undefined)) return null;
   if (!session) {
     return (
       <AuthLayout panel={TWO_FACTOR_PANEL}>
@@ -145,7 +188,9 @@ export function TwoFactorSetup({ emailAvailable }: { emailAvailable: boolean }) 
   }
 
   const { email } = session.user;
-  const steps = (current: number) => <AuthSteps steps={STEPS[method]} current={current} />;
+  const mustWait = method === "email" && resendIn > 0;
+  const waitLabel = `${resendIn} sn Bekleyin`;
+  const steps = (index: number) => <AuthSteps steps={switchingToEmail ? STEPS.slice(0, 2) : STEPS} current={index} />;
   const errorNotice = error && <AuthNotice tone="danger">{error}</AuthNotice>;
   const backTo = (to: Step) => (
     <div className="w-24 shrink-0">
@@ -193,13 +238,16 @@ export function TwoFactorSetup({ emailAvailable }: { emailAvailable: boolean }) 
     method: () => (
       <form onSubmit={chooseMethod}>
         {steps(0)}
-        <AuthHeading title="Doğrulama Yöntemi Seçin">Girişte kodu nereden almak istediğinizi seçin.</AuthHeading>
+        <AuthHeading title="Doğrulama Yöntemi Seçin">
+          Girişte kodu nereden almak istediğinizi seçin. Yöntemi daha sonra Ayarlar &gt; Güvenlik bölümünden değiştirebilirsiniz.
+        </AuthHeading>
         <fieldset className="mb-6 space-y-3">
           <legend className="sr-only">Doğrulama yöntemi</legend>
           <MethodOption
             icon={Smartphone}
             title="Doğrulayıcı Uygulama"
-            badge="Önerilen"
+            badge={current === "app" ? "Kullanılıyor" : "Önerilen"}
+            disabled={current === "app"}
             text="Google Authenticator veya Microsoft Authenticator ile kod üretin. İnternet bağlantısı gerekmez."
             checked={method === "app"}
             onSelect={() => setMethod("app")}
@@ -207,6 +255,8 @@ export function TwoFactorSetup({ emailAvailable }: { emailAvailable: boolean }) 
           <MethodOption
             icon={Mail}
             title="E-postama Kod Gönderilsin"
+            badge={current === "email" ? "Kullanılıyor" : undefined}
+            disabled={current === "email"}
             text={`Her girişte ${email} adresine 6 haneli kod gönderilir.`}
             checked={method === "email"}
             onSelect={() => setMethod("email")}
@@ -215,9 +265,17 @@ export function TwoFactorSetup({ emailAvailable }: { emailAvailable: boolean }) 
         <div className="space-y-4">
           {errorNotice}
           <div className="flex gap-3">
-            {backTo("intro")}
-            <AuthSubmit busy={busy} busyLabel="Kod gönderiliyor..." disabled={method === "email" && resendIn > 0}>
-              Devam Et
+            {current ? (
+              <div className="w-24 shrink-0">
+                <Link href={SETTINGS_PATH} className={authSecondaryButton}>
+                  Vazgeç
+                </Link>
+              </div>
+            ) : (
+              backTo("intro")
+            )}
+            <AuthSubmit busy={busy} busyLabel="Kod gönderiliyor..." disabled={switchingToEmail && mustWait}>
+              {switchingToEmail && mustWait ? waitLabel : "Devam Et"}
             </AuthSubmit>
           </div>
         </div>
@@ -227,7 +285,7 @@ export function TwoFactorSetup({ emailAvailable }: { emailAvailable: boolean }) 
     password: () => (
       <form onSubmit={start}>
         {steps(1)}
-        <AuthHeading title="Şifrenizi Girin">Karekodu göstermeden önce hesabın size ait olduğunu doğruluyoruz.</AuthHeading>
+        <AuthHeading title="Şifrenizi Girin">Devam etmeden önce hesabın size ait olduğunu doğruluyoruz.</AuthHeading>
         <div className="space-y-6">
           <AuthField
             label="Şifre"
@@ -240,10 +298,11 @@ export function TwoFactorSetup({ emailAvailable }: { emailAvailable: boolean }) 
             onChange={(e) => setPassword(e.target.value)}
             error={error}
           />
+          {current && <AuthNotice tone="warning">Devam edince eski yedek kodlarınız geçersiz olur. Yenilerini son adımda göreceksiniz.</AuthNotice>}
           <div className="flex gap-3">
             {backTo(emailAvailable ? "method" : "intro")}
-            <AuthSubmit busy={busy} busyLabel="Hazırlanıyor...">
-              Devam Et
+            <AuthSubmit busy={busy} busyLabel="Hazırlanıyor..." disabled={mustWait}>
+              {mustWait ? waitLabel : "Devam Et"}
             </AuthSubmit>
           </div>
         </div>
@@ -374,17 +433,30 @@ export function TwoFactorSetup({ emailAvailable }: { emailAvailable: boolean }) 
                 setCode(value);
                 setError(null);
               }}
-              invalid={Boolean(error)}
+              invalid={Boolean(error) && !wrongPassword}
             />
-            {error && (
+            {error && !wrongPassword && (
               <p role="alert" className="mt-2 flex items-center gap-1.5 text-xs text-status-danger-text">
                 <TriangleAlert className="h-3.5 w-3.5 shrink-0" /> {error}
               </p>
             )}
           </div>
+          {switchingToEmail && (
+            <AuthField
+              label="Şifre"
+              icon={Lock}
+              type="password"
+              required
+              autoComplete="current-password"
+              hint="Değişikliği onaylamak için şifrenizi girin."
+              error={wrongPassword ? error : null}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+            />
+          )}
           <div className="flex gap-3">
             {backTo(method === "email" ? "method" : "scan")}
-            <AuthSubmit busy={busy} busyLabel="Doğrulanıyor..." disabled={code.length < CODE_LENGTH}>
+            <AuthSubmit busy={busy} busyLabel="Doğrulanıyor..." disabled={code.length < CODE_LENGTH || (switchingToEmail && !password)}>
               Doğrula
             </AuthSubmit>
           </div>
@@ -417,7 +489,7 @@ export function TwoFactorSetup({ emailAvailable }: { emailAvailable: boolean }) 
       return (
         <>
           {steps(2)}
-          <AuthHeading title="Yedek Kodlarınızı Kaydedin">Telefonunuza erişemediğinizde bu kodlarla giriş yapabilirsiniz.</AuthHeading>
+          <AuthHeading title="Yedek Kodlarınızı Kaydedin">Telefonunuza veya e-postanıza erişemediğinizde bu kodlarla giriş yapabilirsiniz.</AuthHeading>
           <div className="space-y-5">
             <AuthNotice tone="warning" title="Bu kodlar yalnızca bir kez gösterilir.">
               Her kod tek kullanımlıktır. Güvenli bir yere kaydedin ve kimseyle paylaşmayın.
@@ -451,30 +523,30 @@ export function TwoFactorSetup({ emailAvailable }: { emailAvailable: boolean }) 
 
     done: () => (
       <>
-        <AuthHeading title="Kurulum Tamamlandı" icon={Check} tone="success">
-          Hesabınız artık iki adımlı doğrulama ile korunuyor. Bundan sonraki girişlerde şifrenizden sonra doğrulama kodu istenecek.
+        <AuthHeading title={current ? "Yöntem Değiştirildi" : "Kurulum Tamamlandı"} icon={Check} tone="success">
+          {current
+            ? "Bundan sonraki girişlerde kod yeni yönteminizle istenecek."
+            : "Hesabınız artık iki adımlı doğrulama ile korunuyor. Bundan sonraki girişlerde şifrenizden sonra doğrulama kodu istenecek."}
         </AuthHeading>
         <div className="space-y-6">
           <AuthDetails
             rows={[
               ["Doğrulama Yöntemi", method === "app" ? "Doğrulayıcı Uygulama" : "E-posta Kodu"],
-              ...(method === "app" ? [["Yedek Kodlar", `${enrollment!.backupCodes.length} Kod Oluşturuldu`] as [string, string]] : []),
+              ["Yedek Kodlar", enrollment ? `${enrollment.backupCodes.length} Kod Oluşturuldu` : "Mevcut Kodlar Geçerli"],
               ["Hesap", email],
             ]}
           />
           <button
             type="button"
             onClick={() => {
-              router.replace("/");
+              router.replace(current ? SETTINGS_PATH : "/");
               router.refresh();
             }}
             className={authPrimaryButton}
           >
-            <ArrowRight className="h-4 w-4" /> Panele Geç
+            <ArrowRight className="h-4 w-4" /> {current ? "Ayarlara Dön" : "Panele Geç"}
           </button>
-          {method === "app" && (
-            <p className="text-center text-xs text-text-secondary">Yedek kodlarınızı Ayarlar &gt; Güvenlik bölümünden yenileyebilirsiniz.</p>
-          )}
+          <p className="text-center text-xs text-text-secondary">Yöntemi ve yedek kodları Ayarlar &gt; Güvenlik bölümünden yönetebilirsiniz.</p>
         </div>
       </>
     ),
@@ -483,12 +555,13 @@ export function TwoFactorSetup({ emailAvailable }: { emailAvailable: boolean }) 
   return <AuthLayout panel={TWO_FACTOR_PANEL}>{screens[step]()}</AuthLayout>;
 }
 
-function MethodOption({ icon: Icon, title, badge, text, checked, onSelect }: { icon: LucideIcon; title: string; badge?: string; text: string; checked: boolean; onSelect: () => void }) {
+function MethodOption({ icon: Icon, title, badge, text, checked, disabled, onSelect }: { icon: LucideIcon; title: string; badge?: string; text: string; checked: boolean; disabled?: boolean; onSelect: () => void }) {
   return (
     <label
       className={cn(
-        "flex cursor-pointer items-start gap-3.5 rounded-xl border bg-neutral-surface p-4 transition-colors",
-        checked ? "border-green-400 ring-1 ring-green-400" : "border-neutral-border hover:border-neutral-border-strong",
+        "flex items-start gap-3.5 rounded-xl border bg-neutral-surface p-4 transition-colors",
+        disabled ? "cursor-not-allowed opacity-60" : "cursor-pointer",
+        checked ? "border-green-400 ring-1 ring-green-400" : cn("border-neutral-border", !disabled && "hover:border-neutral-border-strong"),
       )}
     >
       <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-green-50 text-green-500 dark:bg-status-success-bg dark:text-status-success-text">
@@ -501,7 +574,7 @@ function MethodOption({ icon: Icon, title, badge, text, checked, onSelect }: { i
         </span>
         <span className="mt-1 block break-words text-xs leading-5 text-text-secondary">{text}</span>
       </span>
-      <input type="radio" name="method" checked={checked} onChange={onSelect} className="mt-0.5 h-5 w-5 shrink-0 accent-green-400" />
+      <input type="radio" name="method" disabled={disabled} checked={checked} onChange={onSelect} className="mt-0.5 h-5 w-5 shrink-0 accent-green-400" />
     </label>
   );
 }

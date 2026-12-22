@@ -38,7 +38,8 @@ function TwoFactorVerify() {
   const router = useRouter();
   const params = useSearchParams();
   const next = safeNext(params.get("next"));
-  const [mode, setMode] = useState<Mode>(params.get("yontem") === "eposta" ? "email" : "app");
+  const method = params.get("yontem") === "eposta" ? "email" : "app";
+  const [mode, setMode] = useState<Mode>(method);
   const [code, setCode] = useState("");
   const [trustDevice, setTrustDevice] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -167,11 +168,9 @@ function TwoFactorVerify() {
         )}
       </form>
       <div className="mt-6 flex flex-col items-center gap-3 text-xs">
-        {mode !== "email" && (
-          <button type="button" onClick={() => switchMode(isBackup ? "app" : "backup")} className={authLink}>
-            {isBackup ? "Doğrulama Koduna Geri Dön" : "Telefonuma Erişemiyorum"}
-          </button>
-        )}
+        <button type="button" onClick={() => switchMode(isBackup ? method : "backup")} className={authLink}>
+          {isBackup ? "Doğrulama Koduna Geri Dön" : method === "email" ? "Yedek Kod Kullan" : "Telefonuma Erişemiyorum"}
+        </button>
         <Link href="/login" className="text-text-secondary hover:underline">
           Farklı Hesapla Giriş Yap
         </Link>
