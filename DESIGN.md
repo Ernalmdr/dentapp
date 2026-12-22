@@ -10,7 +10,7 @@ Kuralların dışına çıkmak gerekiyorsa önce bu dosya güncellenir, sonra ko
 - Renkler **yalnızca tema token sınıflarıyla** verilir: `bg-neutral-surface`, `text-text-secondary`, `border-neutral-border`, `bg-green-800`. Token'lar `globals.css` içindeki `@theme inline` bloğunda bir kez tanımlıdır.
 - Nötr, yazı, durum, takvim ve fiyat token'ları koyu modda kendiliğinden değişir; bunlara `dark:` çifti yazılmaz. `green-*` ve `sidebar-*` token'ları iki temada aynıdır; koyu modda farklı görünmesi gerekiyorsa `dark:` ile başka bir **token** verilir.
 - Yeni kodda `bg-[#…]` gibi sabit hex, Tailwind'in hazır paletleri (`gray-*`, `stone-*`, `red-*`, `emerald-*`, sayılı `neutral-*` …) ve inline `style={{ color }}` kullanılmaz. Eski kodda görülen örnekler kopyalanmaz.
-- Grafik gibi sınıf alamayan JS kodu renkleri `src/lib/figma-tokens.ts`'ten alır; orada da yalnızca bu paletin değerleri bulunur.
+- Grafik gibi sınıf alamayan JS kodu `var(--chart-green)` gibi tema değişkenlerini ya da `src/lib/figma-tokens.ts`'i kullanır; orada da yalnızca bu paletin değerleri bulunur.
 - Aynı sınıf dizisi ikiden fazla yerde tekrar ediyorsa (DRY) mevcut bileşen kullanılır ya da `src/components/ui/` altına küçük bir bileşen çıkarılır. Sınıf birleştirmek için `cn()` (`src/lib/utils.ts`) kullanılır.
 - Yeni bileşen yazmadan önce `src/components/ui`, `src/components/settings/SettingsUI.tsx`, `src/components/layout` ve `src/components/modals` içinde aynısının olup olmadığına bakılır.
 
@@ -62,6 +62,8 @@ Adlar tasarımcının adlarıdır; sınıf adı `bg-`/`text-`/`border-` + token.
 | `status-danger-text/-bg/-border` | `#B3261E` / `#FBE9E7` / `#F3D0CC` | Sil butonu, zorunlu alanlar, hata |
 
 **Takvim randevuları** (yalnızca takvimde, `event-<renk>-bg` / `-border`): yellow `#F7E9C9/#E9D3A0`, purple `#E6DFF1/#D3C7E6`, green `#DDE7D9/#C5D6C0`, red `#F4D9D6/#E8BFBA`.
+
+**Grafikler** (Raporlar tasarımından; koyu modda kendiliğinden değişir): `chart-green` `#2F7A48` (tek seri, çubuklar, "Hasta"), `chart-blue` `#4A78B5` (ikinci seri, "Randevu"). Recharts gibi SVG alanlarında `var(--chart-green)` olarak verilir. Tamamlanmamış ay kesik çizgi ya da taralı sütunla gösterilir.
 
 **Diğer**: `highlight-price-bg/-border` `#F6EEDC/#EADFC8` (Oral sayfasındaki fiyat listesi), `canvas` `#D9D5CD` (sayfaların arasındaki zemin).
 
@@ -158,7 +160,7 @@ Etiket: `text-xs font-semibold text-text-secondary`, alanın üstünde, `mb-1`. 
 - Tüm arayüz metinleri **Türkçe** ve Türkçe karakterlerle yazılır (ı, ğ, ş, ç, ö, ü, İ). `lang="tr"` korunur.
 - Buton, sekme, başlık ve menü öğeleri **Her Kelimenin Baş Harfi Büyük** yazılır: "Yeni Randevu", "Hasta Ekle", "Eşleşen Kayıt Bulunmadı". Açıklama ve toast mesajları normal cümle düzeninde, nokta ile biter: "Lütfen hasta adı ve T.C. kimlik numarasını giriniz."
 - Hastaya/kullanıcıya hitap resmîdir ("giriniz", "seçiniz").
-- Tarih, para ve telefon her zaman `formatDate`, `formatCurrency`, `formatPhone` (`src/lib/utils.ts`) ile biçimlenir: `05.12.2026`, `1.500,50`, `+90 532 123 45 67`. Para birimi `₺` ile gösterilir.
+- Tarih, para ve telefon her zaman `formatDate`, `formatCurrency`, `formatPhone` (`src/lib/utils.ts`) ile biçimlenir: `05.12.2026`, `1.500,50`, `+90 532 123 45 67`. Para birimi `₺` ile gösterilir. Raporlar sayfasındaki toplamlarda kuruş yoksa `,00` yazılmaz (`formatLira`).
 - Büyük harfe çevirmede `toLocaleUpperCase("tr-TR")` kullanılır (i → İ).
 
 ## 10. Kontrol listesi (her arayüz PR'ı için)

@@ -5,13 +5,14 @@ export const CLINIC_TIME_ZONE = "Europe/Istanbul";
 const OFFSET_MS = 3 * 60 * 60 * 1000;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-export const REPORT_PERIODS = ["month", "quarter", "year"] as const;
+export const REPORT_PERIODS = ["month", "quarter", "half", "year"] as const;
 export type ReportPeriod = (typeof REPORT_PERIODS)[number];
 
 export const SERIES_RANGES = ["Yıllık", "Aylık", "Haftalık"] as const;
 export type SeriesRange = (typeof SERIES_RANGES)[number];
 
 const MONTH_LABELS = ["Oca", "Şub", "Mar", "Nis", "May", "Haz", "Tem", "Ağu", "Eyl", "Eki", "Kas", "Ara"];
+const MONTH_NAMES = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"];
 
 export interface SeriesPoint {
   /** Bucket start in clinic time, YYYY-MM-DD. */
@@ -45,27 +46,70 @@ export interface DashboardData {
   criticalStock: number | null;
 }
 
-export interface DentistPerformance {
-  id: string;
-  name: string;
-  title: string | null;
-  patients: number;
-  treatments: number;
-  revenue: number;
-}
-
-export interface ReportData {
-  period: ReportPeriod;
+/** Inclusive range of clinic days, YYYY-MM-DD. */
+export interface DayRange {
   from: string;
   to: string;
-  activePatients: number;
-  newPatients: number;
-  completedTreatments: number;
-  collected: number;
-  appointments: number;
-  cancelledAppointments: number;
-  dentists: DentistPerformance[];
 }
+
+/** A day or month on the report charts. */
+export interface ReportBucket {
+  /** Bucket start in clinic time, YYYY-MM-DD. */
+  key: string;
+  label: string;
+  /** Longer label for tooltips and tables, e.g. "Kasım 2026". */
+  title: string;
+  /** The range covers only part of this month (e.g. the current one). */
+  partial: boolean;
+}
+
+export interface ReportSeriesPoint extends ReportBucket {
+  patients: number;
+  appointments: number;
+  collected: number;
+}
+
+export interface PaymentMethodShare {
+  method: string;
+  amount: number;
+}
+
+export interface DentistPerformance {
+  /** null: records without a linked dentist. */
+  id: string | null;
+  name: string;
+  specialty: string | null;
+  isOwner: boolean;
+  patients: number;
+  treatments: number;
+  appointments: number;
+  collected: number;
+}
+
+/** What a new clinic has already done, for the getting-started guide. */
+export interface FirstSteps {
+  clinicInfo: boolean;
+  patient: boolean;
+  appointment: boolean;
+}
+
+export interface ReportData extends DayRange {
+  unit: "day" | "month";
+  /** Distinct patients with an appointment or a completed treatment. */
+  patients: number;
+  treatments: number;
+  /** Cancelled ones excluded. */
+  appointments: number;
+  collected: number;
+  series: ReportSeriesPoint[];
+  distribution: TreatmentShare[];
+  methods: PaymentMethodShare[];
+  dentists: DentistPerformance[];
+  /** Set only while the clinic has nothing to report on yet. */
+  firstSteps: FirstSteps | null;
+}
+
+const utcDay = (ms: number) => new Date(ms).toISOString().slice(0, 10);
 
 /** Clinic-time Y/M/D parts of an instant. */
 function clinicParts(now: Date) {
@@ -78,13 +122,65 @@ const clinicMidnight = (y: number, m: number, d: number) => new Date(Date.UTC(y,
 
 const isoDay = (instant: Date) => new Date(instant.getTime() + OFFSET_MS).toISOString().slice(0, 10);
 
-/** [from, to) of a report period, as UTC instants: this month, the last 3 months, or this year. */
+/** Months a period goes back from the current one. */
+const PERIOD_MONTHS_BACK = { month: 0, quarter: 2, half: 5 } as const;
+
+/** Days of a report period up to `today`: this month, the last 3 or 6 months, or this year. */
+export function periodDays(period: ReportPeriod, today: string): DayRange {
+  const [y, m] = today.split("-").map(Number);
+  const from = period === "year" ? Date.UTC(y, 0, 1) : Date.UTC(y, m - 1 - PERIOD_MONTHS_BACK[period], 1);
+  return { from: utcDay(from), to: today };
+}
+
+/** [from, to) of an inclusive day range, as UTC instants of clinic midnight. */
+export function dayRangeInstants({ from, to }: DayRange): { from: Date; to: Date } {
+  return { from: new Date(Date.parse(from) - OFFSET_MS), to: new Date(Date.parse(to) + DAY_MS - OFFSET_MS) };
+}
+
+/** [from, to) of a report period, as UTC instants. */
 export function periodRange(period: ReportPeriod, now: Date = new Date()): { from: Date; to: Date } {
-  const { y, m, d } = clinicParts(now);
-  const to = clinicMidnight(y, m, d + 1);
-  if (period === "month") return { from: clinicMidnight(y, m, 1), to };
-  if (period === "quarter") return { from: clinicMidnight(y, m - 2, 1), to };
-  return { from: clinicMidnight(y, 0, 1), to };
+  return dayRangeInstants(periodDays(period, isoDay(now)));
+}
+
+/** Longest custom range: 24 months, so the monthly charts stay readable. */
+export const MAX_REPORT_DAYS = 731;
+/** Up to this many days the charts show days instead of months. */
+const DAILY_MAX_DAYS = 31;
+
+const daysIn = ({ from, to }: DayRange) => Math.round((Date.parse(to) - Date.parse(from)) / DAY_MS) + 1;
+
+/** Why a custom range cannot be reported on, or null when it can. */
+export function rangeError({ from, to }: DayRange, today: string): string | null {
+  if (!from || !to) return "Başlangıç ve bitiş tarihini seçiniz.";
+  if (from > to) return "Başlangıç tarihi bitiş tarihinden sonra olamaz.";
+  if (to > today) return "Bitiş tarihi bugünden sonra olamaz.";
+  if (daysIn({ from, to }) > MAX_REPORT_DAYS) return "En fazla 24 aylık bir aralık seçebilirsiniz.";
+  return null;
+}
+
+/** Chart buckets of a range; keys match Postgres date_trunc in clinic time. */
+export function reportBuckets(range: DayRange): { unit: "day" | "month"; buckets: ReportBucket[] } {
+  const [y, m, d] = range.from.split("-").map(Number);
+  const buckets: ReportBucket[] = [];
+  if (daysIn(range) <= DAILY_MAX_DAYS) {
+    for (let i = 0; i < daysIn(range); i++) {
+      const key = utcDay(Date.UTC(y, m - 1, d + i));
+      const [ky, km, kd] = key.split("-").map(Number);
+      buckets.push({ key, label: `${kd} ${MONTH_LABELS[km - 1]}`, title: `${kd} ${MONTH_NAMES[km - 1]} ${ky}`, partial: false });
+    }
+    return { unit: "day", buckets };
+  }
+  const manyYears = range.from.slice(0, 4) !== range.to.slice(0, 4);
+  for (let i = 0; ; i++) {
+    const key = utcDay(Date.UTC(y, m - 1 + i, 1));
+    if (key > range.to) break;
+    const [ky, km] = key.split("-").map(Number);
+    const lastDay = utcDay(Date.UTC(ky, km, 0));
+    const partial = key < range.from || lastDay > range.to;
+    const label = manyYears ? `${MONTH_LABELS[km - 1]} ${key.slice(2, 4)}` : MONTH_LABELS[km - 1];
+    buckets.push({ key, label: partial ? `${label}*` : label, title: `${MONTH_NAMES[km - 1]} ${ky}`, partial });
+  }
+  return { unit: "month", buckets };
 }
 
 /** Clinic-time midnight of today and the next day. */

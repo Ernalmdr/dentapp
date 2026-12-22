@@ -1,10 +1,8 @@
 import { NextResponse } from "next/server";
-import { z } from "zod";
-import { REPORT_PERIODS } from "@/lib/reports";
 import { withClinic } from "@/lib/server/api";
-import { getReport } from "@/lib/server/reports";
+import { getReport, parseReportQuery } from "@/lib/server/reports";
 
-export const GET = withClinic("report", async (req, { clinicId }) => {
-  const period = z.enum(REPORT_PERIODS).parse(new URL(req.url).searchParams.get("period") ?? "month");
-  return NextResponse.json(await getReport(clinicId, period));
-});
+// ?from=YYYY-MM-DD&to=YYYY-MM-DD&dentistId=... (all optional)
+export const GET = withClinic("report", async (req, { clinicId }) =>
+  NextResponse.json(await getReport(clinicId, parseReportQuery(new URL(req.url).searchParams))),
+);
