@@ -578,7 +578,7 @@ export default function OralOdontogramPage() {
                 <div className="min-w-[640px] space-y-6">
                   {/* Upper Jaw (Üst Çene) */}
                   <div>
-                    <div className="mb-2 text-center text-[11px] font-serif font-bold tracking-wider text-text-secondary uppercase">
+                    <div className="mb-2 text-center text-[11px] font-bold tracking-wider text-text-secondary uppercase">
                       Üst Çene (Maksilla)
                     </div>
                     <div className="flex items-center justify-center gap-3">
@@ -602,7 +602,7 @@ export default function OralOdontogramPage() {
                       {/* Midline Divider */}
                       <div className="flex flex-col items-center justify-center h-20 px-1">
                         <div className="h-full w-0.5 border-r border-dashed border-neutral-border" />
-                        <span className="text-[10px] text-text-secondary font-mono mt-0.5">R|L</span>
+                        <span className="text-[10px] text-text-secondary tabular-nums mt-0.5">R|L</span>
                       </div>
 
                       {/* Upper Left Quadrant (21 -> 28) */}
@@ -654,7 +654,7 @@ export default function OralOdontogramPage() {
 
                       {/* Midline Divider */}
                       <div className="flex flex-col items-center justify-center h-20 px-1">
-                        <span className="text-[10px] text-text-secondary font-mono mb-0.5">R|L</span>
+                        <span className="text-[10px] text-text-secondary tabular-nums mb-0.5">R|L</span>
                         <div className="h-full w-0.5 border-r border-dashed border-neutral-border" />
                       </div>
 
@@ -675,7 +675,7 @@ export default function OralOdontogramPage() {
                         })}
                       </div>
                     </div>
-                    <div className="mt-2 text-center text-[11px] font-serif font-bold tracking-wider text-text-secondary uppercase">
+                    <div className="mt-2 text-center text-[11px] font-bold tracking-wider text-text-secondary uppercase">
                       Alt Çene (Mandibula)
                     </div>
                   </div>
@@ -689,7 +689,7 @@ export default function OralOdontogramPage() {
             <div className="flex items-center justify-between border-b border-neutral-border px-5 py-4">
               <div className="flex items-center gap-2">
                 <Stethoscope className="h-4 w-4 text-green-800 dark:text-status-success-text" />
-                <h2 className="text-sm font-serif font-bold text-text-primary uppercase tracking-wider">
+                <h2 className="text-sm font-bold text-text-primary uppercase tracking-wider">
                   Tedavi Geçmişi
                 </h2>
                 <span className="rounded-full bg-neutral-track px-2.5 py-0.5 text-xs font-semibold text-text-body">
@@ -806,7 +806,7 @@ export default function OralOdontogramPage() {
           {/* Oral Bilgiler Panel */}
           <div className="rounded-xl border border-neutral-border bg-neutral-surface p-5 shadow-xs">
             <div className="mb-4 flex items-center justify-between border-b border-neutral-border pb-3">
-              <h2 className="text-sm font-serif font-bold text-text-primary uppercase tracking-wider">
+              <h2 className="text-sm font-bold text-text-primary uppercase tracking-wider">
                 Oral Bilgiler
               </h2>
               {selectedTooth ? (
@@ -899,7 +899,7 @@ export default function OralOdontogramPage() {
           {/* Right Panel Bottom: Tedavi Listesi / Fiyatlar */}
           <div className="rounded-xl border border-neutral-border bg-neutral-surface p-5 shadow-xs">
             <div className="mb-3 flex items-center justify-between border-b border-neutral-border pb-3">
-              <h2 className="text-sm font-serif font-bold text-text-primary uppercase tracking-wider">
+              <h2 className="text-sm font-bold text-text-primary uppercase tracking-wider">
                 Tedavi Listesi / Fiyatlar
               </h2>
               <span className="text-[11px] text-text-secondary">TDB 2021</span>

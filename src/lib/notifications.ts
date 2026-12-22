@@ -1,8 +1,9 @@
 // Notification events, shared by the server (who gets what) and the client (bell, settings tab).
+import { toDayAndTime } from "./calendar-week";
 import { canAccess, type ClinicArea } from "./permissions";
 import type { NotificationSettings } from "./settings-types";
 
-export type NotificationKind = "appointment" | "payment" | "overdue" | "stock" | "image" | "summary";
+export type NotificationKind = "appointment" | "appointment-moved" | "appointment-cancelled" | "payment" | "overdue" | "stock" | "image" | "summary";
 
 interface EventDefinition {
   /** Row id in Ayarlar > Bildirimler > Bildirim Tercihleri. */
@@ -15,6 +16,8 @@ interface EventDefinition {
 
 export const NOTIFICATION_EVENTS: Record<NotificationKind, EventDefinition> = {
   appointment: { preferenceId: "n2", area: "appointment", skipActor: true },
+  "appointment-moved": { preferenceId: "n2", area: "appointment", skipActor: true },
+  "appointment-cancelled": { preferenceId: "n2", area: "appointment", skipActor: true },
   payment: { preferenceId: "n3", area: "billing", skipActor: true },
   overdue: { preferenceId: "n4", area: "billing", skipActor: false },
   stock: { preferenceId: "n5", area: "stock", skipActor: false },
@@ -98,4 +101,25 @@ export function timeAgo(iso: string, now: Date = new Date()): string {
   if (days === 1) return "Dün";
   if (days < 7) return `${days} gün önce`;
   return new Date(iso).toLocaleDateString("tr-TR", { day: "numeric", month: "long", timeZone: "Europe/Istanbul" });
+}
+
+export interface NotificationGroup {
+  label: "Bugün" | "Dün" | "Daha Eski";
+  items: NotificationItem[];
+}
+
+/** Splits the feed (newest first) by clinic day; groups without items are left out. */
+export function groupByDay(items: NotificationItem[], now: Date = new Date()): NotificationGroup[] {
+  const today = toDayAndTime(now).date;
+  const yesterday = toDayAndTime(new Date(now.getTime() - 24 * 60 * 60 * 1000)).date;
+  const groups: NotificationGroup[] = [
+    { label: "Bugün", items: [] },
+    { label: "Dün", items: [] },
+    { label: "Daha Eski", items: [] },
+  ];
+  for (const item of items) {
+    const day = toDayAndTime(new Date(item.createdAt)).date;
+    groups[day >= today ? 0 : day === yesterday ? 1 : 2].items.push(item);
+  }
+  return groups.filter((g) => g.items.length > 0);
 }

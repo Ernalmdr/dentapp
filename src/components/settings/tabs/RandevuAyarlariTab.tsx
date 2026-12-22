@@ -291,7 +291,7 @@ export default function RandevuAyarlariTab({
                 key={variable}
                 type="button"
                 onClick={() => appendTemplateVariable(variable)}
-                className="rounded-lg border border-neutral-border bg-neutral-white px-2.5 py-1 text-[11px] font-mono text-green-800 dark:text-text-body hover:bg-neutral-bg transition-colors cursor-pointer"
+                className="rounded-lg border border-neutral-border bg-neutral-white px-2.5 py-1 text-[11px] tabular-nums text-green-800 dark:text-text-body hover:bg-neutral-bg transition-colors cursor-pointer"
               >
                 {variable}
               </button>

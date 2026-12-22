@@ -15,11 +15,18 @@ const EMPTY: NotificationFeed = { items: [], unreadCount: 0 };
  */
 export function useNotifications(enabled: boolean, userId: string) {
   const [feed, setFeed] = useState<NotificationFeed>(EMPTY);
+  const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
+  /** When the feed was last loaded, ISO. */
+  const [updatedAt, setUpdatedAt] = useState<string | null>(null);
 
   const reload = useCallback(() => {
     api<NotificationFeed>("/api/notifications")
-      .then(setFeed)
-      .catch(() => {});
+      .then((next) => {
+        setFeed(next);
+        setStatus("ready");
+        setUpdatedAt(new Date().toISOString());
+      })
+      .catch(() => setStatus("error"));
   }, []);
 
   useEffect(() => {
@@ -38,13 +45,26 @@ export function useNotifications(enabled: boolean, userId: string) {
     };
   }, [enabled, userId, reload]);
 
-  const markRead = useCallback((ids?: string[]) => {
+  /** Marks as read and resolves to the ids that changed (none when it failed). */
+  const markRead = useCallback((ids?: string[]): Promise<string[]> => {
     setFeed((f) => {
       const items = f.items.map((i) => (!ids || ids.includes(i.id) ? { ...i, isRead: true } : i));
       const newlyRead = f.items.filter((i) => !i.isRead && (!ids || ids.includes(i.id))).length;
       return { items, unreadCount: ids ? Math.max(0, f.unreadCount - newlyRead) : 0 };
     });
-    return api<void>("/api/notifications/read", json("POST", ids ? { ids } : {})).catch(reload);
+    return api<{ ids: string[] }>("/api/notifications/read", json("POST", ids ? { ids } : {}))
+      .then((r) => r.ids)
+      .catch(() => {
+        reload();
+        return [];
+      });
+  }, [reload]);
+
+  /** "Geri Al" for markRead. */
+  const markUnread = useCallback((ids: string[]) => {
+    const undone = new Set(ids);
+    setFeed((f) => ({ items: f.items.map((i) => (undone.has(i.id) ? { ...i, isRead: false } : i)), unreadCount: f.unreadCount + ids.length }));
+    return api<void>("/api/notifications/read", json("DELETE", { ids })).catch(reload);
   }, [reload]);
 
   const clear = useCallback(() => {
@@ -52,5 +72,5 @@ export function useNotifications(enabled: boolean, userId: string) {
     return api<void>("/api/notifications", { method: "DELETE" }).catch(reload);
   }, [reload]);
 
-  return { ...(enabled ? feed : EMPTY), reload, markRead, clear };
+  return { ...(enabled ? feed : EMPTY), status, updatedAt, reload, markRead, markUnread, clear };
 }

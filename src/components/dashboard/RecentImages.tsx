@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, Maximize2 } from "lucide-react";
+import { ArrowRight, Image as ImageIcon, Maximize2 } from "lucide-react";
 import { useModal } from "@/components/modals/ModalContext";
 import EmptyState from "@/components/ui/EmptyState";
 import { toTrDate } from "@/lib/account-client";
@@ -37,7 +37,13 @@ export default function RecentImages() {
       {/* Thumbnails Grid (3 on top row, 1 on bottom as in Figma screenshot) */}
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-3.5">
         {!loading && images.length === 0 && (
-          <EmptyState icon="image" message="Henüz Görüntü Yok" className="col-span-full" />
+          <EmptyState
+            icon={ImageIcon}
+            size="row"
+            message="Henüz Görüntü Yüklenmemiş"
+            subMessage="Yüklenen röntgen ve fotoğraflar burada görünür."
+            className="col-span-full"
+          />
         )}
         {images.map((img) => {
           const src = img.src;

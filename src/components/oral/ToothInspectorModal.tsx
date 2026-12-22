@@ -569,7 +569,7 @@ export function ToothInspectorModal({
                 <div className="space-y-4">
                   <div className="grid grid-cols-2 gap-3">
                     <div className="p-4 rounded-xl bg-status-success-dot/10 border border-status-success-dot/20 text-center">
-                      <div className="text-2xl font-black text-green-500 dark:text-status-success-dot">%98.4</div>
+                      <div className="text-2xl font-bold text-green-500 dark:text-status-success-dot">%98.4</div>
                       <div className="text-xs font-semibold text-green-600 dark:text-green-200 mt-0.5">
                         Klinik Başarı Oranı
                       </div>
@@ -579,7 +579,7 @@ export function ToothInspectorModal({
                     </div>
 
                     <div className="p-4 rounded-xl bg-status-info-dot/10 border border-status-info-dot/20 text-center">
-                      <div className="text-2xl font-black text-status-info-text">9.8 / 10</div>
+                      <div className="text-2xl font-bold text-status-info-text">9.8 / 10</div>
                       <div className="text-xs font-semibold text-status-info-text dark:text-text-body mt-0.5">
                         Estetik Memnuniyet
                       </div>

@@ -135,7 +135,7 @@ export default function TreatmentDistributionChart({ period }: { period: ReportP
                 </div>
                 <div className="flex items-center gap-2">
                   <span
-                    className="text-[11px] font-mono text-text-placeholder"
+                    className="text-[11px] tabular-nums text-text-placeholder"
                   >
                     {item.value} vaka
                   </span>

@@ -394,10 +394,11 @@ function PatientRecetePageContent() {
           </table>
 
           {prescriptionItems.length === 0 && (
-            <div className="py-12">
+            <div className="p-4">
               <EmptyState
-                icon="pill"
-                message="Reçetede henüz ilaç bulunmuyor. Sağdaki listeden ilaç seçebilirsiniz."
+                icon={Pill}
+                message="Reçetede Henüz İlaç Yok"
+                subMessage="Sağdaki listeden ilaç seçebilirsiniz."
               />
             </div>
           )}

@@ -65,6 +65,14 @@ export interface NotificationPreferenceRow {
   sms: boolean;
 }
 
+export interface ReminderSettings {
+  today: boolean;
+  approval: boolean;
+  stock: boolean;
+  expense: boolean;
+  receivable: boolean;
+}
+
 export interface NotificationSettings {
   channels: {
     inApp: boolean;
@@ -75,6 +83,8 @@ export interface NotificationSettings {
   quietHoursEnabled: boolean;
   quietStart: string;
   quietEnd: string;
+  /** Which reminders the "Hatırlatmalar" row on Ana Sayfa shows. */
+  reminders: ReminderSettings;
 }
 
 export interface AppointmentTypeItem {
@@ -334,6 +344,7 @@ export const DEFAULT_SETTINGS: AllClinicSettings = {
     quietHoursEnabled: true,
     quietStart: "22:00",
     quietEnd: "08:00",
+    reminders: { today: true, approval: true, stock: true, expense: true, receivable: true },
   },
   appointments: {
     defaultDuration: "30 dakika",

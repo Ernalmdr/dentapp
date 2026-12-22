@@ -23,6 +23,7 @@ import {
   ChevronDown,
   type LucideIcon,
 } from "lucide-react";
+import BannerHeader from "@/components/layout/BannerHeader";
 import { useModal } from "@/components/modals/ModalContext";
 
 // Figma Section Definition
@@ -168,40 +169,31 @@ export default function BelgelerPage() {
   return (
     <div className="flex flex-col gap-6 max-w-[1500px] mx-auto w-full">
       {/* ── Figma Header Section (node-id: 7:6202, 7:6203) ── */}
-      <div className="relative flex flex-col md:flex-row md:items-center justify-between pb-2 pt-1 overflow-hidden">
-        <div>
-          <h1
-            className="text-4xl lg:text-[52px] leading-[1.05] tracking-tight font-serif text-text-primary"
-          >
-            Belgeler
-          </h1>
-          <p
-            className="mt-2 text-[15px] font-normal leading-[21px] text-text-secondary"
-          >
-            Klinik belgelerinizi, onam formlarını, eğitim materyallerini ve sözleşmeleri görüntüleyin ve yönetin.
-          </p>
+      <BannerHeader
+        title="Belgeler"
+        description="Klinik belgelerinizi, onam formlarını, eğitim materyallerini ve sözleşmeleri görüntüleyin ve yönetin."
+        breadcrumbs={[{ label: "Ana Sayfa", href: "/" }, { label: "Belgeler" }]}
+      />
 
-          {/* Hızlı Alt Sayfa Bağlantıları */}
-          <div className="flex flex-wrap items-center gap-2 mt-4">
-            <span className="text-xs font-semibold text-text-secondary uppercase tracking-wider mr-1">
-              Bölümler:
-            </span>
-            {figmaSections.map((sec) => {
-              const Icon = sec.icon;
-              return (
-                <Link
-                  key={sec.id}
-                  href={sec.href}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-neutral-white border border-neutral-border text-xs font-medium text-text-primary hover:border-green-800 hover:text-green-800 dark:hover:text-status-success-text hover:bg-highlight-price-bg/40 transition-all shadow-2xs dark:hover:border-green-500 dark:hover:bg-highlight-price-bg"
-                >
-                  <Icon className="size-3.5 text-green-800 dark:text-status-success-text" />
-                  <span>{sec.title}</span>
-                  <ArrowRight className="size-3 text-text-secondary" />
-                </Link>
-              );
-            })}
-          </div>
-        </div>
+      {/* Hızlı Alt Sayfa Bağlantıları */}
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-xs font-semibold text-text-secondary uppercase tracking-wider mr-1">
+          Bölümler:
+        </span>
+        {figmaSections.map((sec) => {
+          const Icon = sec.icon;
+          return (
+            <Link
+              key={sec.id}
+              href={sec.href}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-neutral-white border border-neutral-border text-xs font-medium text-text-primary hover:border-green-800 hover:text-green-800 dark:hover:text-status-success-text hover:bg-highlight-price-bg/40 transition-all shadow-2xs dark:hover:border-green-500 dark:hover:bg-highlight-price-bg"
+            >
+              <Icon className="size-3.5 text-green-800 dark:text-status-success-text" />
+              <span>{sec.title}</span>
+              <ArrowRight className="size-3 text-text-secondary" />
+            </Link>
+          );
+        })}
       </div>
 
       {/* ── Figma Nav - Belge Kategorileri (node-id: 7:6204) ── */}
@@ -441,7 +433,7 @@ export default function BelgelerPage() {
             {filteredSections.map((section) => (
               <div key={section.id} className="space-y-2">
                 <div className="flex items-center justify-between pt-2 pb-1 border-b border-neutral-border">
-                  <h3 className="text-sm font-bold text-text-primary font-serif uppercase tracking-wider">
+                  <h3 className="text-sm font-bold text-text-primary uppercase tracking-wider">
                     {section.title}
                   </h3>
                   <Link
@@ -520,7 +512,7 @@ export default function BelgelerPage() {
 
             {/* Content Preview */}
             <div
-              className="p-4 rounded-xl bg-neutral-white border border-neutral-border text-xs text-text-body space-y-2 leading-relaxed font-mono max-h-56 overflow-y-auto"
+              className="p-4 rounded-xl bg-neutral-white border border-neutral-border text-xs text-text-body space-y-2 leading-relaxed tabular-nums max-h-56 overflow-y-auto"
             >
               <p className="font-bold text-text-primary">T.C. SAĞLIK BAKANLIĞI STANDART PROTOKOLÜ</p>
               <p>
