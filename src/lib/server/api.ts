@@ -69,6 +69,17 @@ export function withClinic<Ctx>(
   };
 }
 
+/** Maps errors to JSON responses for public routes, which have no signed-in member. */
+export function withErrors<Ctx>(handler: (req: Request, ctx: Ctx) => Promise<Response>) {
+  return async (req: Request, ctx: Ctx) => {
+    try {
+      return await handler(req, ctx);
+    } catch (err) {
+      return toErrorResponse(err);
+    }
+  };
+}
+
 export const notFound = () => NextResponse.json({ error: "Kayıt bulunamadı." }, { status: 404 });
 
 /**

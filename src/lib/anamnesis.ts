@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { HealthFormAnswers } from "./health-form";
 
 // The patient's anamnesis: answers, what counts as critical, and progress. Shared by the server and the client.
 
@@ -41,7 +42,7 @@ export const HABIT_FREQUENCIES = [
   { key: "daily", label: "Günlük" },
 ] as const;
 
-const keysOf = <T extends readonly { key: string }[]>(list: T) => list.map((i) => i.key) as [T[number]["key"], ...T[number]["key"][]];
+export const keysOf = <T extends readonly { key: string }[]>(list: T) => list.map((i) => i.key) as [T[number]["key"], ...T[number]["key"][]];
 
 const allergy = z.object({
   kind: z.enum(keysOf(ALLERGY_KINDS)),
@@ -103,6 +104,8 @@ export interface AnamnesisHistoryEntry {
   sections: SectionKey[];
   /** The patient's first record. */
   isFirst: boolean;
+  /** Saved while reviewing the form the patient filled in. */
+  fromPatientForm: boolean;
 }
 
 export interface Anamnesis {
@@ -112,6 +115,8 @@ export interface Anamnesis {
   updatedByName?: string;
   /** Newest first. */
   history: AnamnesisHistoryEntry[];
+  /** The form the patient sent from the tablet, until the dentist reviews it. */
+  patientForm: { answers: HealthFormAnswers; submittedAt: string } | null;
 }
 
 // ---------- Critical information ----------

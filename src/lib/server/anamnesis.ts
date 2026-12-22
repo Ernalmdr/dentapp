@@ -1,30 +1,36 @@
 import "server-only";
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, isNotNull } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { EMPTY_ANSWERS, anamnesisAnswers, changedSections, criticalItems, type Anamnesis, type AnamnesisAnswers } from "@/lib/anamnesis";
 
 const an = schema.patientAnamnesis;
 const history = schema.anamnesisHistory;
+const forms = schema.patientHealthForms;
 
 /** Stored answers in the current shape; also gives their keys the schema's order, which jsonb does not keep. */
 const readAnswers = (stored: Partial<AnamnesisAnswers>) => anamnesisAnswers.parse({ ...EMPTY_ANSWERS, ...stored });
 
 /** The patient's anamnesis with its update history, or an empty one when nothing has been recorded. */
 export async function getAnamnesis(clinicId: string, patientId: string): Promise<Anamnesis> {
-  const [[record], entries] = await Promise.all([
+  const [[record], entries, [form]] = await Promise.all([
     db
       .select({ answers: an.answers, updatedAt: an.updatedAt, by: schema.user.name })
       .from(an)
       .leftJoin(schema.user, eq(schema.user.id, an.updatedBy))
       .where(and(eq(an.clinicId, clinicId), eq(an.patientId, patientId))),
     db
-      .select({ id: history.id, at: history.createdAt, by: schema.user.name, sections: history.sections })
+      .select({ id: history.id, at: history.createdAt, by: schema.user.name, sections: history.sections, fromPatientForm: history.fromPatientForm })
       .from(history)
       .leftJoin(schema.user, eq(schema.user.id, history.createdBy))
       .where(and(eq(history.clinicId, clinicId), eq(history.patientId, patientId)))
       .orderBy(desc(history.createdAt)),
+    db
+      .select({ answers: forms.answers, submittedAt: forms.submittedAt })
+      .from(forms)
+      .where(and(eq(forms.clinicId, clinicId), eq(forms.patientId, patientId), isNotNull(forms.submittedAt))),
   ]);
-  if (!record) return { answers: EMPTY_ANSWERS, updatedAt: null, history: [] };
+  const patientForm = form?.answers && form.submittedAt ? { answers: form.answers, submittedAt: form.submittedAt.toISOString() } : null;
+  if (!record) return { answers: EMPTY_ANSWERS, updatedAt: null, history: [], patientForm };
   return {
     answers: readAnswers(record.answers),
     updatedAt: record.updatedAt.toISOString(),
@@ -35,12 +41,17 @@ export async function getAnamnesis(clinicId: string, patientId: string): Promise
       byName: e.by ?? undefined,
       sections: e.sections,
       isFirst: i === entries.length - 1,
+      fromPatientForm: e.fromPatientForm,
     })),
+    patientForm,
   };
 }
 
-/** Saves the answers and adds a history entry. Saving them unchanged confirms that they are still correct. */
-export async function saveAnamnesis(clinicId: string, patientId: string, answers: AnamnesisAnswers, userId: string): Promise<Anamnesis> {
+/**
+ * Saves the answers and adds a history entry. Saving them unchanged confirms that they are still correct.
+ * `reviewedForm`: the answers include the patient's own form, which is then removed.
+ */
+export async function saveAnamnesis(clinicId: string, patientId: string, answers: AnamnesisAnswers, userId: string, reviewedForm = false): Promise<Anamnesis> {
   await db.transaction(async (tx) => {
     const [current] = await tx
       .select({ answers: an.answers })
@@ -53,11 +64,18 @@ export async function saveAnamnesis(clinicId: string, patientId: string, answers
       .insert(an)
       .values({ clinicId, patientId, ...values })
       .onConflictDoUpdate({ target: an.patientId, set: values });
+    const reviewed = reviewedForm
+      ? await tx
+          .delete(forms)
+          .where(and(eq(forms.clinicId, clinicId), eq(forms.patientId, patientId), isNotNull(forms.submittedAt)))
+          .returning({ patientId: forms.patientId })
+      : [];
     await tx.insert(history).values({
       clinicId,
       patientId,
       sections: changedSections(current ? readAnswers(current.answers) : EMPTY_ANSWERS, answers),
       answers,
+      fromPatientForm: reviewed.length > 0,
       createdBy: userId,
       createdAt: now,
     });

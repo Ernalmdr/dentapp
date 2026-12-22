@@ -10,8 +10,10 @@ interface AnamnesisState {
   /** "forbidden": the member's role has no access to clinical records. */
   status: "loading" | "ready" | "error" | "forbidden";
   reload: () => void;
-  /** Saves the answers; saving them unchanged confirms that they are still correct. */
-  save: (answers: AnamnesisAnswers) => Promise<Anamnesis>;
+  /** Saves the answers; saving them unchanged confirms that they are still correct. `reviewedForm`: they include the patient's own form. */
+  save: (answers: AnamnesisAnswers, reviewedForm: boolean) => Promise<Anamnesis>;
+  /** Deletes the form the patient sent from the tablet. */
+  discardPatientForm: () => Promise<void>;
 }
 
 const AnamnesisContext = createContext<AnamnesisState | null>(null);
@@ -33,14 +35,19 @@ export function AnamnesisProvider({ patientId, children }: { patientId: string; 
 
   useEffect(reload, [reload]);
 
-  const save = async (answers: AnamnesisAnswers) => {
-    const saved = await api<Anamnesis>(url, json("PUT", answers));
+  const save = async (answers: AnamnesisAnswers, reviewedForm: boolean) => {
+    const saved = await api<Anamnesis>(url, json("PUT", { answers, reviewedForm }));
     setAnamnesis(saved);
     setStatus("ready");
     return saved;
   };
 
-  return <AnamnesisContext.Provider value={{ anamnesis, status, reload, save }}>{children}</AnamnesisContext.Provider>;
+  const discardPatientForm = async () => {
+    await api<void>(`${url}/form`, { method: "DELETE" });
+    setAnamnesis((current) => current && { ...current, patientForm: null });
+  };
+
+  return <AnamnesisContext.Provider value={{ anamnesis, status, reload, save, discardPatientForm }}>{children}</AnamnesisContext.Provider>;
 }
 
 export function useAnamnesis(): AnamnesisState {
