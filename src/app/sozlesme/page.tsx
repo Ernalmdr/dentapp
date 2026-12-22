@@ -1,7 +1,8 @@
 "use client";
 
 import { SHOW_SIMULATIONS } from "@/lib/app-mode";
-import React, { useState, useMemo } from "react";
+import React, { Suspense, useState, useMemo } from "react";
+import { useSearchParams } from "next/navigation";
 import BannerHeader from "@/components/layout/BannerHeader";
 import { ContractDocument } from "@/components/documents/ContractDocument";
 import { useModal } from "@/components/modals/ModalContext";
@@ -37,6 +38,16 @@ import {
 import { maskPhone, maskTcNo } from "@/lib/mask";
 
 export default function SozlesmePage() {
+  return (
+    <Suspense fallback={null}>
+      <SozlesmePageContent />
+    </Suspense>
+  );
+}
+
+function SozlesmePageContent() {
+  // Belgeler > Oluştur opens the page with the chosen patient (?hasta=<id>).
+  const requestedPatientId = useSearchParams().get("hasta") ?? "";
   const { showToast, openPrintPreview, openPrintDocument, openSmsModal } = useModal();
   const { items: contracts, create, update } = useContracts();
 
@@ -56,10 +67,10 @@ export default function SozlesmePage() {
 
   // Modals state
   const [selectedContractForPreview, setSelectedContractForPreview] = useState<ContractRecord | null>(null);
-  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+  const [isCreateModalOpen, setIsCreateModalOpen] = useState(requestedPatientId !== "");
 
   // New Contract Form State
-  const [newPatientId, setNewPatientId] = useState("");
+  const [newPatientId, setNewPatientId] = useState(requestedPatientId);
   const [newContractType, setNewContractType] = useState<ContractRecord["contractType"]>("Tedavi Sözleşmesi");
   const [newScope, setNewScope] = useState("");
   const [newDentistId, setNewDentistId] = useState("");

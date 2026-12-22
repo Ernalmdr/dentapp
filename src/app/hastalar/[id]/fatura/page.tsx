@@ -28,7 +28,7 @@ import { toTrDate } from "@/lib/account-client";
 import { toDayAndTime } from "@/lib/calendar-week";
 import { lineTotals } from "@/lib/invoice-math";
 import { fromKurus, toKurus } from "@/lib/money";
-import { usePatientInvoices, type BillableTreatmentDto, type InvoiceDto } from "@/lib/invoices-client";
+import { savedLines, usePatientInvoices, type BillableTreatmentDto } from "@/lib/invoices-client";
 
 const DRAFT_NUMBER = "Kayıtta atanır";
 const DEFAULT_ISSUER = "-- / 0000000000";
@@ -52,25 +52,6 @@ function draftLine(t: BillableTreatmentDto): InvoiceItem {
     total: fromKurus(totals.totalKurus),
     currency: "TRY",
   };
-}
-
-function savedLines(inv: InvoiceDto): InvoiceItem[] {
-  return inv.items.map((l) => ({
-    id: l.id,
-    date: toTrDate(inv.issuedAt),
-    toothNo: l.toothNo ?? 0,
-    treatment: l.description,
-    dentist: "-",
-    amount: l.gross,
-    discountPercent: l.discountPercent,
-    discount: l.discount,
-    withholdingPercent: l.withholdingPercent,
-    withholding: l.withholding,
-    vatPercent: l.vatPercent,
-    vat: l.vat,
-    total: l.total,
-    currency: "TRY",
-  }));
 }
 
 export default function PatientFaturaPage() {

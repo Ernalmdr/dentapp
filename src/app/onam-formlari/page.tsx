@@ -1,7 +1,8 @@
 "use client";
 
 import { SHOW_SIMULATIONS } from "@/lib/app-mode";
-import React, { useState, useMemo } from "react";
+import React, { Suspense, useState, useMemo } from "react";
+import { useSearchParams } from "next/navigation";
 import BannerHeader from "@/components/layout/BannerHeader";
 import { ConsentDocument } from "@/components/documents/ConsentDocument";
 import { useModal } from "@/components/modals/ModalContext";
@@ -33,6 +34,16 @@ import {
 } from "lucide-react";
 
 export default function OnamFormlariPage() {
+  return (
+    <Suspense fallback={null}>
+      <OnamFormlariPageContent />
+    </Suspense>
+  );
+}
+
+function OnamFormlariPageContent() {
+  // Belgeler > Oluştur opens the page with the chosen patient (?hasta=<id>).
+  const requestedPatientId = useSearchParams().get("hasta") ?? "";
   const { showToast, openPrintDocument, openSmsModal } = useModal();
   const { items: forms, create, update } = useConsentForms();
   const [searchQuery, setSearchQuery] = useState("");
@@ -42,10 +53,10 @@ export default function OnamFormlariPage() {
   // Modals state
   const [selectedFormForDetail, setSelectedFormForDetail] = useState<ConsentForm | null>(null);
   const [selectedFormForSign, setSelectedFormForSign] = useState<ConsentForm | null>(null);
-  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+  const [isCreateModalOpen, setIsCreateModalOpen] = useState(requestedPatientId !== "");
 
   // New Form Fields
-  const [newPatientId, setNewPatientId] = useState("");
+  const [newPatientId, setNewPatientId] = useState(requestedPatientId);
   const [signatureType, setSignatureType] = useState<NonNullable<ConsentForm["signatureType"]>>("Dijital Tablet");
   const [newTreatmentCategory, setNewTreatmentCategory] = useState<ConsentForm["treatmentCategory"]>("İmplantoloji");
   const [newTreatmentType, setNewTreatmentType] = useState("Dental İmplant Cerrahi Operasyonu");
