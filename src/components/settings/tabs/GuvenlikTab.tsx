@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { Monitor, Smartphone, Eye, EyeOff, LogOut, ShieldCheck, KeyRound } from "lucide-react";
-import { SecuritySettings } from "@/lib/settings-types";
+import { IDLE_MINUTES, type IdleLogoutSettings, type SecuritySettings } from "@/lib/settings-types";
 import { toDayAndTime } from "@/lib/calendar-week";
 import { toTrDate } from "@/lib/account-client";
 import { useSessions } from "@/lib/sessions-client";
@@ -19,12 +19,16 @@ import { TwoFactorRow } from "@/components/settings/TwoFactorRow";
 interface GuvenlikTabProps {
   value: SecuritySettings;
   onChange: (val: SecuritySettings) => void;
+  idleLogout: IdleLogoutSettings;
+  onIdleLogoutChange: (val: IdleLogoutSettings) => void;
   onNotify?: (msg: string, type?: "success" | "info" | "error") => void;
 }
 
 export default function GuvenlikTab({
   value,
   onChange,
+  idleLogout,
+  onIdleLogoutChange,
   onNotify,
 }: GuvenlikTabProps) {
   const [currentPassword, setCurrentPassword] = useState("");
@@ -114,18 +118,20 @@ export default function GuvenlikTab({
         </div>
 
         <div className="pt-3 border-t border-neutral-grid max-w-xs">
-          <SettingsField label="Hareketsiz Kalınca Çıkış (bu tarayıcıda)">
+          <SettingsField label="Hareketsiz Kalınca Çıkış (Tüm Klinik)">
             <select
-              value={value.sessionTimeout}
-              onChange={(e) =>
-                onChange({ ...value, sessionTimeout: e.target.value })
-              }
+              value={idleLogout.minutes}
+              onChange={(e) => {
+                const minutes = IDLE_MINUTES.find((m) => m === Number(e.target.value));
+                if (minutes) onIdleLogoutChange({ minutes });
+              }}
               className={settingsSelectClass}
             >
-              <option value="15 dakika">15 dakika</option>
-              <option value="30 dakika">30 dakika</option>
-              <option value="1 saat">1 saat</option>
-              <option value="4 saat">4 saat</option>
+              {IDLE_MINUTES.map((m) => (
+                <option key={m} value={m}>
+                  {m < 60 ? `${m} dakika` : `${m / 60} saat`}
+                </option>
+              ))}
             </select>
           </SettingsField>
         </div>

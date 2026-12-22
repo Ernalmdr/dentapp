@@ -185,7 +185,13 @@ export interface AppearanceSettings {
 
 export interface SecuritySettings {
   maskPatientData: boolean;
-  sessionTimeout: string;
+}
+
+/** Minutes without activity before a browser signs out. One value for the whole clinic. */
+export const IDLE_MINUTES = [15, 30, 60, 240] as const;
+
+export interface IdleLogoutSettings {
+  minutes: (typeof IDLE_MINUTES)[number];
 }
 
 export interface BackupSettings {
@@ -230,6 +236,7 @@ export interface AllClinicSettings {
   ai: AiSupportSettings;
   appearance: AppearanceSettings;
   security: SecuritySettings;
+  idleLogout: IdleLogoutSettings;
   backup: BackupSettings;
   integrations: IntegrationItem[];
 }
@@ -441,8 +448,8 @@ export const DEFAULT_SETTINGS: AllClinicSettings = {
   },
   security: {
     maskPatientData: true,
-    sessionTimeout: "30 dakika",
   },
+  idleLogout: { minutes: 30 },
   backup: {
     autoBackupEnabled: true,
     frequency: "Her gün",
