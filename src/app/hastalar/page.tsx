@@ -20,6 +20,7 @@ import {
   Filter,
   FileText,
   AlertCircle,
+  UserPlus,
 } from "lucide-react";
 import { usePatients, createPatient, deletePatient } from "@/lib/patients-client";
 import { Patient, PatientStatus } from "@/lib/types";
@@ -269,7 +270,7 @@ export default function HastalarPage() {
         title="Hasta Listesi"
         description="Klinik hastalarınızı görüntüleyin, yönetin ve hasta bilgilerine tek yerden hızlıca ulaşın."
         breadcrumbs={[
-          { label: "Anasayfa", href: "/" },
+          { label: "Ana Sayfa", href: "/" },
           { label: "Hastalar" },
         ]}
       />
@@ -483,12 +484,23 @@ export default function HastalarPage() {
 
       {/* 4. Patient Table / Grid View */}
       {filteredPatients.length === 0 ? (
-        <div className="rounded-xl border border-neutral-border bg-neutral-surface shadow-xs">
+        patientList.length === 0 ? (
           <EmptyState
-            message="Arama kriterlerinize uygun hasta bulunamadı."
-            icon="default"
+            icon={UserPlus}
+            size="page"
+            message="Henüz Hasta Bulunmuyor"
+            subMessage="Kliniğinizde henüz hasta kaydı oluşturulmamış. İlk hastanızı ekleyerek başlayabilirsiniz."
+            action={{ label: "İlk Hastayı Ekle", onClick: () => setIsAddModalOpen(true) }}
           />
-        </div>
+        ) : (
+          <EmptyState
+            variant="filter"
+            size="page"
+            message="Eşleşen Kayıt Bulunamadı"
+            subMessage="Aramanızla eşleşen bir kayıt bulunamadı. Filtrelerinizi değiştirebilir veya temizleyebilirsiniz."
+            action={{ label: "Filtreleri Temizle", onClick: resetFilters }}
+          />
+        )
       ) : viewMode === "list" ? (
         /* TABLE VIEW */
         <div className="overflow-hidden rounded-xl border border-neutral-border bg-neutral-surface shadow-xs">
@@ -545,7 +557,7 @@ export default function HastalarPage() {
                         <div className="flex items-center gap-3">
                           <div
                             className={cn(
-                              "flex h-10 w-10 shrink-0 items-center justify-center rounded-full font-serif font-bold text-xs shadow-2xs",
+                              "flex h-10 w-10 shrink-0 items-center justify-center rounded-full font-bold text-xs shadow-2xs",
                               avatar.bg,
                               avatar.text
                             )}
@@ -555,7 +567,7 @@ export default function HastalarPage() {
                           <div>
                             <Link
                               href={`/hastalar/${patient.id}`}
-                              className="block text-left font-serif font-bold text-text-primary group-hover:text-green-800 transition-colors hover:underline dark:group-hover:text-status-success-text"
+                              className="block text-left font-bold text-text-primary group-hover:text-green-800 transition-colors hover:underline dark:group-hover:text-status-success-text"
                             >
                               {patient.firstName} {patient.lastName}
                             </Link>
@@ -567,7 +579,7 @@ export default function HastalarPage() {
                       </td>
 
                       {/* TC Kimlik No */}
-                      <td className="px-4 py-3.5 font-mono text-xs text-text-body tracking-wide">
+                      <td className="px-4 py-3.5 tabular-nums text-xs text-text-body tracking-wide">
                         {patient.tcNo}
                       </td>
 
@@ -693,7 +705,7 @@ export default function HastalarPage() {
                       <div className="flex items-center gap-3">
                         <div
                           className={cn(
-                            "flex h-12 w-12 shrink-0 items-center justify-center rounded-full font-serif font-bold text-sm shadow-2xs",
+                            "flex h-12 w-12 shrink-0 items-center justify-center rounded-full font-bold text-sm shadow-2xs",
                             avatar.bg,
                             avatar.text
                           )}
@@ -701,7 +713,7 @@ export default function HastalarPage() {
                           {initials}
                         </div>
                         <div>
-                          <h3 className="font-serif font-bold text-text-primary">
+                          <h3 className="font-bold text-text-primary">
                             {patient.firstName} {patient.lastName}
                           </h3>
                           <p className="text-xs text-text-secondary">
@@ -716,7 +728,7 @@ export default function HastalarPage() {
                     <div className="mt-4 space-y-2 border-t border-neutral-border pt-3 text-xs text-text-body">
                       <div className="flex justify-between">
                         <span className="text-text-secondary">TC Kimlik:</span>
-                        <span className="font-mono">{patient.tcNo}</span>
+                        <span className="tabular-nums">{patient.tcNo}</span>
                       </div>
                       <div className="flex justify-between">
                         <span className="text-text-secondary">Telefon:</span>
@@ -835,7 +847,7 @@ export default function HastalarPage() {
                       setNewPatient({ ...newPatient, tcNo: e.target.value })
                     }
                     placeholder="11 haneli TC no"
-                    className="mt-1 h-9 w-full rounded-lg border border-neutral-border bg-neutral-white px-3 font-mono text-sm text-text-body outline-none focus:border-green-800 focus:ring-1 focus:ring-green-800"
+                    className="mt-1 h-9 w-full rounded-lg border border-neutral-border bg-neutral-white px-3 tabular-nums text-sm text-text-body outline-none focus:border-green-800 focus:ring-1 focus:ring-green-800"
                   />
                 </div>
                 <div>
@@ -1000,7 +1012,7 @@ export default function HastalarPage() {
             <div className="mt-4 space-y-3 text-sm">
               <div className="flex justify-between py-1 border-b border-neutral-border/60">
                 <span className="text-text-secondary text-xs font-medium">TC Kimlik:</span>
-                <span className="font-mono text-xs font-semibold text-text-primary">
+                <span className="tabular-nums text-xs font-semibold text-text-primary">
                   {previewPatient.tcNo}
                 </span>
               </div>

@@ -93,7 +93,7 @@ function TreatmentModalForm({
               <Stethoscope className="h-5 w-5" />
             </div>
             <div>
-              <h2 className="text-sm font-serif font-bold text-text-primary">
+              <h2 className="text-sm font-bold text-text-primary">
                 {isEditing ? "Tedavi Protokolünü Düzenle" : "Yeni Tedavi & Fiyat Tanımla"}
               </h2>
               <p className="text-xs text-text-secondary">
@@ -165,7 +165,7 @@ function TreatmentModalForm({
                   placeholder="TDB-1001"
                   value={tdbCode}
                   onChange={(e) => setTdbCode(e.target.value)}
-                  className="w-full rounded-xl border border-neutral-border bg-neutral-surface pl-8 pr-3 py-2 text-xs text-text-primary font-mono outline-none focus:border-green-800 focus:ring-1 focus:ring-green-800"
+                  className="w-full rounded-xl border border-neutral-border bg-neutral-surface pl-8 pr-3 py-2 text-xs text-text-primary tabular-nums outline-none focus:border-green-800 focus:ring-1 focus:ring-green-800"
                 />
               </div>
             </div>
@@ -188,7 +188,7 @@ function TreatmentModalForm({
                     placeholder="0.00"
                     value={price}
                     onChange={(e) => setPrice(e.target.value)}
-                    className="w-full rounded-xl border border-neutral-border bg-neutral-surface pl-8 pr-3 py-2 text-xs font-mono font-bold text-text-primary outline-none focus:border-green-800 focus:ring-1 focus:ring-green-800"
+                    className="w-full rounded-xl border border-neutral-border bg-neutral-surface pl-8 pr-3 py-2 text-xs tabular-nums font-bold text-text-primary outline-none focus:border-green-800 focus:ring-1 focus:ring-green-800"
                   />
                 </div>
                 <select

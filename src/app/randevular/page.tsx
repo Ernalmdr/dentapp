@@ -325,7 +325,7 @@ function RandevularCalendar({ today }: { today: ClinicToday }) {
         title="Randevu Takvimi"
         description="Klinik hekimlerinin haftalık ve günlük tedavi randevularını yönetin, durumlarını güncelleyin ve anasayfa ile senkronize edin."
         breadcrumbs={[
-          { label: "Anasayfa", href: "/" },
+          { label: "Ana Sayfa", href: "/" },
           { label: "Randevular" },
         ]}
         actions={
@@ -536,7 +536,7 @@ function RandevularCalendar({ today }: { today: ClinicToday }) {
             {/* Seçili Gün Başlığı & Randevu Özeti */}
             <div className="flex items-center justify-between px-1 text-xs">
               <div className="flex items-center gap-2">
-                <span className="font-serif font-bold text-sm text-text-primary">
+                <span className="font-bold text-sm text-text-primary">
                   {days.find((d) => d.key === mobileDay)?.label}
                 </span>
                 <span className="text-text-placeholder">
@@ -557,7 +557,7 @@ function RandevularCalendar({ today }: { today: ClinicToday }) {
                   <div key={time} className="flex items-start gap-3 py-1">
                     {/* Sol tarafta saat damgası */}
                     <div className="w-12 pt-2 shrink-0 text-right">
-                      <span className="font-mono text-xs font-bold text-text-placeholder">
+                      <span className="tabular-nums text-xs font-bold text-text-placeholder">
                         {time}
                       </span>
                     </div>
@@ -588,7 +588,7 @@ function RandevularCalendar({ today }: { today: ClinicToday }) {
                                   <User className="h-3 w-3" />
                                   {appointment.dentist}
                                 </span>
-                                <span className="font-mono text-[10px]">{appointment.time}</span>
+                                <span className="tabular-nums text-[10px]">{appointment.time}</span>
                               </div>
                             </div>
                           ))}
@@ -640,7 +640,7 @@ function RandevularCalendar({ today }: { today: ClinicToday }) {
                   >
                     <p
                       className={`text-xs ${
-                        day.isToday ? "font-serif text-sm font-bold text-green-800 dark:text-status-success-dot" : "font-bold text-text-primary"
+                        day.isToday ? "text-sm font-bold text-green-800 dark:text-status-success-dot" : "font-bold text-text-primary"
                       }`}
                     >
                       {day.label}
@@ -667,7 +667,7 @@ function RandevularCalendar({ today }: { today: ClinicToday }) {
                   >
                     {/* Time Column */}
                     <div
-                      className="p-2.5 text-center text-xs font-mono font-semibold flex items-center justify-center select-none border-r border-neutral-grid text-text-placeholder bg-neutral-surface"
+                      className="p-2.5 text-center text-xs tabular-nums font-semibold flex items-center justify-center select-none border-r border-neutral-grid text-text-placeholder bg-neutral-surface"
                     >
                       {time}
                     </div>
@@ -757,7 +757,7 @@ function RandevularCalendar({ today }: { today: ClinicToday }) {
               >
                 <p
                   className={`text-xs ${
-                    day.isToday ? "font-serif text-sm font-bold text-green-800 dark:text-status-success-dot" : "font-bold text-text-primary"
+                    day.isToday ? "text-sm font-bold text-green-800 dark:text-status-success-dot" : "font-bold text-text-primary"
                   }`}
                 >
                   {day.label}
@@ -784,7 +784,7 @@ function RandevularCalendar({ today }: { today: ClinicToday }) {
               >
                 {/* Time Column */}
                 <div
-                  className="p-3 text-center text-xs font-mono font-semibold flex items-center justify-center select-none border-r border-neutral-grid text-text-placeholder bg-neutral-surface"
+                  className="p-3 text-center text-xs tabular-nums font-semibold flex items-center justify-center select-none border-r border-neutral-grid text-text-placeholder bg-neutral-surface"
                 >
                   {time}
                 </div>
@@ -932,7 +932,7 @@ function RandevularCalendar({ today }: { today: ClinicToday }) {
                           apt.status
                         )}`}
                       >
-                        <span className="font-mono mr-1 opacity-80">{apt.time}</span>
+                        <span className="tabular-nums mr-1 opacity-80">{apt.time}</span>
                         <span>{apt.patientName}</span>
                       </button>
                     ))}
@@ -973,7 +973,7 @@ function RandevularCalendar({ today }: { today: ClinicToday }) {
                     <p className={`text-[11px] font-bold uppercase tracking-wider ${isSelected ?"text-white/80" :"text-text-placeholder"}`}>
                       {day.label.replace(" (Bugün)", "")}
                     </p>
-                    <p className="text-sm font-serif font-bold mt-0.5">{day.date}</p>
+                    <p className="text-sm font-bold mt-0.5">{day.date}</p>
                   </div>
                   <span
                     className={`text-[11px] font-bold px-2 py-0.5 rounded-full ${
@@ -1008,7 +1008,7 @@ function RandevularCalendar({ today }: { today: ClinicToday }) {
                 return (
                   <div key={time} className="flex items-stretch gap-4 py-3">
                     <div className="w-16 pt-2 shrink-0 text-right">
-                      <span className="font-mono text-xs font-bold text-text-placeholder">
+                      <span className="tabular-nums text-xs font-bold text-text-placeholder">
                         {time}
                       </span>
                     </div>
@@ -1040,7 +1040,7 @@ function RandevularCalendar({ today }: { today: ClinicToday }) {
                                   <User className="h-3.5 w-3.5" />
                                   {appointment.dentist}
                                 </p>
-                                <p className="font-mono text-[11px]">{appointment.time}</p>
+                                <p className="tabular-nums text-[11px]">{appointment.time}</p>
                               </div>
                             </div>
                           ))}
@@ -1094,7 +1094,7 @@ function RandevularCalendar({ today }: { today: ClinicToday }) {
                   >
                     Randevu Kartı & Durumu
                   </h3>
-                  <p className="text-xs font-mono font-medium text-text-secondary">
+                  <p className="text-xs tabular-nums font-medium text-text-secondary">
                     {selectedApt.day} {selectedApt.time} • {selectedApt.dentist}
                   </p>
                 </div>
@@ -1231,7 +1231,7 @@ function RandevularCalendar({ today }: { today: ClinicToday }) {
                   <select
                     value={editTime}
                     onChange={(e) => setEditTime(e.target.value)}
-                    className="w-full h-10 rounded-xl px-2.5 outline-none font-mono font-bold transition-all focus:ring-1 focus:ring-green-800 dark:focus:ring-green-400 bg-neutral-white border border-neutral-border text-text-primary"
+                    className="w-full h-10 rounded-xl px-2.5 outline-none tabular-nums font-bold transition-all focus:ring-1 focus:ring-green-800 dark:focus:ring-green-400 bg-neutral-white border border-neutral-border text-text-primary"
                   >
                     {(timeSlots.includes(editTime) ? timeSlots : [editTime, ...timeSlots]).map((ts) => (
                       <option key={ts} value={ts}>
@@ -1306,7 +1306,7 @@ function RandevularCalendar({ today }: { today: ClinicToday }) {
                 >
                   Yeni Randevu Ekle
                 </h3>
-                <p className="text-xs font-mono font-medium text-text-secondary">
+                <p className="text-xs tabular-nums font-medium text-text-secondary">
                   {days.find((d) => d.key === createDay)?.label} • {createTime}
                 </p>
               </div>
@@ -1372,7 +1372,7 @@ function RandevularCalendar({ today }: { today: ClinicToday }) {
                     type="text"
                     value={createPhone}
                     onChange={(e) => setCreatePhone(e.target.value)}
-                    className="w-full h-10 rounded-xl px-3 outline-none font-mono transition-all focus:ring-1 focus:ring-green-800 dark:focus:ring-green-400 bg-neutral-white border border-neutral-border text-text-primary"
+                    className="w-full h-10 rounded-xl px-3 outline-none tabular-nums transition-all focus:ring-1 focus:ring-green-800 dark:focus:ring-green-400 bg-neutral-white border border-neutral-border text-text-primary"
                   />
                 </div>
               </div>

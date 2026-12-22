@@ -6,7 +6,6 @@ import Sidebar from "@/components/layout/Sidebar";
 import TopBar from "@/components/layout/TopBar";
 import { SidebarProvider, useSidebar } from "@/lib/sidebar-context";
 import { DoctorProfileModal } from "@/components/modals/DoctorProfileModal";
-import HelpWidget from "@/components/layout/HelpWidget";
 import OfflineBanner from "@/components/layout/OfflineBanner";
 import { cn } from "@/lib/utils";
 import { isStandalonePage } from "@/lib/public-routes";
@@ -48,7 +47,7 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <div className="flex h-full min-h-screen w-full bg-neutral-bg overflow-x-hidden">
+    <div className="flex h-full min-h-screen w-full bg-neutral-bg overflow-x-clip">
       {/* Mobile Backdrop Overlay */}
       {isMobileOpen && (
         <div
@@ -64,7 +63,7 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
       {/* Main Content Area with Dynamic Margin */}
       <div
         className={cn(
-          "flex flex-1 flex-col min-w-0 app-main-content relative overflow-x-hidden min-h-screen transition-[margin] duration-300 ease-in-out",
+          "flex flex-1 flex-col min-w-0 app-main-content relative overflow-x-clip min-h-screen transition-[margin] duration-300 ease-in-out",
           isCollapsed ? "md:ml-[72px]" : "md:ml-[248px]",
           "ml-0"
         )}
@@ -84,10 +83,9 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
           <OfflineBanner />
           <TopBar />
         </div>
-        <main className="flex-1 overflow-y-auto p-3.5 pb-20 sm:p-5 sm:pb-20 md:p-8 md:pb-20 max-w-[1600px] w-full mx-auto relative z-10">
+        <main className="flex-1 p-3.5 sm:p-5 md:p-8 max-w-[1600px] w-full mx-auto relative z-10">
           {children}
         </main>
-        <HelpWidget />
       </div>
     </div>
   );

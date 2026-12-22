@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { appointmentChange, appointmentMessage, lowStockMessage, paymentMessage } from "@/lib/notification-events";
-import { channelsFor, isQuietTime, pickRecipients, timeAgo } from "@/lib/notifications";
+import { channelsFor, groupByDay, isQuietTime, pickRecipients, timeAgo, type NotificationItem } from "@/lib/notifications";
 import { DEFAULT_SETTINGS, type NotificationSettings } from "@/lib/settings-types";
 import { becameCritical } from "@/lib/stock";
 import { dailySummaryEmail, notificationEmail } from "@/lib/email-templates";
@@ -70,6 +70,24 @@ describe("timeAgo", () => {
   });
 });
 
+describe("groupByDay", () => {
+  const now = new Date("2026-12-06T12:00:00Z");
+  const at = (id: string, createdAt: string): NotificationItem => ({ id, kind: "stock", title: "", body: "", link: null, isRead: false, createdAt });
+
+  it("splits by day in clinic time, not UTC, and leaves out empty groups", () => {
+    // 21:30Z on the 5th is already 00:30 on the 6th in Istanbul.
+    const groups = groupByDay([at("a", "2026-12-06T09:00:00Z"), at("b", "2026-12-05T21:30:00Z"), at("c", "2026-12-05T20:30:00Z")], now);
+    expect(groups.map((g) => [g.label, g.items.map((i) => i.id)])).toEqual([
+      ["Bugün", ["a", "b"]],
+      ["Dün", ["c"]],
+    ]);
+  });
+  it("puts anything before yesterday under Daha Eski", () => {
+    expect(groupByDay([at("a", "2026-12-01T09:00:00Z")], now).map((g) => g.label)).toEqual(["Daha Eski"]);
+    expect(groupByDay([], now)).toEqual([]);
+  });
+});
+
 describe("notification messages", () => {
   it("only cancellations and moves of an appointment are news", () => {
     expect(appointmentChange({ status: "İptal" })).toBe("cancelled");
@@ -81,6 +99,14 @@ describe("notification messages", () => {
     const m = appointmentMessage({ patientName: "Ayşe Yılmaz", treatment: "Dolgu", dentist: "Dr. Can", startsAt: "2026-12-07T07:30:00Z" }, "created");
     expect(m).toMatchObject({ kind: "appointment", title: "Yeni randevu", link: "/randevular" });
     expect(m.body).toBe("Ayşe Yılmaz · Dolgu · 07.12.2026 10:30 · Dr. Can");
+  });
+  it("gives moved and cancelled appointments their own kind, on the same preference row", () => {
+    const appointment = { patientName: "Ayşe Yılmaz", treatment: "Dolgu", dentist: "Dr. Can", startsAt: "2026-12-07T07:30:00Z" };
+    expect(appointmentMessage(appointment, "moved").kind).toBe("appointment-moved");
+    expect(appointmentMessage(appointment, "cancelled").kind).toBe("appointment-cancelled");
+    for (const kind of ["appointment-moved", "appointment-cancelled"] as const) {
+      expect(channelsFor(settings(), kind, "10:00")).toEqual(channelsFor(settings(), "appointment", "10:00"));
+    }
   });
   it("formats payment and stock texts", () => {
     expect(paymentMessage({ patientId: "p1", patientName: "Ali Kaya", amount: 1500.5, method: "Nakit" }).body).toBe("Ali Kaya · 1.500,50 ₺ · Nakit");

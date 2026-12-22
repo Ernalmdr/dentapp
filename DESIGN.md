@@ -61,7 +61,7 @@ Adlar tasarımcının adlarıdır; sınıf adı `bg-`/`text-`/`border-` + token.
 | `status-info-*` | `#2C5282` / `#E3ECF7` / `#4A78B5` | "Devam Ediyor" |
 | `status-danger-text/-bg/-border` | `#B3261E` / `#FBE9E7` / `#F3D0CC` | Sil butonu, zorunlu alanlar, hata |
 
-**Takvim randevuları** (yalnızca takvimde, `event-<renk>-bg` / `-border`): yellow `#F7E9C9/#E9D3A0`, purple `#E6DFF1/#D3C7E6`, green `#DDE7D9/#C5D6C0`, red `#F4D9D6/#E8BFBA`.
+**Takvim randevuları** (takvimde ve bildirim menüsündeki tür simgelerinde, `event-<renk>-bg` / `-border`): yellow `#F7E9C9/#E9D3A0`, purple `#E6DFF1/#D3C7E6`, green `#DDE7D9/#C5D6C0`, red `#F4D9D6/#E8BFBA`.
 
 **Diğer**: `highlight-price-bg/-border` `#F6EEDC/#EADFC8` (Oral sayfasındaki fiyat listesi), `canvas` `#D9D5CD` (sayfaların arasındaki zemin).
 
@@ -71,14 +71,15 @@ Yeni bir renk gerekirse önce tasarımcıyla netleştirilir, sonra `globals.css`
 
 - Gövde fontu **Inter** (`--font-inter`), başlık fontu **DM Serif Display** (`font-serif`). Başka font eklenmez.
 - Sayfa başlığı (h1): `BannerHeader` kullanılır → `font-serif font-normal tracking-tight text-3xl md:text-[44px] lg:text-[48px] leading-[1.1]`.
-- Kart / bölüm başlığı: `font-serif text-lg font-bold` (büyük bölümde `text-xl`). Ayarlar kartlarında `text-[15px] font-semibold` (Inter).
+- Kart / bölüm başlığı: `font-serif text-lg` (büyük bölümde `text-xl`). DM Serif Display'in tek ağırlığı vardır; tarayıcının yapay kalınlaştırması `globals.css`'te kapalıdır. `text-lg`'den küçük başlık, etiket ve sayılar Inter ile yazılır. Ayarlar kartlarında `text-[15px] font-semibold` (Inter).
 - Gövde metni `text-sm`; yoğun arayüzde (tablo, kart içi, form) varsayılan `text-xs`.
 - Etiket ve küçük başlıklar: `text-xs font-semibold` veya `text-[11px] font-semibold uppercase tracking-wider`. En küçük boyut `text-[10px]`; daha küçüğü kullanılmaz.
 - Ağırlıklar: `font-medium`, `font-semibold`, `font-bold`. `font-black` ve `font-light` kullanılmaz.
+- Tutar, saat, tarih ve sayaçlar hizalı dursun diye `tabular-nums` alır; `font-mono` kullanılmaz (bütün sayılar Inter ile yazılır).
 
 ## 4. Boşluk, köşe, gölge
 
-- 4px ızgarası: `gap-1.5 / 2 / 3 / 4`, iç boşluk `p-3 / 4 / 5 / 6`. Kart iç boşluğu `p-5` (geniş kartta `p-5 sm:p-6`). Sayfa kapsayıcısı `AppShell` içindeki `p-3.5 sm:p-5 md:p-8 max-w-[1600px]` (alt boşluk `pb-20`, sağ alttaki yardım butonu son satırı kapatmasın diye); sayfalar kendi dış boşluğunu eklemez.
+- 4px ızgarası: `gap-1.5 / 2 / 3 / 4`, iç boşluk `p-3 / 4 / 5 / 6`. Kart iç boşluğu `p-5` (geniş kartta `p-5 sm:p-6`). Sayfa kapsayıcısı `AppShell` içindeki `p-3.5 sm:p-5 md:p-8 max-w-[1600px]`; sayfalar kendi dış boşluğunu eklemez.
 - Köşeler: kart ve modal `rounded-2xl`; buton, input, küçük kart `rounded-xl`; ikon butonu, küçük etiket `rounded-lg`; rozet, avatar, nokta, toggle `rounded-full`. Keyfi `rounded-[Npx]` değerleri yeni kodda kullanılmaz.
 - Gölgeler hafiftir: kart ve buton `shadow-xs`, rozet ve ikon butonu `shadow-2xs`, açılır menü `shadow-lg`, modal `shadow-2xl`. Renkli/özel gölge yazılmaz.
 - Geçişler: `transition-colors` (varsayılan) veya `transition-all duration-200`. Uzun ya da zıplayan animasyon kullanılmaz.
@@ -118,12 +119,17 @@ Etiket: `text-xs font-semibold text-text-secondary`, alanın üstünde, `mb-1`. 
 - Kapsayıcı: kart içinde `overflow-x-auto`.
 - Başlık satırı: `border-b border-neutral-border bg-neutral-soft/60 text-[11px] font-semibold uppercase tracking-wider text-text-secondary`.
 - Hücre: `py-3 px-4 text-xs`; satır ayracı `border-b border-neutral-border`; hover `hover:bg-neutral-bg`.
-- Boş liste: `EmptyState`.
+- Boş liste: tablonun yerine `EmptyState`.
+
+**Boş durum**: her zaman `EmptyState` (`src/components/ui/EmptyState.tsx`).
+- `variant="start"` (varsayılan): henüz hiç kayıt yok. Kesikli çerçeve, yeşil simge, varsa kaydı oluşturan birincil düğme.
+- `variant="filter"`: kayıt var ama arama ya da filtre sonucu boş. Düz çerçeve, gri simge, "Filtreleri Temizle" düğmesi.
+- `size`: sayfanın ana içeriği `page`, kart ve sekme içi `card`, dar panel ve liste `row`. Siyah ya da boş kutu gösterilmez.
 
 **Modal**
 - Kaplama: `fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs animate-in fade-in duration-200`.
 - Panel: `relative w-full max-w-lg rounded-2xl border border-neutral-border bg-neutral-surface p-6 shadow-2xl`. Genişlik `max-w-md | lg | xl | 2xl`.
-- Başlık `font-serif text-lg font-bold`, sağ üstte `X` kapatma ikonu; altta sağa yaslı `İptal` (hayalet) + birincil buton.
+- Başlık `font-serif text-lg`, sağ üstte `X` kapatma ikonu; altta sağa yaslı `İptal` (hayalet) + birincil buton.
 - Global modallar `ModalContext` üzerinden açılır ve `layout.tsx`'e eklenir; sayfa içinde kopya modal state'i kurulmaz.
 
 **Yükleme**: veri gelene kadar `Skeleton` / `SkeletonLines` / `PageSkeleton` (`src/components/ui/Skeleton.tsx`) gösterilir; düz "Yükleniyor..." yazısı ya da boş liste/0 gösterilmez. Düğme içinde bekleme metni ("Kaydediliyor...") kullanılabilir.
@@ -135,7 +141,7 @@ Etiket: `text-xs font-semibold text-text-secondary`, alanın üstünde, `mb-1`. 
 ## 6. Yerleşim
 
 - Uygulama iskeleti `AppShell`: koyu `Sidebar` (`bg-sidebar-bg`, `text-sidebar-text`, seçili öğe `bg-green-700`) + `TopBar` + içerik. Sayfalar bu iskeleti değiştirmez.
-- Her sayfa `BannerHeader` (başlık, açıklama, breadcrumb, aksiyonlar) ile başlar.
+- Her sayfa `BannerHeader` (başlık, açıklama, breadcrumb, aksiyonlar) ile başlar; breadcrumb'ın ilk öğesi ev simgeli "Ana Sayfa"dır (`Breadcrumbs`).
 - Izgaralar mobil öncelikli: `grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4` gibi. Her ekran 375px genişlikte kırılmadan çalışmalıdır.
 - Tablet (768px) genişliğinde sol menü yer kapladığı için başlık + aksiyon gibi yan yana düzenler `lg:` ile başlar; `md:flex-row` ile içerik taşar.
 - Dokunmatik cihazlarda içerik alanındaki butonlar `globals.css` kuralıyla en az 40×40px olur; butonlara bunun için ayrıca boyut yazılmaz.

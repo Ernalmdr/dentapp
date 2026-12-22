@@ -55,7 +55,7 @@ export function PatientConsentsCard({ patientId, patientName }: { patientId: str
       <div className="mb-3 flex items-center justify-between gap-2 border-b border-neutral-border pb-3">
         <div className="flex items-center gap-2">
           <FileCheck2 className="h-4 w-4 text-green-800 dark:text-status-success-text" />
-          <h3 className="text-xs font-serif font-bold uppercase tracking-wider text-text-primary">KVKK ve Rızalar</h3>
+          <h3 className="text-xs font-bold uppercase tracking-wider text-text-primary">KVKK ve Rızalar</h3>
         </div>
         <div className="flex items-center gap-1.5">
         <button

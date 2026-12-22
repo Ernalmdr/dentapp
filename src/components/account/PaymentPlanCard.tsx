@@ -135,9 +135,9 @@ export default function PaymentPlanCard({ patientId, balance, paymentsVersion }:
                 {plan.installments.map((i) => (
                   <tr key={i.seq}>
                     <td className="py-2.5 pr-3 font-medium">{i.seq === 0 ? "Peşinat" : `${i.seq}. taksit`}</td>
-                    <td className="py-2.5 px-3 font-mono">{toTrDate(i.dueDate)}</td>
-                    <td className="py-2.5 px-3 text-right font-mono">{formatCurrency(i.amount)}</td>
-                    <td className="py-2.5 px-3 text-right font-mono">{formatCurrency(i.paid)}</td>
+                    <td className="py-2.5 px-3 tabular-nums">{toTrDate(i.dueDate)}</td>
+                    <td className="py-2.5 px-3 text-right tabular-nums">{formatCurrency(i.amount)}</td>
+                    <td className="py-2.5 px-3 text-right tabular-nums">{formatCurrency(i.paid)}</td>
                     <td className="py-2.5 pl-3">
                       <span className={cn("rounded-full px-2.5 py-0.5 text-[11px] font-semibold", STATUS_CLASSES[i.status])}>{i.status}</span>
                     </td>
@@ -165,13 +165,13 @@ export default function PaymentPlanCard({ patientId, balance, paymentsVersion }:
             <form onSubmit={handleCreate} className="mt-4 space-y-4 text-xs sm:text-sm">
               <div>
                 <label className="block font-semibold mb-1.5 text-text-secondary">Plan Toplamı (₺)</label>
-                <input {...amountInputProps} value={total} onChange={(e) => setTotal(e.target.value)} className={cn(field, "font-mono font-bold")} required />
+                <input {...amountInputProps} value={total} onChange={(e) => setTotal(e.target.value)} className={cn(field, "tabular-nums font-bold")} required />
                 <p className="mt-1.5 text-xs text-text-secondary">Kalan bakiye: {formatCurrency(balance)} TL</p>
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block font-semibold mb-1.5 text-text-secondary">Peşinat (₺)</label>
-                  <input {...amountInputProps} value={downPayment} onChange={(e) => setDownPayment(e.target.value)} className={cn(field, "font-mono")} placeholder="0" />
+                  <input {...amountInputProps} value={downPayment} onChange={(e) => setDownPayment(e.target.value)} className={cn(field, "tabular-nums")} placeholder="0" />
                 </div>
                 <div>
                   <label className="block font-semibold mb-1.5 text-text-secondary">Taksit Sayısı</label>
@@ -207,7 +207,7 @@ function Stat({ label, value }: { label: string; value: number }) {
   return (
     <div className="rounded-xl border border-neutral-border bg-neutral-white px-3 py-2.5">
       <p className="text-text-secondary">{label}</p>
-      <p className="mt-0.5 font-mono text-sm font-bold text-text-primary">{formatCurrency(value)} TL</p>
+      <p className="mt-0.5 tabular-nums text-sm font-bold text-text-primary">{formatCurrency(value)} TL</p>
     </div>
   );
 }

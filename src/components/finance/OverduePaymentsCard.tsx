@@ -33,7 +33,7 @@ export default function OverduePaymentsCard() {
               <span className="font-medium text-text-primary">{r.patientName}</span>
               <span className="flex items-center gap-4 text-text-secondary">
                 <span className="text-xs">En eski vade {toTrDate(r.oldestDueDate)}</span>
-                <span className="font-mono font-semibold text-status-danger-text">{formatCurrency(r.overdue)} TL</span>
+                <span className="tabular-nums font-semibold text-status-danger-text">{formatCurrency(r.overdue)} TL</span>
                 <ChevronRight className="h-4 w-4" />
               </span>
             </Link>

@@ -83,7 +83,7 @@ export function SmsModal() {
               type="text"
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
-              className="w-full h-10 rounded-xl border border-neutral-border bg-neutral-surface text-text-primary dark:placeholder-text-placeholder px-3 font-mono font-bold outline-none"
+              className="w-full h-10 rounded-xl border border-neutral-border bg-neutral-surface text-text-primary dark:placeholder-text-placeholder px-3 tabular-nums font-bold outline-none"
               required
             />
           </div>
@@ -118,7 +118,7 @@ export function SmsModal() {
           <div>
             <div className="flex justify-between items-center mb-1">
               <label className="font-semibold text-text-body">SMS Metni</label>
-              <span className="text-[11px] font-mono text-text-icon-muted dark:text-text-secondary">
+              <span className="text-[11px] tabular-nums text-text-icon-muted dark:text-text-secondary">
                 {charCount} karakter ({smsUnits} SMS)
               </span>
             </div>

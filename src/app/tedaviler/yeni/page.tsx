@@ -104,7 +104,7 @@ export default function YeniTedaviEklePage() {
         title="Yeni Tedavi & Fiyat Tanımlama"
         description="Klinik fiyat listesine yeni tıbbi prosedür ekleyin veya TDB asgari tarifesinden içe aktarın."
         breadcrumbs={[
-          { label: "Anasayfa", href: "/" },
+          { label: "Ana Sayfa", href: "/" },
           { label: "Tedaviler", href: "/tedaviler" },
           { label: "Yeni Tedavi Ekle" },
         ]}
@@ -176,7 +176,7 @@ export default function YeniTedaviEklePage() {
                     value={tdbCode}
                     onChange={(e) => setTdbCode(e.target.value)}
                     placeholder="Boş bırakılırsa otomatik atanır"
-                    className="w-full h-10 rounded-xl border border-neutral-border bg-neutral-surface pl-9 pr-3 text-xs text-text-primary font-mono outline-none focus:border-green-800 focus:ring-1 focus:ring-green-800"
+                    className="w-full h-10 rounded-xl border border-neutral-border bg-neutral-surface pl-9 pr-3 text-xs text-text-primary tabular-nums outline-none focus:border-green-800 focus:ring-1 focus:ring-green-800"
                   />
                 </div>
               </div>
@@ -199,7 +199,7 @@ export default function YeniTedaviEklePage() {
                       placeholder="0.00"
                       value={price}
                       onChange={(e) => setPrice(e.target.value)}
-                      className="w-full h-10 rounded-xl border border-neutral-border bg-neutral-surface pl-9 pr-3 text-sm font-mono font-bold text-text-primary outline-none focus:border-green-800 focus:ring-1 focus:ring-green-800"
+                      className="w-full h-10 rounded-xl border border-neutral-border bg-neutral-surface pl-9 pr-3 text-sm tabular-nums font-bold text-text-primary outline-none focus:border-green-800 focus:ring-1 focus:ring-green-800"
                     />
                   </div>
                   <select
@@ -292,25 +292,25 @@ export default function YeniTedaviEklePage() {
         <div className="lg:col-span-4 space-y-4">
           {/* Price Calculation Summary Card */}
           <div className="rounded-2xl bg-neutral-surface p-5 border border-neutral-border shadow-xs">
-            <h3 className="text-xs font-serif font-bold uppercase tracking-wider text-text-secondary mb-3">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-text-secondary mb-3">
               Mali Özet & KDV Hesaplama
             </h3>
             <div className="space-y-2.5 text-xs">
               <div className="flex items-center justify-between text-text-secondary">
                 <span>Net Matrah:</span>
-                <span className="font-mono font-semibold text-text-primary">
+                <span className="tabular-nums font-semibold text-text-primary">
                   {(Number(price) || 0).toLocaleString("tr-TR")} {currency}
                 </span>
               </div>
               <div className="flex items-center justify-between text-text-secondary">
                 <span>KDV Tutarı (%{vatPercent}):</span>
-                <span className="font-mono font-semibold text-text-primary">
+                <span className="tabular-nums font-semibold text-text-primary">
                   {calculatedVat.toLocaleString("tr-TR")} {currency}
                 </span>
               </div>
               <div className="pt-2 border-t border-neutral-border flex items-center justify-between font-bold text-sm text-green-800 dark:text-status-success-text">
                 <span>Toplam Fiyat:</span>
-                <span className="font-mono">
+                <span className="tabular-nums">
                   {calculatedTotalWithVat.toLocaleString("tr-TR")} {currency}
                 </span>
               </div>
@@ -321,7 +321,7 @@ export default function YeniTedaviEklePage() {
           <div className="rounded-2xl bg-neutral-surface p-5 border border-neutral-border shadow-xs">
             <div className="flex items-center gap-2 mb-3">
               <Sparkles className="h-4 w-4 text-green-800 dark:text-status-success-text" />
-              <h3 className="text-xs font-serif font-bold uppercase tracking-wider text-text-primary">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-text-primary">
                 Sık Kullanılan Şablonlar
               </h3>
             </div>
@@ -340,9 +340,9 @@ export default function YeniTedaviEklePage() {
                     <span className="block text-xs font-semibold text-text-primary group-hover:text-status-success-text">
                       {p.name}
                     </span>
-                    <span className="text-[10px] text-text-secondary font-mono">{p.code} • {p.duration} dk</span>
+                    <span className="text-[10px] text-text-secondary tabular-nums">{p.code} • {p.duration} dk</span>
                   </div>
-                  <span className="text-xs font-mono font-bold text-text-primary">
+                  <span className="text-xs tabular-nums font-bold text-text-primary">
                     {p.price.toLocaleString("tr-TR")} ₺
                   </span>
                 </button>

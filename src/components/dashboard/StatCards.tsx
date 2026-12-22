@@ -31,9 +31,9 @@ function StatCard({ title, value, caption, icon: Icon, dark, trend }: StatCardPr
           : "relative overflow-hidden rounded-[20px] p-5 shadow-xs transition-all hover:shadow-md bg-neutral-surface border border-neutral-border dark:text-text-primary"
       }
     >
-      <div className="flex items-center justify-between">
+      <div className="flex items-center gap-3">
         <div
-          className={`flex h-10 w-10 items-center justify-center rounded-full ${dark ?"bg-green-600 dark:bg-neutral-track" :"bg-neutral-track"}`}
+          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${dark ?"bg-green-600 dark:bg-neutral-track" :"bg-neutral-track"}`}
         >
           <Icon className={`h-5 w-5 ${dark ?"text-sidebar-img-hl" :"text-text-secondary"}`} />
         </div>
