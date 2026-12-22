@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api-client";
 import { useAuth } from "@/lib/auth-context";
-import { ANAMNESIS_ALLERGIES, type Anamnesis } from "@/lib/medical-records";
+import type { Anamnesis } from "@/lib/anamnesis";
+import { allergyText } from "@/lib/print/anamnesis-lines";
 import type { Patient } from "@/lib/types";
 import { toTrDate } from "@/lib/calendar-week";
 
@@ -27,15 +28,6 @@ export function useRecord<T>(url: string | null): T | null | undefined {
 }
 
 export const birthText = (p: Pick<Patient, "birthDate" | "age">) => `${toTrDate(p.birthDate)} (${p.age} yaş)`;
-
-/** Allergy line for the warning box: "" only when the anamnesis was filled in without any allergy. */
-export function allergyText(anamnesis: Anamnesis | null): string {
-  if (!anamnesis) return "Anamnez kaydı görüntülenemedi, hastaya sorunuz.";
-  if (!anamnesis.updatedAt) return "Anamnez kaydı yok, hastaya sorunuz.";
-  return ANAMNESIS_ALLERGIES.filter((a) => anamnesis.allergies.includes(a.key))
-    .map((a) => a.label.replace(" Alerjisi", ""))
-    .join(", ");
-}
 
 /** The patient's card and allergy line for documents opened outside the patient pages. */
 export function usePrintPatient(patientId: string | null) {

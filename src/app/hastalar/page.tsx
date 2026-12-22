@@ -26,6 +26,7 @@ import { usePatients, createPatient, deletePatient } from "@/lib/patients-client
 import { Patient, PatientStatus } from "@/lib/types";
 import { cn, formatDate, formatPhone } from "@/lib/utils";
 import StatusBadge from "@/components/ui/StatusBadge";
+import { CriticalBadge } from "@/components/anamnesis/RiskBadge";
 import EmptyState from "@/components/ui/EmptyState";
 import BannerHeader from "@/components/layout/BannerHeader";
 import { useModal } from "@/components/modals/ModalContext";
@@ -574,6 +575,7 @@ export default function HastalarPage() {
                             <div className="text-xs text-text-secondary">
                               {patient.gender} · {patient.age}
                             </div>
+                            {patient.criticalInfo && <CriticalBadge labels={patient.criticalInfo} />}
                           </div>
                         </div>
                       </td>
@@ -719,6 +721,7 @@ export default function HastalarPage() {
                           <p className="text-xs text-text-secondary">
                             {patient.gender} · {patient.age} Yaş
                           </p>
+                          {patient.criticalInfo && <CriticalBadge labels={patient.criticalInfo} />}
                         </div>
                       </div>
                       <StatusBadge status={patient.status} />

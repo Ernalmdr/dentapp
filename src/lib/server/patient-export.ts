@@ -17,6 +17,7 @@ export const PATIENT_TABLES = {
   rizalar: schema.patientConsents,
   receteler: schema.prescriptions,
   anamnez: schema.patientAnamnesis,
+  anamnezGecmisi: schema.anamnesisHistory,
   raporlar: schema.medicalReports,
   onamFormlari: schema.consentForms,
   sozlesmeler: schema.contracts,

@@ -117,6 +117,8 @@ Etiket: `text-xs font-semibold text-text-secondary`, alanın üstünde, `mb-1`. 
 
 **Durum rozeti**: her zaman `StatusBadge` (`rounded-full border px-2.5 py-0.5 text-xs font-semibold` + `h-1.5 w-1.5` nokta). Yeni durum gerekirse `StatusBadge` içindeki haritaya eklenir, yerinde yeni rozet yazılmaz.
 
+**Kritik sağlık bilgisi**: anamnezden gelen alerji, kan sulandırıcı gibi uyarılar yalnızca `src/components/anamnesis/RiskBadge.tsx` ile gösterilir (`border-status-danger-text bg-status-danger-bg`, `TriangleAlert`). Hangi bilginin kritik sayıldığı `src/lib/anamnesis.ts` içindeki `criticalItems` ile belirlenir; ekranda ayrıca kural yazılmaz.
+
 **Tablo**
 - Kapsayıcı: kart içinde `overflow-x-auto`.
 - Başlık satırı: `border-b border-neutral-border bg-neutral-soft/60 text-[11px] font-semibold uppercase tracking-wider text-text-secondary`.

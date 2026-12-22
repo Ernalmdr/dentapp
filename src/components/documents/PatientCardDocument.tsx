@@ -4,7 +4,8 @@ import { TriangleAlert } from "lucide-react";
 import { toTrDate, type PatientTreatmentDto } from "@/lib/account-client";
 import { useClinicToday } from "@/lib/use-clinic-today";
 import { maskPhone, maskTcNo } from "@/lib/mask";
-import { ANAMNESIS_DISEASES, type Anamnesis } from "@/lib/medical-records";
+import type { Anamnesis } from "@/lib/anamnesis";
+import { allergyText, anamnesisRows, anamnesisWarnings } from "@/lib/print/anamnesis-lines";
 import { TOOTH_MARKS, toothMarks, type ToothMark } from "@/lib/print/tooth-marks";
 import type { ToothFindingDto } from "@/lib/tooth-findings";
 import type { Note, Patient } from "@/lib/types";
@@ -12,7 +13,7 @@ import { cn } from "@/lib/utils";
 import { DocumentSheet, type Block } from "./DocumentSheet";
 import { PageSkeletonSheet } from "./PageSkeletonSheet";
 import { DentistClosing, Dot, Field, SectionTitle, gap, tableBlocks } from "./parts";
-import { allergyText, birthText, useRecord, useStaffTitle } from "./use-print-data";
+import { birthText, useRecord, useStaffTitle } from "./use-print-data";
 
 const NOT_READ = "Kayıt görüntülenemedi.";
 
@@ -142,19 +143,7 @@ function anamnesisBlocks(a: Anamnesis | null, gender: Patient["gender"]): Block[
   if (!a?.updatedAt) {
     return [title, { key: "anamnesis-missing", node: <p className="pt-2 text-[11px] font-bold">{allergyText(a)}</p> }];
   }
-  const allergies = allergyText(a);
-  const diseases = ANAMNESIS_DISEASES.filter((d) => a.diseases.includes(d.key)).map((d) => d.label).join(", ");
-  const warnings = [allergies && `Alerji: ${allergies}`, a.bloodThinner && "Kan sulandırıcı kullanıyor", a.pregnant && "Gebelik"].filter(
-    (w): w is string => Boolean(w),
-  );
-  const rows: [string, string][] = [
-    ["Alerjiler", allergies || "Yok"],
-    ["Kullandığı İlaçlar", a.medications || "Yok"],
-    ["Kan Sulandırıcı", a.bloodThinner ? "Kullanıyor" : "Yok"],
-    ["Sistemik Hastalıklar", diseases || "Yok"],
-    ...(gender === "Kadın" ? [["Gebelik", a.pregnant ? "Var" : "Yok"] as [string, string]] : []),
-    ...(a.notes ? [["Anamnez Notu", a.notes] as [string, string]] : []),
-  ];
+  const warnings = anamnesisWarnings(a);
   return [
     title,
     ...(warnings.length > 0
@@ -180,10 +169,10 @@ function anamnesisBlocks(a: Anamnesis | null, gender: Patient["gender"]): Block[
         ]
       : []),
     ...tableBlocks("anamnesis", {
-      rows,
+      rows: anamnesisRows(a, gender),
       columns: [
         { label: "Bölüm", width: "207px", cell: ([label]) => <span className="font-bold">{label}</span> },
-        { label: "Bilgi", width: "1fr", cell: ([, value]) => value },
+        { label: "Bilgi", width: "1fr", cell: ([, value]) => <span className="whitespace-pre-line">{value}</span> },
       ],
     }),
     {

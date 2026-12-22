@@ -8,6 +8,7 @@
  * data someone added to the demo clinic later.
  */
 import { existsSync } from "node:fs";
+import { EMPTY_ANSWERS, type AnamnesisAnswers } from "../lib/anamnesis";
 for (const file of [".env.local", ".env"]) if (existsSync(file)) process.loadEnvFile(file);
 
 type PatientTreatmentSeed = {
@@ -156,6 +157,17 @@ const DEMO_NOTES = [
   "25 nolu diş bölgesine implant uygulandı; iyileşme sonrası üst yapıya geçilecek.",
 ];
 
+const DEMO_ANAMNESIS: AnamnesisAnswers = {
+  ...EMPTY_ANSWERS,
+  allergies: { answer: "yes", items: [{ kind: "penicillin", name: "Amoksisilin", reaction: "Kurdeşen, nefes darlığı", severity: "severe", note: "" }] },
+  medications: {
+    answer: "yes",
+    items: [{ name: "Metformin", dose: "850 mg", frequency: "Günde 2" }],
+    bloodThinner: { answer: "no", name: "", note: "" },
+  },
+  diseases: { ...EMPTY_ANSWERS.diseases, diabetes: { answer: "yes", detail: "Tip 2" } },
+};
+
 const DEMO_CONSENTS = [
   {
     form: { treatmentType: "Dental İmplant Cerrahi Operasyonu", treatmentCategory: "İmplantoloji", riskLevel: "Yüksek Risk", notes: "Sinüs yakınlığı nedeniyle riskler ayrıca anlatıldı." },
@@ -243,6 +255,7 @@ async function main() {
   const { createStockItem, stockItemInput } = await import("../lib/server/stock");
   const { DEMO_STOCK } = await import("./demo-stock");
   const { createNote } = await import("../lib/server/notes");
+  const { saveAnamnesis } = await import("../lib/server/anamnesis");
   const { createPrescription } = await import("../lib/server/prescriptions");
   const docs = await import("../lib/server/patient-documents");
   const images = await import("../lib/server/images");
@@ -407,6 +420,9 @@ async function main() {
   if (firstPatient && rxCount === 0) {
     await createPrescription(clinicId, firstPatient.id, { prescribedAt: daysAgo(12), ...DEMO_PRESCRIPTION }, doctor.id);
   }
+
+  const [{ value: anamnesisCount }] = await db.select({ value: count() }).from(schema.patientAnamnesis).where(eq(schema.patientAnamnesis.clinicId, clinicId));
+  if (firstPatient && anamnesisCount === 0) await saveAnamnesis(clinicId, firstPatient.id, DEMO_ANAMNESIS, doctor.id);
 
   // 9. Consent forms and contracts for the account patients, only when the clinic has none.
   const [{ value: consentCount }] = await db.select({ value: count() }).from(schema.consentForms).where(eq(schema.consentForms.clinicId, clinicId));

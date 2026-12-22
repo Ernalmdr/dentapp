@@ -43,12 +43,6 @@ export interface SmsData {
   phone: string;
 }
 
-export interface AnamnesisData {
-  isOpen: boolean;
-  patientName: string;
-  patientId: string;
-}
-
 export interface ReportData {
   isOpen: boolean;
   patientId: string;
@@ -94,11 +88,6 @@ interface ModalContextType {
   smsData: SmsData;
   openSmsModal: (patientName: string, phone: string) => void;
   closeSmsModal: () => void;
-
-  // Anamnesis Modal
-  anamnesisData: AnamnesisData;
-  openAnamnesisModal: (patientName: string, patientId?: string) => void;
-  closeAnamnesisModal: () => void;
 
   // Medical Report Modal
   reportData: ReportData;
@@ -151,12 +140,6 @@ export function ModalProvider({ children }: { children: React.ReactNode }) {
     phone: "",
   });
 
-  const [anamnesisData, setAnamnesisData] = useState<AnamnesisData>({
-    isOpen: false,
-    patientName: "",
-    patientId: "",
-  });
-
   const [reportData, setReportData] = useState<ReportData>({
     isOpen: false,
     patientId: "",
@@ -194,7 +177,6 @@ export function ModalProvider({ children }: { children: React.ReactNode }) {
         setIsShortcutsOpen(false);
         setLightboxData((prev) => ({ ...prev, isOpen: false }));
         setSmsData((prev) => ({ ...prev, isOpen: false }));
-        setAnamnesisData((prev) => ({ ...prev, isOpen: false }));
         setReportData((prev) => ({ ...prev, isOpen: false }));
         setPrintData((prev) => ({ ...prev, isOpen: false }));
         setPrintDocument(null);
@@ -243,13 +225,6 @@ export function ModalProvider({ children }: { children: React.ReactNode }) {
   };
   const closeSmsModal = () => {
     setSmsData((prev) => ({ ...prev, isOpen: false }));
-  };
-
-  const openAnamnesisModal = (patientName: string, patientId?: string) => {
-    setAnamnesisData({ isOpen: true, patientName, patientId: patientId || "" });
-  };
-  const closeAnamnesisModal = () => {
-    setAnamnesisData((prev) => ({ ...prev, isOpen: false }));
   };
 
   const openReportModal = (patientId: string, patientName: string, tcNo?: string) => {
@@ -310,9 +285,6 @@ export function ModalProvider({ children }: { children: React.ReactNode }) {
         smsData,
         openSmsModal,
         closeSmsModal,
-        anamnesisData,
-        openAnamnesisModal,
-        closeAnamnesisModal,
         reportData,
         openReportModal,
         closeReportModal,

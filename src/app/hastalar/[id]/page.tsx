@@ -95,7 +95,6 @@ function PatientInfoPageContent() {
   const {
     openAppointmentModal,
     openSmsModal,
-    openAnamnesisModal,
     openReportModal,
     openPrintDocument,
     showToast,
@@ -891,7 +890,7 @@ function PatientInfoPageContent() {
                       } else if (btn.action === "sms") {
                         openSmsModal(`${formData.firstName} ${formData.lastName}`, formData.mobilePhone);
                       } else if (btn.action === "anamnesis") {
-                        openAnamnesisModal(`${formData.firstName} ${formData.lastName}`, currentId);
+                        router.push(`/hastalar/${currentId}/anamnez`);
                       } else if (btn.action === "report") {
                         openReportModal(currentId, `${formData.firstName} ${formData.lastName}`, formData.tcNo);
                       }

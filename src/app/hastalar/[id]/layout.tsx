@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React from "react";
 import Link from "next/link";
 import Breadcrumbs from "@/components/layout/Breadcrumbs";
 import { usePathname, useParams } from "next/navigation";
@@ -13,14 +13,12 @@ import {
   MoreHorizontal,
   Pencil,
   Calendar,
-  Activity,
-  HelpCircle,
-  ShieldCheck,
-  AlertTriangle,
-  BarChart3,
+  ClipboardList,
   UserX,
 } from "lucide-react";
 import { usePatient } from "@/lib/patients-client";
+import { PatientRiskBadge } from "@/components/anamnesis/RiskBadge";
+import { AnamnesisProvider, useAnamnesis } from "@/lib/anamnesis-client";
 import { CurrentPatientContext } from "@/lib/current-patient";
 import { cn, formatPhone } from "@/lib/utils";
 import { useModal } from "@/components/modals/ModalContext";
@@ -86,7 +84,13 @@ function PatientLayoutContent({
       </CurrentPatientContext.Provider>
     );
   }
-  return <PatientLayoutLoaded patientId={patientId} patient={patient}>{children}</PatientLayoutLoaded>;
+  return (
+    <AnamnesisProvider key={patientId} patientId={patientId}>
+      <PatientLayoutLoaded patientId={patientId} patient={patient}>
+        {children}
+      </PatientLayoutLoaded>
+    </AnamnesisProvider>
+  );
 }
 
 function PatientLayoutLoaded({
@@ -100,44 +104,7 @@ function PatientLayoutLoaded({
 }) {
   const pathname = usePathname();
   const { openAppointmentModal, showToast } = useModal();
-
-  // --- Anamnesis risk data (hardcoded demo) ---
-  const [riskPopoverOpen, setRiskPopoverOpen] = useState(false);
-
-  type RiskLevel = "high" | "safe" | "unknown";
-  const anamnesisRiskMap: Record<string, { level: RiskLevel; details?: string }> = {
-    "2": { level: "high", details: "Penisilin Alerjisi, Hipertansiyon (Coraspin 100mg)" },
-    "1": { level: "safe" },
-  };
-
-  const riskInfo = anamnesisRiskMap[patientId] || { level: "unknown" as RiskLevel };
-
-  const riskConfig = {
-    high: {
-      icon: AlertTriangle,
-      label: "Yüksek Risk",
-      bg: "bg-status-danger-bg",
-      border: "border-event-red-border",
-      text: "text-status-danger-text",
-    },
-    safe: {
-      icon: ShieldCheck,
-      label: "Güvenli",
-      bg: "bg-status-success-bg",
-      border: "border-event-green-border",
-      text: "text-status-success-text",
-    },
-    unknown: {
-      icon: HelpCircle,
-      label: "Bilgi Yok",
-      bg: "bg-neutral-track",
-      border: "border-neutral-border-strong",
-      text: "text-text-secondary",
-    },
-  };
-
-  const risk = riskConfig[riskInfo.level];
-  const RiskIcon = risk.icon;
+  const canSeeAnamnesis = useAnamnesis().status !== "forbidden";
 
   const tabs = [
     {
@@ -146,6 +113,7 @@ function PatientLayoutLoaded({
       exact: true,
       icon: Users,
     },
+    ...(canSeeAnamnesis ? [{ name: "Anamnez", href: `/hastalar/${patientId}/anamnez`, exact: false, icon: ClipboardList }] : []),
     {
       name: "Oral (Ağız)",
       href: `/hastalar/${patientId}/oral`,
@@ -275,10 +243,14 @@ function PatientLayoutLoaded({
             </button>
           </div>
         </div>
+
+        <div className="relative z-10 mt-4 empty:hidden">
+          <PatientRiskBadge patientId={patientId} gender={patient.gender} />
+        </div>
       </div>
 
       {/* ============================================================ */}
-      {/* 6 Alt Sekme (Tabs) */}
+      {/* Alt Sekmeler (Tabs) */}
       {/* ============================================================ */}
       <div className="flex overflow-x-auto pb-1 scrollbar-none">
         <div className="flex gap-2">
