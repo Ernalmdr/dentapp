@@ -4,47 +4,28 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
+  ArrowLeft,
   BellOff,
-  CalendarClock,
-  CalendarPlus,
-  CalendarX,
   CheckCheck,
-  Image as ImageIcon,
-  ListChecks,
-  Package,
   Settings,
   Trash2,
   Undo2,
-  Wallet,
-  WalletCards,
   WifiOff,
-  X,
   type LucideIcon,
 } from "lucide-react";
 import { useModal } from "./ModalContext";
+import { KIND_STYLES } from "@/components/notifications/kind-styles";
 import { Skeleton } from "@/components/ui/Skeleton";
-import { softButtonSmall } from "@/components/ui/button-styles";
+import { primaryButtonSmall, softButtonSmall } from "@/components/ui/button-styles";
 import type { useNotifications } from "@/lib/notifications-client";
 import { groupByDay, timeAgo, type NotificationItem, type NotificationKind } from "@/lib/notifications";
 import { cn } from "@/lib/utils";
 
-const GREEN = "bg-event-green-bg text-status-success-text";
-
-const KIND_STYLES: Record<NotificationKind, { icon: LucideIcon; tile: string }> = {
-  appointment: { icon: CalendarPlus, tile: GREEN },
-  "appointment-moved": { icon: CalendarClock, tile: GREEN },
-  "appointment-cancelled": { icon: CalendarX, tile: "bg-event-red-bg text-status-danger-text" },
-  payment: { icon: Wallet, tile: "bg-event-yellow-bg text-status-warning-text" },
-  overdue: { icon: WalletCards, tile: "bg-event-red-bg text-status-danger-text" },
-  stock: { icon: Package, tile: "bg-status-warning-bg text-status-warning-text" },
-  image: { icon: ImageIcon, tile: "bg-event-purple-bg text-text-body" },
-  summary: { icon: ListChecks, tile: "bg-status-info-bg text-status-info-text" },
-};
-
 /** Kinds that need someone to act; they carry the "Önemli" tag while unread. */
 const IMPORTANT = new Set<NotificationKind>(["stock", "overdue"]);
 
-const ACTION = "inline-flex items-center gap-1.5 rounded-lg px-1.5 py-1 text-xs font-medium transition-colors cursor-pointer disabled:cursor-default";
+const ACTION =
+  "inline-flex items-center gap-1.5 rounded-lg px-1.5 py-1 text-xs font-semibold text-green-500 transition-colors hover:bg-neutral-soft cursor-pointer disabled:cursor-default disabled:bg-transparent disabled:text-text-placeholder dark:text-status-success-text dark:disabled:text-text-placeholder";
 
 function NotificationRow({ item, onOpen }: { item: NotificationItem; onOpen: (item: NotificationItem) => void }) {
   const { icon: Icon, tile } = KIND_STYLES[item.kind];
@@ -56,7 +37,7 @@ function NotificationRow({ item, onOpen }: { item: NotificationItem; onOpen: (it
       onClick={() => onOpen(item)}
       className={cn(
         "flex w-full items-start gap-3 rounded-xl px-3 py-2.5 text-left transition-colors cursor-pointer",
-        item.isRead ? "hover:bg-neutral-soft" : important ? "bg-highlight-price-bg" : "bg-green-50 dark:bg-status-success-bg",
+        item.isRead ? "hover:bg-neutral-soft" : important ? "bg-status-warning-bg" : "bg-green-50 dark:bg-status-success-bg",
       )}
     >
       <span className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-xl", tile)}>
@@ -64,13 +45,13 @@ function NotificationRow({ item, onOpen }: { item: NotificationItem; onOpen: (it
       </span>
       <span className="min-w-0 flex-1">
         <span className="flex items-center gap-2">
-          <span className={cn("truncate text-xs text-text-primary", item.isRead ? "font-medium" : "font-bold")}>{item.title}</span>
+          <span className={cn("truncate text-xs text-text-primary", item.isRead ? "font-medium" : "font-semibold")}>{item.title}</span>
           {important && (
-            <span className="shrink-0 rounded-full bg-status-warning-bg px-2 py-0.5 text-[10px] font-semibold text-status-warning-text">Önemli</span>
+            <span className="shrink-0 rounded-full border border-neutral-border bg-neutral-surface px-2 py-0.5 text-[10px] font-semibold text-status-warning-text">Önemli</span>
           )}
         </span>
         {/* Every detail has a divider on its left; the negative margin hides the one that starts a line. */}
-        <span className="mt-0.5 block overflow-hidden text-xs text-text-secondary">
+        <span className="mt-0.5 block overflow-hidden text-xs text-text-body">
           <span className="-ml-[17px] flex flex-wrap gap-y-0.5">
             {details.map((detail, i) => (
               <span key={i} className="ml-2 border-l border-neutral-border-strong pl-2">
@@ -96,6 +77,37 @@ function PanelMessage({ icon: Icon, danger, title, children }: { icon: LucideIco
       </span>
       <p className="mt-4 font-serif text-lg text-text-primary">{title}</p>
       <div className="mt-1.5 text-xs leading-relaxed text-text-secondary">{children}</div>
+    </div>
+  );
+}
+
+/** Covers the panel: clearing cannot be undone. */
+function ClearConfirm({ onCancel, onConfirm }: { onCancel: () => void; onConfirm: () => void }) {
+  return (
+    <div className="absolute inset-0 z-10 flex items-center justify-center bg-black/35 p-4">
+      <div role="alertdialog" aria-modal="true" aria-labelledby="clear-title" className="w-full max-w-sm rounded-2xl border border-neutral-border bg-neutral-surface p-5 shadow-lg">
+        <div className="flex gap-3">
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-status-danger-bg text-status-danger-text">
+            <Trash2 className="h-4.5 w-4.5" />
+          </span>
+          <div>
+            <p id="clear-title" className="text-sm font-semibold text-text-primary">
+              Tüm bildirimler temizlensin mi?
+            </p>
+            <p className="mt-1 text-xs leading-relaxed text-text-body">
+              Bildirimler listeden kaldırılacak. Bu işlem geri alınamaz; randevu ve ödeme kayıtları etkilenmez.
+            </p>
+          </div>
+        </div>
+        <div className="mt-4 grid grid-cols-2 gap-2">
+          <button type="button" autoFocus onClick={onCancel} className={softButtonSmall}>
+            Vazgeç
+          </button>
+          <button type="button" onClick={onConfirm} className={cn(softButtonSmall, "bg-status-danger-bg! text-status-danger-text! hover:opacity-80")}>
+            Temizle
+          </button>
+        </div>
+      </div>
     </div>
   );
 }
@@ -128,6 +140,7 @@ function Panel({ items, unreadCount, status, updatedAt, markRead, markUnread, cl
   const { closeNotifications, showToast } = useModal();
   const router = useRouter();
   const [undoIds, setUndoIds] = useState<string[]>([]);
+  const [confirmingClear, setConfirmingClear] = useState(false);
 
   const open = (item: NotificationItem) => {
     if (!item.isRead) markRead([item.id]);
@@ -145,6 +158,7 @@ function Panel({ items, unreadCount, status, updatedAt, markRead, markUnread, cl
   };
 
   const clearAll = () => {
+    setConfirmingClear(false);
     setUndoIds([]);
     clear();
     showToast("Bildirim kutusu temizlendi.", "info");
@@ -161,58 +175,52 @@ function Panel({ items, unreadCount, status, updatedAt, markRead, markUnread, cl
       >
         <div className="px-5 pb-3 pt-4">
           <div className="flex items-center gap-2.5">
+            {/* Full screen on phones, so it needs its own way back. */}
+            <button
+              type="button"
+              onClick={closeNotifications}
+              aria-label="Geri"
+              className="-ml-1.5 rounded-lg p-1.5 text-text-primary transition-colors hover:bg-neutral-soft cursor-pointer sm:hidden"
+            >
+              <ArrowLeft className="h-5 w-5" />
+            </button>
             <h2 className="font-serif text-xl">Bildirimler</h2>
             {unreadCount > 0 && (
               <span className="rounded-full bg-status-success-bg px-2.5 py-0.5 text-xs font-semibold text-status-success-text">{unreadCount} Yeni</span>
             )}
-            <button
-              type="button"
-              onClick={closeNotifications}
-              aria-label="Kapat"
-              className="ml-auto rounded-lg p-1.5 text-text-secondary transition-colors hover:bg-neutral-soft hover:text-text-primary cursor-pointer"
-            >
-              <X className="h-4 w-4" />
+          </div>
+          <div className="-mx-1.5 mt-2 flex items-center justify-between">
+            <button type="button" onClick={markAllRead} disabled={unreadCount === 0} className={ACTION}>
+              <CheckCheck className="h-3.5 w-3.5" />
+              Tümünü Okundu Say
+            </button>
+            <button type="button" onClick={() => setConfirmingClear(true)} disabled={items.length === 0} className={ACTION}>
+              <Trash2 className="h-3.5 w-3.5" />
+              Temizle
             </button>
           </div>
-          {items.length > 0 && (
-            <div className="-mx-1.5 mt-2 flex items-center justify-between">
-              <button
-                type="button"
-                onClick={markAllRead}
-                disabled={unreadCount === 0}
-                className={cn(ACTION, "text-green-500 hover:bg-neutral-soft disabled:bg-transparent disabled:text-text-placeholder dark:text-status-success-text")}
-              >
-                <CheckCheck className="h-3.5 w-3.5" />
-                Tümünü Okundu Say
-              </button>
-              <button type="button" onClick={clearAll} className={cn(ACTION, "text-text-secondary hover:bg-neutral-soft hover:text-status-danger-text")}>
-                <Trash2 className="h-3.5 w-3.5" />
-                Temizle
+        </div>
+
+        <div className="min-h-0 flex-1 overflow-y-auto border-t border-neutral-border p-2">
+          {undoIds.length > 0 && (
+            <div role="status" className="m-1 flex items-center gap-2.5 rounded-xl border border-status-success-text/20 bg-status-success-bg px-3 py-2.5 text-xs text-status-success-text">
+              <CheckCheck className="h-3.5 w-3.5 shrink-0" />
+              <span className="flex-1">
+                <strong className="font-semibold">{undoIds.length} bildirim</strong> okundu olarak işaretlendi.
+              </span>
+              <button type="button" onClick={undo} className="inline-flex shrink-0 items-center gap-1 font-semibold hover:underline cursor-pointer">
+                <Undo2 className="h-3.5 w-3.5" />
+                Geri Al
               </button>
             </div>
           )}
-        </div>
-
-        {undoIds.length > 0 && (
-          <div role="status" className="flex items-center justify-between gap-3 bg-status-success-bg px-5 py-2 text-xs text-status-success-text">
-            <span>{undoIds.length} bildirim okundu olarak işaretlendi.</span>
-            <button type="button" onClick={undo} className="inline-flex shrink-0 items-center gap-1 font-semibold hover:underline cursor-pointer">
-              <Undo2 className="h-3.5 w-3.5" />
-              Geri Al
-            </button>
-          </div>
-        )}
-
-        <div className="min-h-0 flex-1 overflow-y-auto border-t border-neutral-border p-2">
           {items.length > 0 ? (
             groupByDay(items).map((group) => (
               <section key={group.label} className="pb-2">
                 <h3 className="px-3 pb-1.5 pt-2 text-[11px] font-semibold text-text-secondary">{group.label}</h3>
-                <div className="space-y-1">
-                  {group.items.map((item) => (
-                    <NotificationRow key={item.id} item={item} onOpen={open} />
-                  ))}
-                </div>
+                {group.items.map((item) => (
+                  <NotificationRow key={item.id} item={item} onOpen={open} />
+                ))}
               </section>
             ))
           ) : status === "loading" ? (
@@ -220,7 +228,7 @@ function Panel({ items, unreadCount, status, updatedAt, markRead, markUnread, cl
           ) : status === "error" ? (
             <PanelMessage icon={WifiOff} danger title="Bildirimler Yüklenemedi">
               <p>Bağlantınızı kontrol edip tekrar deneyin. Uygulamanın geri kalanı çalışmaya devam ediyor.</p>
-              <button type="button" onClick={onRetry} className={cn(softButtonSmall, "mt-4")}>
+              <button type="button" onClick={onRetry} className={cn(primaryButtonSmall, "mt-4")}>
                 Tekrar Dene
               </button>
             </PanelMessage>
@@ -236,12 +244,14 @@ function Panel({ items, unreadCount, status, updatedAt, markRead, markUnread, cl
           <Link
             href="/ayarlar?tab=bildirimler"
             onClick={closeNotifications}
-            className="inline-flex items-center gap-1.5 font-medium text-text-body transition-colors hover:text-text-primary"
+            className="inline-flex items-center gap-1.5 font-semibold text-green-500 hover:underline dark:text-status-success-text"
           >
             <Settings className="h-3.5 w-3.5" />
             Bildirim Ayarları
           </Link>
         </div>
+
+        {confirmingClear && <ClearConfirm onCancel={() => setConfirmingClear(false)} onConfirm={clearAll} />}
       </div>
     </>
   );

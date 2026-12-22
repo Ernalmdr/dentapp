@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { Monitor, Smartphone, Eye, EyeOff, LogOut, ShieldCheck } from "lucide-react";
+import { Monitor, Smartphone, Eye, EyeOff, LogOut, ShieldCheck, KeyRound } from "lucide-react";
 import { SecuritySettings } from "@/lib/settings-types";
 import { toDayAndTime } from "@/lib/calendar-week";
 import { toTrDate } from "@/lib/account-client";
@@ -32,7 +32,7 @@ export default function GuvenlikTab({
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPasswords, setShowPasswords] = useState(false);
   const [passwordError, setPasswordError] = useState<string | null>(null);
-  const { sessions, revokeSession, changePassword } = useSessions();
+  const { sessions, revokeSession, revokeOtherSessions, changePassword } = useSessions();
 
   const handlePasswordSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -87,9 +87,19 @@ export default function GuvenlikTab({
     }
   };
 
+  const handleTerminateOthers = async () => {
+    if (!window.confirm("Bu cihaz dışındaki tüm oturumlar kapatılsın mı? O cihazlarda yeniden giriş yapmak gerekir.")) return;
+    try {
+      await revokeOtherSessions();
+      onNotify?.("Diğer tüm oturumlar kapatıldı.", "info");
+    } catch (err) {
+      onNotify?.(err instanceof Error ? err.message : "Oturumlar kapatılamadı.", "error");
+    }
+  };
+
   return (
-    <div className="space-y-5">
-      <SettingsCard title="Giriş Güvenliği">
+    <div className="space-y-6">
+      <SettingsCard icon={ShieldCheck} title="Giriş Güvenliği" description="Hesabınızın ve ekrandaki hasta bilgilerinin korunması.">
         <div className="mb-4">
           <TwoFactorRow onNotify={onNotify} />
           <SettingsToggleRow
@@ -122,6 +132,7 @@ export default function GuvenlikTab({
       </SettingsCard>
 
       <SettingsCard
+        icon={KeyRound}
         title="Şifre Değiştir"
         description="En az 8 karakter; harf ve rakam içermeli."
         action={
@@ -196,7 +207,23 @@ export default function GuvenlikTab({
         </form>
       </SettingsCard>
 
-      <SettingsCard title="Aktif Oturumlar">
+      <SettingsCard
+        icon={Monitor}
+        title="Aktif Oturumlar"
+        description="Hesabınızın açık olduğu cihazlar. Tanımadığınız bir oturumu hemen kapatın."
+        action={
+          sessions.length > 1 && (
+            <button
+              type="button"
+              onClick={handleTerminateOthers}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-neutral-border bg-neutral-white px-3 py-1.5 text-xs font-medium text-status-danger-text transition-colors hover:bg-neutral-bg cursor-pointer"
+            >
+              <LogOut className="h-3.5 w-3.5" />
+              Diğer Tüm Oturumları Kapat
+            </button>
+          )
+        }
+      >
         <div className="divide-y divide-neutral-grid">
           {sessions.map((session) => {
             const DeviceIcon = session.device === "Bilgisayar" ? Monitor : Smartphone;

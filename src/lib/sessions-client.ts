@@ -43,6 +43,10 @@ export function useSessions() {
       await unwrap(authClient.revokeSession({ token }));
       await reload();
     },
+    revokeOtherSessions: async () => {
+      await unwrap(authClient.revokeOtherSessions());
+      await reload();
+    },
     changePassword: (currentPassword: string, newPassword: string) =>
       unwrap(authClient.changePassword({ currentPassword, newPassword })),
   };

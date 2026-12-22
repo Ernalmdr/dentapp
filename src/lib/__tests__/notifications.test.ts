@@ -34,6 +34,13 @@ describe("channelsFor", () => {
     const off = settings({ channels: { inApp: false, email: false, sms: true } });
     expect(channelsFor(off, "stock", "10:00")).toEqual({ inApp: false, email: false });
   });
+  it("uses the old shared appointment row until the clinic saves separate ones", () => {
+    const row = (id: string, email: boolean) => ({ id, event: "", inApp: true, email, sms: false });
+    expect(channelsFor(settings({ preferences: [row("n2", true)] }), "appointment-cancelled", "10:00").email).toBe(true);
+    const separate = settings({ preferences: [row("n2", true), row("n9", false)] });
+    expect(channelsFor(separate, "appointment-cancelled", "10:00").email).toBe(false);
+    expect(channelsFor(separate, "appointment-moved", "10:00").email).toBe(true);
+  });
   it("sends nothing when the clinic's saved preferences lack the row", () => {
     expect(channelsFor(settings({ preferences: [] }), "stock", "10:00")).toEqual({ inApp: false, email: false });
   });

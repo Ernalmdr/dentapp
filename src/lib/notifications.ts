@@ -1,12 +1,12 @@
 // Notification events, shared by the server (who gets what) and the client (bell, settings tab).
 import { toDayAndTime } from "./calendar-week";
 import { canAccess, type ClinicArea } from "./permissions";
-import type { NotificationSettings } from "./settings-types";
+import type { NotificationPreferenceRow, NotificationSettings } from "./settings-types";
 
 export type NotificationKind = "appointment" | "appointment-moved" | "appointment-cancelled" | "payment" | "overdue" | "stock" | "image" | "summary";
 
 interface EventDefinition {
-  /** Row id in Ayarlar > Bildirimler > Bildirim Tercihleri. */
+  /** Row id in Ayarlar > Bildirimler > Olay ve Kanal Tercihleri. */
   preferenceId: string;
   /** Only members whose role grants this area receive it. */
   area: ClinicArea;
@@ -16,8 +16,8 @@ interface EventDefinition {
 
 export const NOTIFICATION_EVENTS: Record<NotificationKind, EventDefinition> = {
   appointment: { preferenceId: "n2", area: "appointment", skipActor: true },
-  "appointment-moved": { preferenceId: "n2", area: "appointment", skipActor: true },
-  "appointment-cancelled": { preferenceId: "n2", area: "appointment", skipActor: true },
+  "appointment-moved": { preferenceId: "n8", area: "appointment", skipActor: true },
+  "appointment-cancelled": { preferenceId: "n9", area: "appointment", skipActor: true },
   payment: { preferenceId: "n3", area: "billing", skipActor: true },
   overdue: { preferenceId: "n4", area: "billing", skipActor: false },
   stock: { preferenceId: "n5", area: "stock", skipActor: false },
@@ -25,19 +25,15 @@ export const NOTIFICATION_EVENTS: Record<NotificationKind, EventDefinition> = {
   summary: { preferenceId: "n7", area: "appointment", skipActor: false },
 };
 
-/** Labels shown in the settings tab, by preference id (stored rows may carry older wording). */
-export const PREFERENCE_LABELS: Record<string, string> = {
-  n1: "Yeni online randevu talebi",
-  n2: "Randevu oluşturma, iptal veya değişikliği",
-  n3: "Ödeme alındı",
-  n4: "Vadesi geçen ödeme",
-  n5: "Kritik stok uyarısı",
-  n6: "Yeni görüntü / röntgen yüklendi",
-  n7: "Günlük randevu özeti (09:00)",
-};
+// Added later: clinics that saved their preferences before have one row (n2) for all appointment events.
+const FALLBACK_PREFERENCE: Record<string, string> = { n8: "n2", n9: "n2" };
 
-/** Preference rows with no event behind them yet (no online booking). */
-export const UNSUPPORTED_PREFERENCE_IDS = new Set(["n1"]);
+/** The clinic's saved choice for an event, by preference id. */
+export function preferenceRow(settings: Pick<NotificationSettings, "preferences">, id: string): NotificationPreferenceRow | undefined {
+  const find = (rowId: string) => settings.preferences.find((p) => p.id === rowId);
+  const fallback = find(FALLBACK_PREFERENCE[id]);
+  return find(id) ?? (fallback && { ...fallback, id });
+}
 
 export interface NotificationItem {
   id: string;
@@ -80,7 +76,7 @@ export function isQuietTime(time: string, start: string, end: string): boolean {
  * SMS is never returned: there is no SMS provider yet. Quiet hours only hold back e-mail.
  */
 export function channelsFor(settings: NotificationSettings, kind: NotificationKind, clinicTime: string): { inApp: boolean; email: boolean } {
-  const row = settings.preferences.find((p) => p.id === NOTIFICATION_EVENTS[kind].preferenceId);
+  const row = preferenceRow(settings, NOTIFICATION_EVENTS[kind].preferenceId);
   if (!row) return { inApp: false, email: false };
   const quiet = settings.quietHoursEnabled && isQuietTime(clinicTime, settings.quietStart, settings.quietEnd);
   return {

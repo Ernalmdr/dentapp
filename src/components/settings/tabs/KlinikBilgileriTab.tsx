@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useRef } from "react";
-import { Building2, Trash2, Upload } from "lucide-react";
+import { Building2, Trash2, Upload, Clock } from "lucide-react";
 import type { ClinicInfoSettings } from "@/lib/settings-types";
 import {
   SettingsCard,
@@ -59,6 +59,7 @@ export default function KlinikBilgileriTab({
   return (
     <div className="space-y-6">
       <SettingsCard
+        icon={Building2}
         title="Klinik Bilgileri"
         description="Faturalarda, reçetelerde ve hasta bilgilendirmelerinde görünecek bilgiler."
       >
@@ -116,7 +117,7 @@ export default function KlinikBilgileriTab({
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <SettingsField label="Klinik Adı">
+          <SettingsField inline label="Klinik Adı">
             <input
               type="text"
               value={value.clinicName}
@@ -126,7 +127,7 @@ export default function KlinikBilgileriTab({
             />
           </SettingsField>
 
-          <SettingsField label="Telefon">
+          <SettingsField inline label="Telefon">
             <input
               type="tel"
               value={value.phone}
@@ -136,7 +137,7 @@ export default function KlinikBilgileriTab({
             />
           </SettingsField>
 
-          <SettingsField label="Yetkili Kişi">
+          <SettingsField inline label="Yetkili Kişi">
             <input
               type="text"
               value={value.authorizedPerson}
@@ -146,7 +147,7 @@ export default function KlinikBilgileriTab({
             />
           </SettingsField>
 
-          <SettingsField label="E-posta">
+          <SettingsField inline label="E-posta">
             <input
               type="email"
               value={value.email}
@@ -156,7 +157,7 @@ export default function KlinikBilgileriTab({
             />
           </SettingsField>
 
-          <SettingsField label="Vergi Dairesi">
+          <SettingsField inline label="Vergi Dairesi">
             <input
               type="text"
               value={value.taxOffice}
@@ -166,7 +167,7 @@ export default function KlinikBilgileriTab({
             />
           </SettingsField>
 
-          <SettingsField label="Web Sitesi">
+          <SettingsField inline label="Web Sitesi">
             <input
               type="text"
               value={value.website}
@@ -176,7 +177,7 @@ export default function KlinikBilgileriTab({
             />
           </SettingsField>
 
-          <SettingsField label="Vergi No">
+          <SettingsField inline label="Vergi No">
             <input
               type="text"
               value={value.taxNumber}
@@ -186,7 +187,7 @@ export default function KlinikBilgileriTab({
             />
           </SettingsField>
 
-          <SettingsField label="Şehir / İlçe">
+          <SettingsField inline label="Şehir / İlçe">
             <input
               type="text"
               value={value.cityDistrict}
@@ -196,7 +197,7 @@ export default function KlinikBilgileriTab({
             />
           </SettingsField>
 
-          <SettingsField label="Adres" className="sm:col-span-2">
+          <SettingsField inline label="Adres" className="sm:col-span-2">
             <textarea
               rows={2}
               value={value.address}
@@ -209,6 +210,7 @@ export default function KlinikBilgileriTab({
       </SettingsCard>
 
       <SettingsCard
+        icon={Clock}
         title="Çalışma Saatleri"
         description="Randevu takviminde açık görünecek gün ve saatler."
       >

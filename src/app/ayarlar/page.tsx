@@ -246,6 +246,7 @@ function AyarlarContent() {
           {activeTab === "bildirimler" && (
             <BildirimlerTab
               value={settings.notifications}
+              saved={savedSnapshot.notifications}
               onChange={(val) => updateSettings("notifications", val)}
             />
           )}

@@ -1,9 +1,11 @@
 "use client";
 
 import React from "react";
+import type { LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface SettingsCardProps {
+  icon: LucideIcon;
   title: string;
   description?: string;
   action?: React.ReactNode;
@@ -12,6 +14,7 @@ interface SettingsCardProps {
 }
 
 export function SettingsCard({
+  icon: Icon,
   title,
   description,
   action,
@@ -26,15 +29,14 @@ export function SettingsCard({
       )}
     >
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 mb-5 border-b border-neutral-border">
-        <div>
-          <h2 className="text-[15px] font-semibold text-text-primary">
-            {title}
-          </h2>
-          {description && (
-            <p className="text-xs text-text-secondary mt-0.5">
-              {description}
-            </p>
-          )}
+        <div className="flex items-start gap-3.5">
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-status-success-bg text-status-success-text">
+            <Icon className="h-4.5 w-4.5" />
+          </span>
+          <div className={cn("min-w-0", !description && "self-center")}>
+            <h2 className="font-serif text-lg leading-snug text-text-primary">{title}</h2>
+            {description && <p className="mt-0.5 text-xs text-text-secondary">{description}</p>}
+          </div>
         </div>
         {action && <div className="shrink-0">{action}</div>}
       </div>
@@ -124,11 +126,13 @@ interface SettingsFieldProps {
   label: string;
   children: React.ReactNode;
   className?: string;
+  /** Puts the label to the left of the input from the xl breakpoint on. */
+  inline?: boolean;
 }
 
-export function SettingsField({ label, children, className }: SettingsFieldProps) {
+export function SettingsField({ label, children, className, inline }: SettingsFieldProps) {
   return (
-    <div className={cn("space-y-1.5", className)}>
+    <div className={cn("space-y-1.5", inline && "xl:grid xl:grid-cols-[120px_minmax(0,1fr)] xl:items-center xl:gap-3 xl:space-y-0", className)}>
       <label className="block text-xs font-medium text-text-body">
         {label}
       </label>

@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { Pencil, Plus, Trash2, Check, X } from "lucide-react";
+import { Pencil, Plus, Trash2, Check, X, CalendarClock, BellRing, Shapes } from "lucide-react";
 import type {
   AppointmentSettings,
   AppointmentTypeItem,
@@ -126,6 +126,7 @@ export default function RandevuAyarlariTab({
   return (
     <div className="space-y-6">
       <SettingsCard
+        icon={CalendarClock}
         title="Genel Ayarlar"
         description="Randevu süresi ve takvim görünümü."
       >
@@ -229,6 +230,7 @@ export default function RandevuAyarlariTab({
       </SettingsCard>
 
       <SettingsCard
+        icon={BellRing}
         title="Hatırlatmalar"
         description="Randevudan önce hastaya otomatik mesaj gönderin."
       >
@@ -301,6 +303,7 @@ export default function RandevuAyarlariTab({
       </SettingsCard>
 
       <SettingsCard
+        icon={Shapes}
         title="Randevu Türleri"
         description="Takvimde görünen renkler ve varsayılan süreler."
         action={

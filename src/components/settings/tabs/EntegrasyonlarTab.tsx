@@ -1,19 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import {
-  MessageSquare,
-  FileText,
-  FileCheck2,
-  Calendar,
-  MessageCircle,
-  Mail,
-  Plug,
-  Settings2,
-  Link2,
-  Unlink,
-  X,
-} from "lucide-react";
+import { MessageSquare, FileText, FileCheck2, Calendar, MessageCircle, Mail, Plug, Settings2, Link2, Unlink, X } from "lucide-react";
 import { IntegrationItem } from "@/lib/settings-types";
 import {
   SettingsCard,
@@ -104,6 +92,7 @@ export default function EntegrasyonlarTab({
   return (
     <div className="space-y-5">
       <SettingsCard
+        icon={Plug}
         title="Entegrasyonlar"
         description="Kliniğinizi kullandığınız diğer servislerle bağlayın."
       >

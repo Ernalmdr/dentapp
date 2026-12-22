@@ -1,14 +1,7 @@
 "use client";
 
 import React, { useRef, useState } from "react";
-import {
-  Check,
-  DatabaseBackup,
-  Download,
-  UploadCloud,
-  FileSpreadsheet,
-  X,
-} from "lucide-react";
+import { Check, DatabaseBackup, Download, UploadCloud, FileSpreadsheet, X, Upload } from "lucide-react";
 import { BackupSettings } from "@/lib/settings-types";
 import {
   SettingsCard,
@@ -110,7 +103,7 @@ export default function YedeklemeVeriTab({
     <div className="space-y-5">
       {/* Simulated: backups are the database provider's job (see docs/ertelenen-kararlar.md). */}
       {SHOW_SIMULATIONS && (
-        <SettingsCard title="Otomatik Yedekleme">
+        <SettingsCard icon={DatabaseBackup} title="Otomatik Yedekleme">
           <div className="mb-4">
             <SettingsToggleRow
               title="Otomatik yedekleme"
@@ -185,7 +178,7 @@ export default function YedeklemeVeriTab({
         </SettingsCard>
       )}
 
-      <SettingsCard title="Verileri Dışa Aktar">
+      <SettingsCard icon={Download} title="Verileri Dışa Aktar">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 mb-5">
           {EXPORT_MODULES.map((mod) => {
             const checked = value.exportModules[mod.key];
@@ -246,7 +239,7 @@ export default function YedeklemeVeriTab({
 
       {/* Simulated until the import from clinics' previous systems is built. */}
       {SHOW_SIMULATIONS && (
-        <SettingsCard title="Verileri İçe Aktar">
+        <SettingsCard icon={Upload} title="Verileri İçe Aktar">
           <div
             onDragOver={(e) => {
               e.preventDefault();
