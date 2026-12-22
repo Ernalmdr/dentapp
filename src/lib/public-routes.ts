@@ -4,8 +4,8 @@
 /** Sign-in and sign-up: signed-in users are sent on to the app. */
 export const AUTH_PAGES = ["/login", "/register"];
 
-/** Work both signed in and signed out: invitation links, password reset, the 2FA code step and e-mail verification. */
-export const OPEN_PAGE_PREFIXES = ["/davet/", "/sifremi-unuttum", "/sifre-sifirla", "/iki-adim", "/e-posta-dogrula"];
+/** Work both signed in and signed out: invitation links, password reset, the 2FA code step, e-mail verification and the legal pages. */
+export const OPEN_PAGE_PREFIXES = ["/davet/", "/sifremi-unuttum", "/sifre-sifirla", "/iki-adim", "/e-posta-dogrula", "/gizlilik", "/kullanim-kosullari"];
 
 export const isOpenPage = (pathname: string) => OPEN_PAGE_PREFIXES.some((prefix) => pathname.startsWith(prefix));
 
