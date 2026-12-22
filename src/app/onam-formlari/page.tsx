@@ -3,6 +3,7 @@
 import { SHOW_SIMULATIONS } from "@/lib/app-mode";
 import React, { useState, useMemo } from "react";
 import BannerHeader from "@/components/layout/BannerHeader";
+import { ConsentDocument } from "@/components/documents/ConsentDocument";
 import { useModal } from "@/components/modals/ModalContext";
 import PatientSelect from "@/components/ui/PatientSelect";
 import StaffSelect from "@/components/ui/StaffSelect";
@@ -30,10 +31,9 @@ import {
   FileText,
   RotateCcw,
 } from "lucide-react";
-import { maskPhone, maskTcNo } from "@/lib/mask";
 
 export default function OnamFormlariPage() {
-  const { showToast, openPrintPreview, openSmsModal } = useModal();
+  const { showToast, openPrintDocument, openSmsModal } = useModal();
   const { items: forms, create, update } = useConsentForms();
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<string>("Tümü");
@@ -84,27 +84,7 @@ export default function OnamFormlariPage() {
 
   // Actions
   const handleOpenPrint = (form: ConsentForm) => {
-    openPrintPreview({
-      type: "consent",
-      title: `${form.treatmentType} — Aydınlatılmış Onam Formu`,
-      patientName: form.patientName,
-      date: formatDateTime(form.signedAt || form.createdAt),
-      doctorName: form.doctorName,
-      extraInfo: {
-        "Protokol No": form.protocolNo,
-        "T.C. Kimlik": maskTcNo(form.patientTc),
-        "Telefon": maskPhone(form.patientPhone),
-        "Tedavi Branşı": form.treatmentCategory,
-        "Risk Seviyesi": form.riskLevel,
-        "Onay Durumu": form.status,
-        "İmza Türü": form.signatureType || "Bekleniyor",
-      },
-      items: [
-        { name: "Cerrahi / Klinik Girişim", detail: form.treatmentType },
-        { name: "Olası Komplikasyonlar ve Riskler", detail: "Kanama, enfeksiyon, komşu diş/doku hasarı, his kaybı, anestezi komplikasyonları konusunda tam bilgilendirme." },
-        { name: "Post-Operatif Hasta Sorumluluğu", detail: "İlk 24 saat gargara/tükürme yasağı, reçete edilen antibiyotik/ağrı kesici düzenli kullanımı, acil iletişim kanalları." },
-      ],
-    });
+    openPrintDocument({ title: `${form.protocolNo} — ${form.treatmentType}`, content: <ConsentDocument form={form} /> });
   };
 
   const fail = (err: unknown) => showToast(err instanceof Error ? err.message : "İşlem başarısız.", "error");
@@ -336,7 +316,7 @@ export default function OnamFormlariPage() {
                     >
                       {/* Protocol & Date */}
                       <td className="py-4 px-4 whitespace-nowrap">
-                        <div className="font-mono text-xs font-semibold text-text-primary">
+                        <div className="tabular-nums text-xs font-semibold text-text-primary">
                           {form.protocolNo}
                         </div>
                         <div className="text-xs text-text-secondary mt-0.5 flex items-center gap-1">
@@ -353,7 +333,7 @@ export default function OnamFormlariPage() {
                           </div>
                           <div>
                             <div>{form.patientName}</div>
-                            <div className="text-xs text-text-secondary font-mono">
+                            <div className="text-xs text-text-secondary tabular-nums">
                               TC: {form.patientTc}
                             </div>
                           </div>

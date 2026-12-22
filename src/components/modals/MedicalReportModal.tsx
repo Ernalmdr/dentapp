@@ -2,6 +2,9 @@
 
 import React, { useState } from "react";
 import { useModal } from "./ModalContext";
+import { RestReportDocument } from "@/components/documents/RestReportDocument";
+import { toDayAndTime } from "@/lib/calendar-week";
+import { restPeriod } from "@/lib/print/report-text";
 import { useAuth } from "@/lib/auth-context";
 import type { MedicalReport } from "@/lib/medical-records";
 import { useMedicalReports } from "@/lib/medical-records-client";
@@ -13,18 +16,8 @@ export function MedicalReportModal() {
   return <MedicalReportForm key={reportData.patientId} patientId={reportData.patientId} />;
 }
 
-const trDate = (d: Date) => d.toLocaleDateString("tr-TR");
-
-/** Start and return-to-work dates of a report (issuedAt is YYYY-MM-DD). */
-function reportDates(issuedAt: string, restDays: number) {
-  const start = new Date(`${issuedAt}T12:00:00`);
-  const back = new Date(start);
-  back.setDate(start.getDate() + restDays);
-  return { start: trDate(start), back: trDate(back) };
-}
-
 function MedicalReportForm({ patientId }: { patientId: string }) {
-  const { reportData, closeReportModal, showToast, openPrintPreview } = useModal();
+  const { reportData, closeReportModal, showToast, openPrintDocument } = useModal();
   const { user } = useAuth();
   const { reports, createReport } = useMedicalReports(patientId);
   const [saving, setSaving] = useState(false);
@@ -35,7 +28,7 @@ function MedicalReportForm({ patientId }: { patientId: string }) {
     "Hastanın cerrahi müdahale sonrası fiziksel dinlenmesi ve medikal tedavisine devamı uygundur."
   );
 
-  const preview = reportDates(new Date().toLocaleDateString("en-CA"), days);
+  const preview = restPeriod(toDayAndTime(new Date()).date, days);
   const startDateStr = preview.start;
   const returnDateStr = preview.back;
 
@@ -48,25 +41,11 @@ function MedicalReportForm({ patientId }: { patientId: string }) {
     "Diğer (Özel Belirtin)",
   ];
 
-  const printReport = (r: MedicalReport) => {
-    const { start, back } = reportDates(r.issuedAt, r.restDays);
-    openPrintPreview({
-      type: "report",
-      title: "İstirahat Raporu",
-      patientName: reportData.patientName,
-      date: start,
-      doctorName: r.dentistName ?? "",
-      extraInfo: {
-        "Rapor No": r.number,
-        "T.C. Kimlik No": reportData.tcNo || "",
-        "Klinik Teşhis": r.diagnosis,
-        "İstirahat Süresi": `${r.restDays} Gün`,
-        "Rapor Başlangıç": start,
-        "İşe / Okula Başlama": back,
-        "Hekim Görüşü": r.notes ?? "",
-      },
+  const printReport = (report: MedicalReport) =>
+    openPrintDocument({
+      title: `İstirahat Raporu ${report.number}`,
+      content: <RestReportDocument patientId={patientId} report={report} />,
     });
-  };
 
   const handleSave = async (print: boolean) => {
     const activeDiagnosis = diagnosis === "Diğer (Özel Belirtin)" ? customDiagnosis.trim() : diagnosis;
@@ -101,7 +80,7 @@ function MedicalReportForm({ patientId }: { patientId: string }) {
                 Medikal İstirahat Raporu Düzenle
               </h2>
               <p className="text-xs text-status-neutral-dot dark:text-text-secondary">
-                Resmi kurum ve işyeri geçerli istirahat belgesi
+                Klinik kayıtlarından yazdırılan istirahat raporu dökümü
               </p>
             </div>
           </div>
@@ -231,7 +210,7 @@ function MedicalReportForm({ patientId }: { patientId: string }) {
                 <li key={r.id} className="flex items-center justify-between gap-3 px-3 py-2 text-xs">
                   <div className="min-w-0">
                     <p className="font-semibold text-text-primary">
-                      {r.number} · {reportDates(r.issuedAt, r.restDays).start} · {r.restDays} gün
+                      {r.number} · {restPeriod(r.issuedAt, r.restDays).start} · {r.restDays} gün
                     </p>
                     <p className="truncate text-text-secondary">{r.diagnosis}</p>
                   </div>

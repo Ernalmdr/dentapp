@@ -175,7 +175,7 @@ export default function IsaretDiliPage() {
 
   const handlePrintDictionary = () => {
     openPrintPreview({
-      type: "consent",
+      type: "info",
       title: "Klinik İçi Hasta İşaret Dili Tablosu",
       patientName: "Tüm Hekim & Asistan Personeli",
       date: new Date().toLocaleDateString("tr-TR"),

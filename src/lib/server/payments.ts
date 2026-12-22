@@ -1,13 +1,13 @@
 import "server-only";
 import { and, desc, eq } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import { z } from "zod";
 import { db, schema } from "@/db";
 import type { PaymentRow } from "@/db/schema";
+import { PAYMENT_METHODS } from "@/lib/finance";
 import { fromKurus, toKurus } from "@/lib/money";
 import { ForbiddenError } from "./errors";
 import { memberInClinic, todayInClinic } from "./scope";
-
-export const PAYMENT_METHODS = ["Nakit", "Kredi Kartı", "Havale/EFT"] as const;
 
 export interface PatientPayment {
   id: string;
@@ -17,6 +17,9 @@ export interface PatientPayment {
   dentistName?: string;
   paidAt: string;
   notes?: string;
+  /** ISO time the payment was recorded, and by whom (for the receipt). */
+  createdAt: string;
+  createdByName?: string;
 }
 
 export const paymentInput = z.object({
@@ -29,7 +32,9 @@ export const paymentInput = z.object({
 
 const p = schema.payments;
 
-const toPayment = (row: PaymentRow, dentistName?: string | null): PatientPayment => ({
+const recorder = alias(schema.user, "recorder");
+
+const toPayment = (row: PaymentRow, dentistName?: string | null, createdByName?: string | null): PatientPayment => ({
   id: row.id,
   amount: fromKurus(row.amountKurus),
   method: row.method,
@@ -37,16 +42,19 @@ const toPayment = (row: PaymentRow, dentistName?: string | null): PatientPayment
   dentistName: dentistName ?? undefined,
   paidAt: row.paidAt,
   notes: row.notes ?? undefined,
+  createdAt: row.createdAt.toISOString(),
+  createdByName: createdByName ?? undefined,
 });
 
 export async function listPayments(clinicId: string, patientId: string): Promise<PatientPayment[]> {
   const rows = await db
-    .select({ row: p, dentistName: schema.user.name })
+    .select({ row: p, dentistName: schema.user.name, createdByName: recorder.name })
     .from(p)
     .leftJoin(schema.user, eq(schema.user.id, p.dentistId))
+    .leftJoin(recorder, eq(recorder.id, p.createdBy))
     .where(and(eq(p.clinicId, clinicId), eq(p.patientId, patientId)))
     .orderBy(desc(p.paidAt), desc(p.createdAt));
-  return rows.map((r) => toPayment(r.row, r.dentistName));
+  return rows.map((r) => toPayment(r.row, r.dentistName, r.createdByName));
 }
 
 export async function createPayment(

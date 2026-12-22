@@ -21,6 +21,7 @@ import {
 import { PatientGate, useCurrentPatient } from "@/lib/current-patient";
 import { formatCurrency } from "@/lib/utils";
 import { InvoiceItem } from "@/lib/types";
+import { InvoiceDocument } from "@/components/documents/InvoiceDocument";
 import { useModal } from "@/components/modals/ModalContext";
 import { toTrDate } from "@/lib/account-client";
 import { toDayAndTime } from "@/lib/calendar-week";
@@ -29,6 +30,7 @@ import { fromKurus, toKurus } from "@/lib/money";
 import { usePatientInvoices, type BillableTreatmentDto, type InvoiceDto } from "@/lib/invoices-client";
 
 const DRAFT_NUMBER = "Kayıtta atanır";
+const DEFAULT_ISSUER = "-- / 0000000000";
 
 /** A treatment waiting to be invoiced, as a draft line with VAT-inclusive totals. */
 function draftLine(t: BillableTreatmentDto): InvoiceItem {
@@ -79,7 +81,7 @@ export default function PatientFaturaPage() {
 }
 
 function PatientFaturaPageContent() {
-  const { showToast, openPrintPreview } = useModal();
+  const { showToast, openPrintDocument } = useModal();
   const params = useParams();
   const patientId = params?.id as string;
 
@@ -88,7 +90,7 @@ function PatientFaturaPageContent() {
   const fullName = `${patient.firstName} ${patient.lastName}`;
 
   // Form states
-  const [faturayiKesen, setFaturayiKesen] = useState("-- / 0000000000");
+  const [faturayiKesen, setFaturayiKesen] = useState(DEFAULT_ISSUER);
   const [tarih, setTarih] = useState(() => toDayAndTime(new Date()).date);
   const [saat, setSaat] = useState("14:30");
   const [sayin, setSayin] = useState(fullName);
@@ -269,24 +271,19 @@ function PatientFaturaPageContent() {
             type="button"
             title="Faturayı Yazdır / PDF"
             onClick={() => {
-              openPrintPreview({
-                type: "invoice",
-                title: "Fatura",
-                patientName: `${patient.firstName} ${patient.lastName}`,
-                date: tarih,
-                doctorName: faturayiKesen,
-                total: totalAmount,
-                items: items.map((it) => ({
-                  name: `${it.treatment} (Diş No: ${it.toothNo})`,
-                  detail: `${it.amount} ₺ + %${it.vatPercent} KDV`,
-                  price: it.total,
-                })),
-                extraInfo: {
-                  "Fatura No": faturaNo,
-                  "Fatura Türü": faturaTuru,
-                  "T.C. / Vergi No": vergiNo,
-                  "İlçe / Şehir": `${ilce} / ${sehir}`,
-                },
+              openPrintDocument({
+                title: "Fatura / Döküm",
+                content: (
+                  <InvoiceDocument
+                    patient={patient}
+                    number={viewing?.number}
+                    cancelled={viewing?.status === "İptal"}
+                    date={toTrDate(tarih)}
+                    buyer={{ name: sayin, taxNo: vergiNo, address: [adres, ilce, sehir].filter(Boolean).join(", ") }}
+                    issuedBy={faturayiKesen === DEFAULT_ISSUER ? undefined : faturayiKesen}
+                    items={items}
+                  />
+                ),
               });
             }}
             className="rounded-lg border border-neutral-border bg-neutral-track p-2 text-text-body shadow-2xs hover:bg-highlight-price-border hover:text-text-primary transition-colors cursor-pointer"

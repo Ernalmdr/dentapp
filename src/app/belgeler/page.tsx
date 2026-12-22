@@ -1,146 +1,128 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
-import Image from "next/image";
-import { cn } from "@/lib/utils";
+import { useRouter } from "next/navigation";
 import {
+  ArrowRight,
+  ChevronDown,
+  FileCheck2,
   FileText,
-  Search,
+  GraduationCap,
+  HandMetal,
   LayoutGrid,
   List as ListIcon,
-  ArrowRight,
   Printer,
-  Download,
-  Eye,
-  CheckCircle2,
-  X,
-  FileCheck2,
-  GraduationCap,
-  Sparkles,
-  HandMetal,
   ScrollText,
-  ChevronDown,
+  Search,
+  Sparkles,
+  X,
   type LucideIcon,
 } from "lucide-react";
-import { useModal } from "@/components/modals/ModalContext";
+import { ConsentDocument } from "@/components/documents/ConsentDocument";
+import { GenericDocument } from "@/components/documents/GenericDocument";
+import { useModal, type PrintDocument, type PrintDocumentData } from "@/components/modals/ModalContext";
+import { ASSISTANT_PROTOCOLS, protocolPrintData } from "@/lib/assistant-protocols";
+import { EDUCATION_GUIDES, guidePrintData } from "@/lib/education-guides";
+import { cn } from "@/lib/utils";
 
-// Figma Section Definition
+type SectionId = "onam" | "egitim" | "drdentes" | "isaret" | "sozlesme";
+
 interface DocItem {
   id: string;
   title: string;
-  subtitle?: string;
-  category: "onam" | "egitim" | "drdentes" | "isaret" | "sozlesme";
-  href: string;
+  /** What a click opens: a printable document, or the page the document lives on. */
+  open: { print: () => PrintDocument } | { href: string };
 }
 
 interface DocSection {
-  id: "onam" | "egitim" | "drdentes" | "isaret" | "sozlesme";
+  id: SectionId;
   title: string;
-  count: number;
   href: string;
   icon: LucideIcon;
   items: DocItem[];
 }
 
-const figmaSections: DocSection[] = [
+/** Blank consent forms; `treatment` is what gets printed as the planned treatment. */
+const BLANK_CONSENTS: { title: string; treatment?: string }[] = [
+  { title: "Genel Bilgilendirme ve Genel Onam Formu" },
+  { title: "Botulinum Toksin (Tip A) Tedavisi Onam Formu", treatment: "Botulinum Toksin (Tip A) Tedavisi" },
+  { title: "Endodontik Tedavi Onam Formu", treatment: "Kanal Tedavisi" },
+  { title: "Ortodontik Tedaviler İçin Hasta Bilgilendirme ve Onam Formu", treatment: "Ortodontik Tedavi" },
+  { title: "İmplant Uygulaması İçin Hasta Bilgilendirme ve Onam Formu", treatment: "İmplant Uygulaması" },
+  { title: "Diş Beyazlatma Onam Formu", treatment: "Diş Beyazlatma" },
+];
+
+const leaflet = (data: Omit<PrintDocumentData, "isOpen">): PrintDocument => ({
+  title: data.title,
+  content: <GenericDocument data={{ ...data, isOpen: true }} />,
+});
+
+const SECTIONS: DocSection[] = [
   {
     id: "onam",
     title: "Onam Formları",
-    count: 8,
     href: "/onam-formlari",
     icon: FileCheck2,
-    items: [
-      { id: "o1", title: "Adli Vaka Rapor Formu", category: "onam", href: "/onam-formlari" },
-      { id: "o2", title: "Genel Bilgilendirme ve Genel Onam Formu", category: "onam", href: "/onam-formlari" },
-      { id: "o3", title: "Botulinum Toksin (Tip A) Tedavisi Onam Formu", category: "onam", href: "/onam-formlari" },
-      { id: "o4", title: "Endodontik Tedavi Onam Formu", category: "onam", href: "/onam-formlari" },
-      { id: "o5", title: "Ortodontik Tedaviler İçin Hasta Bilgilendirme ve Onam Formu", category: "onam", href: "/onam-formlari" },
-      { id: "o6", title: "İmplant Uygulaması İçin Hasta Bilgilendirme ve Onam Formu", category: "onam", href: "/onam-formlari" },
-      { id: "o7", title: "COVID-19 Yönünden Anamnez Formu", category: "onam", href: "/onam-formlari" },
-      { id: "o8", title: "Diş Beyazlatma Onam Formu", category: "onam", href: "/onam-formlari" },
-    ],
+    items: BLANK_CONSENTS.map(({ title, treatment }) => ({
+      id: title,
+      title,
+      open: { print: () => ({ title, content: <ConsentDocument treatment={treatment} /> }) },
+    })),
   },
   {
     id: "egitim",
     title: "Hasta Eğitimi",
-    count: 6,
     href: "/hasta-egitimi",
     icon: GraduationCap,
-    items: [
-      { id: "e1", title: "Diş Fırçalama", category: "egitim", href: "/hasta-egitimi" },
-      { id: "e2", title: "Detertraj (Diş Taşı Temizliği)", category: "egitim", href: "/hasta-egitimi" },
-      { id: "e3", title: "Dolgu", category: "egitim", href: "/hasta-egitimi" },
-      { id: "e4", title: "Gömülü Dişler", category: "egitim", href: "/hasta-egitimi" },
-      { id: "e5", title: "Kanal Tedavi", category: "egitim", href: "/hasta-egitimi" },
-      { id: "e6", title: "İmplant", category: "egitim", href: "/hasta-egitimi" },
-      { id: "e7", title: "Ortodonti", category: "egitim", href: "/hasta-egitimi" },
-    ],
+    items: EDUCATION_GUIDES.map((guide) => ({ id: guide.id, title: guide.title, open: { print: () => leaflet(guidePrintData(guide)) } })),
   },
   {
     id: "drdentes",
     title: "Dr.DENTES Eğitimi",
-    count: 6,
     href: "/dr-dentes",
     icon: Sparkles,
-    items: [
-      { id: "d1", title: "HASTA » Hasta Kartı", category: "drdentes", href: "/dr-dentes" },
-      { id: "d2", title: "HASTA » Oral", category: "drdentes", href: "/dr-dentes" },
-      { id: "d3", title: "HASTA » Not ve Görüntü", category: "drdentes", href: "/dr-dentes" },
-      { id: "d4", title: "HASTA » Hesap", category: "drdentes", href: "/dr-dentes" },
-      { id: "d5", title: "HASTA » Fatura", category: "drdentes", href: "/dr-dentes" },
-      { id: "d6", title: "HASTA » Reçete", category: "drdentes", href: "/dr-dentes" },
-    ],
+    items: ASSISTANT_PROTOCOLS.map((p) => ({ id: p.id, title: p.title, open: { print: () => leaflet(protocolPrintData(p)) } })),
   },
   {
     id: "isaret",
     title: "Hasta İşaret Dili",
-    count: 1,
     href: "/isaret-dili",
     icon: HandMetal,
-    items: [
-      { id: "i1", title: "Hasta İşaret Dili Rehberi", category: "isaret", href: "/isaret-dili" },
-    ],
+    items: [{ id: "i1", title: "Hasta İşaret Dili Rehberi", open: { href: "/isaret-dili" } }],
   },
   {
     id: "sozlesme",
     title: "Sözleşme",
-    count: 1,
     href: "/sozlesme",
     icon: ScrollText,
     items: [
-      { id: "s1", title: "Dr.DENTES Kullanım Lisans Sözleşmesi", category: "sozlesme", href: "/sozlesme" },
+      { id: "s1", title: "Hasta Sözleşmeleri", open: { href: "/sozlesme" } },
+      { id: "s2", title: "DentaSphere Kullanım Koşulları", open: { href: "/kullanim-kosullari" } },
     ],
   },
 ];
 
+const CATEGORIES = [
+  { id: "all", label: "Tümü", count: SECTIONS.reduce((sum, s) => sum + s.items.length, 0) },
+  ...SECTIONS.map((s) => ({ id: s.id, label: s.title, count: s.items.length })),
+];
+
 export default function BelgelerPage() {
-  const { showToast, openPrintPreview } = useModal();
+  const { openPrintDocument } = useModal();
+  const router = useRouter();
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [sortOrder, setSortOrder] = useState<"az" | "za">("az");
   const [viewMode, setViewMode] = useState<"card" | "list">("card");
 
-  // Selected doc for preview modal
-  const [previewDoc, setPreviewDoc] = useState<DocItem | null>(null);
-
-  // Category filter tabs from Figma
-  const categories = [
-    { id: "all", label: "Tümü", count: 20 },
-    { id: "onam", label: "Onam Formları", count: 8 },
-    { id: "egitim", label: "Hasta Eğitimi", count: 6 },
-    { id: "drdentes", label: "Dr.DENTES Eğitimi", count: 6 },
-    { id: "isaret", label: "Hasta İşaret Dili", count: 1 },
-    { id: "sozlesme", label: "Sözleşme", count: 1 },
-  ];
-
   // Filter sections and items
   const filteredSections = useMemo(() => {
-    return figmaSections
+    return SECTIONS
       .filter((sec) => selectedCategory === "all" || sec.id === selectedCategory)
       .map((sec) => {
         let items = sec.items.filter((item) =>
-          item.title.toLowerCase().includes(searchQuery.toLowerCase().trim())
+          item.title.toLocaleLowerCase("tr").includes(searchQuery.toLocaleLowerCase("tr").trim())
         );
         if (sortOrder === "az") {
           items = [...items].sort((a, b) => a.title.localeCompare(b.title, "tr"));
@@ -152,18 +134,7 @@ export default function BelgelerPage() {
       .filter((sec) => sec.items.length > 0);
   }, [selectedCategory, searchQuery, sortOrder]);
 
-  const handlePrint = (item: DocItem) => {
-    openPrintPreview({
-      type: "consent",
-      title: item.title,
-      patientName: "Klinik Şablonu",
-      date: "22 Kasım 2026",
-      extraInfo: {
-        "Protokol": "Standart TDB Klinik Şablonu",
-        "Geçerlilik": "2026/2027",
-      },
-    });
-  };
+  const openItem = ({ open }: DocItem) => ("print" in open ? openPrintDocument(open.print()) : router.push(open.href));
 
   return (
     <div className="flex flex-col gap-6 max-w-[1500px] mx-auto w-full">
@@ -186,7 +157,7 @@ export default function BelgelerPage() {
             <span className="text-xs font-semibold text-text-secondary uppercase tracking-wider mr-1">
               Bölümler:
             </span>
-            {figmaSections.map((sec) => {
+            {SECTIONS.map((sec) => {
               const Icon = sec.icon;
               return (
                 <Link
@@ -206,7 +177,7 @@ export default function BelgelerPage() {
 
       {/* ── Figma Nav - Belge Kategorileri (node-id: 7:6204) ── */}
       <div className="flex flex-wrap items-center gap-2.5 overflow-x-auto pb-1">
-        {categories.map((cat) => {
+        {CATEGORIES.map((cat) => {
           const isSelected = selectedCategory === cat.id;
 
           return (
@@ -350,7 +321,8 @@ export default function BelgelerPage() {
                       {section.items.map((item) => (
                         <div
                           key={item.id}
-                          onClick={() => setPreviewDoc(item)}
+                          title={item.title}
+                          onClick={() => openItem(item)}
                           className="flex items-center justify-between h-[56px] px-3.5 rounded-[10px] bg-neutral-white border border-neutral-border hover:border-green-800 hover:bg-highlight-price-bg/40 transition-all cursor-pointer group shadow-2xs dark:hover:border-green-500 dark:hover:bg-highlight-price-bg"
                         >
                           <div className="flex items-center gap-3 min-w-0 pr-2">
@@ -412,7 +384,8 @@ export default function BelgelerPage() {
                       {section.items.map((item) => (
                         <div
                           key={item.id}
-                          onClick={() => setPreviewDoc(item)}
+                          title={item.title}
+                          onClick={() => openItem(item)}
                           className="flex items-center justify-between h-[56px] px-3.5 rounded-[10px] bg-neutral-white border border-neutral-border hover:border-green-800 hover:bg-highlight-price-bg/40 transition-all cursor-pointer group shadow-2xs dark:hover:border-green-500 dark:hover:bg-highlight-price-bg"
                         >
                           <div className="flex items-center gap-3 min-w-0 pr-2">
@@ -454,7 +427,8 @@ export default function BelgelerPage() {
                 {section.items.map((item) => (
                   <div
                     key={item.id}
-                    onClick={() => setPreviewDoc(item)}
+                    title={item.title}
+                          onClick={() => openItem(item)}
                     className="flex items-center justify-between h-[52px] px-4 rounded-[10px] bg-neutral-white border border-neutral-border hover:bg-highlight-price-bg/40 transition-colors cursor-pointer dark:hover:bg-highlight-price-bg"
                   >
                     <div className="flex items-center gap-3">
@@ -462,104 +436,13 @@ export default function BelgelerPage() {
                       <span className="text-[14px] text-text-primary">{item.title}</span>
                     </div>
                     <div className="flex items-center gap-2">
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handlePrint(item);
-                        }}
-                        className="p-1.5 rounded-lg text-text-secondary hover:bg-neutral-soft dark:hover:text-text-primary"
-                        title="Yazdır"
-                      >
-                        <Printer className="size-4" />
-                      </button>
+{"print" in item.open && <Printer className="size-4 text-text-secondary" />}
                       <ArrowRight className="size-4 text-neutral-border-strong" />
                     </div>
                   </div>
                 ))}
               </div>
             ))}
-          </div>
-        </div>
-      )}
-
-      {/* ── Document Preview & Action Modal ── */}
-      {previewDoc && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200"
-          onClick={() => setPreviewDoc(null)}
-        >
-          <div
-            className="w-full max-w-lg rounded-[20px] p-6 shadow-2xl space-y-4 bg-neutral-surface border border-neutral-border"
-            onClick={(e) => e.stopPropagation()}
-          >
-            {/* Header */}
-            <div className="flex items-start justify-between pb-3 border-b border-neutral-border">
-              <div className="flex items-center gap-3">
-                <div
-                  className="flex size-10 items-center justify-center rounded-xl shrink-0 bg-green-800 text-white"
-                >
-                  <FileText className="size-5" />
-                </div>
-                <div>
-                  <h3 className="text-base font-bold text-text-primary font-serif leading-snug">
-                    {previewDoc.title}
-                  </h3>
-                  <p className="text-xs text-text-secondary mt-0.5">
-                    Sağlık Bakanlığı & TDB Onaylı Klinik Şablonu
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setPreviewDoc(null)}
-                className="text-text-placeholder hover:text-text-primary p-1 rounded-lg"
-              >
-                <X className="size-5" />
-              </button>
-            </div>
-
-            {/* Content Preview */}
-            <div
-              className="p-4 rounded-xl bg-neutral-white border border-neutral-border text-xs text-text-body space-y-2 leading-relaxed font-mono max-h-56 overflow-y-auto"
-            >
-              <p className="font-bold text-text-primary">T.C. SAĞLIK BAKANLIĞI STANDART PROTOKOLÜ</p>
-              <p>
-                Bu resmi doküman, kliniğimizde uygulanan tedavi öncesinde hastanın ve hekimin yasal haklarını,
-                tedavi süreçlerini, olası komplikasyonları ve aydınlatılmış rıza şartlarını kayıt altına alır.
-              </p>
-              <p className="text-[11px] text-text-secondary">
-                • Revizyon No: 2026/04 • Geçerlilik: 1 Yıl • Dijital ve Islak İmza Geçerlidir.
-              </p>
-            </div>
-
-            {/* Actions */}
-            <div className="flex items-center justify-between pt-3 border-t border-neutral-border">
-              <Link
-                href={previewDoc.href}
-                className="text-xs font-semibold text-green-500 hover:underline flex items-center gap-1 dark:text-status-success-text"
-              >
-                İlgili Modüle Git <ArrowRight className="size-3.5" />
-              </Link>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => handlePrint(previewDoc)}
-                  className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-neutral-border bg-neutral-white text-xs font-semibold text-text-primary hover:bg-neutral-soft transition-colors cursor-pointer"
-                >
-                  <Printer className="size-3.5" /> Yazdır / PDF
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setPreviewDoc(null);
-                    showToast(`✓ "${previewDoc.title}" başarıyla indirildi.`, "success");
-                  }}
-                  className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-green-800 text-white text-xs font-bold hover:bg-green-700 transition-colors cursor-pointer dark:hover:bg-green-500"
-                >
-                  <Download className="size-3.5" /> İndir
-                </button>
-              </div>
-            </div>
           </div>
         </div>
       )}

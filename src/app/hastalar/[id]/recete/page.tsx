@@ -24,8 +24,8 @@ import { useAuth } from "@/lib/auth-context";
 import { MAX_PRESCRIPTION_ITEMS } from "@/lib/prescription";
 import { usePrescriptions } from "@/lib/prescriptions-client";
 import { useClinicToday } from "@/lib/use-clinic-today";
+import { PrescriptionDocument } from "@/components/documents/PrescriptionDocument";
 import { useModal } from "@/components/modals/ModalContext";
-import { maskTcNo } from "@/lib/mask";
 
 export default function PatientRecetePage() {
   return (
@@ -36,13 +36,12 @@ export default function PatientRecetePage() {
 }
 
 function PatientRecetePageContent() {
-  const { showToast, openPrintPreview } = useModal();
+  const { showToast, openPrintDocument } = useModal();
   const params = useParams();
   const patientId = params?.id as string;
 
   const patient = useCurrentPatient();
 
-  const fullNameUpper = `${patient.firstName} ${patient.lastName}`.toLocaleUpperCase("tr-TR");
 
   const { user, dentists: staff, defaultDentist } = useAuth();
   const today = useClinicToday();
@@ -137,22 +136,18 @@ function PatientRecetePageContent() {
   };
 
   const handlePrint = () => {
-    openPrintPreview({
-      type: "prescription",
+    openPrintDocument({
       title: "Reçete",
-      patientName: fullNameUpper,
-      date: toTrDate(tarih),
-      doctorName: dishekimi,
-      items: prescriptionItems.length > 0 ? prescriptionItems.map((item) => ({
-        name: item.medicine,
-        detail: `${item.dosage} - ${item.usage} (${item.description})`,
-      })) : undefined,
-      extraInfo: {
-        "Protokol No": protokolNo,
-        "Endikasyon": shownIndication || "-",
-        "Hasta T.C.": maskTcNo(patient.tcNo) || "-",
-        "Tesis": user.clinicName,
-      },
+      content: (
+        <PrescriptionDocument
+          patient={patient}
+          number={viewed?.number}
+          date={toTrDate(tarih)}
+          dentistName={dishekimi}
+          indication={shownIndication}
+          items={prescriptionItems}
+        />
+      ),
     });
   };
 

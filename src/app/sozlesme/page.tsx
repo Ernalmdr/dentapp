@@ -3,6 +3,7 @@
 import { SHOW_SIMULATIONS } from "@/lib/app-mode";
 import React, { useState, useMemo } from "react";
 import BannerHeader from "@/components/layout/BannerHeader";
+import { ContractDocument } from "@/components/documents/ContractDocument";
 import { useModal } from "@/components/modals/ModalContext";
 import { formatCurrency } from "@/lib/utils";
 import PatientSelect from "@/components/ui/PatientSelect";
@@ -36,7 +37,7 @@ import {
 import { maskPhone, maskTcNo } from "@/lib/mask";
 
 export default function SozlesmePage() {
-  const { showToast, openPrintPreview, openSmsModal } = useModal();
+  const { showToast, openPrintPreview, openPrintDocument, openSmsModal } = useModal();
   const { items: contracts, create, update } = useContracts();
 
   const handleCreatePlan = async (contract: ContractRecord) => {
@@ -98,6 +99,10 @@ export default function SozlesmePage() {
   }, [contracts]);
 
   const handlePrintContract = (c: ContractRecord) => {
+    if (c.contractType === "Tedavi Sözleşmesi" || c.contractType === "Taksitli Ödeme Anlaşması") {
+      openPrintDocument({ title: `${c.contractType} — ${c.contractNo}`, content: <ContractDocument contract={c} /> });
+      return;
+    }
     openPrintPreview({
       type: "consent",
       title: `${c.contractType} — ${c.contractNo}`,
@@ -116,7 +121,7 @@ export default function SozlesmePage() {
       },
       items: [
         { name: "Sözleşme ve Tedavi Konusu", detail: c.treatmentScope },
-        { name: "Klinik Yükümlülükleri & Garanti", detail: "DentaSphere, Sağlık Bakanlığı standartlarında biyomekanik uyumlu CE belgeli implant ve protez kullanmayı, oluşabilecek hekim kaynaklı revizyonları taahhüt eder." },
+        { name: "Klinik Yükümlülükleri & Garanti", detail: "Klinik, Sağlık Bakanlığı standartlarında biyomekanik uyumlu CE belgeli implant ve protez kullanmayı, oluşabilecek hekim kaynaklı revizyonları taahhüt eder." },
         { name: "Hasta Yükümlülükleri & Hijyen", detail: "Hasta periyodik 6 aylık hekim kontrollerine uymak, post-op ağız hijyeni protokollerini sürdürmekle yükümlüdür." },
       ],
     });
@@ -358,7 +363,7 @@ export default function SozlesmePage() {
                     >
                       {/* Contract No & Date */}
                       <td className="py-4 px-4 whitespace-nowrap">
-                        <div className="font-mono text-xs font-semibold text-text-primary">
+                        <div className="tabular-nums text-xs font-semibold text-text-primary">
                           {contract.contractNo}
                         </div>
                         <div className="text-xs text-text-secondary mt-0.5 flex items-center gap-1">
@@ -375,7 +380,7 @@ export default function SozlesmePage() {
                           </div>
                           <div>
                             <div>{contract.patientName}</div>
-                            <div className="text-xs text-text-secondary font-mono">
+                            <div className="text-xs text-text-secondary tabular-nums">
                               TC: {contract.patientTc}
                             </div>
                           </div>
@@ -538,7 +543,7 @@ export default function SozlesmePage() {
                     </p>
                   </div>
                   <div className="text-right text-xs">
-                    <span className="font-mono font-semibold text-text-primary">
+                    <span className="tabular-nums font-semibold text-text-primary">
                       {selectedContractForPreview.contractNo}
                     </span>
                     <p className="text-text-secondary">Durum: {selectedContractForPreview.status}</p>
