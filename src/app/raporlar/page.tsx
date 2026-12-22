@@ -21,7 +21,7 @@ const NO_DATES: DayRange = { from: "", to: "" };
 
 export default function RaporlarPage() {
   const { openPrintPreview } = useModal();
-  const { user, dentists } = useAuth();
+  const { dentists } = useAuth();
   const today = useClinicToday()?.iso;
   const [period, setPeriod] = useState<PeriodChoice>("half");
   // The custom range as typed, and the last valid one, which the report shows.
@@ -55,9 +55,8 @@ export default function RaporlarPage() {
     openPrintPreview({
       type: "report",
       title: "Klinik Performans Raporu",
-      patientName: user.clinicName,
+      patientName: "", // Klinik raporu; kişi alanı yok
       date: new Date().toLocaleDateString("tr-TR"),
-      doctorName: user.name,
       extraInfo: {
         "Rapor Dönemi": `${periodLabel(period)} (${rangeText(report)})`,
         Hekim: dentist?.name ?? "Tüm Hekimler",
