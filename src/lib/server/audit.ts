@@ -93,7 +93,7 @@ const daysBefore = (now: Date, days: number) => new Date(now.getTime() - days * 
 
 /**
  * Daily cron: deletes entries past their retention period. audit_log is
- * append-only in the database (migration 0019); this transaction is the only
+ * append-only in the database (migration 0022); this transaction is the only
  * place that lifts the delete guard, and only for itself.
  */
 export async function purgeAuditLog(now: Date = new Date()): Promise<number> {

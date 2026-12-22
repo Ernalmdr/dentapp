@@ -3,7 +3,7 @@
 import { useAuth } from "@/lib/auth-context";
 
 interface StaffSelectProps {
-  /** Empty means the signed-in user. */
+  /** Empty means the default dentist (useAuth().defaultDentist). */
   value: string;
   onChange: (value: string) => void;
   /** What an option's value is: the member's id (default) or name (appointments and patient cards store the name). */
@@ -13,11 +13,10 @@ interface StaffSelectProps {
   className?: string;
 }
 
-/** Picks a member of the clinic (defaults to the signed-in user). */
+/** Picks a dentist of the clinic (defaults to the signed-in user if they are one). */
 export default function StaffSelect({ value, onChange, by = "id", allOption, className }: StaffSelectProps) {
-  const { user, registeredUsers } = useAuth();
-  const staff = registeredUsers.length > 0 ? registeredUsers : [user];
-  const current = value || user[by];
+  const { dentists: staff, defaultDentist } = useAuth();
+  const current = value || defaultDentist[by];
   // An older record may name someone who is not on the team (any more); keep it so saving does not change it silently.
   const isUnknown = current !== allOption && !staff.some((s) => s[by] === current);
 

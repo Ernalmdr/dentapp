@@ -4,8 +4,6 @@ import React, { useState, useMemo } from 'react';
 import FitToWidth from '@/components/ui/FitToWidth';
 import {
   RotateCcw,
-  Sparkles,
-  Info,
   CheckCircle2,
   AlertTriangle,
   HelpCircle,
@@ -145,40 +143,6 @@ function createDefaultToothState(id: number): ToothState {
     condition: 'healthy',
   };
 }
-
-// Örnek klinik vaka verisi
-export const SAMPLE_CASE_DATA: Record<number, ToothState> = {
-  16: {
-    id: 16,
-    surfaces: { M: 'decay_planned', O: 'decay_planned', D: 'decay_planned', B: 'healthy', L: 'healthy' },
-    condition: 'healthy',
-    notes: 'MOD Çürük, Kompozit dolgu planlandı',
-  },
-  11: {
-    id: 11,
-    surfaces: { M: 'healthy', O: 'healthy', D: 'healthy', B: 'healthy', L: 'healthy' },
-    condition: 'crown',
-    notes: 'Zirkonyum Kron Restorasyonu',
-  },
-  25: {
-    id: 25,
-    surfaces: { M: 'existing_filling', O: 'existing_filling', D: 'healthy', B: 'healthy', L: 'healthy' },
-    condition: 'healthy',
-    notes: 'Mevcut MO Kompozit Dolgu',
-  },
-  36: {
-    id: 36,
-    surfaces: { M: 'healthy', O: 'healthy', D: 'healthy', B: 'healthy', L: 'healthy' },
-    condition: 'implant',
-    notes: 'Titanyum İmplant + Vidalı Kron',
-  },
-  46: {
-    id: 46,
-    surfaces: { M: 'existing_filling', O: 'existing_filling', D: 'existing_filling', B: 'healthy', L: 'healthy' },
-    condition: 'root_canal',
-    notes: 'Kanal Tedavisi Tamamlandı + MOD Amalgam',
-  },
-};
 
 // ==========================================
 // GEOMETRIC TOOTH SVG BİLEŞENİ (5 YÜZEYLİ)
@@ -507,11 +471,11 @@ export const GeometricOdontogram: React.FC<GeometricOdontogramProps> = ({
 }) => {
   // Diş durumları state'i
   const [teeth, setTeeth] = useState<Record<number, ToothState>>(() => {
-    return initialData || SAMPLE_CASE_DATA;
+    return initialData ?? {};
   });
 
   // Seçili Diş
-  const [internalSelectedTooth, setInternalSelectedTooth] = useState<number | null>(16);
+  const [internalSelectedTooth, setInternalSelectedTooth] = useState<number | null>(null);
   const selectedToothId = externalSelectedTooth !== undefined ? externalSelectedTooth : internalSelectedTooth;
 
   const handleSelectTooth = (id: number | null) => {
@@ -635,13 +599,6 @@ export const GeometricOdontogram: React.FC<GeometricOdontogramProps> = ({
     }
   };
 
-  // Örnek Vakayı Geri Yükle
-  const handleLoadSample = () => {
-    if (readOnly) return;
-    setTeeth(SAMPLE_CASE_DATA);
-    onChange?.(SAMPLE_CASE_DATA);
-  };
-
   // İstatistikler
   const stats = useMemo(() => {
     let decayCount = 0;
@@ -723,26 +680,15 @@ export const GeometricOdontogram: React.FC<GeometricOdontogramProps> = ({
           </div>
 
           {!readOnly && (
-            <>
-              <button
-                type="button"
-                onClick={handleLoadSample}
-                className="p-2 text-xs font-medium text-text-body bg-neutral-white hover:bg-neutral-surface dark:hover:bg-neutral-border border border-neutral-border rounded-xl flex items-center gap-1.5 transition-colors shadow-2xs"
-                title="Örnek klinik vakayı yükle"
-              >
-                <Sparkles className="w-3.5 h-3.5 text-status-warning-dot" />
-                <span className="hidden sm:inline">Örnek Vaka</span>
-              </button>
-              <button
-                type="button"
-                onClick={handleResetAll}
-                className="p-2 text-xs font-medium text-text-body bg-neutral-white hover:bg-neutral-surface dark:hover:bg-event-red-bg/20 hover:text-status-danger-text border border-neutral-border rounded-xl flex items-center gap-1.5 transition-colors shadow-2xs"
-                title="Tüm odontogramı sıfırla"
-              >
-                <RotateCcw className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">Sıfırla</span>
-              </button>
-            </>
+            <button
+              type="button"
+              onClick={handleResetAll}
+              className="p-2 text-xs font-medium text-text-body bg-neutral-white hover:bg-neutral-surface dark:hover:bg-event-red-bg/20 hover:text-status-danger-text border border-neutral-border rounded-xl flex items-center gap-1.5 transition-colors shadow-2xs"
+              title="Tüm odontogramı sıfırla"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Sıfırla</span>
+            </button>
           )}
         </div>
       </div>

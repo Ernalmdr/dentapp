@@ -7,11 +7,12 @@ import { useModal } from "./ModalContext";
 import { usePatients } from "@/lib/patients-client";
 import { createAppointment } from "@/lib/appointments-data";
 import { useClinicToday } from "@/lib/use-clinic-today";
+import { useAppointmentSettings } from "@/lib/use-appointment-settings";
 import StaffSelect from "@/components/ui/StaffSelect";
 import { useAuth } from "@/lib/auth-context";
 
 export function AppointmentModal() {
-  const { user } = useAuth();
+  const { defaultDentist } = useAuth();
   const { isAppointmentModalOpen, closeAppointmentModal, appointmentPatientName, showToast } = useModal();
 
   const [patientQuery, setPatientQuery] = useState("");
@@ -23,6 +24,7 @@ export function AppointmentModal() {
   const { patients } = usePatients(isAppointmentModalOpen);
   const [time, setTime] = useState("10:30");
   const [note, setNote] = useState("");
+  const { timeSlots, defaultDuration, appointmentTypes } = useAppointmentSettings();
 
   // Reset the form whenever the modal opens or its input changes
   if (useDepsChanged([appointmentPatientName, isAppointmentModalOpen])) {
@@ -32,26 +34,11 @@ export function AppointmentModal() {
       setPatientQuery("");
     }
     setDate(null);
+    setTreatment(appointmentTypes[0]?.name ?? "Kontrol");
   }
 
   if (!isAppointmentModalOpen) return null;
 
-  const timeSlots = [
-    "09:00", "09:45", "10:30", "11:15", "12:00",
-    "13:30", "14:15", "15:00", "15:45", "16:30", "17:15"
-  ];
-
-  const treatments = [
-    "Kontrol & Muayene",
-    "Kompozit Dolgu",
-    "Kanal Tedavisi (Endodonti)",
-    "Diş Çekimi",
-    "İmplant Uygulaması",
-    "Ortodonti Seansı",
-    "Zirkonyum Kaplama",
-    "Detertraj (Diş Taşı Temizliği)",
-    "Diş Beyazlatma (Bleaching)"
-  ];
 
   const filteredPatients = patientQuery.trim()
     ? patients.filter((p) =>
@@ -75,8 +62,9 @@ export function AppointmentModal() {
         patientId: match?.id,
         patientName: patientQuery.trim(),
         phone: match?.phone,
-        dentist: selectedDentist || user.name,
+        dentistId: selectedDentist || defaultDentist.id,
         treatment,
+        durationMinutes: appointmentTypes.find((t) => t.name === treatment)?.duration ?? defaultDuration,
         startsAt: `${date}T${time}:00+03:00`,
         notes: note.trim() || undefined,
         status: "Bekliyor",
@@ -155,7 +143,6 @@ export function AppointmentModal() {
                 Diş Hekimi
               </label>
               <StaffSelect
-                by="name"
                 value={selectedDentist}
                 onChange={setSelectedDentist}
                 className="w-full h-10 rounded-xl border border-neutral-border bg-neutral-surface/60 dark:bg-neutral-surface text-text-primary px-3 text-sm focus:border-status-success-dot outline-none"
@@ -171,8 +158,10 @@ export function AppointmentModal() {
                 onChange={(e) => setTreatment(e.target.value)}
                 className="w-full h-10 rounded-xl border border-neutral-border bg-neutral-surface/60 dark:bg-neutral-surface text-text-primary px-3 text-sm focus:border-status-success-dot outline-none"
               >
-                {treatments.map((t) => (
-                  <option key={t} value={t} className="dark:bg-neutral-white">{t}</option>
+                {appointmentTypes.map((t) => (
+                  <option key={t.id} value={t.name} className="dark:bg-neutral-white">
+                    {t.name} ({t.duration} dk)
+                  </option>
                 ))}
               </select>
             </div>

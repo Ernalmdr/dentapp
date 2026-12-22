@@ -8,23 +8,38 @@ import { toTrDate, usePatientAccount } from "@/lib/account-client";
 import { useTariffPrices, useTreatments } from "@/lib/treatments-client";
 import {
   Stethoscope,
-  Users,
-  Disc,
-  Mic,
   Plus,
   Pencil,
   Trash2,
-  Calendar,
   Search,
-  Check,
-  AlertCircle,
 } from "lucide-react";
 import { formatCurrency, cn } from "@/lib/utils";
 import { TreatmentRecord } from "@/lib/types";
 import { GeometricOdontogram } from "@/components/oral/GeometricOdontogram";
 import SchematicOdontogram from "@/components/oral/SchematicOdontogram";
-import RealisticOdontogramArch from "@/components/oral/RealisticOdontogramArch";
+import RealisticOdontogramArch, { type ToothConditionRecord } from "@/components/oral/RealisticOdontogramArch";
 import FitToWidth from "@/components/ui/FitToWidth";
+import { SHOW_SIMULATIONS } from "@/lib/app-mode";
+import { toothStatusFromTreatment, type ToothTreatmentStatus } from "@/lib/odontogram";
+
+const REALISTIC_CONDITIONS: Record<ToothTreatmentStatus, ToothConditionRecord[number]> = {
+  kanal: { condition: "endodontic", hasKanal: true, hasEndo: true },
+  dolgu: { condition: "filling", hasDolgu: true, hasFilling: true },
+  implant: { condition: "implant", hasImplant: true },
+  eksik: { condition: "missing", isMissing: true },
+  curuk: { condition: "caries", hasCaries: true },
+};
+
+// The 3D view's tooth conditions, from the patient's treatment records.
+function toRealisticData(records: TreatmentRecord[]): ToothConditionRecord {
+  const data: ToothConditionRecord = {};
+  for (const r of records) {
+    const status = toothStatusFromTreatment(r.treatment);
+    if (!r.toothNo || !status) continue;
+    data[r.toothNo] = { ...data[r.toothNo], ...REALISTIC_CONDITIONS[status], treatment: r.treatment };
+  }
+  return data;
+}
 
 // Helper to determine tooth category
 function getToothType(num: number) {
@@ -316,16 +331,14 @@ function ToothItem({
 }
 
 export default function OralOdontogramPage() {
-  const [selectedTooth, setSelectedTooth] = useState<number | null>(36);
+  const [selectedTooth, setSelectedTooth] = useState<number | null>(null);
   const [dentitionType, setDentitionType] = useState<"daimi" | "sut">("daimi");
-  const [diffDiagnosis, setDiffDiagnosis] = useState(false);
   const [chartView, setChartView] = useState("Anatomik");
 
   const params = useParams();
   const patientId = params?.id as string | undefined;
   const { showToast } = useModal();
-  const { user, registeredUsers } = useAuth();
-  const staff = registeredUsers.length > 0 ? registeredUsers : [user];
+  const { user, dentists: staff, defaultDentist } = useAuth();
   const account = usePatientAccount(patientId);
   const { treatments: catalog } = useTreatments();
 
@@ -339,11 +352,7 @@ export default function OralOdontogramPage() {
     price: tariffPrices[t.id] ?? t.price,
     currency: t.currency,
   }));
-  const [diagnosisLang, setDiagnosisLang] = useState("Türkçe");
-  const [actionDate, setActionDate] = useState("09.09.2026");
-  const [activeActionIcon, setActiveActionIcon] = useState<number>(0);
   const [treatmentType, setTreatmentType] = useState(""); // catalog treatment id
-  const [isSurgical, setIsSurgical] = useState("Hayır");
   const [findings, setFindings] = useState("");
 
   // Table state
@@ -416,7 +425,7 @@ export default function OralOdontogramPage() {
         treatmentId,
         tariffId: tariff || undefined,
         toothNo: selectedTooth,
-        dentistId: dentist || user.id,
+        dentistId: dentist || defaultDentist.id,
         notes: findings || undefined,
         status: "Planlandı",
       });
@@ -428,12 +437,13 @@ export default function OralOdontogramPage() {
 
   // Treatment existence lookup
   const getToothStatus = (num: number) => {
-    const match = records.find((r) => r.toothNo === num);
-    if (!match) return {};
+    const statuses = records
+      .filter((r) => r.toothNo === num)
+      .map((r) => toothStatusFromTreatment(r.treatment));
     return {
-      hasKanal: match.treatment.toLowerCase().includes("kanal"),
-      hasDolgu: match.treatment.toLowerCase().includes("dolgu"),
-      hasImplant: match.treatment.toLowerCase().includes("implant"),
+      hasKanal: statuses.includes("kanal"),
+      hasDolgu: statuses.includes("dolgu"),
+      hasImplant: statuses.includes("implant"),
     };
   };
 
@@ -478,25 +488,19 @@ export default function OralOdontogramPage() {
 
               {/* Right filters / controls */}
               <div className="flex flex-wrap items-center gap-4">
-                <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-text-body">
-                  <input
-                    type="checkbox"
-                    checked={diffDiagnosis}
-                    onChange={(e) => setDiffDiagnosis(e.target.checked)}
-                    className="h-4 w-4 rounded border-neutral-border accent-green-800"
-                  />
-                  <span>Diyagnozu farklı göster</span>
-                </label>
-
-                <select
+<select
                   value={chartView}
                   onChange={(e) => setChartView(e.target.value)}
                   className="h-8 rounded-lg border border-neutral-border bg-neutral-white px-2.5 text-xs font-medium text-text-body outline-none transition focus:border-green-800"
                 >
                   <option value="Anatomik">Anatomik (2D)</option>
-                  <option value="Geometrik">Geometrik (5 Yüzey)</option>
                   <option value="Şematik">Şematik (Klinik Blok)</option>
-                  <option value="3D Gerçekçi">3D Gerçekçi Model (Figma)</option>
+                  {SHOW_SIMULATIONS && (
+                    <>
+                      <option value="Geometrik">Geometrik (5 Yüzey)</option>
+                      <option value="3D Gerçekçi">3D Gerçekçi Model</option>
+                    </>
+                  )}
                 </select>
               </div>
             </div>
@@ -516,15 +520,15 @@ export default function OralOdontogramPage() {
               <div className="flex items-center gap-4 text-[11px] text-text-secondary">
                 <span className="flex items-center gap-1.5">
                   <span className="h-2 w-2 rounded-full bg-status-warning-dot" />
-                  Kanal Tedavisi (36)
+                  Kanal Tedavisi
                 </span>
                 <span className="flex items-center gap-1.5">
                   <span className="h-2 w-2 rounded-full bg-status-info-text" />
-                  Dolgu (16)
+                  Dolgu
                 </span>
                 <span className="flex items-center gap-1.5">
                   <span className="h-2 w-2 rounded-full bg-status-success-text" />
-                  İmplant (25)
+                  İmplant
                 </span>
               </div>
             </div>
@@ -544,12 +548,13 @@ export default function OralOdontogramPage() {
                   onToothSelect={setSelectedTooth}
                   records={records}
                   dentitionType={dentitionType}
-                  diffDiagnosis={diffDiagnosis}
                 />
               </div>
             ) : chartView === "3D Gerçekçi" ? (
               <div className="py-2">
                 <RealisticOdontogramArch
+                  key={records.map((r) => r.id).join()}
+                  initialData={toRealisticData(records)}
                   selectedTooth={selectedTooth}
                   onToothSelect={setSelectedTooth}
                 />
@@ -806,7 +811,7 @@ export default function OralOdontogramPage() {
               <div className="space-y-1">
                 <label className="font-medium text-text-secondary">Diş Hekimi</label>
                 <select
-                  value={dentist || user.id}
+                  value={dentist || defaultDentist.id}
                   onChange={(e) => setDentist(e.target.value)}
                   className="h-10 w-full rounded-lg border border-neutral-border bg-neutral-white px-3 text-sm text-text-body outline-none transition focus:border-green-800 focus:ring-1 focus:ring-green-800"
                 >
@@ -835,94 +840,20 @@ export default function OralOdontogramPage() {
                 </select>
               </div>
 
-              {/* Diyagnoz */}
-              <div className="space-y-1">
-                <label className="font-medium text-text-secondary">Diyagnoz</label>
+              {/* Tedavi */}
+              <div className="space-y-1 pt-1">
+                <label className="font-medium text-text-secondary">Tedavi</label>
                 <select
-                  value={diagnosisLang}
-                  onChange={(e) => setDiagnosisLang(e.target.value)}
+                  value={treatmentType || catalog[0]?.id || ""}
+                  onChange={(e) => setTreatmentType(e.target.value)}
                   className="h-10 w-full rounded-lg border border-neutral-border bg-neutral-white px-3 text-sm text-text-body outline-none transition focus:border-green-800 focus:ring-1 focus:ring-green-800"
                 >
-                  <option value="Türkçe">Türkçe</option>
-                  <option value="İngilizce">İngilizce</option>
-                  <option value="Latince">Latince</option>
+                  {catalog.map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.name}
+                    </option>
+                  ))}
                 </select>
-              </div>
-
-              {/* Tarih */}
-              <div className="space-y-1">
-                <label className="font-medium text-text-secondary">Tarih</label>
-                <div className="relative">
-                  <input
-                    type="text"
-                    value={actionDate}
-                    onChange={(e) => setActionDate(e.target.value)}
-                    className="h-10 w-full rounded-lg border border-neutral-border bg-neutral-white px-3 text-sm text-text-body outline-none transition focus:border-green-800 focus:ring-1 focus:ring-green-800"
-                  />
-                  <Calendar className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-secondary" />
-                </div>
-              </div>
-
-              {/* İşlemler: 4 icon buttons row (tooth, group, implant, mic) */}
-              <div className="space-y-1 pt-1">
-                <label className="font-medium text-text-secondary">İşlemler</label>
-                <div className="grid grid-cols-4 gap-2">
-                  {[
-                    { title: "Tek Diş", icon: Stethoscope },
-                    { title: "Grup", icon: Users },
-                    { title: "İmplant", icon: Disc },
-                    { title: "Sesli Komut", icon: Mic },
-                  ].map((item, idx) => {
-                    const Icon = item.icon;
-                    const isActive = activeActionIcon === idx;
-                    return (
-                      <button
-                        key={item.title}
-                        type="button"
-                        onClick={() => setActiveActionIcon(idx)}
-                        title={item.title}
-                        className={cn(
-                          "flex h-10 items-center justify-center rounded-lg border transition-all cursor-pointer",
-                          isActive
-                            ? "bg-green-700 text-white border-green-700 shadow-2xs"
-                            : "bg-neutral-track border-neutral-border text-text-body hover:bg-highlight-price-border hover:text-text-primary"
-                        )}
-                      >
-                        <Icon className="h-4 w-4" />
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Tedavi & Cerrahi (Grid 2 cols) */}
-              <div className="grid grid-cols-2 gap-3 pt-1">
-                <div className="space-y-1">
-                  <label className="font-medium text-text-secondary">Tedavi</label>
-                  <select
-                    value={treatmentType || catalog[0]?.id || ""}
-                    onChange={(e) => setTreatmentType(e.target.value)}
-                    className="h-10 w-full rounded-lg border border-neutral-border bg-neutral-white px-2.5 text-xs text-text-body outline-none transition focus:border-green-800 focus:ring-1 focus:ring-green-800"
-                  >
-                    {catalog.map((t) => (
-                      <option key={t.id} value={t.id}>
-                        {t.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div className="space-y-1">
-                  <label className="font-medium text-text-secondary">Cerrahi</label>
-                  <select
-                    value={isSurgical}
-                    onChange={(e) => setIsSurgical(e.target.value)}
-                    className="h-10 w-full rounded-lg border border-neutral-border bg-neutral-white px-2.5 text-xs text-text-body outline-none transition focus:border-green-800 focus:ring-1 focus:ring-green-800"
-                  >
-                    <option value="Hayır">Hayır</option>
-                    <option value="Evet">Evet</option>
-                  </select>
-                </div>
               </div>
 
               {/* Bulgu */}

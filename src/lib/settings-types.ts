@@ -338,7 +338,7 @@ export const DEFAULT_SETTINGS: AllClinicSettings = {
   appointments: {
     defaultDuration: "30 dakika",
     dayStart: "09:00",
-    calendarInterval: "15 dakika",
+    calendarInterval: "30 dakika",
     dayEnd: "18:00",
     calendarView: "Hafta",
     defaultUnit: "Ünit 1",

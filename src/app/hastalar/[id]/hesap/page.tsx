@@ -1,5 +1,7 @@
 "use client";
 
+import type { PaymentMethod } from "@/lib/finance";
+import { useBillingSettings } from "@/lib/use-billing-settings";
 import { SHOW_SIMULATIONS } from "@/lib/app-mode";
 import React, { useContext, useState } from "react";
 import { useParams } from "next/navigation";
@@ -40,6 +42,12 @@ import {
   toggleSelectAll as toggleSelectAllIds,
 } from "@/lib/account";
 
+const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
+  Nakit: "Nakit",
+  "Kredi Kartı": "Kredi Kartı / POS",
+  "Havale/EFT": "Havale / EFT",
+};
+
 /** Button label for moving a treatment to each status (İptal is the row's delete button). */
 const STATUS_ACTIONS: Record<PatientTreatmentStatus, string> = {
   Planlandı: "Plana Al",
@@ -55,7 +63,7 @@ export default function PatientHesapPage() {
   const { showToast, openPrintPreview } = useModal();
 
   // Account data comes from the API; the page keeps its existing row shapes.
-  const { user, registeredUsers } = useAuth();
+  const { user, dentists: staff, defaultDentist } = useAuth();
   const patient = useContext(CurrentPatientContext);
   const account = usePatientAccount(patientId);
   // Every treatment except cancelled ones; only charged ones count toward the totals (server summary).
@@ -80,7 +88,6 @@ export default function PatientHesapPage() {
     currency: "TRY",
   }));
   const discount = account.summary.discount;
-  const staff = registeredUsers.length > 0 ? registeredUsers : [user];
   const fail = (e: unknown) => showToast((e as Error).message, "error");
 
   const [selectedTreatments, setSelectedTreatments] = useState<string[]>([]);
@@ -88,7 +95,8 @@ export default function PatientHesapPage() {
   // Modals state
   const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
   const [payAmount, setPayAmount] = useState("");
-  const [payMethod, setPayMethod] = useState<"Nakit" | "Kredi Kartı" | "Havale/EFT">("Nakit");
+  const [payMethod, setPayMethod] = useState<PaymentMethod>("Nakit");
+  const { paymentMethods } = useBillingSettings();
   const [payDentist, setPayDentist] = useState("");
 
   const [isTreatmentModalOpen, setIsTreatmentModalOpen] = useState(false);
@@ -109,8 +117,8 @@ export default function PatientHesapPage() {
   const remainingBalance = account.summary.balance;
 
   // Handlers
-  const handleOpenPayment = (method: "Nakit" | "Kredi Kartı" | "Havale/EFT") => {
-    setPayMethod(method);
+  const handleOpenPayment = (method: PaymentMethod) => {
+    setPayMethod(paymentMethods.includes(method) ? method : paymentMethods[0]);
     setPayAmount(defaultPaymentAmount(remainingBalance));
     setIsPaymentModalOpen(true);
   };
@@ -120,7 +128,7 @@ export default function PatientHesapPage() {
     const amountVal = parsePositiveAmount(payAmount);
     if (amountVal === null) return;
     try {
-      await account.addPayment({ amount: amountVal, method: payMethod, dentistId: payDentist || user.id });
+      await account.addPayment({ amount: amountVal, method: payMethod, dentistId: payDentist || defaultDentist.id });
       setIsPaymentModalOpen(false);
       setPayAmount("");
       showToast(`✓ Tahsilat kaydedildi: ${formatCurrency(amountVal)} TL (${payMethod})`, "success");
@@ -141,7 +149,7 @@ export default function PatientHesapPage() {
         price: feeVal,
         toothNo: tooth >= 11 && tooth <= 85 ? tooth : null,
         status: "Onaylandı",
-        dentistId: treatmentDoctor || user.id,
+        dentistId: treatmentDoctor || defaultDentist.id,
       });
       setIsTreatmentModalOpen(false);
       showToast(`✓ Yeni tedavi eklendi: ${treatmentName} (${formatCurrency(feeVal)} TL)`, "success");
@@ -273,6 +281,7 @@ export default function PatientHesapPage() {
 
         <div className="flex flex-wrap items-center gap-2.5">
           {/* Nakit Tahsilat */}
+          {paymentMethods.includes("Nakit") && (
           <button
             type="button"
             onClick={() => handleOpenPayment("Nakit")}
@@ -281,8 +290,10 @@ export default function PatientHesapPage() {
             <Banknote className="h-4 w-4 text-text-secondary" />
             <span>Nakit Tahsilat</span>
           </button>
+          )}
 
           {/* Kart Tahsilat */}
+          {paymentMethods.includes("Kredi Kartı") && (
           <button
             type="button"
             onClick={() => handleOpenPayment("Kredi Kartı")}
@@ -291,6 +302,7 @@ export default function PatientHesapPage() {
             <CreditCard className="h-4 w-4 text-text-secondary" />
             <span>Kart Tahsilat</span>
           </button>
+          )}
 
           {/* İndirim Yap */}
           <button
@@ -524,6 +536,7 @@ export default function PatientHesapPage() {
                 >
                   <Plus className="h-4 w-4" />
                 </button>
+                {paymentMethods.includes("Kredi Kartı") && (
                 <button
                   type="button"
                   title="POS / Kart Tahsilat"
@@ -532,6 +545,8 @@ export default function PatientHesapPage() {
                 >
                   <CreditCard className="h-4 w-4" />
                 </button>
+                )}
+                {paymentMethods.includes("Nakit") && (
                 <button
                   type="button"
                   title="Nakit Tahsilat"
@@ -540,6 +555,7 @@ export default function PatientHesapPage() {
                 >
                   <Banknote className="h-4 w-4 text-text-secondary" />
                 </button>
+                )}
                 <button
                   type="button"
                   title="Tahsilat Listesini Temizle"
@@ -716,16 +732,18 @@ export default function PatientHesapPage() {
                   onChange={(e) => setPayMethod(e.target.value as typeof payMethod)}
                   className="w-full h-11 rounded-xl border border-neutral-border bg-neutral-white px-3 text-text-body outline-none focus:border-green-800"
                 >
-                  <option value="Nakit">Nakit</option>
-                  <option value="Kredi Kartı">Kredi Kartı / POS</option>
-                  <option value="Havale/EFT">Havale / EFT</option>
+                  {paymentMethods.map((m) => (
+                    <option key={m} value={m}>
+                      {PAYMENT_METHOD_LABELS[m]}
+                    </option>
+                  ))}
                 </select>
               </div>
 
               <div>
                 <label className="block font-semibold mb-1.5 text-text-secondary">Tahsilatı Alan Hekim</label>
                 <select
-                  value={payDentist || user.id}
+                  value={payDentist || defaultDentist.id}
                   onChange={(e) => setPayDentist(e.target.value)}
                   className="w-full h-11 rounded-xl border border-neutral-border bg-neutral-white px-3 text-text-body outline-none focus:border-green-800"
                 >
@@ -812,7 +830,7 @@ export default function PatientHesapPage() {
               <div>
                 <label className="block font-semibold mb-1.5 text-text-secondary">Uygulayan Dişhekimi</label>
                 <select
-                  value={treatmentDoctor || user.id}
+                  value={treatmentDoctor || defaultDentist.id}
                   onChange={(e) => setTreatmentDoctor(e.target.value)}
                   className="w-full h-11 rounded-xl border border-neutral-border bg-neutral-white px-3 text-text-body outline-none focus:border-green-800"
                 >

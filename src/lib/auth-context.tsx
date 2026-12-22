@@ -26,6 +26,12 @@ interface AuthContextType {
   user: AuthUser;
   /** Clinic staff (all accounts), for the profile modal and sidebar. */
   registeredUsers: AuthUser[];
+  /** Staff listed as dentists ("Hekim"); everyone if nobody is marked. */
+  dentists: AuthUser[];
+  /** Preselected dentist: the signed-in user if they are one, otherwise the first dentist. */
+  defaultDentist: AuthUser;
+  /** Reloads the staff list (e.g. after the "Hekim" flag changed). */
+  reloadStaff: () => Promise<void>;
   isAuthenticated: boolean;
   isPending: boolean;
   isProfileModalOpen: boolean;
@@ -54,6 +60,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return registeredUsers.find((u) => u.id === session.user.id) ?? toAuthUser(session.user as UserRecord);
   }, [session, registeredUsers]);
   const isAuthenticated = Boolean(session);
+  const dentists = useMemo(() => {
+    const staff = registeredUsers.length > 0 ? registeredUsers : [user];
+    const marked = staff.filter((u) => u.isDentist);
+    return marked.length > 0 ? marked : staff;
+  }, [registeredUsers, user]);
+  const defaultDentist = dentists.find((d) => d.id === user.id) ?? dentists[0] ?? user;
 
   const loadStaff = () =>
     api<UserRecord[]>("/api/staff")
@@ -141,6 +153,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       value={{
         user,
         registeredUsers,
+        dentists,
+        defaultDentist,
+        reloadStaff: loadStaff,
         isAuthenticated,
         isPending,
         isProfileModalOpen,

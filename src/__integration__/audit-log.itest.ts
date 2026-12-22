@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { afterAll, describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
 
-// The access log is append-only in the database (migration 0019): rows cannot be
+// The access log is append-only in the database (migration 0022): rows cannot be
 // edited or deleted except by the retention job and together with their clinic.
 // Needs a migrated database (see clinic-isolation.itest.ts).
 

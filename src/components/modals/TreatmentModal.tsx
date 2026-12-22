@@ -1,5 +1,6 @@
 "use client";
 
+import { useBillingSettings } from "@/lib/use-billing-settings";
 import React, { useState } from "react";
 import { X, Stethoscope, CheckCircle2, AlertCircle, DollarSign, Clock, Hash, FileText } from "lucide-react";
 
@@ -38,7 +39,10 @@ function TreatmentModalForm({
   const [durationMinutes, setDurationMinutes] = useState<number>(
     initialData?.durationMinutes || 30
   );
-  const [vatPercent, setVatPercent] = useState<number>(initialData?.vatPercent ?? 10);
+  const { defaultVat } = useBillingSettings();
+  // null: the clinic's default VAT (Ayarlar > Fatura ve Ödeme), which may still be loading.
+  const [pickedVat, setVatPercent] = useState<number | null>(initialData?.vatPercent ?? null);
+  const vatPercent = pickedVat ?? defaultVat;
   const [description, setDescription] = useState(initialData?.description || "");
   const [error, setError] = useState<string | null>(null);
 
@@ -62,7 +66,7 @@ function TreatmentModalForm({
       price: numPrice,
       currency,
       durationMinutes: Number(durationMinutes) || 30,
-      vatPercent: Number(vatPercent) ?? 10,
+      vatPercent,
       description: description.trim(),
     };
 

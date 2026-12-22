@@ -5,7 +5,6 @@ import { DAY_KEYS, addDays, startOfClinicWeekFor } from "@/lib/calendar-week";
 import {
   ALL_DENTISTS,
   ALL_STATUSES,
-  TIME_SLOTS,
   buildMonthGrid,
   calendarWeekStartFor,
   buildWeekDays,
@@ -14,7 +13,6 @@ import {
   getMonthCellAppointments,
   getMonthDate,
   getMonthLabel,
-  getSlotAppointment,
   getSlotAppointments,
   getWeekDay,
   shiftDay,
@@ -25,7 +23,7 @@ import {
 const apt = (overrides: Partial<CalendarAppointment>): CalendarAppointment => ({
   id: "x",
   patientName: "Hasta",
-  dentist: "Dr. Selin Yılmaz",
+  dentistId: "selin", dentist: "Dr. Selin Yılmaz",
   treatment: "Kontrol & Muayene",
   time: "09:00",
   day: "Per",
@@ -34,10 +32,10 @@ const apt = (overrides: Partial<CalendarAppointment>): CalendarAppointment => ({
 });
 
 const sample: CalendarAppointment[] = [
-  apt({ id: "a", day: "Per", time: "10:30", dentist: "Dr. Selin Yılmaz", status: "Bekliyor" }),
-  apt({ id: "b", day: "Per", time: "09:00", dentist: "Dr. Can Öz", status: "Tamamlandı" }),
-  apt({ id: "c", day: "Pzt", time: "09:00", dentist: "Dr. Selin Yılmaz", status: "İptal" }),
-  apt({ id: "d", day: "Per", time: "10:30", dentist: "Dr. Can Öz", status: "Bekliyor" }),
+  apt({ id: "a", day: "Per", time: "10:30", dentistId: "selin", dentist: "Dr. Selin Yılmaz", status: "Bekliyor" }),
+  apt({ id: "b", day: "Per", time: "09:00", dentistId: "can", dentist: "Dr. Can Öz", status: "Tamamlandı" }),
+  apt({ id: "c", day: "Pzt", time: "09:00", dentistId: "selin", dentist: "Dr. Selin Yılmaz", status: "İptal" }),
+  apt({ id: "d", day: "Per", time: "10:30", dentistId: "can", dentist: "Dr. Can Öz", status: "Bekliyor" }),
 ];
 
 // "Today" for these tests: Thursday 26 Kasım 2026. Its week runs 23–28 Kasım (Pzt..Cmt).
@@ -56,7 +54,7 @@ describe("filterAppointments", () => {
   });
 
   it("filters by dentist", () => {
-    expect(filterAppointments(sample, "Dr. Can Öz", ALL_STATUSES).map((a) => a.id)).toEqual(["b", "d"]);
+    expect(filterAppointments(sample, "can", ALL_STATUSES).map((a) => a.id)).toEqual(["b", "d"]);
   });
 
   it("filters by status", () => {
@@ -64,7 +62,7 @@ describe("filterAppointments", () => {
   });
 
   it("combines dentist and status filters", () => {
-    expect(filterAppointments(sample, "Dr. Selin Yılmaz", "İptal").map((a) => a.id)).toEqual(["c"]);
+    expect(filterAppointments(sample, "selin", "İptal").map((a) => a.id)).toEqual(["c"]);
     expect(filterAppointments(sample, "Dr. Selin Yılmaz", "Tamamlandı")).toEqual([]);
   });
 });
@@ -97,24 +95,16 @@ describe("week view", () => {
     expect(week.some((d) => d.isToday)).toBe(false); // Sunday has no column
   });
 
-  it("has ascending, unique time slots", () => {
-    expect(new Set(TIME_SLOTS).size).toBe(TIME_SLOTS.length);
-    expect([...TIME_SLOTS].sort()).toEqual(TIME_SLOTS);
-  });
-
-  it("puts the first matching appointment in a slot", () => {
-    expect(getSlotAppointment(sample, "Per", "10:30")?.id).toBe("a");
-    expect(getSlotAppointment(sample, "Per", "12:00")).toBeUndefined();
-  });
-
-  it("can list every appointment that shares a slot", () => {
-    expect(getSlotAppointments(sample, "Per", "10:30").map((a) => a.id)).toEqual(["a", "d"]);
+  it("lists every appointment that falls in a slot", () => {
+    const slots = ["09:00", "10:00", "11:00", "12:00"];
+    expect(getSlotAppointments(sample, "Per", "10:00", slots).map((a) => a.id)).toEqual(["a", "d"]);
+    expect(getSlotAppointments(sample, "Per", "12:00", slots)).toEqual([]);
   });
 
   it("places every seeded appointment on a working day and a time slot", () => {
     for (const a of initialAppointmentsList) {
       expect(thisWeek.map((d) => d.key)).toContain(a.day);
-      expect(TIME_SLOTS).toContain(a.time);
+      expect(a.time).toMatch(/^\d{2}:\d{2}$/);
     }
   });
 });
