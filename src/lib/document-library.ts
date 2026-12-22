@@ -38,7 +38,7 @@ export const DOCUMENT_PERIODS = [
 export interface DocumentRecord {
   id: string;
   type: RecordTypeId;
-  /** Missing for payments, which have no number yet. */
+  /** Missing only for a payment saved while the numbering update was being deployed. */
   number?: string;
   patientId: string;
   patientName: string;

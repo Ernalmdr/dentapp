@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 import { DocumentSheet, type Block } from "./DocumentSheet";
 import { DentistClosing, Dot, PatientBox, WriteLine, gap, tableBlocks } from "./parts";
 import { A4, A5 } from "./Sheets";
-import { birthText, usePrintPatient, useStaffTitle } from "./use-print-data";
+import { birthText, usePrintPatient, useStaffMember } from "./use-print-data";
 
 interface PrescriptionDocumentProps {
   patient: Patient;
@@ -30,7 +30,7 @@ const PAPERS = [
 export function PrescriptionDocument({ patient, number, date, dentistName, indication, items }: PrescriptionDocumentProps) {
   const [paper, setPaper] = useState(A5);
   const { loading, allergy } = usePrintPatient(patient.id);
-  const title = useStaffTitle(dentistName);
+  const dentist = useStaffMember(dentistName);
   const { settings } = useClinicSettings();
   if (loading) return <PageSkeletonSheet />;
   const phone = settings?.clinic.phone;
@@ -124,7 +124,7 @@ export function PrescriptionDocument({ patient, number, date, dentistName, indic
         patientName={`${patient.firstName} ${patient.lastName}`}
         paper={paper}
         blocks={blocks}
-        closing={<DentistClosing name={dentistName} title={title} />}
+        closing={<DentistClosing name={dentistName} dentist={dentist} />}
       />
     </>
   );

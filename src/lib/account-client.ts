@@ -22,6 +22,7 @@ export interface PatientTreatmentDto {
 
 export interface PaymentDto {
   id: string;
+  number?: string;
   amount: number;
   method: "Nakit" | "Kredi Kartı" | "Havale/EFT";
   dentistId?: string;

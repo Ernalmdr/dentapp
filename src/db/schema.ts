@@ -35,6 +35,9 @@ export const user = pgTable("user", {
   title: text("title").notNull().default("Diş Hekimi"),
   specialty: text("specialty"),
   phone: text("phone"),
+  // Printed under the dentist's signature (reçete, istirahat raporu, klinik kartı).
+  diplomaNo: text("diploma_no"),
+  registrationNo: text("registration_no"),
   // Clinic name typed at sign-up; the clinic is opened once the e-mail is verified, then this is cleared.
   pendingClinicName: text("pending_clinic_name"),
   // Better Auth twoFactor plugin; required for every account except the shared demo.
@@ -368,6 +371,8 @@ export const payments = pgTable(
     patientId: uuid("patient_id")
       .notNull()
       .references(() => patients.id, { onDelete: "cascade" }),
+    // Receipt number (TM-2026-0001). Nullable: the previous app version may still insert rows while a deploy runs.
+    number: text("number"),
     amountKurus: integer("amount_kurus").notNull(),
     method: paymentMethodEnum("method").notNull(),
     dentistId: text("dentist_id").references(() => user.id, { onDelete: "set null" }),
@@ -376,7 +381,10 @@ export const payments = pgTable(
     createdBy: text("created_by").references(() => user.id, { onDelete: "set null" }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [index("payments_patient_idx").on(t.clinicId, t.patientId)],
+  (t) => [
+    index("payments_patient_idx").on(t.clinicId, t.patientId),
+    uniqueIndex("payments_clinic_number_idx").on(t.clinicId, t.number),
+  ],
 );
 
 // Payment plan (taksit planı) of a patient, made by hand or from a contract. One active plan per
@@ -588,6 +596,7 @@ export const stockItems = pgTable(
     shelfLocation: text("shelf_location"),
     expiryDate: date("expiry_date"),
     altBarcode: text("alt_barcode"),
+    lotNo: text("lot_no"),
     notes: text("notes"),
     unitConversions: jsonb("unit_conversions").$type<UnitConversion[]>(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),

@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { TriangleAlert } from "lucide-react";
+import type { AuthUser } from "@/lib/auth-data";
 import { cn } from "@/lib/utils";
 import type { Block } from "./DocumentSheet";
 
@@ -127,15 +128,15 @@ export function StampClosing({ role, name, lines }: { role: string; name: string
   );
 }
 
-/** Dentist signature. Diploma and registration numbers are not in the records yet, so they are written by hand. */
-export const DentistClosing = ({ name, title = "Diş Hekimi" }: { name: string; title?: string }) => (
+/** Dentist signature. A diploma or registration number missing from the profile is left blank to write by hand. */
+export const DentistClosing = ({ name, dentist }: { name: string; dentist?: AuthUser }) => (
   <StampClosing
     role="Hekim"
     name={name}
     lines={[
-      title,
+      dentist?.title || "Diş Hekimi",
       <>
-        Diploma No: <WriteLine /> <Dot /> Tescil No: <WriteLine />
+        Diploma No: {dentist?.diplomaNo || <WriteLine />} <Dot /> Tescil No: {dentist?.registrationNo || <WriteLine />}
       </>,
     ]}
   />

@@ -40,6 +40,7 @@ export interface StockItem {
   shelfLocation: string;
   expiryDate?: string;
   altBarcode?: string;
+  lotNo?: string;
   notes?: string;
   unitConversions?: UnitConversion[];
 }

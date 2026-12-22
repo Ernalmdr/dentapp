@@ -169,6 +169,13 @@
       "when": 1797910160925,
       "tag": "0023_anamnesis_answers",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1797996983043,
+      "tag": "0024_receipt_numbers_staff_numbers_lot",
+      "breakpoints": true
     }
   ]
 }

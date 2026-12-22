@@ -15,6 +15,8 @@ export const GET = withClinic(null, async (_req, { clinicId }) => {
       title: schema.user.title,
       specialty: schema.user.specialty,
       phone: schema.user.phone,
+      diplomaNo: schema.user.diplomaNo,
+      registrationNo: schema.user.registrationNo,
       role: schema.member.role,
       isDentist: schema.member.isDentist,
       clinicName: schema.organization.name,

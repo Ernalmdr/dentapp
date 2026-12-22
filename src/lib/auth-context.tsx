@@ -124,6 +124,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       title: updated.title,
       specialty: updated.specialty,
       phone: updated.phone,
+      diplomaNo: updated.diplomaNo,
+      registrationNo: updated.registrationNo,
     });
     if (error) return { ok: false, error: authErrorText(error, "Profil güncellenemedi.") };
 

@@ -53,6 +53,7 @@ function ReceiptCopy({ patient, payment, balance, isLatest, copy }: ReceiptDocum
       <DocumentHeader
         title="Tahsilat Makbuzu"
         subtitle={<span className="inline-block rounded-md border border-text-primary px-2 py-0.5 font-bold text-text-primary">{copy.toLocaleUpperCase("tr-TR")}</span>}
+        number={payment.number}
         date={[toTrDate(payment.paidAt), time].filter(Boolean).join(" | ")}
         dateLabel="Tahsilat Tarihi"
       />

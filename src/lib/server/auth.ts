@@ -172,6 +172,8 @@ export const auth = betterAuth({
       title: { type: "string", required: false, defaultValue: "Diş Hekimi" },
       specialty: { type: "string", required: false },
       phone: { type: "string", required: false },
+      diplomaNo: { type: "string", required: false },
+      registrationNo: { type: "string", required: false },
       pendingClinicName: { type: "string", required: false, returned: false },
     },
   },
