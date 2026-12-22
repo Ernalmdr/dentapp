@@ -12,9 +12,10 @@ import { cn } from "@/lib/utils";
 const button =
   "flex h-12 w-full items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold transition-colors cursor-pointer disabled:cursor-not-allowed";
 
+const primary = cn(button, "bg-green-800 text-white dark:bg-green-100 dark:text-green-900");
 export const authPrimaryButton = cn(
-  button,
-  "bg-green-800 text-white hover:bg-green-700 disabled:bg-green-300 dark:bg-green-100 dark:text-green-900 dark:hover:bg-green-200 dark:disabled:bg-green-600 dark:disabled:text-text-secondary",
+  primary,
+  "hover:bg-green-700 disabled:bg-green-300 dark:hover:bg-green-200 dark:disabled:bg-green-600 dark:disabled:text-text-secondary",
 );
 export const authSecondaryButton = cn(
   button,
@@ -28,7 +29,7 @@ const inputClass =
 /** Submit button that shows a spinner and `busyLabel` while the request runs. */
 export function AuthSubmit({ busy, busyLabel, disabled, children }: { busy: boolean; busyLabel: string; disabled?: boolean; children: React.ReactNode }) {
   return (
-    <button type="submit" disabled={busy || disabled} className={cn(authPrimaryButton, busy && "disabled:bg-green-800 disabled:opacity-75 dark:disabled:bg-green-100 dark:disabled:text-green-900")}>
+    <button type="submit" disabled={busy || disabled} className={busy ? cn(primary, "opacity-75") : authPrimaryButton}>
       {busy ? (
         <>
           <LoaderCircle className="h-4 w-4 animate-spin" /> {busyLabel}

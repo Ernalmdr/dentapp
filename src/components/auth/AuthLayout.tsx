@@ -6,7 +6,8 @@ import { cn } from "@/lib/utils";
 export interface AuthPanel {
   title: string;
   text: string;
-  eyebrow?: string;
+  /** Small line under the title. */
+  topic?: string;
 }
 
 function Brand({ className }: { className?: string }) {
@@ -28,12 +29,12 @@ function Brand({ className }: { className?: string }) {
 export function AuthLayout({ panel, children }: { panel: AuthPanel; children: React.ReactNode }) {
   return (
     <div className="flex min-h-screen w-full bg-neutral-bg">
-      <aside className="relative hidden w-[46%] shrink-0 flex-col justify-between bg-sidebar-img-dark bg-[radial-gradient(ellipse_at_72%_24%,var(--sidebar-img-hl)_0%,var(--sidebar-img-wave)_38%,transparent_78%)] p-14 text-white lg:flex print:hidden">
-        <div className="absolute inset-0 bg-gradient-to-t from-sidebar-img-dark via-sidebar-img-dark/60 to-transparent" aria-hidden="true" />
+      <aside className="relative hidden w-[46%] shrink-0 flex-col justify-between bg-sidebar-img-dark bg-[radial-gradient(ellipse_at_72%_26%,var(--sidebar-img-hl)_0%,var(--sidebar-img-wave)_45%,transparent_92%)] p-14 text-white lg:flex print:hidden">
+        <div className="absolute inset-0 bg-gradient-to-t from-sidebar-img-dark via-sidebar-img-dark/40 to-transparent" aria-hidden="true" />
         <Brand className="relative" />
         <div className="relative max-w-lg space-y-3">
-          <p className="text-xs font-semibold text-sidebar-img-hl">{panel.eyebrow ?? "Hesap Güvenliği"}</p>
           <p className="whitespace-pre-line font-serif text-4xl leading-[1.1] xl:text-[44px]">{panel.title}</p>
+          <p className="text-xs font-semibold text-sidebar-img-hl">{panel.topic ?? "Hesap Güvenliği"}</p>
           <p className="text-sm leading-6 text-sidebar-text">{panel.text}</p>
         </div>
       </aside>

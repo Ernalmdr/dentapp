@@ -8,7 +8,7 @@ import { IDLE_WARNING_MS, formatCountdown } from "@/lib/idle-logout";
 const RADIUS = 42;
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 
-/** Countdown shown in the last minute before the inactivity sign-out. */
+/** Countdown shown in the last minute before the inactivity sign-out. On phones it sits at the bottom edge. */
 export function IdleWarningModal({ secondsLeft, onStay, onSignOut }: { secondsLeft: number; onStay: () => void; onSignOut: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [leaving, setLeaving] = useState(false);
@@ -28,9 +28,9 @@ export function IdleWarningModal({ secondsLeft, onStay, onSignOut }: { secondsLe
         e.preventDefault();
         if (!leaving) onStay();
       }}
-      className="m-auto w-[calc(100%-2rem)] max-w-lg rounded-2xl border border-neutral-border bg-neutral-surface p-6 text-text-primary shadow-2xl backdrop:bg-black/50 backdrop:backdrop-blur-xs sm:p-7"
+      className="mx-auto mb-0 mt-auto w-full max-w-lg rounded-t-2xl border border-neutral-border bg-neutral-surface p-5 text-text-primary shadow-2xl backdrop:bg-black/50 backdrop:backdrop-blur-xs sm:my-auto sm:rounded-2xl sm:p-7"
     >
-      <div className="flex flex-col items-center gap-5 text-center sm:flex-row sm:items-start sm:gap-6 sm:text-left">
+      <div className="flex items-start gap-4 sm:gap-6">
         <div className="relative h-24 w-24 shrink-0">
           <svg viewBox="0 0 96 96" className="-rotate-90" fill="none" strokeWidth="7" aria-hidden="true">
             <circle cx="48" cy="48" r={RADIUS} className="stroke-neutral-border" />

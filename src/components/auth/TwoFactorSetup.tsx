@@ -3,7 +3,7 @@
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowRight, Check, Copy, Download, KeyRound, Lock, Mail, Printer, ShieldCheck, Smartphone, TriangleAlert, type LucideIcon } from "lucide-react";
+import { ArrowRight, Check, Copy, Download, ExternalLink, KeyRound, Lock, Mail, Printer, QrCode, ShieldCheck, Smartphone, TriangleAlert, type LucideIcon } from "lucide-react";
 import { renderSVG } from "uqr";
 import { authClient, authErrorText, onRateLimited } from "@/lib/auth-client";
 import { useAuth } from "@/lib/auth-context";
@@ -31,6 +31,9 @@ type Enrollment = { totpURI: string; backupCodes: string[] };
 type Method = "app" | "email";
 /** Screens in order. The e-mail method has no password, QR or backup code screen. */
 type Step = "intro" | "method" | "password" | "scan" | "code" | "backup" | "done";
+
+/** `device`: the QR code, or on phones (which cannot scan their own screen) a link to the app and the key. */
+type ScanView = "device" | "qr" | "key";
 
 const STEPS: Record<Method, string[]> = { app: ["Yöntem", "Doğrulama", "Yedek Kodlar"], email: ["Yöntem", "Doğrulama"] };
 const RESEND_WAIT_SECONDS = 60;
@@ -63,7 +66,7 @@ export function TwoFactorSetup({ emailAvailable }: { emailAvailable: boolean }) 
   const [method, setMethod] = useState<Method>("app");
   const [password, setPassword] = useState("");
   const [enrollment, setEnrollment] = useState<Enrollment | null>(null);
-  const [manualKey, setManualKey] = useState(false);
+  const [scanView, setScanView] = useState<ScanView>("device");
   const [copied, setCopied] = useState(false);
   const [saved, setSaved] = useState(false);
   const [code, setCode] = useState("");
@@ -145,9 +148,11 @@ export function TwoFactorSetup({ emailAvailable }: { emailAvailable: boolean }) 
   const steps = (current: number) => <AuthSteps steps={STEPS[method]} current={current} />;
   const errorNotice = error && <AuthNotice tone="danger">{error}</AuthNotice>;
   const backTo = (to: Step) => (
-    <button type="button" onClick={() => goTo(to)} className={cn(authSecondaryButton, "w-auto shrink-0 px-5")}>
-      Geri
-    </button>
+    <div className="w-24 shrink-0">
+      <button type="button" onClick={() => goTo(to)} className={authSecondaryButton}>
+        Geri
+      </button>
+    </div>
   );
 
   const screens: Record<Step, () => React.ReactNode> = {
@@ -245,67 +250,35 @@ export function TwoFactorSetup({ emailAvailable }: { emailAvailable: boolean }) 
       </form>
     ),
 
-    scan: () => (
-      <>
-        {steps(1)}
-        {manualKey ? (
-          <>
-            <AuthHeading title="Anahtarı Elle Girin">
-              Doğrulayıcı uygulamada &quot;Kurulum anahtarı gir&quot; seçeneğini açın ve aşağıdaki bilgileri girin.
-            </AuthHeading>
-            <div className="space-y-4">
-              <div className="rounded-xl border border-neutral-border bg-neutral-surface p-4">
-                <p className="text-xs font-medium text-text-secondary">Kurulum Anahtarı</p>
-                <p className="my-3 break-words text-base text-text-primary">{secretOf(enrollment!.totpURI)}</p>
-                <button
-                  type="button"
-                  onClick={() => copy(secretOf(enrollment!.totpURI).replace(/ /g, ""))}
-                  className="inline-flex h-10 items-center gap-2 rounded-lg bg-status-success-bg px-3.5 text-xs font-semibold text-status-success-text cursor-pointer"
-                >
-                  {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-                  {copied ? "Kopyalandı" : "Kopyala"}
-                </button>
-              </div>
-              <AuthDetails
-                rows={[
-                  ["Hesap Adı", `DentaSphere (${email})`],
-                  ["Anahtar Türü", "Zamana Dayalı"],
-                ]}
-              />
-            </div>
-          </>
-        ) : (
-          <>
-            <AuthHeading title="Karekodu Okutun">Doğrulayıcı uygulamanızla aşağıdaki karekodu okutarak DentaSphere hesabınızı ekleyin.</AuthHeading>
-            <div className="flex flex-col items-center gap-5 sm:flex-row sm:items-start">
-              {/* eslint-disable-next-line @next/next/no-img-element -- generated data URL, nothing to optimize */}
-              {qr && <img src={qr} alt="İki adımlı doğrulama karekodu" className="h-48 w-48 shrink-0 rounded-2xl border border-neutral-border bg-white p-1.5" />}
-              <ol className="space-y-3 text-xs leading-5 text-text-body">
-                {SCAN_STEPS.map((text, i) => (
-                  <li key={text} className="flex items-start gap-3">
-                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-neutral-soft text-[11px] font-semibold text-text-primary">
-                      {i + 1}
-                    </span>
-                    {text}
-                  </li>
-                ))}
-              </ol>
-            </div>
-          </>
-        )}
-        <p className="my-5 text-xs text-text-secondary">
-          {manualKey ? "Karekoda geri dönmek için " : "Karekodu okutamıyor musunuz? "}
+    scan: () => {
+      const secret = secretOf(enrollment!.totpURI);
+      const keyCard = (copyLabel: string) => (
+        <div className="rounded-xl border border-neutral-border bg-neutral-surface p-4">
+          <p className="text-xs font-medium text-text-secondary">Kurulum Anahtarı</p>
+          <p className="my-3 break-words text-base text-text-primary">{secret}</p>
           <button
             type="button"
-            onClick={() => {
-              setManualKey(!manualKey);
-              setCopied(false);
-            }}
-            className={authLink}
+            onClick={() => copy(secret.replace(/ /g, ""))}
+            className="inline-flex h-10 items-center gap-2 rounded-lg bg-status-success-bg px-3.5 text-xs font-semibold text-status-success-text cursor-pointer"
           >
-            {manualKey ? "Karekodu Göster" : "Anahtarı Elle Girin"}
+            {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+            {copied ? "Kopyalandı" : copyLabel}
           </button>
-        </p>
+        </div>
+      );
+      const show = (view: ScanView, label: string) => (
+        <button
+          type="button"
+          onClick={() => {
+            setScanView(view);
+            setCopied(false);
+          }}
+          className={authLink}
+        >
+          {label}
+        </button>
+      );
+      const navigation = (continueClass: string) => (
         <div className="flex gap-3">
           {backTo(emailAvailable ? "method" : "intro")}
           <button
@@ -314,13 +287,71 @@ export function TwoFactorSetup({ emailAvailable }: { emailAvailable: boolean }) 
               setCode("");
               goTo("code");
             }}
-            className={authPrimaryButton}
+            className={continueClass}
           >
             Devam Et
           </button>
         </div>
-      </>
-    ),
+      );
+      return (
+        <>
+          {steps(1)}
+          {scanView === "device" && (
+            <div className="space-y-5 sm:hidden">
+              <AuthHeading title="Doğrulayıcıyı Bağlayın">
+                Bu telefondaki doğrulayıcı uygulamayı tek dokunuşla açın ya da kurulum anahtarını kopyalayıp uygulamaya yapıştırın.
+              </AuthHeading>
+              <a href={enrollment!.totpURI} className={authPrimaryButton}>
+                <ExternalLink className="h-4 w-4" /> Uygulamada Aç
+              </a>
+              {keyCard("Anahtarı Kopyala")}
+              <AuthNotice tone="info" icon={QrCode}>
+                Karekodu başka bir cihazdan okutmak isterseniz {show("qr", "Karekodu Göster")}.
+              </AuthNotice>
+              {navigation(authSecondaryButton)}
+            </div>
+          )}
+          {scanView === "key" ? (
+            <>
+              <AuthHeading title="Anahtarı Elle Girin">
+                Doğrulayıcı uygulamada &quot;Kurulum anahtarı gir&quot; seçeneğini açın ve aşağıdaki bilgileri girin.
+              </AuthHeading>
+              <div className="space-y-4">
+                {keyCard("Kopyala")}
+                <AuthDetails
+                  rows={[
+                    ["Hesap Adı", `DentaSphere (${email})`],
+                    ["Anahtar Türü", "Zamana Dayalı"],
+                  ]}
+                />
+              </div>
+              <p className="my-5 text-xs text-text-secondary">Karekoda geri dönmek için {show("qr", "Karekodu Göster")}</p>
+              {navigation(authPrimaryButton)}
+            </>
+          ) : (
+            <div className={scanView === "device" ? "hidden sm:block" : undefined}>
+              <AuthHeading title="Karekodu Okutun">Doğrulayıcı uygulamanızla aşağıdaki karekodu okutarak DentaSphere hesabınızı ekleyin.</AuthHeading>
+              <div className="flex flex-col items-center gap-5 sm:flex-row sm:items-start">
+                {/* eslint-disable-next-line @next/next/no-img-element -- generated data URL, nothing to optimize */}
+                {qr && <img src={qr} alt="İki adımlı doğrulama karekodu" className="h-48 w-48 shrink-0 rounded-2xl border border-neutral-border bg-white p-1.5" />}
+                <ol className="space-y-3 text-xs leading-5 text-text-body">
+                  {SCAN_STEPS.map((text, i) => (
+                    <li key={text} className="flex items-start gap-3">
+                      <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-neutral-soft text-[11px] font-semibold text-text-primary">
+                        {i + 1}
+                      </span>
+                      {text}
+                    </li>
+                  ))}
+                </ol>
+              </div>
+              <p className="my-5 text-xs text-text-secondary">Karekodu okutamıyor musunuz? {show("key", "Anahtarı Elle Girin")}</p>
+              {navigation(authPrimaryButton)}
+            </div>
+          )}
+        </>
+      );
+    },
 
     code: () => (
       <form onSubmit={confirm}>
@@ -393,7 +424,7 @@ export function TwoFactorSetup({ emailAvailable }: { emailAvailable: boolean }) 
             </AuthNotice>
             <ol className="grid grid-cols-2 gap-2 rounded-xl border border-neutral-border bg-neutral-surface p-3">
               {codes.map((c, i) => (
-                <li key={c} className="flex items-center gap-3 rounded-lg bg-neutral-bg px-3 py-2.5 text-sm text-text-primary">
+                <li key={c} className="flex items-center gap-2 whitespace-nowrap rounded-lg bg-neutral-bg px-2.5 py-2.5 text-sm sm:gap-3 sm:px-3 text-text-primary">
                   <span className="w-3 text-[10px] text-text-secondary">{i + 1}</span>
                   {c}
                 </li>
@@ -401,7 +432,7 @@ export function TwoFactorSetup({ emailAvailable }: { emailAvailable: boolean }) 
             </ol>
             <div className="flex gap-2 print:hidden">
               {actions.map(({ icon: Icon, label, run }) => (
-                <button key={label} type="button" onClick={run} className={cn(authSecondaryButton, "h-11 px-2 text-xs")}>
+                <button key={label} type="button" onClick={run} className="flex h-11 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-neutral-border bg-neutral-surface text-xs font-semibold text-text-primary transition-colors hover:bg-neutral-soft">
                   <Icon className="h-4 w-4" /> {label}
                 </button>
               ))}

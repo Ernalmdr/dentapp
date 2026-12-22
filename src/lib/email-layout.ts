@@ -38,13 +38,13 @@ export const note = (content: Html | string) =>
   html`<p class="t2" style="margin:0 0 18px;font-size:13px;line-height:1.6;color:#5F665F">${content}</p>`;
 
 export const link = (href: string, label: string) =>
-  html`<a class="link" href="${href}" style="color:#2F5A3D;text-decoration:underline;word-break:break-all">${label}</a>`;
+  html`<a class="link" href="${href}" style="color:#2F5A3D;text-decoration:underline">${label}</a>`;
 
 export const button = (label: string, href: string) =>
   html`<p style="margin:0 0 18px"><a class="btn" href="${href}" style="display:inline-block;background:#1F3327;color:#FFFFFF;text-decoration:none;padding:13px 26px;border-radius:12px;font-size:15px;font-weight:600">${label}</a></p>`;
 
 /** The bare address under a button, for clients that block buttons. */
-export const fallbackLink = (href: string) => note(html`Düğme çalışmıyorsa bu bağlantıyı tarayıcınıza yapıştırın:<br>${link(href, href)}`);
+export const fallbackLink = (href: string) => note(html`Düğme çalışmıyorsa bu bağlantıyı tarayıcınıza yapıştırın:<br><span style="word-break:break-all">${link(href, href)}</span>`);
 
 export const badge = (label: string) =>
   html`<p style="margin:0 0 12px"><span class="warn" style="display:inline-block;background:#F3EADB;color:#7A5320;border-radius:999px;padding:4px 12px;font-size:12px;font-weight:600">${label}</span></p>`;

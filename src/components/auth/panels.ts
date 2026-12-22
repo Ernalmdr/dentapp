@@ -23,19 +23,19 @@ export const ACCOUNT_PANEL: AuthPanel = {
 };
 
 export const TEAM_PANEL: AuthPanel = {
-  eyebrow: "Klinik Ekibi",
+  topic: "Klinik Ekibi",
   title: "Ekibinize\ngüvenle katılın.",
   text: "Klinik sahibi ekibe kimin katılacağını ve hangi bölümleri göreceğini rolüne göre belirler.",
 };
 
 export const CLINIC_PANEL: AuthPanel = {
-  eyebrow: "Klinik Hesabı",
+  topic: "Klinik Hesabı",
   title: "Kliniğinizin işleri\ntek bir yerde.",
   text: "Hasta kartı, randevu takvimi, görüntü arşivi, belgeler, finans ve stok tek panelde.",
 };
 
 export const SESSION_PANEL: AuthPanel = {
-  eyebrow: "Oturum Güvenliği",
+  topic: "Oturum Güvenliği",
   title: "Açık kalan ekranda\nhasta verisi görünmez.",
   text: "Uzun süre işlem yapılmadığında oturum otomatik kapanır; resepsiyondaki ekranlar da güvende kalır.",
 };
