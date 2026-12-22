@@ -22,7 +22,10 @@ import {
   Check,
   X,
   FileText,
+  PencilLine,
+  Image as ImageIcon,
 } from "lucide-react";
+import EmptyState from "@/components/ui/EmptyState";
 import { toTrDate } from "@/lib/account-client";
 import { usePatientNotes } from "@/lib/notes-client";
 import { cn } from "@/lib/utils";
@@ -242,7 +245,7 @@ export default function NotGoruntuPage() {
             {/* Add Note Inline Form */}
             {isAddingNote && (
               <div className="mb-4 rounded-xl border border-highlight-price-border bg-highlight-price-bg p-3.5 space-y-2.5">
-                <div className="flex items-center justify-between text-xs font-serif font-bold text-text-primary">
+                <div className="flex items-center justify-between text-xs font-bold text-text-primary">
                   <span>Yeni Klinik Not Ekle</span>
                   <button
                     onClick={() => setIsAddingNote(false)}
@@ -282,7 +285,7 @@ export default function NotGoruntuPage() {
             {/* Edit Note Inline Form */}
             {isEditingNote && (
               <div className="mb-4 rounded-xl border border-neutral-border-strong bg-neutral-white p-3.5 space-y-2.5 shadow-2xs">
-                <div className="flex items-center justify-between text-xs font-serif font-bold text-text-primary">
+                <div className="flex items-center justify-between text-xs font-bold text-text-primary">
                   <span>Notu Düzenle</span>
                   <button
                     onClick={() => setIsEditingNote(false)}
@@ -319,47 +322,58 @@ export default function NotGoruntuPage() {
             )}
 
             {/* Notes Table */}
-            <div className="overflow-x-auto rounded-xl border border-neutral-border bg-neutral-white">
-              <table className="w-full min-w-[760px] text-left text-xs">
-                <thead className="border-b border-neutral-border bg-neutral-track/60 text-text-secondary dark:bg-neutral-track/80">
-                  <tr>
-                    <th className="py-2.5 px-3 w-28 font-semibold">Tarih</th>
-                    <th className="py-2.5 px-3 font-semibold">Klinik Notu</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-neutral-border">
-                  {filteredNotes.map((note) => {
-                    const isSelected = selectedNoteId === note.id;
-                    return (
-                      <tr
-                        key={note.id}
-                        onClick={() => setSelectedNoteId(note.id)}
-                        className={cn(
-                          "cursor-pointer transition-colors",
-                          isSelected
-                            ? "bg-highlight-price-bg text-text-primary"
-                            : "hover:bg-neutral-bg/60 text-text-body dark:hover:bg-neutral-bg/50"
-                        )}
-                      >
-                        <td className="py-3 px-3 font-semibold text-text-primary whitespace-nowrap align-top">
-                          {toTrDate(note.date)}
-                        </td>
-                        <td className="py-3 px-3 leading-relaxed">
-                          {note.content}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                  {filteredNotes.length === 0 && (
+            {filteredNotes.length === 0 ? (
+              notes.length === 0 ? (
+                <EmptyState
+                  icon={PencilLine}
+                  message="Henüz Not Eklenmemiş"
+                  subMessage="Hasta veya tedaviyle ilgili notlarınızı burada tutabilirsiniz."
+                  action={{ label: "Not Ekle", onClick: () => setIsAddingNote(true) }}
+                />
+              ) : (
+                <EmptyState
+                  variant="filter"
+                  message="Eşleşen Kayıt Bulunamadı"
+                  subMessage="Aramanızla eşleşen not yok."
+                  action={{ label: "Aramayı Temizle", onClick: () => setSearchQuery("") }}
+                />
+              )
+            ) : (
+              <div className="overflow-x-auto rounded-xl border border-neutral-border bg-neutral-white">
+                <table className="w-full min-w-[760px] text-left text-xs">
+                  <thead className="border-b border-neutral-border bg-neutral-track/60 text-text-secondary dark:bg-neutral-track/80">
                     <tr>
-                      <td colSpan={2} className="py-8 text-center text-text-secondary">
-                        Aramaya uygun not bulunamadı.
-                      </td>
+                      <th className="py-2.5 px-3 w-28 font-semibold">Tarih</th>
+                      <th className="py-2.5 px-3 font-semibold">Klinik Notu</th>
                     </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+                  <tbody className="divide-y divide-neutral-border">
+                    {filteredNotes.map((note) => {
+                      const isSelected = selectedNoteId === note.id;
+                      return (
+                        <tr
+                          key={note.id}
+                          onClick={() => setSelectedNoteId(note.id)}
+                          className={cn(
+                            "cursor-pointer transition-colors",
+                            isSelected
+                              ? "bg-highlight-price-bg text-text-primary"
+                              : "hover:bg-neutral-bg/60 text-text-body dark:hover:bg-neutral-bg/50"
+                          )}
+                        >
+                          <td className="py-3 px-3 font-semibold text-text-primary whitespace-nowrap align-top">
+                            {toTrDate(note.date)}
+                          </td>
+                          <td className="py-3 px-3 leading-relaxed">
+                            {note.content}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </div>
 
           <div className="pt-3 border-t border-neutral-border text-xs text-text-secondary">
@@ -465,7 +479,7 @@ export default function NotGoruntuPage() {
                     <ChevronLeft className="h-3.5 w-3.5" />
                   </button>
 
-                  <span className="text-xs font-mono font-bold text-text-primary px-1">
+                  <span className="text-xs tabular-nums font-bold text-text-primary px-1">
                     {images.length > 0 ? `${imageIndex + 1} / ${images.length}` : "0 / 0"}
                   </span>
 
@@ -482,95 +496,101 @@ export default function NotGoruntuPage() {
             </div>
 
             {/* Main Image Viewer Canvas */}
-            <div className="mt-4 relative overflow-hidden rounded-xl border border-neutral-border bg-green-900 min-h-[360px] flex items-center justify-center p-4">
-              {!current && (
-                <p className="text-xs text-text-placeholder">Bu hastaya ait görüntü yok. Görüntü Yükle ile ekleyebilirsiniz.</p>
-              )}
-
-              {current && viewMode === "single" && (
-                <div
-                  className="relative transition-transform duration-200"
-                  style={{ transform: `scale(${zoomLevel})` }}
-                >
-                  <img
-                    src={current.src}
-                    alt={`${current.type} ${toTrDate(current.takenAt)}`}
-                    className="max-h-[340px] w-auto rounded-lg object-contain select-none shadow-md"
-                  />
-
-                  {/* AI Detection Overlays if active */}
-                  {showAiBoxes && (
-                    <>
-                      {/* Detection Box 1: Tooth 11 */}
-                      <div className="absolute top-[35%] left-[45%] w-12 h-16 border-2 border-dashed border-event-yellow-border rounded bg-event-yellow-border/20 pointer-events-none flex flex-col justify-between p-0.5">
-                        <span className="bg-event-yellow-border text-black font-bold text-[9px] px-1 rounded-xs self-start">
-                          11: Kanal İhtiyacı
-                        </span>
-                      </div>
-
-                      {/* Detection Box 2: Tooth 36 */}
-                      <div className="absolute top-[50%] left-[25%] w-14 h-16 border-2 border-dashed border-status-success-dot rounded bg-status-success-dot/20 pointer-events-none flex flex-col justify-between p-0.5">
-                        <span className="bg-status-success-dot text-white font-bold text-[9px] px-1 rounded-xs self-start dark:text-neutral-bg">
-                          36: Başarılı Dolgu
-                        </span>
-                      </div>
-                    </>
-                  )}
-                </div>
-              )}
-
-              {current && viewMode === "compare" && (
-                <div className="grid grid-cols-2 gap-3 w-full">
-                  <div className="flex flex-col items-center">
-                    <span className="text-[11px] font-semibold text-text-placeholder mb-1">
-                      Önceki Film ({toTrDate((images[1] ?? images[0]).takenAt)})
-                    </span>
+            {!current ? (
+              <EmptyState
+                icon={ImageIcon}
+                message="Henüz Görüntü Yüklenmemiş"
+                subMessage="Röntgen ve ağız içi fotoğrafları yükleyerek hasta kaydında saklayın."
+                action={{ label: "Görüntü Yükle", onClick: () => setIsUploadOpen(true) }}
+                className="mt-4 min-h-[360px]"
+              />
+            ) : (
+              <div className="mt-4 relative overflow-hidden rounded-xl border border-neutral-border bg-green-900 min-h-[360px] flex items-center justify-center p-4">
+                {viewMode === "single" && (
+                  <div
+                    className="relative transition-transform duration-200"
+                    style={{ transform: `scale(${zoomLevel})` }}
+                  >
                     <img
-                      src={(images[1] ?? images[0]).src}
-                      alt="Önceki Film"
-                      className="max-h-[280px] rounded-lg object-contain border border-green-600"
+                      src={current.src}
+                      alt={`${current.type} ${toTrDate(current.takenAt)}`}
+                      className="max-h-[340px] w-auto rounded-lg object-contain select-none shadow-md"
                     />
-                  </div>
-                  <div className="flex flex-col items-center">
-                    <span className="text-[11px] font-semibold text-text-placeholder mb-1">Mevcut Film ({toTrDate(images[0].takenAt)})</span>
-                    <img
-                      src={images[0].src}
-                      alt="Mevcut Film"
-                      className="max-h-[280px] rounded-lg object-contain border border-green-600"
-                    />
-                  </div>
-                </div>
-              )}
 
-              {current && viewMode === "grid" && (
-                <div className="grid grid-cols-2 gap-3 w-full max-h-[340px] overflow-y-auto">
-                  {images.map((img, idx) => (
-                    <div
-                      key={img.id}
-                      onClick={() => {
-                        setImageIndex(idx);
-                        setViewMode("single");
-                      }}
-                      className={cn(
-                        "p-1.5 rounded-lg border cursor-pointer transition-all",
-                        imageIndex === idx
-                          ? "border-green-400 bg-green-600/50"
-                          : "border-white/10 hover:border-white/30"
-                      )}
-                    >
-                      <img
-                        src={img.src}
-                        alt={`${img.type} ${toTrDate(img.takenAt)}`}
-                        className="h-28 w-full object-cover rounded"
-                      />
-                      <span className="block mt-1 text-center text-[10px] font-mono text-sidebar-text">
-                        {img.type} · {toTrDate(img.takenAt)}
+                    {/* AI Detection Overlays if active */}
+                    {showAiBoxes && (
+                      <>
+                        {/* Detection Box 1: Tooth 11 */}
+                        <div className="absolute top-[35%] left-[45%] w-12 h-16 border-2 border-dashed border-event-yellow-border rounded bg-event-yellow-border/20 pointer-events-none flex flex-col justify-between p-0.5">
+                          <span className="bg-event-yellow-border text-black font-bold text-[9px] px-1 rounded-xs self-start">
+                            11: Kanal İhtiyacı
+                          </span>
+                        </div>
+
+                        {/* Detection Box 2: Tooth 36 */}
+                        <div className="absolute top-[50%] left-[25%] w-14 h-16 border-2 border-dashed border-status-success-dot rounded bg-status-success-dot/20 pointer-events-none flex flex-col justify-between p-0.5">
+                          <span className="bg-status-success-dot text-white font-bold text-[9px] px-1 rounded-xs self-start dark:text-neutral-bg">
+                            36: Başarılı Dolgu
+                          </span>
+                        </div>
+                      </>
+                    )}
+                  </div>
+                )}
+
+                {viewMode === "compare" && (
+                  <div className="grid grid-cols-2 gap-3 w-full">
+                    <div className="flex flex-col items-center">
+                      <span className="text-[11px] font-semibold text-text-placeholder mb-1">
+                        Önceki Film ({toTrDate((images[1] ?? images[0]).takenAt)})
                       </span>
+                      <img
+                        src={(images[1] ?? images[0]).src}
+                        alt="Önceki Film"
+                        className="max-h-[280px] rounded-lg object-contain border border-green-600"
+                      />
                     </div>
-                  ))}
-                </div>
-              )}
-            </div>
+                    <div className="flex flex-col items-center">
+                      <span className="text-[11px] font-semibold text-text-placeholder mb-1">Mevcut Film ({toTrDate(images[0].takenAt)})</span>
+                      <img
+                        src={images[0].src}
+                        alt="Mevcut Film"
+                        className="max-h-[280px] rounded-lg object-contain border border-green-600"
+                      />
+                    </div>
+                  </div>
+                )}
+
+                {viewMode === "grid" && (
+                  <div className="grid grid-cols-2 gap-3 w-full max-h-[340px] overflow-y-auto">
+                    {images.map((img, idx) => (
+                      <div
+                        key={img.id}
+                        onClick={() => {
+                          setImageIndex(idx);
+                          setViewMode("single");
+                        }}
+                        className={cn(
+                          "p-1.5 rounded-lg border cursor-pointer transition-all",
+                          imageIndex === idx
+                            ? "border-green-400 bg-green-600/50"
+                            : "border-white/10 hover:border-white/30"
+                        )}
+                      >
+                        <img
+                          src={img.src}
+                          alt={`${img.type} ${toTrDate(img.takenAt)}`}
+                          className="h-28 w-full object-cover rounded"
+                        />
+                        <span className="block mt-1 text-center text-[10px] tabular-nums text-sidebar-text">
+                          {img.type} · {toTrDate(img.takenAt)}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
           </div>
 
           {/* Bottom Actions Bar */}

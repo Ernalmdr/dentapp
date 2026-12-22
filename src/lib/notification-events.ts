@@ -13,18 +13,17 @@ export interface NotificationMessage {
 
 export type AppointmentChange = "created" | "moved" | "cancelled" | "deleted";
 
-const APPOINTMENT_TITLES: Record<AppointmentChange, string> = {
-  created: "Yeni randevu",
-  moved: "Randevu değişti",
-  cancelled: "Randevu iptal edildi",
-  deleted: "Randevu silindi",
+const APPOINTMENT_EVENTS: Record<AppointmentChange, { kind: NotificationKind; title: string }> = {
+  created: { kind: "appointment", title: "Yeni randevu" },
+  moved: { kind: "appointment-moved", title: "Randevu saati değişti" },
+  cancelled: { kind: "appointment-cancelled", title: "Randevu iptal edildi" },
+  deleted: { kind: "appointment-cancelled", title: "Randevu silindi" },
 };
 
 export function appointmentMessage(apt: Pick<CalendarAppointment, "patientName" | "treatment" | "dentist" | "startsAt">, change: AppointmentChange): NotificationMessage {
   const when = apt.startsAt ? formatDateTime(apt.startsAt) : "";
   return {
-    kind: "appointment",
-    title: APPOINTMENT_TITLES[change],
+    ...APPOINTMENT_EVENTS[change],
     body: [apt.patientName, apt.treatment, when, apt.dentist].filter(Boolean).join(" · "),
     link: "/randevular",
   };

@@ -29,7 +29,7 @@ export function ImageUploadModal({ isOpen, onClose, onSave, initialData, patient
               <FileImage className="h-5 w-5" />
             </div>
             <div>
-              <h2 className="text-sm font-serif font-bold text-text-primary">
+              <h2 className="text-sm font-bold text-text-primary">
                 {isEditing ? "Röntgen Kaydını Düzenle" : "Yeni Röntgen & Görüntü Yükle"}
               </h2>
               <p className="text-xs text-text-secondary">JPEG, PNG veya WebP formatında klinik radyoloji arşivi</p>

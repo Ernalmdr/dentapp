@@ -353,7 +353,7 @@ export default function SchematicOdontogram({
       <div className="flex flex-wrap items-center justify-between gap-2.5 pb-2 border-b border-neutral-border">
         <div className="flex items-center gap-1.5">
           <Stethoscope className="w-4 h-4 text-green-800 dark:text-status-success-text" />
-          <span className="text-xs font-serif font-bold text-text-primary uppercase tracking-wider">
+          <span className="text-xs font-bold text-text-primary uppercase tracking-wider">
             Şematik Klinik Blok Odontogramı
           </span>
           <span className="text-[11px] text-text-secondary">
@@ -397,7 +397,7 @@ export default function SchematicOdontogram({
       {activeToothData && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-highlight-price-border bg-highlight-price-bg p-3 text-xs">
           <div className="flex items-center gap-3">
-            <span className="inline-flex items-center gap-1.5 rounded-md bg-green-800 px-2.5 py-1 font-mono font-bold text-white shadow-2xs dark:bg-green-500">
+            <span className="inline-flex items-center gap-1.5 rounded-md bg-green-800 px-2.5 py-1 tabular-nums font-bold text-white shadow-2xs dark:bg-green-500">
               #{activeToothData.toothNo}
             </span>
             <div className="flex flex-col">
@@ -440,7 +440,7 @@ export default function SchematicOdontogram({
                       </p>
                     </div>
                   </div>
-                  <span className="text-[10px] font-mono text-text-secondary">
+                  <span className="text-[10px] tabular-nums text-text-secondary">
                     {quadrant.teeth.length} Diş
                   </span>
                 </div>
@@ -476,7 +476,7 @@ export default function SchematicOdontogram({
                         <div className="flex items-center justify-between gap-1 mb-1.5">
                           <span
                             className={cn(
-                              "font-mono text-sm font-bold transition-colors",
+                              "tabular-nums text-sm font-bold transition-colors",
                               isSelected
                                 ? "text-green-800 dark:text-status-success-text"
                                 : "text-text-primary group-hover:text-green-800 dark:group-hover:text-status-success-text"

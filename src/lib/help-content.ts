@@ -1,0 +1,101 @@
+// Content of the "Yardım ve Yenilikler" page. Add an entry to UPDATES (newest first) when a change users will notice goes live.
+
+export type UpdateType = "Yeni" | "İyileştirme" | "Düzeltme";
+
+export interface Update {
+  type: UpdateType;
+  title: string;
+  description: string;
+  href?: string;
+}
+
+export interface UpdateGroup {
+  /** ISO date the changes went live. */
+  date: string;
+  items: Update[];
+}
+
+export const UPDATES: UpdateGroup[] = [
+  {
+    date: "2026-12-22",
+    items: [
+      {
+        type: "İyileştirme",
+        title: "Ana Sayfa ve Bildirimler Yenilendi",
+        description: "Bildirimler türüne göre renklendi ve güne göre gruplandı. Hatırlatmalar satırında neyin görüneceğini Ayarlar'dan seçebilirsiniz.",
+        href: "/ayarlar?tab=bildirimler",
+      },
+      {
+        type: "Yeni",
+        title: "Ödeme Planı ve Vade Takibi",
+        description: "Hastaya taksitli ödeme planı açabilir, vadesi geçen taksitleri Gider sayfasında görebilirsiniz.",
+        href: "/finans",
+      },
+      {
+        type: "Yeni",
+        title: "Diş Bulgusu Kaydı",
+        description: "Hasta kartının Oral sekmesinde işaretlenen bulgular tarih ve hekimle saklanır, geçmişi silinmez.",
+      },
+      {
+        type: "İyileştirme",
+        title: "Hekim Seçimi",
+        description: "Randevudaki hekim artık ekip üyesine bağlı. Kimlerin hekim listesinde görüneceğini Kullanıcılar bölümünden belirleyebilirsiniz.",
+      },
+      {
+        type: "İyileştirme",
+        title: "Randevu ve Fatura Ayarları",
+        description: "Takvim saatleri, randevu türleri, ödeme yöntemleri ve varsayılan KDV Ayarlar'daki seçimlerinize göre çalışır.",
+        href: "/ayarlar",
+      },
+    ],
+  },
+  {
+    date: "2026-12-10",
+    items: [
+      {
+        type: "Yeni",
+        title: "KVKK Araçları",
+        description: "Hasta izinleri kaydedilir; hasta verisi istek üzerine dışa aktarılabilir. Yazdırılan belgelerde kimlik ve telefon bilgisi maskelenir.",
+      },
+      {
+        type: "Yeni",
+        title: "İki Adımlı Doğrulama ve Erişim Kaydı",
+        description: "Girişler ikinci bir adımla korunur, hasta kayıtlarına yapılan erişimler kayıt altına alınır.",
+      },
+    ],
+  },
+];
+
+export interface Shortcut {
+  keys: string[];
+  label: string;
+}
+
+export const SHORTCUTS: Shortcut[] = [
+  { keys: ["Ctrl / ⌘", "K"], label: "Aramayı açar" },
+  { keys: ["Ctrl / ⌘", "B"], label: "Yan menüyü daraltır veya genişletir" },
+];
+
+export interface Faq {
+  question: string;
+  answer: string;
+}
+
+export const FAQS: Faq[] = [
+  {
+    question: "Ekibime yeni birini nasıl eklerim?",
+    answer: "Ayarlar içindeki Kullanıcılar bölümünden davet gönderebilirsiniz. Davet edilen kişinin rolü, hangi bölümleri göreceğini belirler.",
+  },
+  {
+    question: "Hatırlatmalar satırındaki uyarıları nasıl kapatırım?",
+    answer: "Ayarlar içindeki Bildirimler bölümünde, Ana Sayfa Hatırlatmaları kartından istemediğiniz uyarıları kapatabilirsiniz. Seçim tüm klinik için geçerlidir.",
+  },
+  {
+    question: "Bildirimleri yanlışlıkla okundu saydım, geri alabilir miyim?",
+    answer: "Evet. Tümünü Okundu Say düğmesine bastıktan sonra bildirim menüsünde çıkan Geri Al düğmesini kullanabilirsiniz.",
+  },
+  {
+    question: "Bazı menüleri neden göremiyorum?",
+    answer: "Görebildiğiniz bölümler klinikteki rolünüze bağlıdır. Rolünüzü klinik sahibi veya yönetici değiştirebilir.",
+  },
+];

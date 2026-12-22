@@ -109,13 +109,24 @@ export async function listNotifications(clinicId: string, userId: string): Promi
   };
 }
 
-/** Marks the given notifications (or all of them) as read for this member. */
-export async function markNotificationsRead(clinicId: string, userId: string, ids?: string[]): Promise<void> {
-  if (ids && ids.length === 0) return;
-  await db
+/** Marks the given notifications (or all of them) as read for this member; returns the ones that changed, so it can be undone. */
+export async function markNotificationsRead(clinicId: string, userId: string, ids?: string[]): Promise<string[]> {
+  if (ids && ids.length === 0) return [];
+  const rows = await db
     .update(n)
     .set({ readAt: new Date() })
-    .where(and(eq(n.clinicId, clinicId), eq(n.userId, userId), isNull(n.readAt), ids ? inArray(n.id, ids) : undefined));
+    .where(and(eq(n.clinicId, clinicId), eq(n.userId, userId), isNull(n.readAt), ids ? inArray(n.id, ids) : undefined))
+    .returning({ id: n.id });
+  return rows.map((r) => r.id);
+}
+
+/** "Geri Al" after marking as read. */
+export async function markNotificationsUnread(clinicId: string, userId: string, ids: string[]): Promise<void> {
+  if (ids.length === 0) return;
+  await db
+    .update(n)
+    .set({ readAt: null })
+    .where(and(eq(n.clinicId, clinicId), eq(n.userId, userId), inArray(n.id, ids)));
 }
 
 /** "Temizle": removes this member's notifications only. */

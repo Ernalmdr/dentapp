@@ -1,11 +1,12 @@
 "use client";
 
 import { ReactNode } from "react";
+import Breadcrumbs, { type Crumb } from "./Breadcrumbs";
 
 interface BannerHeaderProps {
   title: string;
   description?: string;
-  breadcrumbs?: { label: string; href?: string }[];
+  breadcrumbs?: Crumb[];
   actions?: ReactNode;
 }
 
@@ -17,26 +18,7 @@ export default function BannerHeader({
 }: BannerHeaderProps) {
   return (
     <div className="relative mb-6 pb-2">
-      {/* Breadcrumbs */}
-      {breadcrumbs && (
-        <div className="relative mb-2 flex flex-wrap items-center gap-2 text-sm text-text-secondary">
-          {breadcrumbs.map((crumb, i) => (
-            <span key={i} className="flex items-center gap-2">
-              {i > 0 && <span className="opacity-60">/</span>}
-              {crumb.href ? (
-                <a
-                  href={crumb.href}
-                  className="font-medium text-green-500 transition-colors hover:underline dark:text-status-success-text"
-                >
-                  {crumb.label}
-                </a>
-              ) : (
-                <span className="font-semibold text-text-primary">{crumb.label}</span>
-              )}
-            </span>
-          ))}
-        </div>
-      )}
+      {breadcrumbs && <Breadcrumbs items={breadcrumbs} />}
 
       {/* Title & Description: tablette (md) sol menü yer kapladığı için yan yana düzen lg'de başlar */}
       <div className="relative flex flex-col lg:flex-row lg:items-center justify-between gap-4">

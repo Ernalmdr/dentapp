@@ -42,6 +42,7 @@ const notifications = z.object({
   quietHoursEnabled: z.boolean(),
   quietStart: time,
   quietEnd: time,
+  reminders: z.object({ today: z.boolean(), approval: z.boolean(), stock: z.boolean(), expense: z.boolean(), receivable: z.boolean() }),
 }) satisfies z.ZodType<NotificationSettings>;
 
 const appointments = z.object({
