@@ -2,6 +2,7 @@
 
 import type { PaymentMethod } from "@/lib/finance";
 import { useBillingSettings } from "@/lib/use-billing-settings";
+import PaymentPlanCard from "@/components/account/PaymentPlanCard";
 import { SHOW_SIMULATIONS } from "@/lib/app-mode";
 import React, { useContext, useState } from "react";
 import { useParams } from "next/navigation";
@@ -692,6 +693,12 @@ export default function PatientHesapPage() {
           )}
         </div>
       </div>
+
+      <PaymentPlanCard
+        patientId={patientId}
+        balance={remainingBalance}
+        paymentsVersion={`${payments.length}-${totalPaid}`}
+      />
 
       {/* ========================================================= */}
       {/* MODALS */}

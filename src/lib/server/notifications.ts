@@ -9,6 +9,8 @@ import { channelsFor, pickRecipients, type NotificationFeed, type NotificationKi
 import { todayRange } from "@/lib/reports";
 import { appUrl, emailEnabled, sendEmail } from "./email";
 import { getClinicSettings } from "./settings";
+import { listOverdue } from "./payment-plans";
+import { formatCurrency } from "@/lib/utils";
 
 const n = schema.notifications;
 
@@ -170,4 +172,33 @@ export async function sendDailySummaries(now: Date = new Date()): Promise<{ clin
     notified++;
   }
   return { clinics: notified, emails };
+}
+
+/**
+ * Daily: tells each clinic's billing team about installments that became overdue yesterday
+ * (one notification per clinic, so an unpaid installment is announced once, not every day).
+ */
+export async function notifyOverdueInstallments(now: Date = new Date()): Promise<{ clinics: number }> {
+  const today = toDayAndTime(now).date;
+  const yesterday = toDayAndTime(new Date(now.getTime() - 24 * 60 * 60 * 1000)).date;
+  const clinicIds = await db.selectDistinct({ id: schema.paymentPlans.clinicId }).from(schema.paymentPlans).where(eq(schema.paymentPlans.status, "Aktif"));
+  let notified = 0;
+  for (const { id } of clinicIds) {
+    const overdue = await listOverdue(id, today, yesterday);
+    if (!overdue.length) continue;
+    const total = overdue.reduce((s, o) => s + o.overdue, 0);
+    const names = overdue.slice(0, 3).map((o) => o.patientName).join(", ") + (overdue.length > 3 ? " ve diğerleri" : "");
+    await notify(
+      id,
+      {
+        kind: "overdue",
+        title: "Vadesi geçen taksit",
+        body: `${names}: toplam ${formatCurrency(total)} ödenmedi.`,
+        link: "/finans",
+      },
+      now,
+    );
+    notified++;
+  }
+  return { clinics: notified };
 }

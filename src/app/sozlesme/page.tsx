@@ -11,6 +11,7 @@ import { toTrDate } from "@/lib/account-client";
 import { amountInputProps, parseAmount } from "@/lib/amount";
 import { CONTRACT_STATUSES, type ContractRecord } from "@/lib/documents";
 import { useContracts } from "@/lib/documents-client";
+import { createPlanFromContract } from "@/lib/payment-plan-client";
 import {
   ScrollText,
   Search,
@@ -37,6 +38,17 @@ import { maskPhone, maskTcNo } from "@/lib/mask";
 export default function SozlesmePage() {
   const { showToast, openPrintPreview, openSmsModal } = useModal();
   const { items: contracts, create, update } = useContracts();
+
+  const handleCreatePlan = async (contract: ContractRecord) => {
+    const installments = `${formatCurrency(contract.downPayment)} TL peşinat ve ${contract.installmentCount} aylık taksit`;
+    if (!window.confirm(`${contract.patientName} için ${installments} ile ödeme planı oluşturulsun mu? İlk taksit bir ay sonra.`)) return;
+    try {
+      await createPlanFromContract(contract.id);
+      showToast(`✓ Ödeme planı oluşturuldu. Hastanın Hesap sayfasında görünür.`, "success");
+    } catch (err) {
+      showToast((err as Error).message, "error");
+    }
+  };
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedType, setSelectedType] = useState<string>("Tümü");
   const [selectedStatus, setSelectedStatus] = useState<string>("Tümü");
@@ -452,6 +464,18 @@ export default function SozlesmePage() {
                           >
                             <Printer className="h-4 w-4" />
                           </button>
+
+                          {/* Payment plan from the contract's total, down payment and installments */}
+                          {contract.status !== "Feshedildi" && contract.totalAmount > contract.downPayment && (
+                            <button
+                              onClick={() => handleCreatePlan(contract)}
+                              className="p-1.5 rounded-lg text-text-secondary hover:text-text-primary hover:bg-neutral-soft transition-colors"
+                              title="Ödeme Planı Oluştur"
+                              aria-label="Ödeme Planı Oluştur"
+                            >
+                              <CreditCard className="h-4 w-4" />
+                            </button>
+                          )}
 
                           {/* Request Digital Signature */}
                           {SHOW_SIMULATIONS && contract.status === "Onay Bekliyor" && (

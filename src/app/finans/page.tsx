@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import BannerHeader from "@/components/layout/BannerHeader";
+import OverduePaymentsCard from "@/components/finance/OverduePaymentsCard";
 import {
   CreditCard,
   Receipt,
@@ -414,6 +415,8 @@ export default function FinansPage() {
           </div>
         }
       />
+
+      <OverduePaymentsCard />
 
       {/* Tabs Navigation */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-neutral-border pb-3">

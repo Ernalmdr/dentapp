@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 const KIND_ICONS: Record<NotificationKind, LucideIcon> = {
   appointment: CalendarClock,
   payment: Wallet,
+  overdue: AlertTriangle,
   stock: AlertTriangle,
   image: ImageIcon,
   summary: CalendarDays,
@@ -97,7 +98,7 @@ export function NotificationsPopover({ items, unreadCount, onMarkRead, onClear }
                     !item.isRead && "bg-neutral-soft/50",
                   )}
                 >
-                  <div className={cn("flex h-8 w-8 shrink-0 items-center justify-center rounded-lg", item.kind === "stock" ? WARNING_BOX : ICON_BOX)}>
+                  <div className={cn("flex h-8 w-8 shrink-0 items-center justify-center rounded-lg", item.kind === "stock" || item.kind === "overdue" ? WARNING_BOX : ICON_BOX)}>
                     <Icon className="h-4 w-4" />
                   </div>
                   <div className="flex-1 min-w-0">
