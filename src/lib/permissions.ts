@@ -1,5 +1,6 @@
 import { createAccessControl } from "better-auth/plugins/access";
 import { defaultStatements, adminAc, ownerAc } from "better-auth/plugins/organization/access";
+import type { AccessSettings } from "./settings-types";
 
 /**
  * Clinic roles and what each may do. Shared by the server (route guards) and
@@ -33,7 +34,8 @@ export const roles = {
   owner: ac.newRole({ ...ownerAc.statements, ...all }),
   // Yönetici: everything except deleting the clinic.
   admin: ac.newRole({ ...adminAc.statements, ...all }),
-  hekim: ac.newRole(grant("patient", "clinical", "appointment", "billing", "prescription", "report")),
+  // Raporlar only if the clinic opens it (see canAccess).
+  hekim: ac.newRole(grant("patient", "clinical", "appointment", "billing", "prescription")),
   asistan: ac.newRole(grant("patient", "clinical", "appointment", "stock")),
   sekreter: ac.newRole(grant("patient", "appointment", "billing")),
 };
@@ -65,10 +67,17 @@ export function isClinicRole(value: string): value is ClinicRole {
   return value in roles;
 }
 
-/** True if any of the member's roles (Better Auth stores them comma-separated) grants the area. */
-export function canAccess(role: string, area: ClinicArea): boolean {
+/**
+ * True if any of the member's roles (Better Auth stores them comma-separated) grants the area,
+ * or the clinic opened it to the role (`access`, set in Ayarlar > Kullanıcılar ve Yetkiler).
+ */
+export function canAccess(role: string, area: ClinicArea, access?: AccessSettings): boolean {
   return role
     .split(",")
     .map((r) => r.trim())
-    .some((r) => isClinicRole(r) && roles[r].authorize({ [area]: ["access"] }).success);
+    .some(
+      (r) =>
+        isClinicRole(r) &&
+        (roles[r].authorize({ [area]: ["access"] }).success || (r === "hekim" && area === "report" && access?.dentistReports === true)),
+    );
 }

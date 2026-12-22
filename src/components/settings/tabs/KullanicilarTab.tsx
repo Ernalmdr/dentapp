@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { Check, Link2, Trash2, UserPlus } from "lucide-react";
-import type { UserMember } from "@/lib/settings-types";
+import type { AccessSettings, UserMember } from "@/lib/settings-types";
 import { useModal } from "@/components/modals/ModalContext";
 import { useAuth } from "@/lib/auth-context";
 import { AREA_LABELS, CLINIC_AREAS, ROLE_LABELS, canAccess, isClinicRole, type ClinicRole } from "@/lib/permissions";
@@ -12,6 +12,7 @@ import { toTrDate } from "@/lib/account-client";
 import {
   SettingsCard,
   SettingsField,
+  SettingsToggleRow,
   settingsInputClass,
   settingsSelectClass,
 } from "@/components/settings/SettingsUI";
@@ -60,7 +61,12 @@ const STATUS_BADGE_MAP: Record<UserMember["status"], string> = {
     "bg-neutral-grid text-text-secondary",
 };
 
-export default function KullanicilarTab() {
+interface KullanicilarTabProps {
+  access: AccessSettings;
+  onAccessChange: (access: AccessSettings) => void;
+}
+
+export default function KullanicilarTab({ access, onAccessChange }: KullanicilarTabProps) {
   const { showToast } = useModal();
   const { user, reloadStaff } = useAuth();
   const { team, invite, changeRole, setDentist, remove, cancelInvite } = useTeam();
@@ -369,7 +375,7 @@ export default function KullanicilarTab() {
                     {AREA_LABELS[area]}
                   </td>
                   {ROLES.map((role) => {
-                    const checked = canAccess(role, area);
+                    const checked = canAccess(role, area, access);
                     return (
                       <td key={role} className="py-3 px-3 text-center">
                         <span
@@ -391,6 +397,14 @@ export default function KullanicilarTab() {
               ))}
             </tbody>
           </table>
+        </div>
+        <div className="mt-2 border-t border-neutral-grid">
+          <SettingsToggleRow
+            title="Hekimler Raporları Görsün"
+            description="Kapalıyken Raporlar sayfasını yalnızca klinik sahibi ve yöneticiler açabilir. Açıkken hekimler tüm kliniğin raporunu görür."
+            checked={access.dentistReports}
+            onChange={(dentistReports) => onAccessChange({ ...access, dentistReports })}
+          />
         </div>
       </SettingsCard>
     </div>

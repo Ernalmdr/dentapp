@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type {
+  AccessSettings,
   AiSupportSettings,
   AllClinicSettings,
   AppointmentSettings,
@@ -17,6 +18,8 @@ import type {
 
 const str = (max = 200) => z.string().max(max);
 const time = z.string().regex(/^\d{2}:\d{2}$/);
+
+const access = z.object({ dentistReports: z.boolean() }) satisfies z.ZodType<AccessSettings>;
 
 const clinic = z.object({
   logoUrl: z.string().max(500_000).nullable(), // data URL of the uploaded logo
@@ -112,7 +115,7 @@ const integrations = z
   .array(z.object({ id: str(50), name: str(), description: str(500), connected: z.boolean(), configSummary: str(500).optional() }))
   .max(50) satisfies z.ZodType<IntegrationItem[]>;
 
-export const CLINIC_SETTINGS_SCHEMAS = { clinic, notifications, appointments, billing, ai, backup, integrations };
+export const CLINIC_SETTINGS_SCHEMAS = { access, clinic, notifications, appointments, billing, ai, backup, integrations };
 
 export type ClinicSettingsKey = keyof typeof CLINIC_SETTINGS_SCHEMAS;
 export type ClinicSettings = Pick<AllClinicSettings, ClinicSettingsKey>;

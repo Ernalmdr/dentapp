@@ -8,7 +8,7 @@ import CollectionsCard from "@/components/reports/CollectionsCard";
 import DentistPerformanceCard from "@/components/reports/DentistPerformanceCard";
 import MonthlyActivityCard from "@/components/reports/MonthlyActivityCard";
 import ReportFilters, { periodLabel, rangeText, type PeriodChoice } from "@/components/reports/ReportFilters";
-import { EmptyRangeNotice, FirstStepsNotice, ReportErrorNotice, ReportSkeleton } from "@/components/reports/ReportStates";
+import { EmptyRangeNotice, FirstStepsNotice, ReportErrorNotice, ReportForbiddenNotice, ReportSkeleton } from "@/components/reports/ReportStates";
 import ReportSummaryCards from "@/components/reports/ReportSummaryCards";
 import TreatmentTypesCard from "@/components/reports/TreatmentTypesCard";
 import { useAuth } from "@/lib/auth-context";
@@ -31,7 +31,7 @@ export default function RaporlarPage() {
 
   const range = !today ? null : period === "custom" ? custom : periodDays(period, today);
   const draftError = period === "custom" && today ? rangeError(draft, today) : null;
-  const { report, error, retry } = useReport(range, dentistId);
+  const { report, error, forbidden, retry } = useReport(range, dentistId);
 
   const changePeriod = (next: PeriodChoice) => {
     // The custom range starts from the dates on screen.
@@ -81,33 +81,39 @@ export default function RaporlarPage() {
         description="Kliniğinizin genel performansı."
         breadcrumbs={[{ label: "Ana Sayfa", href: "/" }, { label: "Raporlar" }]}
         actions={
-          <button
-            type="button"
-            onClick={handleExport}
-            disabled={!report || isEmpty}
-            className="flex cursor-pointer items-center gap-2 rounded-xl border border-neutral-border bg-neutral-surface px-4 py-2.5 text-sm font-semibold text-text-primary transition-colors hover:bg-neutral-soft disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            <Download className="h-4 w-4" />
-            PDF Olarak İndir
-          </button>
+          !forbidden && (
+            <button
+              type="button"
+              onClick={handleExport}
+              disabled={!report || isEmpty}
+              className="flex cursor-pointer items-center gap-2 rounded-xl border border-neutral-border bg-neutral-surface px-4 py-2.5 text-sm font-semibold text-text-primary transition-colors hover:bg-neutral-soft disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              <Download className="h-4 w-4" />
+              PDF Olarak İndir
+            </button>
+          )
         }
       />
 
-      <ReportFilters
-        period={period}
-        onPeriodChange={changePeriod}
-        range={range}
-        draft={draft}
-        onDraftChange={changeDraft}
-        draftError={draftError}
-        today={today}
-        dentistId={dentistId}
-        onDentistChange={setDentistId}
-        disabled={firstSteps !== null}
-      />
+      {!forbidden && (
+        <ReportFilters
+          period={period}
+          onPeriodChange={changePeriod}
+          range={range}
+          draft={draft}
+          onDraftChange={changeDraft}
+          draftError={draftError}
+          today={today}
+          dentistId={dentistId}
+          onDentistChange={setDentistId}
+          disabled={firstSteps !== null}
+        />
+      )}
 
-      {error ? (
-        <ReportErrorNotice message={error} onRetry={retry} />
+      {forbidden ? (
+        <ReportForbiddenNotice />
+      ) : error ? (
+        <ReportErrorNotice message={error.message} onRetry={retry} />
       ) : (
         <>
           <ReportSummaryCards

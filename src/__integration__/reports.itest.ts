@@ -113,6 +113,18 @@ describe("getReport", () => {
   });
 });
 
+describe("report access", () => {
+  it("is off for dentists until their own clinic opens it", async () => {
+    const { canAccess } = await import("@/lib/permissions");
+    const { getClinicSetting, saveClinicSettings } = await import("@/lib/server/settings");
+    const dentistSees = async (clinicId: string) => canAccess("hekim", "report", await getClinicSetting(clinicId, "access"));
+    expect(await dentistSees(CLINIC)).toBe(false);
+    await saveClinicSettings(CLINIC, "access", { dentistReports: true }, ANA);
+    expect(await dentistSees(CLINIC)).toBe(true);
+    expect(await dentistSees(OTHER)).toBe(false);
+  });
+});
+
 describe("parseReportQuery", () => {
   const now = new Date("2026-12-20T09:00:00Z");
   it("defaults to the last 6 months and ends today at the latest", async () => {

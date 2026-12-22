@@ -1,14 +1,28 @@
 import "server-only";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { CLINIC_SETTINGS_KEYS, CLINIC_SETTINGS_SCHEMAS, type ClinicSettings, type ClinicSettingsKey } from "@/lib/settings-schema";
 import { DEFAULT_SETTINGS } from "@/lib/settings-types";
 
 const cs = schema.clinicSettings;
 
+/** A stored tab over its defaults, or the defaults if it is missing or no longer validates. */
+function fromStored<K extends ClinicSettingsKey>(key: K, value: unknown): ClinicSettings[K] {
+  const fallback = DEFAULT_SETTINGS[key] as ClinicSettings[K];
+  if (value === undefined) return fallback;
+  const merged = Array.isArray(fallback) ? value : { ...fallback, ...(value as object) };
+  const parsed = CLINIC_SETTINGS_SCHEMAS[key].safeParse(merged);
+  return parsed.success ? (parsed.data as ClinicSettings[K]) : fallback;
+}
+
+/** One tab, for checks that need nothing else. */
+export async function getClinicSetting<K extends ClinicSettingsKey>(clinicId: string, key: K): Promise<ClinicSettings[K]> {
+  const [row] = await db.select({ value: cs.value }).from(cs).where(and(eq(cs.clinicId, clinicId), eq(cs.key, key)));
+  return fromStored(key, row?.value);
+}
+
 /**
- * All clinic-wide tabs, saved values over defaults. A stored tab that no longer
- * validates (e.g. after a field was added) falls back to defaults for missing fields.
+ * All clinic-wide tabs, saved values over defaults (missing fields get their default).
  * The clinic name always comes from the clinic (organization) record.
  */
 export async function getClinicSettings(clinicId: string): Promise<ClinicSettings> {
@@ -18,14 +32,7 @@ export async function getClinicSettings(clinicId: string): Promise<ClinicSetting
   ]);
   const stored = new Map(rows.map((r) => [r.key, r.value]));
   const result = Object.fromEntries(
-    CLINIC_SETTINGS_KEYS.map((key) => {
-      const fallback = DEFAULT_SETTINGS[key];
-      const value = stored.get(key);
-      if (value === undefined) return [key, fallback];
-      const merged = Array.isArray(fallback) ? value : { ...fallback, ...(value as object) };
-      const parsed = CLINIC_SETTINGS_SCHEMAS[key].safeParse(merged);
-      return [key, parsed.success ? parsed.data : fallback];
-    }),
+    CLINIC_SETTINGS_KEYS.map((key) => [key, fromStored(key, stored.get(key))]),
   ) as ClinicSettings;
   if (org) result.clinic = { ...result.clinic, clinicName: org.name };
   return result;

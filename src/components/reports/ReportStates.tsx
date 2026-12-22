@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import type { LucideIcon } from "lucide-react";
-import { BarChart3, CalendarPlus, CalendarSearch, Check, History, RefreshCw, TriangleAlert, UserPlus } from "lucide-react";
+import { BarChart3, CalendarPlus, CalendarSearch, Check, History, Lock, RefreshCw, TriangleAlert, UserPlus } from "lucide-react";
 import { useModal } from "@/components/modals/ModalContext";
 import { primaryButton, softButton } from "@/components/ui/button-styles";
 import { Skeleton } from "@/components/ui/Skeleton";
@@ -123,6 +123,22 @@ export function ReportErrorNotice({ message, onRetry }: { message: string; onRet
           <RefreshCw className="h-4 w-4" />
           Tekrar Dene
         </button>
+      }
+    />
+  );
+}
+
+/** For roles the clinic has not opened Raporlar to. */
+export function ReportForbiddenNotice() {
+  return (
+    <ReportNotice
+      icon={Lock}
+      title="Raporlara Erişiminiz Yok"
+      text="Bu sayfayı klinik sahibi ve yöneticiler görür. Klinik yöneticiniz hekimlerin erişimini Ayarlar > Kullanıcılar ve Yetkiler bölümünden açabilir."
+      actions={
+        <Link href="/" className={primaryButton}>
+          Ana Sayfaya Dön
+        </Link>
       }
     />
   );

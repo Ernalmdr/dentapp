@@ -241,7 +241,10 @@ function AyarlarContent() {
             />
           )}
           {activeTab === "kullanicilar" && (
-            <KullanicilarTab />
+            <KullanicilarTab
+              access={settings.access}
+              onAccessChange={(val) => updateSettings("access", val)}
+            />
           )}
           {activeTab === "bildirimler" && (
             <BildirimlerTab

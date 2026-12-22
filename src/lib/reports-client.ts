@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { api } from "./api-client";
+import { ApiError, api } from "./api-client";
 import type { DashboardData, DayRange, ReportData, ReportPeriod, SeriesPoint, SeriesRange, TreatmentShare } from "./reports";
 
 /** GET `url` whenever it changes; null until the first response (or after an error). */
@@ -27,7 +27,7 @@ export const useTreatmentDistribution = (period: ReportPeriod) =>
 
 /** The Raporlar report; `range` is null until today's date is known. `report` is null while loading or after an error. */
 export function useReport(range: DayRange | null, dentistId: string) {
-  const [state, setState] = useState<{ url: string; report: ReportData | null; error: string | null } | null>(null);
+  const [state, setState] = useState<{ url: string; report: ReportData | null; error: Error | null } | null>(null);
   const [attempt, setAttempt] = useState(0);
   const params = range && new URLSearchParams({ ...range, ...(dentistId && { dentistId }) });
   const url = params && `/api/reports?${params}`;
@@ -37,7 +37,7 @@ export function useReport(range: DayRange | null, dentistId: string) {
     let live = true;
     api<ReportData>(url)
       .then((report) => live && setState({ url, report, error: null }))
-      .catch((err: Error) => live && setState({ url, report: null, error: err.message }));
+      .catch((err: Error) => live && setState({ url, report: null, error: err }));
     return () => {
       live = false;
     };
@@ -49,5 +49,5 @@ export function useReport(range: DayRange | null, dentistId: string) {
   }, []);
   // A result for other filters is not shown under the new ones.
   const current = state?.url === url ? state : null;
-  return { report: current?.report ?? null, error: current?.error ?? null, retry };
+  return { report: current?.report ?? null, error: current?.error ?? null, forbidden: current?.error instanceof ApiError && current.error.status === 403, retry };
 }

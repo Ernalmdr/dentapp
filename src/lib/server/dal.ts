@@ -4,6 +4,7 @@ import { and, eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { canAccess, type ClinicArea } from "@/lib/permissions";
 import { auth } from "./auth";
+import { getClinicSetting } from "./settings";
 import { needsTwoFactorSetup } from "@/lib/two-factor";
 import { ForbiddenError, TwoFactorRequiredError, UnauthorizedError } from "./errors";
 
@@ -46,7 +47,10 @@ export async function requireMember(requestHeaders?: Headers, area?: ClinicArea)
     .where(and(eq(schema.member.organizationId, clinicId), eq(schema.member.userId, session.user.id)))
     .limit(1);
   if (!membership) throw new ForbiddenError("Bu kliniğin üyesi değilsiniz.");
-  if (area && !canAccess(membership.role, area)) throw new ForbiddenError();
+  // The clinic's own choice is read only when the role alone does not grant the area.
+  if (area && !canAccess(membership.role, area) && !canAccess(membership.role, area, await getClinicSetting(clinicId, "access"))) {
+    throw new ForbiddenError();
+  }
 
   return { user: session.user, clinicId, role: membership.role };
 }
