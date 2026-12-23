@@ -6,6 +6,7 @@ describe("public routes", () => {
     expect(isOpenPage("/sifre-sifirla")).toBe(true);
     expect(isOpenPage("/sifremi-unuttum")).toBe(true);
     expect(isOpenPage("/davet/abc")).toBe(true);
+    expect(isOpenPage("/saglik-formu/abc")).toBe(true);
     expect(isOpenPage("/hastalar")).toBe(false);
   });
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import {
   Check,
   ChevronLeft,
@@ -16,12 +16,15 @@ import {
   Save,
   Scissors,
   SquarePen,
+  Tablet,
   TriangleAlert,
   UserRound,
   WifiOff,
   type LucideIcon,
 } from "lucide-react";
 import { useModal } from "@/components/modals/ModalContext";
+import HealthFormLinkModal from "@/components/anamnesis/HealthFormLinkModal";
+import PatientFormNotice from "@/components/anamnesis/PatientFormNotice";
 import { Divided } from "@/components/anamnesis/RiskBadge";
 import { SectionFields } from "@/components/anamnesis/sections";
 import { primaryButtonSmall, softButtonSmall } from "@/components/ui/button-styles";
@@ -41,6 +44,7 @@ import {
   type SectionKey,
 } from "@/lib/anamnesis";
 import { toDayAndTime } from "@/lib/calendar-week";
+import { mergeHealthForm, type HealthFormMerge } from "@/lib/health-form";
 import { cn } from "@/lib/utils";
 
 const ICONS: Record<SectionKey, LucideIcon> = {
@@ -58,26 +62,35 @@ const dateTime = (iso: string) => `${toTrDate(iso)} ${toDayAndTime(new Date(iso)
 interface AnamnesisFormProps {
   anamnesis: Anamnesis;
   gender: string;
-  onSave: (answers: AnamnesisAnswers) => Promise<Anamnesis>;
+  patientId: string;
+  onSave: (answers: AnamnesisAnswers, reviewedForm: boolean) => Promise<Anamnesis>;
+  onDiscardPatientForm: () => Promise<void>;
+  onReload: () => void;
 }
 
-export default function AnamnesisForm({ anamnesis, gender, onSave }: AnamnesisFormProps) {
+export default function AnamnesisForm({ anamnesis, gender, patientId, onSave, onDiscardPatientForm, onReload }: AnamnesisFormProps) {
   const { showToast } = useModal();
   // Unsaved edits; null while the form shows the saved answers.
   const [draft, setDraft] = useState<AnamnesisAnswers | null>(null);
   const [section, setSection] = useState<SectionKey>("allergies");
   const [saveState, setSaveState] = useState<"idle" | "saving" | "error">("idle");
+  /** The patient's tablet form, once its answers are in the draft. */
+  const [merged, setMerged] = useState<HealthFormMerge | null>(null);
+  const [linkOpen, setLinkOpen] = useState(false);
   const historyRef = useRef<HTMLElement>(null);
 
+  const { patientForm } = anamnesis;
   const answers = draft ?? anamnesis.answers;
-  const isDirty = draft !== null && changedSections(anamnesis.answers, draft).length > 0;
+  // A reviewed patient form is saved even when it changes nothing: it confirms the record.
+  const isDirty = draft !== null && (merged !== null || changedSections(anamnesis.answers, draft).length > 0);
   const critical = criticalItems(answers);
   const { isStale } = anamnesisRisk(anamnesis, gender, new Date());
 
   const save = async (next: AnamnesisAnswers, message: string) => {
     setSaveState("saving");
     try {
-      await onSave(next);
+      await onSave(next, merged !== null);
+      setMerged(null);
       // Keep anything typed while the request was on its way.
       setDraft((current) => (current === next ? null : current));
       setSaveState("idle");
@@ -87,31 +100,75 @@ export default function AnamnesisForm({ anamnesis, gender, onSave }: AnamnesisFo
     }
   };
 
+  const reviewPatientForm = () => {
+    if (!patientForm) return;
+    const result = mergeHealthForm(answers, patientForm.answers);
+    setMerged(result);
+    setDraft(result.answers);
+    setSection("allergies");
+  };
+
+  const discardPatientForm = async () => {
+    setSaveState("saving");
+    try {
+      await onDiscardPatientForm();
+      showToast("Hasta formu silindi.", "success");
+    } catch {
+      showToast("Hasta formu silinemedi.", "error");
+    }
+    setSaveState("idle");
+  };
+
+  const closeLink = useCallback(() => {
+    setLinkOpen(false);
+    // The patient may have sent the form while the code was on screen.
+    onReload();
+  }, [onReload]);
+
   return (
     <div className="space-y-5">
-      <div>
-        <h2 className="font-serif text-2xl text-text-primary">Anamnez</h2>
-        <p className={cn("mt-1 flex flex-wrap items-center gap-x-2 text-xs", isStale ? "text-status-warning-text" : "text-text-secondary")}>
-          <History className="h-3.5 w-3.5" />
-          {anamnesis.updatedAt ? (
-            <>
-              <span>
-                Son güncelleme: <strong className="font-semibold">{dateTime(anamnesis.updatedAt)}</strong>
-              </span>
-              {anamnesis.updatedByName && <span className="border-l border-current/40 pl-2">{anamnesis.updatedByName}</span>}
-              <button
-                type="button"
-                onClick={() => historyRef.current?.scrollIntoView({ behavior: "smooth" })}
-                className="cursor-pointer font-semibold text-green-500 hover:underline dark:text-status-success-text"
-              >
-                Geçmiş
-              </button>
-            </>
-          ) : (
-            "Henüz kaydedilmedi"
-          )}
-        </p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 className="font-serif text-2xl text-text-primary">Anamnez</h2>
+          <p className={cn("mt-1 flex flex-wrap items-center gap-x-2 text-xs", isStale ? "text-status-warning-text" : "text-text-secondary")}>
+            <History className="h-3.5 w-3.5" />
+            {anamnesis.updatedAt ? (
+              <>
+                <span>
+                  Son güncelleme: <strong className="font-semibold">{dateTime(anamnesis.updatedAt)}</strong>
+                </span>
+                {anamnesis.updatedByName && <span className="border-l border-current/40 pl-2">{anamnesis.updatedByName}</span>}
+                <button
+                  type="button"
+                  onClick={() => historyRef.current?.scrollIntoView({ behavior: "smooth" })}
+                  className="cursor-pointer font-semibold text-green-500 hover:underline dark:text-status-success-text"
+                >
+                  Geçmiş
+                </button>
+              </>
+            ) : (
+              "Henüz kaydedilmedi"
+            )}
+          </p>
+        </div>
+        {!patientForm && (
+          <button type="button" onClick={() => setLinkOpen(true)} className={softButtonSmall}>
+            <Tablet className="h-3.5 w-3.5" />
+            Hasta Tabletinde Aç
+          </button>
+        )}
       </div>
+      {linkOpen && <HealthFormLinkModal patientId={patientId} onClose={closeLink} />}
+
+      {patientForm && (
+        <PatientFormNotice
+          sentAt={dateTime(patientForm.submittedAt)}
+          merged={merged}
+          busy={saveState === "saving"}
+          onReview={reviewPatientForm}
+          onDiscard={discardPatientForm}
+        />
+      )}
 
       {isStale && anamnesis.updatedAt && (
         <StaleNotice
@@ -135,6 +192,7 @@ export default function AnamnesisForm({ anamnesis, gender, onSave }: AnamnesisFo
               state={saveState}
               onDiscard={() => {
                 setDraft(null);
+                setMerged(null);
                 setSaveState("idle");
               }}
               onSave={() => save(answers, "Anamnez kaydedildi.")}
@@ -359,7 +417,9 @@ function SaveBar({ state, onDiscard, onSave }: { state: "idle" | "saving" | "err
 
 const sectionTitle = (key: SectionKey) => SECTIONS.find((s) => s.key === key)!.title;
 
-function describeEntry({ sections, isFirst }: AnamnesisHistoryEntry): string {
+const describeEntry = (entry: AnamnesisHistoryEntry) => (entry.fromPatientForm ? ["Hasta tableti", describeChange(entry)] : [describeChange(entry)]);
+
+function describeChange({ sections, isFirst }: AnamnesisHistoryEntry): string {
   if (isFirst) return "İlk kayıt oluşturuldu";
   return sections.length > 0 ? `${sections.map(sectionTitle).join(", ")} güncellendi` : "Değişiklik yok, bilgiler onaylandı";
 }
@@ -380,7 +440,7 @@ function HistoryCard({ entries, ref }: { entries: AnamnesisHistoryEntry[]; ref: 
             <div className="min-w-0 text-xs">
               <p className="font-semibold text-text-primary">{entry.byName ?? "Silinmiş Kullanıcı"}</p>
               <p className="mt-0.5 text-text-secondary">
-                <Divided items={[dateTime(entry.at), describeEntry(entry)]} />
+                <Divided items={[dateTime(entry.at), ...describeEntry(entry)]} />
               </p>
             </div>
           </li>

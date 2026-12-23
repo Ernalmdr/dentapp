@@ -11,8 +11,10 @@ import {
   LogOut,
   PanelLeftClose,
   PanelLeftOpen,
+  Sparkles,
   type LucideIcon,
 } from "lucide-react";
+import { SHOW_SIMULATIONS } from "@/lib/app-mode";
 import { useAuth } from "@/lib/auth-context";
 import { useSidebar } from "@/lib/sidebar-context";
 
@@ -25,6 +27,8 @@ interface NavItem {
 
 const navItems: NavItem[] = [
   { name: "Dashboard", href: "/", iconSrc: "/images/figma/nav-dashboard.svg" },
+  // Demo screens with sample answers (src/lib/ai-demo.ts)
+  ...(SHOW_SIMULATIONS ? [{ name: "AI Destek", href: "/ai-destek", lucideIcon: Sparkles }] : []),
   { name: "Hastalar", href: "/hastalar", iconSrc: "/images/figma/nav-hastalar.svg" },
   { name: "Randevu", href: "/randevular", iconSrc: "/images/figma/nav-randevu.svg" },
   { name: "Gider", href: "/finans", iconSrc: "/images/figma/nav-gider.svg" },

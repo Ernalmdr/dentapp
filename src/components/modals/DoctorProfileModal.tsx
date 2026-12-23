@@ -17,6 +17,8 @@ export function DoctorProfileModal() {
   const [clinicName, setClinicName] = useState(user.clinicName);
   const [email, setEmail] = useState(user.email);
   const [phone, setPhone] = useState(user.phone || "");
+  const [diplomaNo, setDiplomaNo] = useState(user.diplomaNo || "");
+  const [registrationNo, setRegistrationNo] = useState(user.registrationNo || "");
 
   // Active tab: 'edit' or 'switch'
   const [activeTab, setActiveTab] = useState<"edit" | "switch">("edit");
@@ -31,6 +33,8 @@ export function DoctorProfileModal() {
       setClinicName(user.clinicName);
       setEmail(user.email);
       setPhone(user.phone || "");
+      setDiplomaNo(user.diplomaNo || "");
+      setRegistrationNo(user.registrationNo || "");
     }
   }
 
@@ -50,6 +54,8 @@ export function DoctorProfileModal() {
       specialty: specialty.trim(),
       clinicName: clinicName.trim(),
       phone: phone.trim(),
+      diplomaNo: diplomaNo.trim(),
+      registrationNo: registrationNo.trim(),
     });
     if (!result.ok) {
       showToast(result.error, "error");
@@ -192,6 +198,36 @@ export function DoctorProfileModal() {
                 placeholder="Örn: Estetik Diş Hekimliği & İmplantoloji"
                 className="w-full rounded-xl border border-neutral-border bg-neutral-surface/50 dark:bg-neutral-surface px-3.5 py-2 text-xs text-text-primary dark:placeholder-text-placeholder focus:border-green-600 focus:outline-hidden"
               />
+            </div>
+
+            {/* Printed under the signature on documents */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label htmlFor="profile-diplomaNo" className="block text-xs font-medium text-text-body mb-1">
+                  Diploma No
+                </label>
+                <input
+                  id="profile-diplomaNo"
+                  type="text"
+                  maxLength={50}
+                  value={diplomaNo}
+                  onChange={(e) => setDiplomaNo(e.target.value)}
+                  className="w-full rounded-xl border border-neutral-border bg-neutral-surface/50 dark:bg-neutral-surface px-3.5 py-2 text-xs text-text-primary tabular-nums dark:placeholder-text-placeholder focus:border-green-600 focus:outline-hidden"
+                />
+              </div>
+              <div>
+                <label htmlFor="profile-registrationNo" className="block text-xs font-medium text-text-body mb-1">
+                  Tescil No
+                </label>
+                <input
+                  id="profile-registrationNo"
+                  type="text"
+                  maxLength={50}
+                  value={registrationNo}
+                  onChange={(e) => setRegistrationNo(e.target.value)}
+                  className="w-full rounded-xl border border-neutral-border bg-neutral-surface/50 dark:bg-neutral-surface px-3.5 py-2 text-xs text-text-primary tabular-nums dark:placeholder-text-placeholder focus:border-green-600 focus:outline-hidden"
+                />
+              </div>
             </div>
 
             {/* Clinic Name */}

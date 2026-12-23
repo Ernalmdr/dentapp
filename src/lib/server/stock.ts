@@ -39,6 +39,7 @@ export const stockItemInput = z.object({
   shelfLocation: text(),
   expiryDate: z.iso.date().optional().nullable().or(z.literal("").transform(() => null)),
   altBarcode: text(50),
+  lotNo: text(50),
   notes: text(2000),
   unitConversions: z
     .array(z.object({ purchaseUnit: z.string().trim().min(1).max(30), usageUnit: z.string().trim().min(1).max(30), multiplier: z.number().positive().max(100_000) }))
@@ -79,6 +80,7 @@ function toStockItem(row: StockItemRow, supplierName: string | null): StockItem 
     shelfLocation: row.shelfLocation ?? "",
     expiryDate: row.expiryDate ?? undefined,
     altBarcode: row.altBarcode ?? undefined,
+    lotNo: row.lotNo ?? undefined,
     notes: row.notes ?? undefined,
     unitConversions: row.unitConversions ?? undefined,
   };

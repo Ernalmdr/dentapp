@@ -22,6 +22,7 @@ export const DEMO_STOCK: Omit<StockItem, "id" | "status">[] = [
     shelfLocation: "Dolap A-1 (Steril Oda)",
     expiryDate: "2028-12-31",
     altBarcode: "869012398412",
+    lotNo: "L2405",
     notes: "Otomatik otoklav sterilizasyonu için uygun titanyum başlık.",
     unitConversions: [
       { purchaseUnit: "Kutu", usageUnit: "Adet", multiplier: 1 },

@@ -72,6 +72,7 @@ export default function StokPage() {
   const [shelfLocation, setShelfLocation] = useState("");
   const [expiryDate, setExpiryDate] = useState("");
   const [altBarcode, setAltBarcode] = useState("");
+  const [lotNo, setLotNo] = useState("");
   const [notes, setNotes] = useState("");
   const [unitConversions, setUnitConversions] = useState<UnitConversion[]>([
     { purchaseUnit: "Kutu", usageUnit: "Adet", multiplier: 100 },
@@ -131,6 +132,7 @@ export default function StokPage() {
     setShelfLocation(item.shelfLocation || "Dolap A-1");
     setExpiryDate(item.expiryDate || "");
     setAltBarcode(item.altBarcode || "");
+    setLotNo(item.lotNo || "");
     setNotes(item.notes || "");
     if (item.unitConversions && item.unitConversions.length > 0) {
       setUnitConversions(item.unitConversions);
@@ -175,6 +177,7 @@ export default function StokPage() {
         shelfLocation,
         expiryDate,
         altBarcode,
+        lotNo,
         notes,
         unitConversions,
       });
@@ -207,7 +210,7 @@ export default function StokPage() {
       showToast("Lütfen malzeme adını giriniz.", "error");
       return;
     }
-    printLabels([{ name: name.trim(), barcode, altBarcode, brand, unit, expiryDate }]);
+    printLabels([{ name: name.trim(), barcode, altBarcode, brand, unit, expiryDate, lotNo }]);
   };
 
   const confirmDelete = async () => {
@@ -761,6 +764,20 @@ export default function StokPage() {
                   value={expiryDate}
                   onChange={(e) => setExpiryDate(e.target.value)}
                   className="h-10 w-full rounded-xl border border-neutral-border bg-neutral-white px-3.5 text-sm text-text-primary outline-none transition-colors hover:border-neutral-border-strong focus:border-green-800 focus:ring-1 focus:ring-green-800"
+                />
+              </div>
+
+              {/* Lot No */}
+              <div className="flex flex-col gap-1.5">
+                <label className="text-xs font-semibold text-text-secondary">
+                  Lot No
+                </label>
+                <input
+                  type="text"
+                  value={lotNo}
+                  onChange={(e) => setLotNo(e.target.value)}
+                  placeholder="Üretici parti numarası"
+                  className="h-10 w-full rounded-xl border border-neutral-border bg-neutral-white px-3.5 text-sm tabular-nums text-text-primary outline-none transition-colors hover:border-neutral-border-strong focus:border-green-800 dark:placeholder-text-placeholder"
                 />
               </div>
 

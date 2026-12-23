@@ -21,6 +21,11 @@ export const UPDATES: UpdateGroup[] = [
     items: [
       {
         type: "Yeni",
+        title: "Hasta Tabletinde Anamnez",
+        description: "Hasta, bekleme salonunda karekodu okutup sağlık formunu kendisi doldurabilir. Cevaplar siz gözden geçirip kaydedince anamneze eklenir.",
+      },
+      {
+        type: "Yeni",
         title: "Anamnez Sekmesi ve Risk Rozeti",
         description: "Hasta kartındaki Anamnez sekmesinde yedi bölümlük form ve güncelleme geçmişi var. Alerji ve kan sulandırıcı gibi kritik bilgiler hastanın adının altında ve hasta listesinde görünür.",
       },

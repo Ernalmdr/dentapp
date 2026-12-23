@@ -61,7 +61,6 @@ async function countType(clinicId: string, id: DocumentTypeId): Promise<number> 
 
 async function listType(clinicId: string, id: RecordTypeId, query: DocumentQuery): Promise<DocumentRecord[]> {
   const table = TABLES[id];
-  const number = id === "receipt" ? sql<null>`null` : TABLES[id as Exclude<RecordTypeId, "receipt">].number;
   const filters: (SQL | undefined)[] = [
     eq(table.clinicId, clinicId),
     query.days > 0 ? gte(table.createdAt, new Date(Date.now() - query.days * DAY_MS)) : undefined,
@@ -74,14 +73,14 @@ async function listType(clinicId: string, id: RecordTypeId, query: DocumentQuery
     filters.push(
       or(
         sql`${folded(sql`concat_ws(' ', ${patients.firstName}, ${patients.lastName})`)} like ${pattern}`,
-        id === "receipt" ? undefined : sql`${folded(number)} like ${pattern}`,
+        sql`${folded(table.number)} like ${pattern}`,
       ),
     );
   }
   const rows = await db
     .select({
       id: table.id,
-      number,
+      number: table.number,
       patientId: table.patientId,
       firstName: patients.firstName,
       lastName: patients.lastName,

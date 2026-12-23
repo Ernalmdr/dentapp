@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 import { Dot } from "./parts";
 import { Sheets, type Paper } from "./Sheets";
 
-export type LabelItem = Pick<StockItem, "name" | "barcode" | "altBarcode" | "brand" | "unit" | "expiryDate">;
+export type LabelItem = Pick<StockItem, "name" | "barcode" | "altBarcode" | "brand" | "unit" | "expiryDate" | "lotNo">;
 
 const LABEL: Paper = { page: "50mm 30mm", width: 188, height: 113, scale: 1, margin: { x: 0, top: 0, bottom: 0 } };
 const LABEL_SHEET: Paper = { page: "210mm 297mm", width: 793, height: 1122, scale: 1, margin: { x: 18.5, top: 52, bottom: 53 } };
@@ -66,7 +66,7 @@ function StockLabel({ item }: { item: LabelItem }) {
         {item.barcode !== code && <p className="shrink-0 text-[7px] text-text-secondary">{item.barcode}</p>}
       </div>
       <p className="truncate text-[7.5px] leading-[1.4] text-text-body">
-        {[item.brand, item.unit].filter(Boolean).map((v, i) => (
+        {[item.brand, item.unit, item.lotNo && `Lot ${item.lotNo}`].filter(Boolean).map((v, i) => (
           <span key={i}>{i > 0 && <Dot />}{v}</span>
         ))}
       </p>

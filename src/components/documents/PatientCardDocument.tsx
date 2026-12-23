@@ -13,7 +13,7 @@ import { cn } from "@/lib/utils";
 import { DocumentSheet, type Block } from "./DocumentSheet";
 import { PageSkeletonSheet } from "./PageSkeletonSheet";
 import { DentistClosing, Dot, Field, SectionTitle, gap, tableBlocks } from "./parts";
-import { birthText, useRecord, useStaffTitle } from "./use-print-data";
+import { birthText, useRecord, useStaffMember } from "./use-print-data";
 
 const NOT_READ = "Kayıt görüntülenemedi.";
 
@@ -24,7 +24,7 @@ export function PatientCardDocument({ patient }: { patient: Patient }) {
   const findings = useRecord<ToothFindingDto[]>(`${base}/tooth-findings`);
   const notes = useRecord<Note[]>(`${base}/notes`);
   const today = useClinicToday();
-  const dentistTitle = useStaffTitle(patient.dentist);
+  const dentist = useStaffMember(patient.dentist);
   if ([anamnesis, treatments, findings, notes].includes(undefined) || !today) return <PageSkeletonSheet />;
 
   const name = `${patient.firstName} ${patient.lastName}`;
@@ -133,7 +133,7 @@ export function PatientCardDocument({ patient }: { patient: Patient }) {
       date={toTrDate(today.iso)}
       patientName={name}
       blocks={blocks}
-      closing={<DentistClosing name={patient.dentist ?? ""} title={dentistTitle} />}
+      closing={<DentistClosing name={patient.dentist ?? ""} dentist={dentist} />}
     />
   );
 }

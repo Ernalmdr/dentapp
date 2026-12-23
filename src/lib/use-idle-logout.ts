@@ -2,7 +2,9 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { authClient } from "./auth-client";
-import { LAST_ACTIVITY_KEY, SETTINGS_STORAGE_KEY, idleState, idleTimeoutMs } from "./idle-logout";
+import { api } from "./api-client";
+import { IDLE_MINUTES_KEY, LAST_ACTIVITY_KEY, idleState, idleTimeoutMs } from "./idle-logout";
+import type { ClinicSettings } from "./settings-schema";
 
 const ACTIVITY_EVENTS = ["pointerdown", "keydown", "wheel", "touchstart", "visibilitychange"] as const;
 const CHECK_EVERY_MS = 1_000;
@@ -13,7 +15,7 @@ const recordActivity = () => localStorage.setItem(LAST_ACTIVITY_KEY, String(Date
 const currentState = () => {
   const now = Date.now();
   const last = Number(localStorage.getItem(LAST_ACTIVITY_KEY)) || now;
-  return idleState(last, now, idleTimeoutMs(localStorage.getItem(SETTINGS_STORAGE_KEY)));
+  return idleState(last, now, idleTimeoutMs(localStorage.getItem(IDLE_MINUTES_KEY)));
 };
 
 async function endSession(loginPath: string) {
@@ -25,7 +27,7 @@ async function endSession(loginPath: string) {
 const signOutNow = () => endSession("/login");
 
 /**
- * Signs the user out after the inactivity period set in Ayarlar > Güvenlik (default 30 minutes),
+ * Signs the user out after the clinic's inactivity period (Ayarlar > Güvenlik, default 30 minutes),
  * so an unattended reception screen does not stay open on patient data. In the last minute it
  * returns the seconds left; from then on only `stay` (or activity in another tab) keeps the session.
  */
@@ -42,6 +44,10 @@ export function useIdleLogout(enabled: boolean) {
       recordActivity();
     };
     recordActivity();
+    // The clinic's period is kept in the browser, so it also applies while offline.
+    api<ClinicSettings>("/api/settings")
+      .then(({ idleLogout }) => localStorage.setItem(IDLE_MINUTES_KEY, String(idleLogout.minutes)))
+      .catch(() => {});
     ACTIVITY_EVENTS.forEach((e) => window.addEventListener(e, touch, { passive: true }));
 
     const timer = window.setInterval(() => {

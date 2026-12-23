@@ -6,11 +6,14 @@ import { db, schema } from "@/db";
 import type { PaymentRow } from "@/db/schema";
 import { PAYMENT_METHODS } from "@/lib/finance";
 import { fromKurus, toKurus } from "@/lib/money";
+import { nextDocumentNumber } from "./document-numbers";
 import { ForbiddenError } from "./errors";
 import { memberInClinic, todayInClinic } from "./scope";
 
 export interface PatientPayment {
   id: string;
+  /** Receipt number, e.g. TM-2026-0001. */
+  number?: string;
   amount: number;
   method: (typeof PAYMENT_METHODS)[number];
   dentistId?: string;
@@ -36,6 +39,7 @@ const recorder = alias(schema.user, "recorder");
 
 const toPayment = (row: PaymentRow, dentistName?: string | null, createdByName?: string | null): PatientPayment => ({
   id: row.id,
+  number: row.number ?? undefined,
   amount: fromKurus(row.amountKurus),
   method: row.method,
   dentistId: row.dentistId ?? undefined,
@@ -66,18 +70,15 @@ export async function createPayment(
   if (input.dentistId && !(await memberInClinic(clinicId, input.dentistId))) {
     throw new ForbiddenError("Seçilen hekim bu kliniğin üyesi değil.");
   }
-  const [row] = await db
-    .insert(p)
-    .values({
-      ...input,
-      clinicId,
-      patientId,
-      amountKurus: toKurus(amount),
-      paidAt: input.paidAt ?? todayInClinic(),
-      createdBy: userId,
-    })
-    .returning();
-  return toPayment(row);
+  const paidAt = input.paidAt ?? todayInClinic();
+  return db.transaction(async (tx) => {
+    const number = await nextDocumentNumber(tx, clinicId, "TM", Number(paidAt.slice(0, 4)));
+    const [row] = await tx
+      .insert(p)
+      .values({ ...input, clinicId, patientId, number, amountKurus: toKurus(amount), paidAt, createdBy: userId })
+      .returning();
+    return toPayment(row);
+  });
 }
 
 export async function deletePayment(clinicId: string, patientId: string, id: string): Promise<boolean> {

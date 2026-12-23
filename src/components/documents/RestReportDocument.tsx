@@ -6,12 +6,12 @@ import { restPeriod, splitDiagnosis } from "@/lib/print/report-text";
 import { DocumentSheet, type Block } from "./DocumentSheet";
 import { PageSkeletonSheet } from "./PageSkeletonSheet";
 import { DentistClosing, Field, PatientBox, SectionTitle, gap } from "./parts";
-import { birthText, usePrintPatient, useStaffTitle } from "./use-print-data";
+import { birthText, usePrintPatient, useStaffMember } from "./use-print-data";
 
 /** İstirahat raporu. The T.C. number is printed in full: the workplace or school needs it. */
 export function RestReportDocument({ patientId, report }: { patientId: string; report: MedicalReport }) {
   const { loading, patient } = usePrintPatient(patientId);
-  const title = useStaffTitle(report.dentistName);
+  const dentist = useStaffMember(report.dentistName);
   if (loading) return <PageSkeletonSheet />;
 
   const diagnosis = splitDiagnosis(report.diagnosis);
@@ -106,7 +106,7 @@ export function RestReportDocument({ patientId, report }: { patientId: string; r
       date={start}
       patientName={patientName}
       blocks={blocks}
-      closing={<DentistClosing name={report.dentistName ?? ""} title={title} />}
+      closing={<DentistClosing name={report.dentistName ?? ""} dentist={dentist} />}
     />
   );
 }

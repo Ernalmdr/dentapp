@@ -1,28 +1,16 @@
-// Sign-out after inactivity (Ayarlar > Güvenlik > Oturum Zaman Aşımı). Pure helpers; the hook is in use-idle-logout.ts.
+import { DEFAULT_SETTINGS, IDLE_MINUTES } from "./settings-types";
 
-/** Where Ayarlar keeps the settings it stores in the browser (Güvenlik included). */
-export const SETTINGS_STORAGE_KEY = "dentapp_clinic_settings_v2";
+// Sign-out after inactivity (Ayarlar > Güvenlik). Pure helpers; the hook is in use-idle-logout.ts.
+
+/** The clinic's inactivity period in minutes, as this browser last read it. */
+export const IDLE_MINUTES_KEY = "dentapp_idle_minutes";
 /** Last activity time (ms), shared by the tabs of this browser so a busy tab keeps the others signed in. */
 export const LAST_ACTIVITY_KEY = "dentapp_last_activity";
 
-export const DEFAULT_IDLE_MINUTES = 30;
-
-/** "15 dakika" / "1 saat" → minutes; anything else falls back to the default. */
-export function idleMinutes(sessionTimeout: string | undefined): number {
-  const match = /^(\d+)\s*(dakika|saat)$/.exec(sessionTimeout?.trim() ?? "");
-  if (!match) return DEFAULT_IDLE_MINUTES;
-  const n = Number(match[1]);
-  return match[2] === "saat" ? n * 60 : n;
-}
-
-/** The timeout chosen in Ayarlar on this browser, in milliseconds. */
-export function idleTimeoutMs(storedSettings: string | null): number {
-  try {
-    const parsed = storedSettings ? (JSON.parse(storedSettings) as { security?: { sessionTimeout?: string } }) : null;
-    return idleMinutes(parsed?.security?.sessionTimeout) * 60_000;
-  } catch {
-    return DEFAULT_IDLE_MINUTES * 60_000;
-  }
+/** The stored period in milliseconds; anything but one of the options falls back to the default. */
+export function idleTimeoutMs(storedMinutes: string | null): number {
+  const minutes = IDLE_MINUTES.find((m) => String(m) === storedMinutes) ?? DEFAULT_SETTINGS.idleLogout.minutes;
+  return minutes * 60_000;
 }
 
 /** How long before the sign-out the countdown window opens. */

@@ -16,9 +16,9 @@ export default function PatientAnamnezPage() {
 }
 
 function AnamnezContent() {
-  const { gender } = useCurrentPatient();
-  const { anamnesis, status, reload, save } = useAnamnesis();
-  if (anamnesis) return <AnamnesisForm anamnesis={anamnesis} gender={gender} onSave={save} />;
+  const { id, gender } = useCurrentPatient();
+  const { anamnesis, status, reload, save, discardPatientForm } = useAnamnesis();
+  if (anamnesis) return <AnamnesisForm anamnesis={anamnesis} gender={gender} patientId={id} onSave={save} onDiscardPatientForm={discardPatientForm} onReload={reload} />;
   if (status === "forbidden") {
     return <EmptyState variant="filter" icon={Lock} message="Bu Bölüme Yetkiniz Yok" subMessage="Anamnezi yalnızca klinik kayıt yetkisi olan ekip üyeleri görebilir." />;
   }
