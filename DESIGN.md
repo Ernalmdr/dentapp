@@ -115,6 +115,8 @@ h-10 w-full rounded-xl border border-neutral-border bg-neutral-white px-3.5 text
 Telefon genişliğinde (< 768px) form alanlarının yazısı `globals.css` içindeki tek kuralla 16px'e çıkar; iOS Safari'nin odaklanınca sayfayı yakınlaştırmasını önler. Alanlara ayrıca `text-base` yazılmaz.
 Etiket: `text-xs font-semibold text-text-secondary`, alanın üstünde, `mb-1`. Zorunlu alan işareti `text-status-danger-text`. Açma/kapama için `SettingsToggle` kullanılır; checkbox ile taklit edilmez.
 
+**Liste filtreleri**: listenin üstündeki filtre satırında arama için `SearchInput`, seçim için `FilterSelect` (`src/components/ui/`) kullanılır; tarih gibi diğer alanlar `filterField` sınıfını alır. Filtre seçiliyken "Filtreleri Temizle" linki gösterilir.
+
 **Durum rozeti**: her zaman `StatusBadge` (`rounded-full border px-2.5 py-0.5 text-xs font-semibold` + `h-1.5 w-1.5` nokta). Yeni durum gerekirse `StatusBadge` içindeki haritaya eklenir, yerinde yeni rozet yazılmaz.
 
 **Kritik sağlık bilgisi**: anamnezden gelen alerji, kan sulandırıcı gibi uyarılar yalnızca `src/components/anamnesis/RiskBadge.tsx` ile gösterilir (`border-status-danger-text bg-status-danger-bg`, `TriangleAlert`). Hangi bilginin kritik sayıldığı `src/lib/anamnesis.ts` içindeki `criticalItems` ile belirlenir; ekranda ayrıca kural yazılmaz.

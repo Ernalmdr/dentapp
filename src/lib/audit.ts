@@ -1,7 +1,8 @@
 // What the access log (audit_log) records for an API request. Pure, so the
 // rules can be tested; src/lib/server/audit.ts writes the rows.
 
-export type AuditAction = "view" | "create" | "update" | "delete";
+export const AUDIT_ACTIONS = ["view", "create", "update", "delete"] as const;
+export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 
 export const AUDIT_ACTION_LABELS: Record<AuditAction, string> = {
   view: "Görüntüleme",
@@ -94,5 +95,17 @@ const RESOURCE_LABELS: Record<string, string> = {
   "/api/export": "Klinik verisi dışa aktarma",
 };
 
+const SETTINGS_LABEL = "Ayarlar";
+export const SETTINGS_ROUTE_PREFIX = "/api/settings";
+
 export const resourceLabel = (resource: string) =>
-  RESOURCE_LABELS[resource] ?? (resource.startsWith("/api/settings") ? "Ayarlar" : resource);
+  RESOURCE_LABELS[resource] ?? (resource.startsWith(SETTINGS_ROUTE_PREFIX) ? SETTINGS_LABEL : resource);
+
+/** Names for the "Kayıt" filter; one name can cover several routes. */
+export const RECORD_LABELS = [...new Set([...Object.values(RESOURCE_LABELS), SETTINGS_LABEL])].sort((a, b) => a.localeCompare(b, "tr"));
+
+/** The routes behind a name in RECORD_LABELS; `settings` stands for everything under SETTINGS_ROUTE_PREFIX. */
+export const routesOfRecord = (label: string) => ({
+  routes: Object.keys(RESOURCE_LABELS).filter((route) => RESOURCE_LABELS[route] === label),
+  settings: label === SETTINGS_LABEL,
+});

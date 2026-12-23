@@ -13,6 +13,7 @@ import {
   type DocumentTypeId,
   type RecordTypeId,
 } from "@/lib/document-library";
+import { containsText, patientNameContains } from "./search";
 
 const { prescriptions, consentForms, medicalReports, invoices, payments, contracts, patients, user, stockItems, expenses } = schema;
 
@@ -38,10 +39,6 @@ const TABLES = {
   receipt: payments,
   contract: contracts,
 } satisfies Record<RecordTypeId, unknown>;
-
-/** Lower case with Turkish letters, whatever the database locale is. */
-const folded = (value: unknown) => sql`lower(translate(${value}, 'İIŞĞÜÖÇ', 'iışğüöç'))`;
-const like = (search: string) => `%${search.toLocaleLowerCase("tr-TR").replace(/[\\%_]/g, "\\$&")}%`;
 
 async function countType(clinicId: string, id: DocumentTypeId): Promise<number> {
   if (id === "cash") {
@@ -70,11 +67,10 @@ async function listType(clinicId: string, id: RecordTypeId, query: DocumentQuery
   // Searching for "onam" lists every consent form; anything else must match the number or the patient.
   const typeMatches = DOCUMENT_TYPES.some((t) => t.id === id && matchesType(t, query.q));
   if (query.q && !typeMatches) {
-    const pattern = like(query.q);
     filters.push(
       or(
-        sql`${folded(sql`concat_ws(' ', ${patients.firstName}, ${patients.lastName})`)} like ${pattern}`,
-        id === "receipt" ? undefined : sql`${folded(number)} like ${pattern}`,
+        patientNameContains(query.q),
+        id === "receipt" ? undefined : containsText(number, query.q),
       ),
     );
   }
