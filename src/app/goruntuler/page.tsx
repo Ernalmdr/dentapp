@@ -1,20 +1,19 @@
 "use client";
 
-import { SHOW_SIMULATIONS } from "@/lib/app-mode";
-import React, { useState } from "react";
-import NextLink from "next/link";
+import React, { Suspense, useState } from "react";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
 import BannerHeader from "@/components/layout/BannerHeader";
+import { PageSkeleton } from "@/components/ui/Skeleton";
 import EmptyState from "@/components/ui/EmptyState";
 import {
   Search,
+  User,
   UploadCloud,
-  Sparkles,
   Maximize2,
   Pencil,
   Trash2,
-  AlertTriangle,
   ArrowUpDown,
-  ExternalLink,
   Image as ImageIcon,
 } from "lucide-react";
 import { useModal } from "@/components/modals/ModalContext";
@@ -22,30 +21,33 @@ import { ImageUploadModal } from "@/components/modals/ImageUploadModal";
 import { toTrDate } from "@/lib/account-client";
 import { IMAGE_TYPES, type PatientImage } from "@/lib/images";
 import { useImages, type ImageDraft } from "@/lib/images-client";
+import LoadState from "@/components/ui/LoadState";
+import { whenLoaded } from "@/lib/use-resource";
 
 export default function GoruntulerPage() {
-  const { openLightbox, showToast } = useModal();
-  const { images, loading, upload, update, remove } = useImages();
+  return (
+    <Suspense fallback={<PageSkeleton />}>
+      <ImageArchive />
+    </Suspense>
+  );
+}
+
+function ImageArchive() {
+  const router = useRouter();
+  // "?yeni=1" opens the upload form, for the shortcuts on other pages.
+  const isUploading = useSearchParams().get("yeni") !== null;
+  const { openLightbox, showToast, confirm } = useModal();
+  const { images, status, upload, update, remove } = useImages();
 
   const [filterType, setFilterType] = useState("Tümü");
   const [searchQuery, setSearchQuery] = useState("");
   const [sortBy, setSortBy] = useState<"newest" | "oldest" | "patient">("newest");
 
-  // Modal State
-  const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingImage, setEditingImage] = useState<PatientImage | null>(null);
-
-  // Delete Confirmation State
-  const [imageToDelete, setImageToDelete] = useState<PatientImage | null>(null);
-
-  const handleOpenCreate = () => {
+  const openUpload = () => router.push("/goruntuler?yeni=1", { scroll: false });
+  const closeForm = () => {
     setEditingImage(null);
-    setIsModalOpen(true);
-  };
-
-  const handleOpenEdit = (item: PatientImage) => {
-    setEditingImage(item);
-    setIsModalOpen(true);
+    if (isUploading) router.replace("/goruntuler", { scroll: false });
   };
 
   const handleSaveImage = async (file: File | null, draft: ImageDraft) => {
@@ -59,16 +61,19 @@ export default function GoruntulerPage() {
     }
   };
 
-  const confirmDeleteImage = async () => {
-    if (!imageToDelete) return;
-    const targetInfo = `${imageToDelete.patientName} (${imageToDelete.type})`;
+  const handleDelete = async (img: PatientImage) => {
+    const ok = await confirm({
+      title: "Görüntü Silinsin mi?",
+      description: `${img.patientName} adlı hastanın ${toTrDate(img.takenAt)} tarihli ${img.type} görüntüsü arşivden kalıcı olarak silinecek.`,
+      confirmLabel: "Görüntüyü Sil",
+    });
+    if (!ok) return;
     try {
-      await remove(imageToDelete.id);
-      showToast(`${targetInfo} görüntüsü arşivden silindi.`, "info");
+      await remove(img.id);
+      showToast(`${img.patientName} (${img.type}) görüntüsü arşivden silindi.`, "info");
     } catch (err) {
       showToast(err instanceof Error ? err.message : "Silme başarısız.", "error");
     }
-    setImageToDelete(null);
   };
 
   const openViewer = (img: PatientImage) =>
@@ -102,22 +107,15 @@ export default function GoruntulerPage() {
       {/* Banner */}
       <BannerHeader
         title="Röntgen & Görüntü Arşivi"
-        description="Klinik hastalarına ait panoramik, periapikal, CBCT 3D tomografi ve yapay zeka destekli radyoloji analizi."
+        description="Klinik hastalarına ait röntgen, tomografi ve ağız içi görüntüler."
         breadcrumbs={[
           { label: "Ana Sayfa", href: "/" },
           { label: "Görüntüler" },
         ]}
         actions={
           <div className="flex items-center gap-2">
-            <NextLink
-              href="/goruntuler/yeni"
-              className="hidden sm:inline-flex items-center gap-1.5 rounded-xl border border-neutral-border bg-neutral-soft hover:bg-neutral-border px-3.5 py-2 text-xs font-semibold text-text-primary transition-colors shadow-2xs"
-            >
-              <ExternalLink className="h-3.5 w-3.5 text-text-secondary" />
-              Yeni Sayfada Yükle
-            </NextLink>
             <button
-              onClick={handleOpenCreate}
+              onClick={openUpload}
               className="flex items-center gap-2 rounded-xl bg-green-800 hover:bg-green-700 px-4 py-2.5 text-xs font-semibold text-white transition-colors shadow-sm cursor-pointer"
             >
               <UploadCloud className="h-4 w-4" />
@@ -144,7 +142,7 @@ export default function GoruntulerPage() {
                       : "bg-neutral-soft hover:bg-neutral-border text-text-primary"
                   }`}
                 >
-                  {t} <span className="text-[10px] opacity-75 tabular-nums">({count})</span>
+                  {t} <span className="text-[10px] opacity-75 tabular-nums">({whenLoaded(status, count)})</span>
                 </button>
               );
             })}
@@ -184,15 +182,19 @@ export default function GoruntulerPage() {
 
       {/* Grid of Images */}
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-3 gap-5">
-        {filtered.length > 0 ? (
+        {!status.ready ? (
+          <LoadState {...status} title="Görüntüler Yüklenemedi" size="page" className="col-span-full" />
+        ) : filtered.length > 0 ? (
           filtered.map((img) => (
             <div
               key={img.id}
               className="flex flex-col rounded-2xl bg-neutral-surface border border-neutral-border p-4 shadow-xs hover:shadow-lg transition-all group"
             >
               {/* Image Preview Container (Clicking opens Lightbox) */}
-              <div
+              <button
+                type="button"
                 onClick={() => openViewer(img)}
+                aria-label={`${img.patientName} ${img.type} görüntüsünü büyüt`}
                 className="relative aspect-[16/10] w-full overflow-hidden rounded-xl bg-black border border-sidebar-bg/60 shadow-inner cursor-pointer"
               >
                 {/* Private file served by our own route, so no image optimizer. */}
@@ -206,7 +208,6 @@ export default function GoruntulerPage() {
 
                 {/* Badges Overlay */}
                 <div className="absolute top-2 left-2 flex items-center gap-1.5 bg-black/75 backdrop-blur-xs text-white text-[11px] font-semibold px-2.5 py-0.5 rounded-lg border border-white/10">
-                  <Sparkles className="h-3 w-3 text-status-success-text" />
                   {img.type}
                 </div>
 
@@ -219,7 +220,7 @@ export default function GoruntulerPage() {
                     Bölge: {img.region}
                   </div>
                 )}
-              </div>
+              </button>
 
               {/* Meta & Actions */}
               <div className="mt-3.5 flex flex-col justify-between flex-1">
@@ -237,19 +238,18 @@ export default function GoruntulerPage() {
 
                 {/* Action Buttons Row */}
                 <div className="mt-3 pt-2.5 border-t border-neutral-border flex items-center justify-between">
-                  <button
-                    type="button"
-                    onClick={() => openViewer(img)}
-                    className="flex items-center gap-1 text-xs font-semibold text-green-800 dark:text-status-success-text hover:underline cursor-pointer"
+                  <Link
+                    href={`/hastalar/${img.patientId}/not-goruntu`}
+                    className="flex items-center gap-1 text-xs font-semibold text-green-800 dark:text-status-success-text hover:underline"
                   >
-                    <Sparkles className="h-3.5 w-3.5" />
-                    {SHOW_SIMULATIONS ? "Büyüt & AI Analiz" : "Büyüt"}
-                  </button>
+                    <User className="h-3.5 w-3.5" />
+                    Hasta Kartı
+                  </Link>
 
                   <div className="flex items-center gap-1">
                     <button
                       type="button"
-                      onClick={() => handleOpenEdit(img)}
+                      onClick={() => setEditingImage(img)}
                       title="Kaydı Düzenle"
                       className="flex h-7 w-7 items-center justify-center rounded-lg border border-neutral-border bg-neutral-soft hover:bg-neutral-border text-text-primary transition-colors cursor-pointer"
                     >
@@ -257,7 +257,7 @@ export default function GoruntulerPage() {
                     </button>
                     <button
                       type="button"
-                      onClick={() => setImageToDelete(img)}
+                      onClick={() => handleDelete(img)}
                       title="Kaydı Arşivden Sil"
                       className="flex h-7 w-7 items-center justify-center rounded-lg border border-status-danger-text/30 bg-status-danger-bg hover:bg-status-danger-text/10 text-status-danger-text transition-colors cursor-pointer"
                     >
@@ -271,22 +271,18 @@ export default function GoruntulerPage() {
         ) : (
           <EmptyState
             icon={images.length === 0 ? ImageIcon : undefined}
-            variant={images.length === 0 && !loading ? "start" : "filter"}
+            variant={images.length === 0 ? "start" : "filter"}
             size="page"
-            message={loading ? "Görüntüler Yükleniyor" : images.length === 0 ? "Henüz Görüntü Yüklenmemiş" : "Eşleşen Kayıt Bulunamadı"}
+            message={images.length === 0 ? "Henüz Görüntü Yüklenmemiş" : "Eşleşen Kayıt Bulunamadı"}
             subMessage={
-              loading
-                ? "Arşiv kayıtları getiriliyor."
-                : images.length === 0
-                  ? "Röntgen ve ağız içi fotoğrafları yükleyerek hasta kaydında saklayın."
-                  : "Aramanızla eşleşen bir kayıt bulunamadı. Filtrelerinizi değiştirebilir veya temizleyebilirsiniz."
+              images.length === 0
+                ? "Röntgen ve ağız içi fotoğrafları yükleyerek hasta kaydında saklayın."
+                : "Aramanızla eşleşen bir kayıt bulunamadı. Filtrelerinizi değiştirebilir veya temizleyebilirsiniz."
             }
             action={
-              loading
-                ? undefined
-                : images.length === 0
-                  ? { label: "Görüntü Yükle", onClick: () => { setEditingImage(null); setIsModalOpen(true); } }
-                  : { label: "Filtreleri Temizle", onClick: () => { setSearchQuery(""); setFilterType("Tümü"); } }
+              images.length === 0
+                ? { label: "Görüntü Yükle", onClick: openUpload }
+                : { label: "Filtreleri Temizle", onClick: () => { setSearchQuery(""); setFilterType("Tümü"); } }
             }
             className="col-span-full"
           />
@@ -295,65 +291,11 @@ export default function GoruntulerPage() {
 
       {/* Add / Edit Image Modal */}
       <ImageUploadModal
-        isOpen={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
+        isOpen={isUploading || editingImage !== null}
+        onClose={closeForm}
         onSave={handleSaveImage}
         initialData={editingImage}
       />
-
-      {/* Delete Confirmation Modal */}
-      {imageToDelete && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs animate-in fade-in duration-200">
-          <div className="w-full max-w-sm rounded-2xl bg-neutral-surface border border-neutral-border p-6 shadow-2xl space-y-4 text-text-primary">
-            <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-status-danger-bg text-status-danger-text">
-                <AlertTriangle className="h-5 w-5" />
-              </div>
-              <div>
-                <h3 className="text-sm font-bold text-text-primary">
-                  Radyoloji Kaydını Sil
-                </h3>
-                <p className="text-xs text-text-secondary">
-                  Bu işlem görüntüyü arşivden kalıcı olarak silecektir.
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-3 p-3 rounded-xl bg-neutral-soft border border-neutral-border">
-              <div className="relative h-12 w-14 rounded-lg bg-black overflow-hidden shrink-0">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={imageToDelete.src} alt={imageToDelete.patientName} className="h-full w-full object-cover" />
-              </div>
-              <div className="text-xs">
-                <span className="font-bold text-text-primary block">
-                  {imageToDelete.patientName}
-                </span>
-                <span className="text-[11px] text-text-secondary">
-                  {imageToDelete.type} • {toTrDate(imageToDelete.takenAt)}
-                </span>
-              </div>
-            </div>
-
-            <div className="flex items-center justify-end gap-2 pt-2 border-t border-neutral-border">
-              <button
-                type="button"
-                onClick={() => setImageToDelete(null)}
-                className="px-4 py-2 rounded-xl text-xs font-semibold border border-neutral-border bg-neutral-soft hover:bg-neutral-border text-text-primary transition-colors cursor-pointer"
-              >
-                İptal
-              </button>
-              <button
-                type="button"
-                onClick={confirmDeleteImage}
-                className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-status-danger-text text-white text-xs font-semibold hover:bg-status-danger-text transition-colors shadow-xs cursor-pointer dark:text-neutral-bg"
-              >
-                <Trash2 className="h-3.5 w-3.5" />
-                Evet, Sil
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

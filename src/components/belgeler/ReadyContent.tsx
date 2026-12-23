@@ -5,8 +5,9 @@ import { ArrowRight, FileCheck2, FileText, GraduationCap, HandMetal, Printer, Sp
 import { ConsentDocument } from "@/components/documents/ConsentDocument";
 import { GenericDocument } from "@/components/documents/GenericDocument";
 import { useModal, type PrintDocument, type PrintDocumentData } from "@/components/modals/ModalContext";
-import { ASSISTANT_PROTOCOLS, protocolPrintData } from "@/lib/assistant-protocols";
-import { EDUCATION_GUIDES, guidePrintData } from "@/lib/education-guides";
+import { ASSISTANT_PROTOCOLS, protocolPrintData, type AssistantProtocol } from "@/lib/assistant-protocols";
+import { EDUCATION_GUIDES, guidePrintData, type EducationGuide } from "@/lib/education-guides";
+import { useClinicSettings } from "@/lib/settings-client";
 
 interface Section {
   title: string;
@@ -30,7 +31,7 @@ const leaflet = (data: Omit<PrintDocumentData, "isOpen">): PrintDocument => ({
   content: <GenericDocument data={{ ...data, isOpen: true }} />,
 });
 
-const SECTIONS: Section[] = [
+const sections = (guides: EducationGuide[], protocols: AssistantProtocol[]): Section[] => [
   {
     title: "Boş Onam Formları",
     href: "/onam-formlari",
@@ -44,19 +45,20 @@ const SECTIONS: Section[] = [
     title: "Hasta Eğitimi",
     href: "/hasta-egitimi",
     icon: GraduationCap,
-    items: EDUCATION_GUIDES.map((guide) => ({ title: guide.title, print: () => leaflet(guidePrintData(guide)) })),
+    items: [...guides, ...EDUCATION_GUIDES].map((guide) => ({ title: guide.title, print: () => leaflet(guidePrintData(guide)) })),
   },
   {
     title: "Dr.DENTES Eğitimi",
     href: "/dr-dentes",
     icon: Sparkles,
-    items: ASSISTANT_PROTOCOLS.map((p) => ({ title: p.title, print: () => leaflet(protocolPrintData(p)) })),
+    items: [...protocols, ...ASSISTANT_PROTOCOLS].map((p) => ({ title: p.title, print: () => leaflet(protocolPrintData(p)) })),
   },
 ];
 
 /** Documents that need no patient record: blank forms, patient leaflets and staff protocols. */
 export function ReadyContent() {
   const { openPrintDocument } = useModal();
+  const { settings } = useClinicSettings();
   return (
     <section className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -67,7 +69,7 @@ export function ReadyContent() {
         </Link>
       </div>
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-        {SECTIONS.map(({ title, href, icon: Icon, items }) => (
+        {sections(settings?.guides ?? [], settings?.protocols ?? []).map(({ title, href, icon: Icon, items }) => (
           <div key={title} className="rounded-2xl border border-neutral-border bg-neutral-surface p-5 shadow-xs">
             <div className="flex items-center justify-between gap-2 border-b border-neutral-border pb-3">
               <h3 className="flex items-center gap-2.5 text-sm font-semibold text-text-primary">
@@ -79,8 +81,8 @@ export function ReadyContent() {
               </Link>
             </div>
             <ul className="mt-2">
-              {items.map((item) => (
-                <li key={item.title}>
+              {items.map((item, index) => (
+                <li key={`${title}-${index}`}>
                   <button
                     type="button"
                     title={item.title}

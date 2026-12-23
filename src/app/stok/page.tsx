@@ -4,9 +4,7 @@ import React, { useState } from "react";
 import BannerHeader from "@/components/layout/BannerHeader";
 import {
   Package,
-  AlertTriangle,
   Plus,
-  CheckCircle2,
   ShoppingCart,
   Pencil,
   Trash2,
@@ -14,31 +12,32 @@ import {
   RotateCcw,
   PlusCircle,
   MinusCircle,
-  Building2,
   Filter,
   Boxes,
   Barcode,
-  Printer,
-  Calendar,
-  Layers,
-  Tag,
   Check,
-  ChevronRight,
   Warehouse,
   Coins,
-  ArrowUpDown,
 } from "lucide-react";
 import { StockLabelsDocument, type LabelItem } from "@/components/documents/StockLabelsDocument";
+import { StockOrderModal } from "@/components/modals/StockOrderModal";
+import EmptyState from "@/components/ui/EmptyState";
 import { useModal } from "@/components/modals/ModalContext";
-import { formatCurrency, cn } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import { amountInputProps, formatAmountInput, parseAmount } from "@/lib/amount";
-import { stockStatus, type StockItem, type UnitConversion } from "@/lib/stock";
+import { STOCK_CATEGORIES, stockStatus, type StockItem } from "@/lib/stock";
+import { nextCode } from "@/lib/codes";
 import { useStock } from "@/lib/stock-client";
+import LoadState from "@/components/ui/LoadState";
+import { PageSkeleton } from "@/components/ui/Skeleton";
+import { whenLoaded } from "@/lib/use-resource";
+
+const CURRENCY_SIGNS: Record<string, string> = { TRY: "₺", USD: "$", EUR: "€" };
 
 export default function StokPage() {
-  const { showToast, openStockOrderModal, openPrintDocument } = useModal();
+  const { showToast, openPrintDocument, confirm } = useModal();
   const [activeTab, setActiveTab] = useState<"stok-karti" | "liste">("stok-karti");
-  const { items, suppliers, saveItem, adjustQuantity, deleteItem } = useStock();
+  const { items, suppliers, status, saveItem, adjustQuantity, deleteItem } = useStock();
 
   // Tab 2 Filters
   const [search, setSearch] = useState("");
@@ -51,10 +50,10 @@ export default function StokPage() {
   // 1. Ürün / Malzeme Bilgileri
   const [name, setName] = useState("");
   const [barcode, setBarcode] = useState("");
-  const [category, setCategory] = useState<StockItem["category"]>("Cerrahi");
+  const [category, setCategory] = useState<StockItem["category"]>("Sarf Malzeme");
   const [brand, setBrand] = useState("");
   const [trackingType, setTrackingType] = useState<StockItem["trackingType"]>("Normal");
-  const [itemType, setItemType] = useState<StockItem["itemType"]>("El Aleti & Cerrahi");
+  const [itemType, setItemType] = useState<StockItem["itemType"]>("Sarf Malzeme");
   const [consumptionType, setConsumptionType] = useState<StockItem["consumptionType"]>("Normal");
 
   // 2. Stok & Fiyatlama
@@ -74,47 +73,45 @@ export default function StokPage() {
   const [altBarcode, setAltBarcode] = useState("");
   const [lotNo, setLotNo] = useState("");
   const [notes, setNotes] = useState("");
-  const [unitConversions, setUnitConversions] = useState<UnitConversion[]>([
-    { purchaseUnit: "Kutu", usageUnit: "Adet", multiplier: 100 },
-    { purchaseUnit: "Paket", usageUnit: "Adet", multiplier: 10 },
-    { purchaseUnit: "Adet", usageUnit: "Adet", multiplier: 1 },
-  ]);
+  // How many usage units one purchase unit holds, e.g. 1 Kutu = 100 Adet.
+  const [multiplier, setMultiplier] = useState("");
 
-  // Delete State
-  const [itemToDelete, setItemToDelete] = useState<StockItem | null>(null);
+  // Items of the order being prepared
+  const [orderItems, setOrderItems] = useState<StockItem[] | null>(null);
 
 
   // Reset form to blank
   const handleResetForm = () => {
     setEditingId(null);
     setName("");
-    setBarcode(`DNTS-${Math.floor(100 + Math.random() * 900)}`);
-    setCategory("Restoratif");
+    setBarcode("");
+    setCategory("Sarf Malzeme");
     setBrand("");
     setTrackingType("Normal");
     setItemType("Sarf Malzeme");
     setConsumptionType("Normal");
-    setQuantity("10");
-    setUnit("Kutu");
+    setQuantity("0");
+    setUnit("Adet");
     setMinThreshold("5");
-    setPurchasePrice("150");
-    setTaxRate(10);
+    setPurchasePrice("");
+    setTaxRate(20);
     setCurrency("TRY");
     setUsageUnit("Adet");
-    setUsagePrice("15");
+    setUsagePrice("");
     setSupplier("");
-    setShelfLocation("Dolap A-1");
+    setShelfLocation("");
     setExpiryDate("");
     setAltBarcode("");
+    setLotNo("");
     setNotes("");
-    showToast("Stok kartı formu yeni ürün girişi için hazırlandı.", "info");
+    setMultiplier("");
   };
 
   // Load an existing item into form
   const handleLoadItemToForm = (item: StockItem) => {
     setEditingId(item.id);
     setName(item.name);
-    setBarcode(item.barcode || `DNTS-${item.id}`);
+    setBarcode(item.barcode);
     setCategory(item.category);
     setBrand(item.brand || "");
     setTrackingType(item.trackingType || "Normal");
@@ -124,23 +121,21 @@ export default function StokPage() {
     setUnit(item.unit);
     setMinThreshold(String(item.minThreshold));
     setPurchasePrice(formatAmountInput(item.purchasePrice || 0));
-    setTaxRate(item.taxRate || 10);
+    setTaxRate(item.taxRate);
     setCurrency(item.currency || "TRY");
     setUsageUnit(item.usageUnit || item.unit);
     setUsagePrice(formatAmountInput(item.usagePrice || item.purchasePrice || 0));
     setSupplier(item.supplier);
-    setShelfLocation(item.shelfLocation || "Dolap A-1");
+    setShelfLocation(item.shelfLocation);
     setExpiryDate(item.expiryDate || "");
     setAltBarcode(item.altBarcode || "");
     setLotNo(item.lotNo || "");
     setNotes(item.notes || "");
-    if (item.unitConversions && item.unitConversions.length > 0) {
-      setUnitConversions(item.unitConversions);
-    }
+    const conversion = item.unitConversions?.find((c) => c.purchaseUnit === item.unit);
+    setMultiplier(conversion ? String(conversion.multiplier) : "");
 
     setActiveTab("stok-karti");
     window.scrollTo({ top: 0, behavior: "smooth" });
-    showToast(`"${item.name}" stok kartı düzenleme modunda açıldı.`, "info");
   };
 
   // Submit / Save Stok Kartı
@@ -154,12 +149,14 @@ export default function StokPage() {
     const numQty = parseAmount(quantity) ?? 0;
     const numMin = parseAmount(minThreshold) ?? 0;
     const numPrice = parseAmount(purchasePrice) ?? 0;
-    const numUsagePrice = parseAmount(usagePrice) || numPrice;
+    const numMultiplier = Number(multiplier) || 0;
+    // Without its own price, one usage unit costs its share of the purchase unit.
+    const numUsagePrice = parseAmount(usagePrice) || Math.round((numPrice / (numMultiplier || 1)) * 100) / 100;
 
     try {
       const saved = await saveItem(editingId, {
         name: name.trim(),
-        barcode,
+        barcode: barcode.trim() || nextCode("DNTS", items.map((i) => i.barcode)),
         category,
         brand,
         trackingType,
@@ -179,9 +176,10 @@ export default function StokPage() {
         altBarcode,
         lotNo,
         notes,
-        unitConversions,
+        unitConversions: numMultiplier > 0 ? [{ purchaseUnit: unit, usageUnit, multiplier: numMultiplier }] : [],
       });
       setEditingId(saved.id);
+      setBarcode(saved.barcode);
       showToast(
         editingId ? `✓ "${saved.name}" stok kartı başarıyla güncellendi.` : `✓ "${saved.name}" yeni stok kartı olarak kaydedildi.`,
         "success",
@@ -213,42 +211,34 @@ export default function StokPage() {
     printLabels([{ name: name.trim(), barcode, altBarcode, brand, unit, expiryDate, lotNo }]);
   };
 
-  const confirmDelete = async () => {
-    if (!itemToDelete) return;
-    const target = itemToDelete;
+  const handleDelete = async (target: StockItem) => {
+    const ok = await confirm({
+      title: "Malzeme Silinsin mi?",
+      description: `"${target.name}" (${target.quantity} ${target.unit}) stok listesinden kalıcı olarak silinecek.`,
+      confirmLabel: "Malzemeyi Sil",
+    });
+    if (!ok) return;
     try {
       await deleteItem(target.id);
       if (editingId === target.id) handleResetForm();
-      showToast(`✓ "${target.name}" stok listesinden kaldırıldı.`, "info");
+      showToast(`"${target.name}" stok listesinden kaldırıldı.`, "info");
     } catch (err) {
       showToast(err instanceof Error ? err.message : "Stok kartı silinemedi.", "error");
-    } finally {
-      setItemToDelete(null);
     }
   };
 
   // Calculations for Tab 2
-  const filtered = items.filter((it) => {
-    if (selectedCategory !== "Tümü" && it.category !== selectedCategory) return false;
-    if (statusFilter !== "Tümü" && it.status !== statusFilter) return false;
-    if (
-      search.trim() &&
-      !it.name.toLowerCase().includes(search.toLowerCase()) &&
-      !(it.barcode && it.barcode.toLowerCase().includes(search.toLowerCase())) &&
-      !(it.brand && it.brand.toLowerCase().includes(search.toLowerCase())) &&
-      !(it.supplier && it.supplier.toLowerCase().includes(search.toLowerCase()))
-    )
-      return false;
-    return true;
-  });
+  const query = search.trim().toLocaleLowerCase("tr-TR");
+  const filtered = items.filter(
+    (it) =>
+      (selectedCategory === "Tümü" || it.category === selectedCategory) &&
+      (statusFilter === "Tümü" || it.status === statusFilter) &&
+      [it.name, it.barcode, it.brand, it.supplier].some((text) => text?.toLocaleLowerCase("tr-TR").includes(query)),
+  );
 
   const totalStockCount = items.reduce((sum, it) => sum + it.quantity, 0);
   const criticalItems = items.filter((it) => it.status === "Kritik");
   const normalItems = items.filter((it) => it.status === "Normal");
-  const totalStockValue = items.reduce(
-    (sum, it) => sum + (it.purchasePrice || 0) * it.quantity,
-    0
-  );
 
   const isCurrentStatusCritical = stockStatus(parseAmount(quantity) ?? 0, parseAmount(minThreshold) ?? 0) === "Kritik";
 
@@ -264,31 +254,11 @@ export default function StokPage() {
         }
         breadcrumbs={[
           { label: "Ana Sayfa", href: "/" },
-          { label: "Stok", href: "#" },
           { label: activeTab === "stok-karti" ? "Stok Kartı" : "Stok Listesi & Hareketler" },
         ]}
         actions={
-          <div className="flex items-center gap-2">
-            {activeTab === "stok-karti" ? (
-              <>
-                <button
-                  type="button"
-                  onClick={handlePrintBarcode}
-                  className="flex items-center gap-1.5 rounded-xl border border-neutral-border bg-neutral-track hover:bg-neutral-border px-3.5 py-2.5 text-xs font-semibold text-text-primary transition-colors shadow-2xs cursor-pointer"
-                >
-                  <Barcode className="h-4 w-4 text-text-secondary" />
-                  Barkod & Etiket Yazdır
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveTab("liste")}
-                  className="flex items-center gap-1.5 rounded-xl border border-neutral-border bg-neutral-surface hover:bg-neutral-soft px-3.5 py-2.5 text-xs font-semibold text-text-primary transition-colors shadow-2xs cursor-pointer"
-                >
-                  <Boxes className="h-4 w-4 text-text-secondary" />
-                  Stok Listesini Gör ({items.length})
-                </button>
-              </>
-            ) : (
+          <div className="flex flex-wrap items-center gap-2">
+            {activeTab === "liste" && (
               <>
                 <button
                   type="button"
@@ -298,21 +268,17 @@ export default function StokPage() {
                   className="flex items-center gap-1.5 rounded-xl border border-neutral-border bg-neutral-track hover:bg-neutral-border px-3.5 py-2.5 text-xs font-semibold text-text-primary transition-colors shadow-2xs cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   <Barcode className="h-4 w-4 text-text-secondary" />
-                  Etiketleri Yazdır ({filtered.length})
+                  Etiketleri Yazdır ({whenLoaded(status, filtered.length)})
                 </button>
                 <button
                   type="button"
-                  onClick={() =>
-                    openStockOrderModal(
-                      criticalItems.length > 0 ? criticalItems[0].name : "Toplu İkmal Siparişi",
-                      criticalItems.length > 0 ? criticalItems[0].quantity : 0,
-                      criticalItems.length > 0 ? criticalItems[0].unit : "Kutu"
-                    )
-                  }
-                  className="flex items-center gap-1.5 rounded-xl border border-neutral-border bg-neutral-track hover:bg-neutral-border px-3.5 py-2.5 text-xs font-semibold text-text-primary transition-colors shadow-2xs cursor-pointer"
+                  onClick={() => setOrderItems(criticalItems)}
+                  disabled={criticalItems.length === 0}
+                  title={criticalItems.length === 0 ? "Kritik eşikte malzeme yok" : "Kritik eşikteki malzemeler için sipariş hazırlar"}
+                  className="flex items-center gap-1.5 rounded-xl border border-neutral-border bg-neutral-track hover:bg-neutral-border px-3.5 py-2.5 text-xs font-semibold text-text-primary transition-colors shadow-2xs cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   <ShoppingCart className="h-4 w-4 text-text-secondary" />
-                  Sipariş Oluştur
+                  Sipariş Hazırla ({whenLoaded(status, criticalItems.length)})
                 </button>
                 <button
                   type="button"
@@ -365,25 +331,10 @@ export default function StokPage() {
             <Boxes className="h-4 w-4" />
             <span>Stok Listesi & Hareketler</span>
             <span className="rounded-full bg-neutral-track text-text-primary text-[10px] px-2 py-0.5 font-bold">
-              {items.length}
+              {whenLoaded(status, items.length)}
             </span>
           </button>
         </div>
-
-        {activeTab === "stok-karti" && editingId && (
-          <div className="flex items-center gap-2">
-            <span className="text-xs text-text-secondary">
-              Stok Kartı Düzenleniyor (ID: #{editingId.slice(-4)})
-            </span>
-            <button
-              type="button"
-              onClick={handleResetForm}
-              className="text-xs font-semibold text-status-danger-text hover:underline cursor-pointer"
-            >
-              Yeni Ürüne Geç
-            </button>
-          </div>
-        )}
       </div>
 
       {/* ─────────────────────────────────────────────────────────────
@@ -438,7 +389,7 @@ export default function StokPage() {
                     type="text"
                     value={barcode}
                     onChange={(e) => setBarcode(e.target.value)}
-                    placeholder="DNTS-309"
+                    placeholder="Boşsa otomatik verilir"
                     className="h-10 w-full rounded-xl border border-neutral-border bg-neutral-white pl-3.5 pr-8 text-sm tabular-nums text-text-primary outline-none transition-colors hover:border-neutral-border-strong focus:border-green-800 focus:ring-1 focus:ring-green-800 dark:placeholder-text-placeholder"
                   />
                   <Barcode className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-text-secondary" />
@@ -643,7 +594,7 @@ export default function StokPage() {
                     className="h-10 w-full rounded-xl border border-neutral-border bg-neutral-white pl-3.5 pr-8 text-sm tabular-nums text-text-primary outline-none transition-colors hover:border-neutral-border-strong focus:border-green-800"
                   />
                   <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-text-secondary">
-                    ₺
+                    {CURRENCY_SIGNS[currency] ?? currency}
                   </span>
                 </div>
               </div>
@@ -796,37 +747,22 @@ export default function StokPage() {
               </div>
             </div>
 
-            {/* Birim Dönüşümleri Mini Tablosu */}
-            <div className="rounded-xl border border-neutral-border bg-neutral-white p-4 mb-4">
-              <div className="flex items-center justify-between mb-3">
-                <div className="flex items-center gap-2">
-                  <ArrowUpDown className="h-4 w-4 text-green-500 dark:text-status-success-text" />
-                  <span className="text-xs font-bold text-text-primary">
-                    Birim Dönüşümleri Tablosu
-                  </span>
-                </div>
-                <span className="text-[11px] text-text-secondary">
-                  Alış birimi ile klinik sarf birimi arasındaki çarpanlar
-                </span>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                {unitConversions.map((conv, idx) => (
-                  <div
-                    key={idx}
-                    className="flex items-center justify-between rounded-lg bg-neutral-surface p-2.5 border border-neutral-border text-xs"
-                  >
-                    <div className="flex items-center gap-1.5 font-medium text-text-primary">
-                      <span>1 {conv.purchaseUnit}</span>
-                      <span className="text-text-secondary">=</span>
-                      <span className="font-bold text-green-500 dark:text-status-success-text">{conv.multiplier} {conv.usageUnit}</span>
-                    </div>
-                    <span className="text-[10px] bg-neutral-track px-1.5 py-0.5 rounded text-text-secondary">
-                      Çarpan: x{conv.multiplier}
-                    </span>
-                  </div>
-                ))}
-              </div>
+            <div className="mb-4 flex flex-wrap items-center gap-2 text-sm text-text-primary">
+              <label htmlFor="stok-carpan" className="text-xs font-semibold text-text-secondary">
+                Birim Dönüşümü
+              </label>
+              <span>1 {unit} =</span>
+              <input
+                id="stok-carpan"
+                type="number"
+                min="1"
+                step="any"
+                value={multiplier}
+                onChange={(e) => setMultiplier(e.target.value)}
+                placeholder="1"
+                className="h-10 w-24 rounded-xl border border-neutral-border bg-neutral-white px-3 text-right text-sm tabular-nums text-text-primary outline-none transition-colors hover:border-neutral-border-strong focus:border-green-800 focus:ring-1 focus:ring-green-800 dark:placeholder-text-placeholder"
+              />
+              <span>{usageUnit}</span>
             </div>
 
             {/* Notlar & Özellikler */}
@@ -853,20 +789,8 @@ export default function StokPage() {
                 className="flex items-center gap-1.5 rounded-xl border border-neutral-border bg-neutral-track hover:bg-neutral-border px-4 py-2.5 text-xs font-semibold text-text-primary transition-colors shadow-2xs cursor-pointer"
               >
                 <RotateCcw className="h-4 w-4 text-text-secondary" />
-                Formu Temizle / Yeni Ürün
+                {editingId ? "Yeni Ürüne Geç" : "Formu Temizle"}
               </button>
-              {editingId && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    handleResetForm();
-                    setActiveTab("liste");
-                  }}
-                  className="rounded-xl border border-neutral-border bg-neutral-white px-3.5 py-2.5 text-xs font-semibold text-text-secondary hover:text-text-primary transition-colors cursor-pointer"
-                >
-                  Düzenlemeyi Kapat
-                </button>
-              )}
             </div>
 
             <div className="flex items-center gap-3">
@@ -894,7 +818,7 @@ export default function StokPage() {
           TAB 2: STOK LİSTESİ & HAREKETLER (Mevcut Envanter Tablosu)
       ───────────────────────────────────────────────────────────── */}
       {activeTab === "liste" && (
-        <>
+        <LoadState {...status} title="Stok Listesi Yüklenemedi" size="page" skeleton={<PageSkeleton />}>
           {/* 4 Stat Cards */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {/* Toplam Çeşit */}
@@ -957,7 +881,7 @@ export default function StokPage() {
           {/* Filter Bar */}
           <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-neutral-surface p-4 border border-neutral-border shadow-xs">
             <div className="flex flex-wrap items-center gap-2">
-              {["Tümü", "Restoratif", "Anestezi", "Endodonti", "Sarf Malzeme", "Protez", "Cerrahi"].map(
+              {["Tümü", ...STOCK_CATEGORIES].map(
                 (cat) => (
                   <button
                     key={cat}
@@ -1025,8 +949,29 @@ export default function StokPage() {
                 <tbody className="divide-y divide-neutral-border">
                   {filtered.length === 0 ? (
                     <tr>
-                      <td colSpan={8} className="py-12 text-center text-text-secondary">
-                        Filtrelere uygun malzeme bulunamadı.
+                      <td colSpan={8} className="p-6">
+                        {items.length === 0 ? (
+                          <EmptyState
+                            icon={Package}
+                            message="Henüz Stok Kartı Yok"
+                            subMessage="Malzemelerinizi ekleyerek miktar ve kritik seviye takibine başlayın."
+                            action={{ label: "Yeni Stok Kartı", onClick: () => setActiveTab("stok-karti") }}
+                          />
+                        ) : (
+                          <EmptyState
+                            variant="filter"
+                            message="Eşleşen Malzeme Bulunamadı"
+                            subMessage="Aramanızla veya filtrelerle eşleşen malzeme yok."
+                            action={{
+                              label: "Filtreleri Temizle",
+                              onClick: () => {
+                                setSearch("");
+                                setSelectedCategory("Tümü");
+                                setStatusFilter("Tümü");
+                              },
+                            }}
+                          />
+                        )}
                       </td>
                     </tr>
                   ) : (
@@ -1063,7 +1008,7 @@ export default function StokPage() {
                           {item.shelfLocation || "Belirtilmedi"}
                         </td>
                         <td className="py-3 px-4 text-text-secondary whitespace-nowrap">
-                          {item.supplier || "Genel Tedarikçi"}
+                          {item.supplier || "Belirtilmedi"}
                         </td>
                         <td className="py-3 px-4 text-center whitespace-nowrap">
                           <div className="inline-flex items-center gap-2 bg-neutral-white px-2.5 py-1 rounded-xl border border-neutral-border">
@@ -1115,17 +1060,15 @@ export default function StokPage() {
                             </button>
                             <button
                               type="button"
-                              onClick={() =>
-                                openStockOrderModal(item.name, item.quantity, item.unit)
-                              }
+                              onClick={() => setOrderItems([item])}
                               className="rounded-lg p-1.5 text-text-secondary hover:bg-green-50 hover:text-status-success-text transition-colors cursor-pointer dark:hover:bg-neutral-soft"
-                              title="Tedarikçiye Sipariş Ver"
+                              title="Sipariş Hazırla"
                             >
                               <ShoppingCart className="h-3.5 w-3.5" />
                             </button>
                             <button
                               type="button"
-                              onClick={() => setItemToDelete(item)}
+                              onClick={() => handleDelete(item)}
                               className="rounded-lg p-1.5 text-text-secondary hover:bg-status-danger-bg hover:text-status-danger-text transition-colors cursor-pointer"
                               title="Stoktan Sil"
                             >
@@ -1140,58 +1083,10 @@ export default function StokPage() {
               </table>
             </div>
           </div>
-        </>
+        </LoadState>
       )}
 
-      {/* Delete Confirmation Modal */}
-      {itemToDelete && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs p-4 animate-in fade-in duration-200">
-          <div className="w-full max-w-md rounded-2xl bg-neutral-surface p-6 shadow-xl border border-neutral-border">
-            <div className="flex items-center gap-3 text-status-danger-text mb-3">
-              <div className="rounded-xl bg-status-danger-bg p-2.5">
-                <AlertTriangle className="h-6 w-6" />
-              </div>
-              <div>
-                <h3 className="text-base font-bold text-text-primary">
-                  Malzeme Silinecek
-                </h3>
-                <p className="text-xs text-text-secondary">
-                  Bu işlem malzemeyi klinik stok listesinden tamamen siler.
-                </p>
-              </div>
-            </div>
-
-            <div className="my-4 rounded-xl bg-neutral-white p-3.5 border border-neutral-border text-xs">
-              <p className="font-semibold text-text-primary text-sm">
-                {itemToDelete.name}
-              </p>
-              <p className="text-text-secondary mt-1">
-                Kategori: {itemToDelete.category} • Konum: {itemToDelete.shelfLocation || "Belirtilmedi"}
-              </p>
-              <p className="tabular-nums font-bold mt-2 text-sm text-text-primary">
-                Mevcut Miktar: {itemToDelete.quantity} {itemToDelete.unit}
-              </p>
-            </div>
-
-            <div className="flex items-center justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setItemToDelete(null)}
-                className="rounded-xl border border-neutral-border bg-neutral-track hover:bg-neutral-border px-4 py-2 text-xs font-semibold text-text-primary transition-colors cursor-pointer"
-              >
-                Vazgeç
-              </button>
-              <button
-                type="button"
-                onClick={confirmDelete}
-                className="rounded-xl bg-status-danger-text hover:bg-status-danger-text px-4 py-2 text-xs font-semibold text-white transition-colors cursor-pointer dark:hover:bg-status-danger-bg dark:text-neutral-bg"
-              >
-                Evet, Sil
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      {orderItems && <StockOrderModal items={orderItems} suppliers={suppliers} onClose={() => setOrderItems(null)} />}
     </div>
   );
 }

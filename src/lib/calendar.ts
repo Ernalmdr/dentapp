@@ -1,5 +1,6 @@
 import type { CalendarAppointment } from "./appointments-data";
 import { slotOf } from "./appointment-slots";
+import type { WorkingDayHours } from "./settings-types";
 import { DAY_KEYS, addDays, startOfClinicWeekFor, toDayAndTime } from "./calendar-week";
 
 /**
@@ -12,8 +13,8 @@ export const MONTH_NAMES = [
   "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık",
 ];
 
-/** The calendar's working week: Monday to Saturday. */
-export const DAY_LABELS = ["Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi"];
+/** Sunday gets a column only when the clinic is open on it (`sundayOpen` in the functions below). */
+export const DAY_LABELS = ["Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi", "Pazar"];
 
 export const ALL_DENTISTS = "Tüm Hekimler";
 export const ALL_STATUSES = "Tümü";
@@ -27,13 +28,18 @@ export interface WeekDay {
 }
 
 export interface MonthCell {
+  iso: string;
   dayNum: number;
   inMonth: boolean;
   dayKey: string;
   isToday: boolean;
-  /** True for the days of the week currently loaded, the only days whose appointments are known. */
-  hasActiveWeekApts: boolean;
 }
+
+/** The instant of midnight, clinic time, on a YYYY-MM-DD date. */
+export const clinicMidnight = (iso: string): Date => new Date(`${iso}T00:00:00+03:00`);
+
+/** YYYY-MM-DD `days` days after `iso`. */
+const addDaysIso = (iso: string, days: number): string => toDayAndTime(addDays(clinicMidnight(iso), days)).date;
 
 /** "27 Ekim" for a YYYY-MM-DD string. */
 export function shortDateLabel(iso: string): string {
@@ -41,18 +47,15 @@ export function shortDateLabel(iso: string): string {
   return `${d} ${MONTH_NAMES[m - 1]}`;
 }
 
-/**
- * Monday of the week the calendar opens on for `todayIso`. The calendar has no Sunday
- * column, so on Sunday it opens on the coming week (whose Monday is "today" in ClinicToday.calendarDay).
- */
-export function calendarWeekStartFor(todayIso: string): Date {
+/** Monday of the week the calendar shows for `todayIso`. Without a Sunday column, a Sunday belongs to the coming week. */
+export function calendarWeekStartFor(todayIso: string, sundayOpen = false): Date {
   const start = startOfClinicWeekFor(todayIso);
-  return toDayAndTime(new Date(`${todayIso}T12:00:00+03:00`)).day === "Paz" ? addDays(start, 7) : start;
+  return !sundayOpen && toDayAndTime(new Date(`${todayIso}T12:00:00+03:00`)).day === "Paz" ? addDays(start, 7) : start;
 }
 
-/** The six working days (Pzt..Cmt) of the clinic week that starts at `weekStart`. */
-export function buildWeekDays(weekStart: Date, todayIso: string): WeekDay[] {
-  return DAY_LABELS.map((label, i) => {
+/** The calendar's days (Pzt..Cmt, or ..Paz) of the clinic week that starts at `weekStart`. */
+export function buildWeekDays(weekStart: Date, todayIso: string, sundayOpen = false): WeekDay[] {
+  return DAY_LABELS.slice(0, sundayOpen ? 7 : 6).map((label, i) => {
     const iso = toDayAndTime(addDays(weekStart, i)).date;
     const isToday = iso === todayIso;
     return {
@@ -84,85 +87,70 @@ export function filterAppointments(
   });
 }
 
-/** First day of the month `monthOffset` months away from today's month. */
-export function getMonthDate(todayIso: string, monthOffset: number): Date {
-  const [year, month] = todayIso.split("-").map(Number);
-  return new Date(year, month - 1 + monthOffset, 1);
+/** Without a Sunday column, a Sunday stands for the Monday after it. */
+export function toWorkingDay(iso: string, sundayOpen = false): string {
+  return !sundayOpen && toDayAndTime(clinicMidnight(iso)).day === "Paz" ? addDaysIso(iso, 1) : iso;
 }
 
-export function getMonthLabel(todayIso: string, monthOffset: number): string {
-  const d = getMonthDate(todayIso, monthOffset);
-  return `${MONTH_NAMES[d.getMonth()]} ${d.getFullYear()}`;
+/** Moves one day forward or back, across weeks; Sundays are skipped unless the clinic is open. */
+export function shiftWorkingDay(iso: string, direction: 1 | -1, sundayOpen = false): string {
+  const next = addDaysIso(iso, direction);
+  return !sundayOpen && toDayAndTime(clinicMidnight(next)).day === "Paz" ? addDaysIso(next, direction) : next;
 }
 
-function isoOf(d: Date): string {
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+export const shiftWeek = (iso: string, direction: 1 | -1): string => addDaysIso(iso, direction * 7);
+
+/** The first working day of the month before or after the one `iso` is in. */
+export function shiftMonth(iso: string, direction: 1 | -1, sundayOpen = false): string {
+  const [year, month] = iso.split("-").map(Number);
+  return toWorkingDay(new Date(Date.UTC(year, month - 1 + direction, 1)).toISOString().slice(0, 10), sundayOpen);
 }
 
-/**
- * Builds the month grid, Monday first, with as many full weeks (5 or 6) as the month needs.
- * `activeWeekIsos` are the dates of the loaded week; only those cells show appointments.
- */
-export function buildMonthGrid(todayIso: string, monthOffset: number, activeWeekIsos: string[]): MonthCell[] {
-  const base = getMonthDate(todayIso, monthOffset);
-  const year = base.getFullYear();
-  const month = base.getMonth();
-  const firstWeekday = (new Date(year, month, 1).getDay() + 6) % 7;
-  const daysInMonth = new Date(year, month + 1, 0).getDate();
-  const prevMonthDays = new Date(year, month, 0).getDate();
+/** "Kasım 2026" for a YYYY-MM-DD string. */
+export function monthLabel(iso: string): string {
+  const [year, month] = iso.split("-").map(Number);
+  return `${MONTH_NAMES[month - 1]} ${year}`;
+}
+
+/** The month grid `iso` falls in: whole weeks, Monday first, 5 or 6 rows as the month needs. */
+export function buildMonthGrid(iso: string, todayIso: string): MonthCell[] {
+  const [year, month] = iso.split("-").map(Number);
+  const firstIso = `${iso.slice(0, 7)}-01`;
+  const firstWeekday = DAY_KEYS.indexOf(toDayAndTime(clinicMidnight(firstIso)).day);
+  const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();
   const cellCount = Math.max(35, Math.ceil((firstWeekday + daysInMonth) / 7) * 7);
 
-  const cells: MonthCell[] = [];
-  for (let i = 0; i < cellCount; i++) {
-    const offset = i - firstWeekday + 1;
-    const inMonth = offset >= 1 && offset <= daysInMonth;
-    const dayNum =
-      offset < 1 ? prevMonthDays + offset : offset > daysInMonth ? offset - daysInMonth : offset;
-    const cellIso = isoOf(new Date(year, month, offset));
-    cells.push({
-      dayNum,
-      inMonth,
+  return Array.from({ length: cellCount }, (_, i) => {
+    const cellIso = addDaysIso(firstIso, i - firstWeekday);
+    return {
+      iso: cellIso,
+      dayNum: Number(cellIso.slice(8)),
+      inMonth: cellIso.slice(0, 7) === iso.slice(0, 7),
       dayKey: DAY_KEYS[i % 7],
-      isToday: inMonth && cellIso === todayIso,
-      hasActiveWeekApts: inMonth && activeWeekIsos.includes(cellIso),
-    });
-  }
-  return cells;
+      isToday: cellIso === todayIso,
+    };
+  });
 }
 
-/** Appointments shown inside a month cell, sorted by time. */
-export function getMonthCellAppointments(
-  cell: MonthCell,
-  appointments: CalendarAppointment[]
-): CalendarAppointment[] {
-  if (!cell.hasActiveWeekApts) return [];
-  return appointments
-    .filter((a) => a.day === cell.dayKey)
-    .sort((a, b) => a.time.localeCompare(b.time));
+/** Whether the clinic is open on a date, or at a time of it, by Ayarlar > Klinik Bilgileri. */
+export function isOpen(workingHours: WorkingDayHours[], iso: string, time?: string): boolean {
+  const index = DAY_KEYS.indexOf(toDayAndTime(clinicMidnight(iso)).day);
+  const hours = workingHours.find((h) => h.day === DAY_LABELS[index]);
+  if (!hours) return true;
+  return hours.enabled && (!time || (time >= hours.start && time < hours.end));
 }
 
-export function getDayAppointments(appointments: CalendarAppointment[], dayKey: string): CalendarAppointment[] {
-  return appointments.filter((a) => a.day === dayKey);
+/** One day's appointments, sorted by time. */
+export function getDayAppointments(appointments: CalendarAppointment[], iso: string): CalendarAppointment[] {
+  return appointments.filter((a) => a.date === iso).sort((a, b) => a.time.localeCompare(b.time));
 }
 
-/** Every appointment drawn in a week/day grid slot (see slotOf in appointment-slots.ts). */
+/** Every appointment drawn in a day's grid slot (see slotOf in appointment-slots.ts). */
 export function getSlotAppointments(
   appointments: CalendarAppointment[],
-  dayKey: string,
+  iso: string,
   time: string,
   slots: string[]
 ): CalendarAppointment[] {
-  return appointments.filter((a) => a.day === dayKey && slotOf(a.time, slots) === time);
-}
-
-/** Moves the day view by `delta` days, wrapping around the working week. */
-export function shiftDay(days: { key: string }[], dayKey: string, delta: number): string {
-  const n = days.length;
-  const idx = days.findIndex((d) => d.key === dayKey);
-  return days[(((idx + delta) % n) + n) % n].key;
-}
-
-/** The day shown in the day view; unknown keys fall back to Perşembe, as before. */
-export function getWeekDay<T extends { key: string }>(days: T[], dayKey: string): T {
-  return days.find((d) => d.key === dayKey) ?? days[3];
+  return appointments.filter((a) => a.date === iso && slotOf(a.time, slots) === time);
 }

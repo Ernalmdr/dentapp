@@ -140,7 +140,7 @@ export const SAMPLE_CONVERSATIONS: Conversation[] = [
             head: ["Hasta", "Son Tedavi"],
             rows: [
               ["Deniz Yılmaz", "Kanal Tedavisi"],
-              ["Can Demeir", "Diş Çekimi"],
+              ["Can Demir", "Diş Çekimi"],
             ],
           },
         ],

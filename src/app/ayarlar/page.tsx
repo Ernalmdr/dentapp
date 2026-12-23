@@ -1,12 +1,15 @@
 "use client";
 
 import { SHOW_SIMULATIONS } from "@/lib/app-mode";
-import React, { useState, useCallback, useMemo, Suspense } from "react";
+import React, { useState, useCallback, Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import BannerHeader from "@/components/layout/BannerHeader";
 import { useModal } from "@/components/modals/ModalContext";
 import { cn } from "@/lib/utils";
-import { useLocalStorageState } from "@/lib/use-local-storage";
+import { useAuth } from "@/lib/auth-context";
+import { isManagerLabel } from "@/lib/permissions";
+import { SkeletonLines } from "@/components/ui/Skeleton";
+import EmptyState from "@/components/ui/EmptyState";
 import { useClinicSettings } from "@/lib/settings-client";
 import { CLINIC_SETTINGS_KEYS } from "@/lib/settings-schema";
 import {
@@ -20,15 +23,10 @@ import {
   Palette,
   ShieldCheck,
   DatabaseBackup,
-  Plug,
   Save,
   RotateCcw,
 } from "lucide-react";
-import {
-  AllClinicSettings,
-  DEFAULT_SETTINGS,
-  SettingsTabId,
-} from "@/lib/settings-types";
+import type { AllClinicSettings, SettingsTabId } from "@/lib/settings-types";
 
 import KlinikBilgileriTab from "@/components/settings/tabs/KlinikBilgileriTab";
 import KullanicilarTab from "@/components/settings/tabs/KullanicilarTab";
@@ -41,9 +39,7 @@ import GorunumTab from "@/components/settings/tabs/GorunumTab";
 import { IDLE_MINUTES_KEY } from "@/lib/idle-logout";
 import GuvenlikTab from "@/components/settings/tabs/GuvenlikTab";
 import YedeklemeVeriTab from "@/components/settings/tabs/YedeklemeVeriTab";
-import EntegrasyonlarTab from "@/components/settings/tabs/EntegrasyonlarTab";
-
-const STORAGE_KEY = "dentapp_clinic_settings_v2";
+import LoadState from "@/components/ui/LoadState";
 
 interface NavTabItem {
   id: SettingsTabId;
@@ -62,31 +58,16 @@ const SETTINGS_TABS: NavTabItem[] = [
   { id: "gorunum", label: "Görünüm", icon: Palette },
   { id: "guvenlik", label: "Güvenlik", icon: ShieldCheck },
   { id: "yedekleme", label: "Yedekleme ve Veri", icon: DatabaseBackup },
-  { id: "entegrasyonlar", label: "Entegrasyonlar", icon: Plug },
 ];
 
-function parseStoredSettings(raw: string): AllClinicSettings {
-  const parsed = JSON.parse(raw) as Partial<AllClinicSettings>;
-  return {
-    ...DEFAULT_SETTINGS,
-    ...parsed,
-    clinic: { ...DEFAULT_SETTINGS.clinic, ...parsed.clinic },
-    usersAndRoles: { ...DEFAULT_SETTINGS.usersAndRoles, ...parsed.usersAndRoles },
-    notifications: { ...DEFAULT_SETTINGS.notifications, ...parsed.notifications },
-    appointments: { ...DEFAULT_SETTINGS.appointments, ...parsed.appointments },
-    billing: { ...DEFAULT_SETTINGS.billing, ...parsed.billing },
-    treatments: { ...DEFAULT_SETTINGS.treatments, ...parsed.treatments },
-    ai: { ...DEFAULT_SETTINGS.ai, ...parsed.ai },
-    appearance: { ...DEFAULT_SETTINGS.appearance, ...parsed.appearance },
-    security: { ...DEFAULT_SETTINGS.security, ...parsed.security },
-    idleLogout: { ...DEFAULT_SETTINGS.idleLogout, ...parsed.idleLogout },
-    backup: { ...DEFAULT_SETTINGS.backup, ...parsed.backup },
-    integrations: parsed.integrations ?? DEFAULT_SETTINGS.integrations,
-  };
-}
+/** Everyone has these; the other tabs belong to the clinic and are only for its managers. */
+const PERSONAL_TABS: SettingsTabId[] = ["gorunum", "guvenlik"];
 
 function AyarlarContent() {
   const { showToast } = useModal();
+  const { user, registeredUsers } = useAuth();
+  const isManager = isManagerLabel(user.role);
+  const tabs = isManager ? SETTINGS_TABS : SETTINGS_TABS.filter((t) => PERSONAL_TABS.includes(t.id));
   const searchParams = useSearchParams();
   const router = useRouter();
 
@@ -96,20 +77,13 @@ function AyarlarContent() {
     isValidTab && tabParam ? tabParam : "klinik"
   );
 
-  // Clinic-wide tabs are saved on the server; personal ones (Görünüm) and tabs not yet
-  // connected to real data stay in localStorage. Unsaved edits are kept as a draft on top.
-  const [localSnapshot, setLocalSnapshot] = useLocalStorageState<AllClinicSettings>(
-    STORAGE_KEY,
-    DEFAULT_SETTINGS,
-    parseStoredSettings
-  );
+  // Clinic-wide tabs are saved with the button at the top; unsaved edits are kept as a draft.
+  // The personal ones (Görünüm, hasta verilerini maskeleme) apply to this browser at once.
   const clinicSettings = useClinicSettings();
-  const savedSnapshot = useMemo<AllClinicSettings>(
-    () => (clinicSettings.settings ? { ...localSnapshot, ...clinicSettings.settings } : localSnapshot),
-    [localSnapshot, clinicSettings.settings]
-  );
+  const saved = clinicSettings.settings;
   const [draft, setDraft] = useState<AllClinicSettings | null>(null);
-  const settings = draft ?? savedSnapshot;
+  const [saving, setSaving] = useState(false);
+  const settings = draft ?? saved;
   const isDirty = draft !== null;
 
   // Sync URL ?tab= changes (adjusting state during render, not in an effect)
@@ -130,30 +104,26 @@ function AyarlarContent() {
     [router]
   );
 
-  const updateSettings = useCallback(
-    <K extends keyof AllClinicSettings>(key: K, val: AllClinicSettings[K]) => {
-      setDraft((prev) => ({ ...(prev ?? savedSnapshot), [key]: val }));
-    },
-    [savedSnapshot]
-  );
+  const updateSettings = <K extends keyof AllClinicSettings>(key: K, val: AllClinicSettings[K]) =>
+    setDraft((prev) => {
+      const base = prev ?? saved;
+      return base && { ...base, [key]: val };
+    });
 
   const handleSave = async () => {
-    const changed = CLINIC_SETTINGS_KEYS.filter(
-      (key) => JSON.stringify(settings[key]) !== JSON.stringify(savedSnapshot[key])
-    );
+    if (!draft || !saved) return;
+    const changed = CLINIC_SETTINGS_KEYS.filter((key) => JSON.stringify(draft[key]) !== JSON.stringify(saved[key]));
+    setSaving(true);
     try {
-      await Promise.all(changed.map((key) => clinicSettings.save(key, settings[key])));
+      await Promise.all(changed.map((key) => clinicSettings.save(key, draft[key])));
+      // This browser applies the new period at once; the others read it when they next load the app.
+      localStorage.setItem(IDLE_MINUTES_KEY, String(draft.idleLogout.minutes));
+      setDraft(null);
+      showToast("Ayarlar kaydedildi.", "success");
     } catch (err) {
       showToast(err instanceof Error ? err.message : "Ayarlar kaydedilirken bir hata oluştu.", "error");
-      return;
-    }
-    // This browser applies the new period at once; the others read it when they next load the app.
-    localStorage.setItem(IDLE_MINUTES_KEY, String(settings.idleLogout.minutes));
-    if (setLocalSnapshot(settings)) {
-      setDraft(null);
-      showToast("✓ Ayarlar başarıyla kaydedildi.", "success");
-    } else {
-      showToast("Ayarlar kaydedilirken bir hata oluştu.", "error");
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -162,8 +132,10 @@ function AyarlarContent() {
     showToast("Kaydedilmemiş değişiklikler geri alındı.", "info");
   };
 
-  const activeTabMeta =
-    SETTINGS_TABS.find((t) => t.id === activeTab) ?? SETTINGS_TABS[0];
+  const activeTabMeta = tabs.find((t) => t.id === activeTab) ?? tabs[0];
+  const shownTab = activeTabMeta.id;
+  // The role comes with the staff list; until then a manager would briefly look like a member.
+  const settingsReady = settings !== null && registeredUsers.length > 0;
 
   return (
     <div className="flex flex-col gap-6 pb-10">
@@ -173,10 +145,10 @@ function AyarlarContent() {
         breadcrumbs={[
           { label: "Ana Sayfa", href: "/" },
           { label: "Ayarlar", href: "/ayarlar" },
-          { label: activeTabMeta.label },
+          ...(registeredUsers.length > 0 ? [{ label: activeTabMeta.label }] : []),
         ]}
         actions={
-          <div className="flex items-center gap-2.5">
+          isManager && <div className="flex items-center gap-2.5">
             <button
               type="button"
               onClick={handleDiscard}
@@ -189,7 +161,8 @@ function AyarlarContent() {
             <button
               type="button"
               onClick={handleSave}
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-green-800 hover:bg-green-700 dark:bg-green-400 dark:hover:bg-green-500 text-xs font-semibold text-white shadow-xs transition-colors cursor-pointer"
+              disabled={!isDirty || saving}
+              className="disabled:cursor-not-allowed disabled:opacity-50 inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-green-800 hover:bg-green-700 dark:bg-green-400 dark:hover:bg-green-500 text-xs font-semibold text-white shadow-xs transition-colors cursor-pointer"
             >
               <Save className="h-3.5 w-3.5" />
               Değişiklikleri Kaydet
@@ -205,9 +178,10 @@ function AyarlarContent() {
             aria-label="Ayarlar menüsü"
             className="flex lg:flex-col gap-1 overflow-x-auto lg:overflow-visible rounded-2xl border border-neutral-border bg-neutral-surface p-2 shadow-xs"
           >
-            {SETTINGS_TABS.map((tab) => {
+            {registeredUsers.length === 0 && <SkeletonLines rows={6} className="w-full px-3" />}
+            {registeredUsers.length > 0 && tabs.map((tab) => {
               const Icon = tab.icon;
-              const isActive = tab.id === activeTab;
+              const isActive = tab.id === shownTab;
               return (
                 <button
                   key={tab.id}
@@ -237,75 +211,67 @@ function AyarlarContent() {
 
         {/* Right Active Tab Content */}
         <div className="flex-1 min-w-0 w-full space-y-6">
-          {activeTab === "klinik" && (
+          {/* Defaults must not be shown, or saved, as if they were the clinic's own settings. */}
+          <LoadState {...clinicSettings.status} loading={!clinicSettings.status.error && !settingsReady} title="Ayarlar Yüklenemedi" skeleton={<SkeletonLines rows={8} />}>
+          {settings && (<>
+          {shownTab === "klinik" && (
             <KlinikBilgileriTab
               value={settings.clinic}
               onChange={(val) => updateSettings("clinic", val)}
             />
           )}
-          {activeTab === "kullanicilar" && (
+          {shownTab === "kullanicilar" && (
             <KullanicilarTab
               access={settings.access}
               onAccessChange={(val) => updateSettings("access", val)}
             />
           )}
-          {activeTab === "bildirimler" && (
+          {shownTab === "bildirimler" && (
             <BildirimlerTab
               value={settings.notifications}
-              saved={savedSnapshot.notifications}
+              saved={saved?.notifications ?? settings.notifications}
               onChange={(val) => updateSettings("notifications", val)}
             />
           )}
-          {activeTab === "randevu" && (
+          {shownTab === "randevu" && (
             <RandevuAyarlariTab
               value={settings.appointments}
               onChange={(val) => updateSettings("appointments", val)}
             />
           )}
-          {activeTab === "fatura" && (
+          {shownTab === "fatura" && (
             <FaturaOdemeTab
               value={settings.billing}
               onChange={(val) => updateSettings("billing", val)}
             />
           )}
-          {activeTab === "tedavi" && (
+          {shownTab === "tedavi" && (
             <TedaviFiyatTab />
           )}
-          {activeTab === "ai" && (
+          {shownTab === "ai" && (
             <AiDestekTab
               value={settings.ai}
               onChange={(val) => updateSettings("ai", val)}
             />
           )}
-          {activeTab === "gorunum" && (
-            <GorunumTab
-              value={settings.appearance}
-              onChange={(val) => updateSettings("appearance", val)}
-            />
+          {shownTab === "gorunum" && (
+            <GorunumTab />
           )}
-          {activeTab === "guvenlik" && (
+          {shownTab === "guvenlik" && (
             <GuvenlikTab
-              value={settings.security}
-              onChange={(val) => updateSettings("security", val)}
+              isManager={isManager}
               idleLogout={settings.idleLogout}
               onIdleLogoutChange={(val) => updateSettings("idleLogout", val)}
               onNotify={showToast}
             />
           )}
-          {activeTab === "yedekleme" && (
+          {shownTab === "yedekleme" && (
             <YedeklemeVeriTab
-              value={settings.backup}
-              onChange={(val) => updateSettings("backup", val)}
               onNotify={showToast}
             />
           )}
-          {activeTab === "entegrasyonlar" && (
-            <EntegrasyonlarTab
-              value={settings.integrations}
-              onChange={(val) => updateSettings("integrations", val)}
-              onNotify={showToast}
-            />
-          )}
+          </>)}
+          </LoadState>
         </div>
       </div>
     </div>

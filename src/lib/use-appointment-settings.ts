@@ -7,7 +7,7 @@ import { DEFAULT_SETTINGS } from "./settings-types";
 
 /** The calendar's slots, default duration and appointment types from the clinic settings. */
 export function useAppointmentSettings() {
-  const { settings } = useClinicSettings();
+  const { settings, status } = useClinicSettings();
   const appointments = settings?.appointments ?? DEFAULT_SETTINGS.appointments;
   const clinic = settings?.clinic ?? DEFAULT_SETTINGS.clinic;
 
@@ -24,10 +24,13 @@ export function useAppointmentSettings() {
   );
 
   return {
-    loaded: settings !== null,
+    /** True once the clinic's settings are known, or cannot be read and the defaults apply. */
+    loaded: settings !== null || status.error !== null,
     timeSlots,
     defaultDuration: minutesFrom(appointments.defaultDuration, 30),
     appointmentTypes: appointments.appointmentTypes,
     calendarView: appointments.calendarView,
+    workingHours: clinic.workingHours,
+    sundayOpen: clinic.workingHours.some((h) => h.day === "Pazar" && h.enabled),
   };
 }

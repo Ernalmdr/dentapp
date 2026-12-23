@@ -2,66 +2,64 @@
 
 import React, { useState } from "react";
 import { useDepsChanged } from "@/lib/use-deps-changed";
-import { X, Calendar, Clock, User, Stethoscope, FileText, CheckCircle2 } from "lucide-react";
-import { useModal } from "./ModalContext";
+import { X, Calendar, CheckCircle2 } from "lucide-react";
+import { type AppointmentPreset, useModal } from "./ModalContext";
 import { usePatients } from "@/lib/patients-client";
 import { createAppointment } from "@/lib/appointments-data";
+import { toTrDate } from "@/lib/calendar-week";
 import { useClinicToday } from "@/lib/use-clinic-today";
 import { useAppointmentSettings } from "@/lib/use-appointment-settings";
 import StaffSelect from "@/components/ui/StaffSelect";
 import { useAuth } from "@/lib/auth-context";
+import { LoadError } from "@/components/ui/LoadState";
 
 export function AppointmentModal() {
   const { defaultDentist } = useAuth();
-  const { isAppointmentModalOpen, closeAppointmentModal, appointmentPatientName, showToast } = useModal();
+  const { isAppointmentModalOpen, closeAppointmentModal, appointmentPreset, showToast } = useModal();
 
   const [patientQuery, setPatientQuery] = useState("");
+  /** The registered patient picked from the list (or given by the page); null for a name typed by hand. */
+  const [patient, setPatient] = useState<AppointmentPreset["patient"] | null>(null);
+  const [phone, setPhone] = useState("");
   const [selectedDentist, setSelectedDentist] = useState("");
   const [treatment, setTreatment] = useState("Kontrol");
   const today = useClinicToday();
   const [pickedDate, setDate] = useState<string | null>(null);
   const date = pickedDate ?? today?.iso ?? "";
-  const { patients } = usePatients(isAppointmentModalOpen);
-  const [time, setTime] = useState("10:30");
+  const { patients, status: patientsStatus } = usePatients(isAppointmentModalOpen);
+  const [pickedTime, setTime] = useState<string | null>(null);
   const [note, setNote] = useState("");
   const { timeSlots, defaultDuration, appointmentTypes } = useAppointmentSettings();
 
-  // Reset the form whenever the modal opens or its input changes
-  if (useDepsChanged([appointmentPatientName, isAppointmentModalOpen])) {
-    if (appointmentPatientName) {
-      setPatientQuery(appointmentPatientName);
-    } else {
-      setPatientQuery("");
-    }
-    setDate(null);
+  const time = pickedTime ?? timeSlots[0];
+
+  // Start over whenever the modal opens
+  if (useDepsChanged([appointmentPreset, isAppointmentModalOpen])) {
+    setPatient(appointmentPreset.patient ?? null);
+    setPatientQuery(appointmentPreset.patient?.name ?? "");
+    setPhone("");
+    setDate(appointmentPreset.date ?? null);
+    setTime(appointmentPreset.time ?? null);
     setTreatment(appointmentTypes[0]?.name ?? "Kontrol");
+    setSelectedDentist("");
+    setNote("");
   }
 
   if (!isAppointmentModalOpen) return null;
 
-
-  const filteredPatients = patientQuery.trim()
-    ? patients.filter((p) =>
-        `${p.firstName} ${p.lastName}`.toLowerCase().includes(patientQuery.toLowerCase()) ||
-        p.phone.includes(patientQuery)
-      )
-    : [];
+  const query = patientQuery.trim().toLocaleLowerCase("tr-TR");
+  const suggestions =
+    query && !patient
+      ? patients.filter((p) => `${p.firstName} ${p.lastName}`.toLocaleLowerCase("tr-TR").includes(query) || p.phone.includes(query))
+      : [];
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!patientQuery.trim()) {
-      showToast("Lütfen hasta adını belirtin.", "error");
-      return;
-    }
-
-    const match = patients.find(
-      (p) => `${p.firstName} ${p.lastName}`.toLocaleLowerCase("tr-TR") === patientQuery.trim().toLocaleLowerCase("tr-TR")
-    );
     try {
       await createAppointment({
-        patientId: match?.id,
+        patientId: patient?.id,
         patientName: patientQuery.trim(),
-        phone: match?.phone,
+        phone: (patient ? patient.phone : phone.trim()) || undefined,
         dentistId: selectedDentist || defaultDentist.id,
         treatment,
         durationMinutes: appointmentTypes.find((t) => t.name === treatment)?.duration ?? defaultDuration,
@@ -73,7 +71,7 @@ export function AppointmentModal() {
       showToast(`Randevu oluşturulamadı: ${(err as Error).message}`, "error");
       return;
     }
-    showToast(`✓ Randevu oluşturuldu: ${patientQuery} — ${date} ${time} (${treatment})`, "success");
+    showToast(`Randevu oluşturuldu: ${patientQuery.trim()}, ${toTrDate(date)} ${time}`, "success");
     closeAppointmentModal();
   };
 
@@ -95,6 +93,8 @@ export function AppointmentModal() {
             </div>
           </div>
           <button
+            type="button"
+            aria-label="Kapat"
             onClick={closeAppointmentModal}
             className="rounded-lg p-1.5 text-text-icon-muted hover:text-text-body dark:hover:text-text-primary hover:bg-neutral-soft transition-colors"
           >
@@ -114,17 +114,24 @@ export function AppointmentModal() {
                 type="text"
                 placeholder="Örn: Ayşe Demir veya +90 532..."
                 value={patientQuery}
-                onChange={(e) => setPatientQuery(e.target.value)}
+                onChange={(e) => {
+                  setPatientQuery(e.target.value);
+                  setPatient(null);
+                }}
                 className="w-full h-10 rounded-xl border border-neutral-border bg-neutral-surface/60 dark:bg-neutral-surface text-text-primary dark:placeholder-text-placeholder px-3 text-sm focus:border-status-success-dot focus:ring-1 focus:ring-status-success-dot outline-none"
                 required
               />
-              {filteredPatients.length > 0 && patientQuery !== `${filteredPatients[0]?.firstName} ${filteredPatients[0]?.lastName}` && (
+              {suggestions.length > 0 && (
                 <div className="absolute top-full left-0 right-0 mt-1 z-20 rounded-xl bg-neutral-white border border-neutral-border shadow-lg max-h-40 overflow-y-auto">
-                  {filteredPatients.map((p) => (
+                  {suggestions.map((p) => (
                     <button
                       type="button"
                       key={p.id}
-                      onClick={() => setPatientQuery(`${p.firstName} ${p.lastName}`)}
+                      onClick={() => {
+                        const name = `${p.firstName} ${p.lastName}`;
+                        setPatient({ id: p.id, name, phone: p.phone });
+                        setPatientQuery(name);
+                      }}
                       className="w-full flex items-center justify-between px-3 py-2 text-xs text-left hover:bg-neutral-surface transition-colors"
                     >
                       <span className="font-semibold text-text-primary">{p.firstName} {p.lastName}</span>
@@ -135,6 +142,25 @@ export function AppointmentModal() {
               )}
             </div>
           </div>
+
+          {/* Kayıtlı olmayan hastanın telefonu; kayıtlı hastanınki kartından gelir */}
+          {!patient && query && patientsStatus.error && (
+            <LoadError {...patientsStatus} error={patientsStatus.error} size="row" title="Kayıtlı Hastalar Yüklenemedi" />
+          )}
+          {!patient && query && (
+            <div>
+              <label htmlFor="appointment-phone" className="block text-xs font-semibold text-text-body mb-1.5">
+                Telefon (Kayıtlı Olmayan Hasta)
+              </label>
+              <input
+                id="appointment-phone"
+                type="tel"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                className="w-full h-10 rounded-xl border border-neutral-border bg-neutral-surface/60 dark:bg-neutral-surface text-text-primary px-3 text-sm focus:border-status-success-dot outline-none"
+              />
+            </div>
+          )}
 
           {/* Diş Hekimi & Tedavi */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -184,7 +210,7 @@ export function AppointmentModal() {
           {/* Saat Seçimi (Grid Slots) */}
           <div>
             <label className="block text-xs font-semibold text-text-body mb-1.5">
-              Saat Slotu
+              Saat
             </label>
             <div className="grid grid-cols-4 sm:grid-cols-6 gap-2">
               {timeSlots.map((slot) => {
@@ -235,7 +261,7 @@ export function AppointmentModal() {
               className="px-5 py-2.5 rounded-xl text-xs font-semibold bg-green-600 hover:bg-sidebar-img-wave text-white shadow-sm transition-colors flex items-center gap-1.5"
             >
               <CheckCircle2 className="h-4 w-4" />
-              Randevuyu Onayla & Kaydet
+              Randevuyu Kaydet
             </button>
           </div>
         </form>

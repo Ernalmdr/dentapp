@@ -7,7 +7,7 @@ import { CalendarAppointment, fetchAppointments, onAppointmentsChanged } from ".
 export function useWeekAppointments() {
   const [appointments, setAppointments] = useState<CalendarAppointment[]>([]);
   const [loaded, setLoaded] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<Error | null>(null);
 
   const reload = useCallback(() => {
     return fetchAppointments()
@@ -16,7 +16,7 @@ export function useWeekAppointments() {
         setLoaded(true);
         setError(null);
       })
-      .catch((e: Error) => setError(e.message));
+      .catch((e: Error) => setError(e));
   }, []);
 
   useEffect(() => {

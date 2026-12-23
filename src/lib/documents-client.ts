@@ -1,30 +1,18 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
 import { api, json } from "./api-client";
 import type { ConsentForm, ContractRecord } from "./documents";
+import { useResource } from "./use-resource";
 
 /** A clinic-wide document list with create and update (PATCH) calls. */
 function useDocumentList<T extends { id: string }, Draft, Patch>(url: string) {
-  const [items, setItems] = useState<T[]>([]);
-  const reload = useCallback(() => api<T[]>(url).then(setItems), [url]);
-
-  useEffect(() => {
-    reload().catch(() => {});
-  }, [reload]);
+  const { data, status, run } = useResource<[T[]]>([url]);
 
   return {
-    items,
-    create: async (draft: Draft) => {
-      const created = await api<T>(url, json("POST", draft));
-      await reload();
-      return created;
-    },
-    update: async (id: string, patch: Patch) => {
-      const updated = await api<T>(`${url}/${id}`, json("PATCH", patch));
-      await reload();
-      return updated;
-    },
+    items: data?.[0] ?? [],
+    status,
+    create: (draft: Draft) => run(api<T>(url, json("POST", draft))),
+    update: (id: string, patch: Patch) => run(api<T>(`${url}/${id}`, json("PATCH", patch))),
   };
 }
 

@@ -4,13 +4,13 @@ import { useState } from "react";
 import { createPortal } from "react-dom";
 import { ArrowRight, Check, Search, X } from "lucide-react";
 import EmptyState from "@/components/ui/EmptyState";
-import { SkeletonLines } from "@/components/ui/Skeleton";
 import { primaryButtonSmall } from "@/components/ui/button-styles";
 import type { DocumentType } from "@/lib/document-library";
 import { maskPhone } from "@/lib/mask";
 import { usePatients } from "@/lib/patients-client";
 import type { Patient } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import LoadState from "@/components/ui/LoadState";
 
 const MAX_SHOWN = 6;
 const fold = (text: string) => text.toLocaleLowerCase("tr-TR").trim();
@@ -26,7 +26,7 @@ interface NewDocumentModalProps {
 
 /** Every patient document starts with the patient: pick one, then go on to that document's own form. */
 export function NewDocumentModal({ types, initialType, onClose, onContinue }: NewDocumentModalProps) {
-  const { patients, loading, error } = usePatients();
+  const { patients, status } = usePatients();
   const [typeId, setTypeId] = useState((initialType ?? types[0]).id);
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState<Patient | null>(null);
@@ -89,10 +89,10 @@ export function NewDocumentModal({ types, initialType, onClose, onContinue }: Ne
         </div>
 
         <div className="min-h-0 overflow-y-auto">
-          {loading ? (
-            <SkeletonLines rows={4} />
+          {!status.ready ? (
+            <LoadState {...status} title="Hastalar Yüklenemedi" size="row" />
           ) : matches.length === 0 ? (
-            <EmptyState size="row" variant="filter" message={error ? "Hastalar Yüklenemedi" : "Eşleşen Hasta Bulunmadı"} subMessage={error ?? undefined} />
+            <EmptyState size="row" variant="filter" message="Eşleşen Hasta Bulunmadı" />
           ) : (
             <ul className="space-y-1">
               {matches.slice(0, MAX_SHOWN).map((p) => {

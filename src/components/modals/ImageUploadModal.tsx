@@ -14,9 +14,11 @@ interface ImageUploadModalProps {
   /** Fixes the patient (upload from the patient's page). */
   patientId?: string;
   patientName?: string;
+  /** Takes the picture with the device camera (phone or tablet) instead of picking a file. */
+  camera?: boolean;
 }
 
-export function ImageUploadModal({ isOpen, onClose, onSave, initialData, patientId, patientName }: ImageUploadModalProps) {
+export function ImageUploadModal({ isOpen, onClose, onSave, initialData, patientId, patientName, camera }: ImageUploadModalProps) {
   if (!isOpen) return null;
   const isEditing = Boolean(initialData);
 
@@ -30,7 +32,7 @@ export function ImageUploadModal({ isOpen, onClose, onSave, initialData, patient
             </div>
             <div>
               <h2 className="text-sm font-bold text-text-primary">
-                {isEditing ? "Röntgen Kaydını Düzenle" : "Yeni Röntgen & Görüntü Yükle"}
+                {isEditing ? "Röntgen Kaydını Düzenle" : camera ? "Fotoğraf Çek" : "Yeni Röntgen & Görüntü Yükle"}
               </h2>
               <p className="text-xs text-text-secondary">JPEG, PNG veya WebP formatında klinik radyoloji arşivi</p>
             </div>
@@ -50,6 +52,7 @@ export function ImageUploadModal({ isOpen, onClose, onSave, initialData, patient
             initial={initialData}
             patientId={patientId}
             patientName={patientName}
+            camera={camera}
             onCancel={onClose}
             onSubmit={async (file, draft) => {
               await onSave(file, draft);

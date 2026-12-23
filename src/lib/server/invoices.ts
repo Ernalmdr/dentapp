@@ -42,6 +42,9 @@ export interface Invoice extends InvoiceBuyer {
   number: string;
   status: "Kesildi" | "İptal";
   issuedAt: string;
+  /** When the invoice was issued, and by whom (missing if that account was deleted). */
+  createdAt: string;
+  createdByName?: string;
   total: number;
   items: InvoiceLine[];
 }
@@ -136,22 +139,25 @@ function toLine(row: typeof item.$inferSelect): InvoiceLine {
 }
 
 export async function listInvoices(clinicId: string, patientId: string): Promise<Invoice[]> {
-  const invoices = await db
-    .select()
+  const rows = await db
+    .select({ invoice: inv, createdByName: schema.user.name })
     .from(inv)
+    .leftJoin(schema.user, eq(schema.user.id, inv.createdBy))
     .where(and(eq(inv.clinicId, clinicId), eq(inv.patientId, patientId)))
     .orderBy(desc(inv.createdAt));
-  if (invoices.length === 0) return [];
+  if (rows.length === 0) return [];
   const items = await db
     .select()
     .from(item)
-    .where(inArray(item.invoiceId, invoices.map((i) => i.id)));
+    .where(inArray(item.invoiceId, rows.map((r) => r.invoice.id)));
   const opt = (v: string | null) => v ?? undefined;
-  return invoices.map((i) => ({
+  return rows.map(({ invoice: i, createdByName }) => ({
     id: i.id,
     number: i.number,
     status: i.status,
     issuedAt: i.issuedAt,
+    createdAt: i.createdAt.toISOString(),
+    createdByName: opt(createdByName),
     total: fromKurus(i.totalKurus),
     invoiceType: opt(i.invoiceType),
     buyerName: i.buyerName,

@@ -5,6 +5,11 @@ import React, { Suspense, useState, useMemo } from "react";
 import { useSearchParams } from "next/navigation";
 import BannerHeader from "@/components/layout/BannerHeader";
 import { ConsentDocument } from "@/components/documents/ConsentDocument";
+import { ConsentDetailModal } from "@/components/legal/ConsentDetailModal";
+import SuggestInput from "@/components/ui/SuggestInput";
+import { csvBlob } from "@/lib/csv";
+import { saveBlob } from "@/lib/download";
+import { useTreatments } from "@/lib/treatments-client";
 import { useModal } from "@/components/modals/ModalContext";
 import PatientSelect from "@/components/ui/PatientSelect";
 import StaffSelect from "@/components/ui/StaffSelect";
@@ -13,7 +18,6 @@ import { useConsentForms } from "@/lib/documents-client";
 import {
   FileCheck2,
   Search,
-  Filter,
   Plus,
   Printer,
   Eye,
@@ -21,17 +25,15 @@ import {
   Clock,
   CheckCircle2,
   XCircle,
-  AlertCircle,
   Send,
   Download,
   Calendar,
-  User,
-  ShieldCheck,
   Stethoscope,
   X,
-  FileText,
-  RotateCcw,
 } from "lucide-react";
+import EmptyState from "@/components/ui/EmptyState";
+import LoadState from "@/components/ui/LoadState";
+import { whenLoaded } from "@/lib/use-resource";
 
 export default function OnamFormlariPage() {
   return (
@@ -44,8 +46,9 @@ export default function OnamFormlariPage() {
 function OnamFormlariPageContent() {
   // Belgeler > Oluştur opens the page with the chosen patient (?hasta=<id>).
   const requestedPatientId = useSearchParams().get("hasta") ?? "";
-  const { showToast, openPrintDocument, openSmsModal } = useModal();
-  const { items: forms, create, update } = useConsentForms();
+  const { showToast, openPrintDocument, openSmsModal, confirm } = useModal();
+  const { treatments } = useTreatments();
+  const { items: forms, status, create, update } = useConsentForms();
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<string>("Tümü");
   const [selectedStatus, setSelectedStatus] = useState<string>("Tümü");
@@ -57,22 +60,22 @@ function OnamFormlariPageContent() {
 
   // New Form Fields
   const [newPatientId, setNewPatientId] = useState(requestedPatientId);
-  const [signatureType, setSignatureType] = useState<NonNullable<ConsentForm["signatureType"]>>("Dijital Tablet");
+  const [signatureType, setSignatureType] = useState<NonNullable<ConsentForm["signatureType"]>>("Islak İmza");
   const [newTreatmentCategory, setNewTreatmentCategory] = useState<ConsentForm["treatmentCategory"]>("İmplantoloji");
-  const [newTreatmentType, setNewTreatmentType] = useState("Dental İmplant Cerrahi Operasyonu");
+  const [newTreatmentType, setNewTreatmentType] = useState("");
   const [newDentistId, setNewDentistId] = useState("");
-  const [newRiskLevel, setNewRiskLevel] = useState<ConsentForm["riskLevel"]>("Yüksek Risk");
+  const [newRiskLevel, setNewRiskLevel] = useState<ConsentForm["riskLevel"]>("Standart Risk");
   const [newNotes, setNewNotes] = useState("");
 
   // Filtering
   const filteredForms = useMemo(() => {
     return forms.filter((form) => {
       const matchSearch =
-        form.patientName.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        form.patientName.toLocaleLowerCase("tr-TR").includes(searchQuery.toLocaleLowerCase("tr-TR")) ||
         form.patientTc.includes(searchQuery) ||
-        form.protocolNo.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        form.doctorName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        form.treatmentType.toLowerCase().includes(searchQuery.toLowerCase());
+        form.protocolNo.toLocaleLowerCase("tr-TR").includes(searchQuery.toLocaleLowerCase("tr-TR")) ||
+        form.doctorName.toLocaleLowerCase("tr-TR").includes(searchQuery.toLocaleLowerCase("tr-TR")) ||
+        form.treatmentType.toLocaleLowerCase("tr-TR").includes(searchQuery.toLocaleLowerCase("tr-TR"));
 
       const matchCategory =
         selectedCategory === "Tümü" || form.treatmentCategory === selectedCategory;
@@ -94,6 +97,26 @@ function OnamFormlariPageContent() {
   }, [forms]);
 
   // Actions
+  const handleExport = () =>
+    saveBlob(
+      csvBlob(
+        ["Protokol No", "Oluşturulma", "Hasta", "Tedavi", "Branş", "Hekim", "Risk Düzeyi", "Durum", "İmza Tarihi", "İmza Türü"],
+        filteredForms.map((f) => [
+          f.protocolNo,
+          formatDateTime(f.createdAt),
+          f.patientName,
+          f.treatmentType,
+          f.treatmentCategory,
+          f.doctorName,
+          f.riskLevel,
+          f.status,
+          f.signedAt && formatDateTime(f.signedAt),
+          f.signatureType,
+        ]),
+      ),
+      "onam-formlari.csv",
+    );
+
   const handleOpenPrint = (form: ConsentForm) => {
     openPrintDocument({ title: `${form.protocolNo} — ${form.treatmentType}`, content: <ConsentDocument form={form} /> });
   };
@@ -111,6 +134,12 @@ function OnamFormlariPageContent() {
   };
 
   const handleCancel = async (form: ConsentForm) => {
+    const ok = await confirm({
+      title: "Onam Formu İptal Edilsin mi?",
+      description: `${form.patientName} için hazırlanan ${form.protocolNo} numaralı form iptal edilecek ve imzalanamayacak.`,
+      confirmLabel: "Formu İptal Et",
+    });
+    if (!ok) return;
     try {
       await update(form.id, { status: "İptal Edildi" });
       setSelectedFormForDetail(null);
@@ -143,6 +172,7 @@ function OnamFormlariPageContent() {
       showToast(`${created.protocolNo} numaralı aydınlatılmış onam formu oluşturuldu.`, "success");
       setNewPatientId("");
       setNewNotes("");
+      setNewTreatmentType("");
     } catch (err) {
       fail(err);
     }
@@ -154,7 +184,7 @@ function OnamFormlariPageContent() {
         {/* BannerHeader */}
         <BannerHeader
           title="Aydınlatılmış Onam Formları"
-          description="İmplant cerrahisi, endodonti, sedasyon ve ortodontik operasyonlar için yasal aydınlatılmış dijital hasta rıza formları ve dijital imza arşivi."
+          description="İmplant cerrahisi, endodonti, sedasyon ve ortodontik operasyonlar için hasta onam formları ve imza kayıtları."
           breadcrumbs={[
             { label: "Ana Sayfa", href: "/" },
             { label: "Belgeler & Hukuk", href: "/belgeler" },
@@ -163,13 +193,13 @@ function OnamFormlariPageContent() {
           actions={
             <div className="flex flex-wrap items-center gap-3">
               <button
-                onClick={() => {
-                  showToast("Onam formları arşivi dışa aktarıldı (CSV/PDF)", "info");
-                }}
-                className="flex items-center gap-2 rounded-xl bg-neutral-soft hover:bg-neutral-border px-4 py-2.5 text-sm font-medium text-text-primary transition-colors"
+                onClick={handleExport}
+                disabled={filteredForms.length === 0}
+                title="Listede görünen formları Excel'de açılan bir dosya olarak indirir"
+                className="disabled:cursor-not-allowed disabled:opacity-50 flex items-center gap-2 rounded-xl bg-neutral-soft hover:bg-neutral-border px-4 py-2.5 text-sm font-medium text-text-primary transition-colors"
               >
                 <Download className="h-4 w-4 text-text-secondary" />
-                Toplu İndir
+                Listeyi İndir ({whenLoaded(status, filteredForms.length)})
               </button>
               <button
                 onClick={() => setIsCreateModalOpen(true)}
@@ -192,9 +222,9 @@ function OnamFormlariPageContent() {
               </div>
             </div>
             <div className="mt-3 flex items-baseline gap-2">
-              <span className="text-3xl font-serif font-bold text-text-primary">{stats.total}</span>
+              <span className="text-3xl font-serif font-bold text-text-primary">{whenLoaded(status, stats.total)}</span>
             </div>
-            <p className="mt-1 text-xs text-text-secondary">Kayıtlı dijital ve fiziki formlar</p>
+            <p className="mt-1 text-xs text-text-secondary">Klinikte oluşturulan formlar</p>
           </div>
 
           <div className="rounded-2xl border border-neutral-border bg-neutral-surface p-5 shadow-xs">
@@ -205,12 +235,12 @@ function OnamFormlariPageContent() {
               </div>
             </div>
             <div className="mt-3 flex items-baseline gap-2">
-              <span className="text-3xl font-serif font-bold text-status-success-text">{stats.signed}</span>
+              <span className="text-3xl font-serif font-bold text-status-success-text">{whenLoaded(status, stats.signed)}</span>
               <span className="text-xs text-text-secondary">
-                %{Math.round((stats.signed / (stats.total || 1)) * 100)} oranında
+                %{whenLoaded(status, Math.round((stats.signed / (stats.total || 1)) * 100))} oranında
               </span>
             </div>
-            <p className="mt-1 text-xs text-text-secondary">Hukuki geçerli rıza kaydı</p>
+            <p className="mt-1 text-xs text-text-secondary">İmzası kaydedilen formlar</p>
           </div>
 
           <div className="rounded-2xl border border-neutral-border bg-neutral-surface p-5 shadow-xs">
@@ -221,7 +251,7 @@ function OnamFormlariPageContent() {
               </div>
             </div>
             <div className="mt-3 flex items-baseline gap-2">
-              <span className="text-3xl font-serif font-bold text-status-warning-text">{stats.pending}</span>
+              <span className="text-3xl font-serif font-bold text-status-warning-text">{whenLoaded(status, stats.pending)}</span>
               <span className="text-xs text-status-warning-text font-medium">Hasta onayı bekleniyor</span>
             </div>
             <p className="mt-1 text-xs text-text-secondary">İşlem öncesi onay zorunlu</p>
@@ -235,10 +265,9 @@ function OnamFormlariPageContent() {
               </div>
             </div>
             <div className="mt-3 flex items-baseline gap-2">
-              <span className="text-3xl font-serif font-bold text-status-danger-text">{stats.cancelled}</span>
-              <span className="text-xs text-text-secondary">Hasta vazgeçti</span>
+              <span className="text-3xl font-serif font-bold text-status-danger-text">{whenLoaded(status, stats.cancelled)}</span>
             </div>
-            <p className="mt-1 text-xs text-text-secondary">Arşivlenen red beyanları</p>
+            <p className="mt-1 text-xs text-text-secondary">İptal edilen formlar</p>
           </div>
         </div>
 
@@ -312,11 +341,37 @@ function OnamFormlariPageContent() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-neutral-border/70 text-sm">
-                {filteredForms.length === 0 ? (
+                {!status.ready ? (
                   <tr>
-                    <td colSpan={7} className="py-12 text-center text-text-secondary">
-                      <AlertCircle className="mx-auto h-8 w-8 text-text-icon-muted mb-2" />
-                      Aradığınız kriterlere uygun onam formu bulunamadı.
+                    <td colSpan={7} className="p-6">
+                      <LoadState {...status} title="Onam Formları Yüklenemedi" />
+                    </td>
+                  </tr>
+                ) : filteredForms.length === 0 ? (
+                  <tr>
+                    <td colSpan={7} className="p-6">
+                      {forms.length === 0 ? (
+                        <EmptyState
+                          icon={FileCheck2}
+                          message="Henüz Onam Formu Yok"
+                          subMessage="Hastalarınız için hazırladığınız onam formları burada listelenir."
+                          action={{ label: "Yeni Onam Formu", onClick: () => setIsCreateModalOpen(true) }}
+                        />
+                      ) : (
+                        <EmptyState
+                          variant="filter"
+                          message="Eşleşen Kayıt Bulunamadı"
+                          subMessage="Aramanızla veya filtrelerle eşleşen onam formu yok."
+                          action={{
+                            label: "Filtreleri Temizle",
+                            onClick: () => {
+                              setSearchQuery("");
+                              setSelectedCategory("Tümü");
+                              setSelectedStatus("Tümü");
+                            },
+                          }}
+                        />
+                      )}
                     </td>
                   </tr>
                 ) : (
@@ -437,10 +492,10 @@ function OnamFormlariPageContent() {
                             <button
                               onClick={() => setSelectedFormForSign(form)}
                               className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-green-800 hover:bg-green-700 text-white text-xs font-medium transition-colors"
-                              title="Tablette İmzalat"
+                              title="Hasta imzaladığında kaydedin"
                             >
                               <PenTool className="h-3.5 w-3.5" />
-                              <span>İmzalat</span>
+                              <span>İmzayı Kaydet</span>
                             </button>
                           )}
 
@@ -448,7 +503,7 @@ function OnamFormlariPageContent() {
                           <button
                             onClick={() => handleOpenPrint(form)}
                             className="p-1.5 rounded-lg text-text-secondary hover:text-text-primary hover:bg-neutral-soft transition-colors"
-                            title="Yazdır / PDF Önizle"
+                            title="Yazdır"
                           >
                             <Printer className="h-4 w-4" />
                           </button>
@@ -473,134 +528,20 @@ function OnamFormlariPageContent() {
           </div>
         </div>
 
-        {/* Modal 1: Onam Detay & İnceleme Modalı */}
         {selectedFormForDetail && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4">
-            <div className="relative w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl bg-neutral-surface border border-neutral-border p-6 shadow-xl">
-              <div className="flex items-center justify-between border-b border-neutral-border pb-4">
-                <div className="flex items-center gap-3">
-                  <div className="rounded-xl bg-status-success-bg p-2.5">
-                    <ShieldCheck className="h-6 w-6 text-status-success-text" />
-                  </div>
-                  <div>
-                    <h3 className="font-serif text-xl font-bold text-text-primary">
-                      Aydınlatılmış Onam Belgesi
-                    </h3>
-                    <p className="text-xs text-text-secondary">
-                      Protokol: {selectedFormForDetail.protocolNo}
-                    </p>
-                  </div>
-                </div>
-                <button
-                  onClick={() => setSelectedFormForDetail(null)}
-                  className="rounded-lg p-1.5 text-text-icon-muted hover:bg-neutral-bg hover:text-text-body dark:hover:bg-neutral-glass"
-                >
-                  <X className="h-5 w-5" />
-                </button>
-              </div>
-
-              <div className="mt-5 space-y-4 text-sm text-text-body">
-                {/* Patient & Doctor Box */}
-                <div className="grid grid-cols-2 gap-3 rounded-xl bg-neutral-track/60 dark:bg-neutral-track p-3.5">
-                  <div>
-                    <span className="text-xs font-semibold uppercase text-text-secondary">Hasta</span>
-                    <p className="font-medium text-text-primary">{selectedFormForDetail.patientName}</p>
-                    <p className="text-xs text-text-secondary">T.C: {selectedFormForDetail.patientTc}</p>
-                  </div>
-                  <div>
-                    <span className="text-xs font-semibold uppercase text-text-secondary">Uygulayan Hekim</span>
-                    <p className="font-medium text-text-primary">{selectedFormForDetail.doctorName}</p>
-                    <p className="text-xs text-text-secondary">Tarih: {formatDateTime(selectedFormForDetail.createdAt)}</p>
-                  </div>
-                </div>
-
-                {/* Treatment Scope */}
-                <div>
-                  <h4 className="font-semibold text-text-primary mb-1">Tedavi & Müdahale Kapsamı</h4>
-                  <p className="rounded-xl border border-neutral-border bg-neutral-white p-3 text-xs leading-relaxed">
-                    {selectedFormForDetail.treatmentType} — Bu işlem sırasında hekimin öngördüğü lokal anestezi, cerrahi insizyon, kemik greftleme, dikiş veya membran uygulaması gibi yardımcı tıbbi gereklilikler hastaya anlatılmıştır.
-                  </p>
-                </div>
-
-                {/* Risks & Complications */}
-                <div>
-                  <h4 className="font-semibold text-text-primary mb-1">Aydınlatılan Riskler ve Komplikasyonlar</h4>
-                  <ul className="list-disc pl-5 text-xs space-y-1 text-text-secondary">
-                    <li>Operasyon sonrasında beklenen hafif/orta şiddette ağrı, şişlik (ödem) ve hematom oluşumu.</li>
-                    <li>Alt çenede mandibular sinire komşuluk durumunda geçici veya nadiren kalıcı uyuşukluk (parestezi) ihtimali.</li>
-                    <li>Üst çenede sinüs membranı perforasyonu ve greft migrasyonu olasılığı.</li>
-                    <li>Kök kanalında alet ayrılması veya kök ucu rezeksiyonu gereksinimi.</li>
-                    <li>Hastanın tütün mamulü kullanımı, sistemik hastalıkları veya hijyen eksikliğine bağlı doku reddi riski.</li>
-                  </ul>
-                </div>
-
-                {/* Signature Status */}
-                <div className="rounded-xl border border-neutral-border p-4 bg-neutral-white">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <span className="text-xs text-text-secondary">Onay ve İmza Durumu</span>
-                      <p className="font-semibold text-text-primary">
-                        {selectedFormForDetail.status}
-                        {selectedFormForDetail.signedAt && ` — ${formatDateTime(selectedFormForDetail.signedAt)}`}
-                      </p>
-                    </div>
-                    {selectedFormForDetail.signatureType && (
-                      <span className="rounded-md bg-status-success-bg px-2.5 py-1 text-xs font-medium text-status-success-text">
-                        {selectedFormForDetail.signatureType}
-                      </span>
-                    )}
-                  </div>
-                  {selectedFormForDetail.notes && (
-                    <p className="mt-2 text-xs italic text-text-secondary">
-                      Hekim Notu: &quot;{selectedFormForDetail.notes}&quot;
-                    </p>
-                  )}
-                </div>
-              </div>
-
-              {/* Modal Actions */}
-              <div className="mt-6 flex items-center justify-end gap-3 border-t border-neutral-border pt-4">
-                <button
-                  onClick={() => handleOpenPrint(selectedFormForDetail)}
-                  className="flex items-center gap-2 rounded-xl bg-neutral-soft hover:bg-neutral-border px-4 py-2 text-sm font-medium text-text-primary"
-                >
-                  <Printer className="h-4 w-4" />
-                  Yazdır
-                </button>
-                {selectedFormForDetail.status === "Bekliyor" && (
-                  <button
-                    onClick={() => handleCancel(selectedFormForDetail)}
-                    className="flex items-center gap-2 rounded-xl border border-neutral-border px-4 py-2 text-sm font-medium text-status-danger-text hover:bg-status-danger-bg"
-                  >
-                    <XCircle className="h-4 w-4" />
-                    İptal Et
-                  </button>
-                )}
-                {selectedFormForDetail.status === "Bekliyor" && (
-                  <button
-                    onClick={() => {
-                      const form = selectedFormForDetail;
-                      setSelectedFormForDetail(null);
-                      setSelectedFormForSign(form);
-                    }}
-                    className="flex items-center gap-2 rounded-xl bg-green-800 hover:bg-green-700 px-4 py-2 text-sm font-medium text-white"
-                  >
-                    <PenTool className="h-4 w-4" />
-                    Şimdi İmzalat
-                  </button>
-                )}
-                <button
-                  onClick={() => setSelectedFormForDetail(null)}
-                  className="rounded-xl border border-neutral-border px-4 py-2 text-sm font-medium text-text-primary"
-                >
-                  Kapat
-                </button>
-              </div>
-            </div>
-          </div>
+          <ConsentDetailModal
+            form={selectedFormForDetail}
+            onClose={() => setSelectedFormForDetail(null)}
+            onPrint={() => handleOpenPrint(selectedFormForDetail)}
+            onCancelForm={() => handleCancel(selectedFormForDetail)}
+            onSign={() => {
+              setSelectedFormForSign(selectedFormForDetail);
+              setSelectedFormForDetail(null);
+            }}
+          />
         )}
 
-        {/* Modal 2: Dijital Tablet İmza Simülasyonu Modalı */}
+        {/* Modal 2: İmza Kaydı */}
         {selectedFormForSign && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
             <div className="relative w-full max-w-lg rounded-2xl bg-neutral-surface border border-neutral-border p-6 shadow-2xl">
@@ -611,7 +552,7 @@ function OnamFormlariPageContent() {
                   </div>
                   <div>
                     <h3 className="font-serif text-lg font-bold text-text-primary">
-                      Hasta Dijital İmza Alanı
+                      İmzayı Kaydet
                     </h3>
                     <p className="text-xs text-text-secondary">
                       Hasta: {selectedFormForSign.patientName}
@@ -673,7 +614,7 @@ function OnamFormlariPageContent() {
                   className="flex items-center gap-2 rounded-xl bg-green-800 hover:bg-green-700 px-5 py-2 text-sm font-medium text-white shadow-xs"
                 >
                   <CheckCircle2 className="h-4 w-4" />
-                  İmzayı Onayla ve Kaydet
+                  İmzalandı Olarak Kaydet
                 </button>
               </div>
             </div>
@@ -694,7 +635,7 @@ function OnamFormlariPageContent() {
                       Yeni Aydınlatılmış Onam Formu Oluştur
                     </h3>
                     <p className="text-xs text-text-secondary">
-                      Hastaya özel yasal bilgilendirme ve dijital imza talebi başlatın.
+                      Formu yazdırıp hastaya imzalatın, sonra imzayı kaydedin.
                     </p>
                   </div>
                 </div>
@@ -744,12 +685,14 @@ function OnamFormlariPageContent() {
 
                 <div>
                   <label className="block text-xs font-semibold uppercase text-text-secondary mb-1">
-                    Uygulanacak Tedavi Tanımı & Şablon
+                    Uygulanacak Tedavi *
                   </label>
-                  <input
-                    type="text"
+                  <SuggestInput
+                    required
                     value={newTreatmentType}
-                    onChange={(e) => setNewTreatmentType(e.target.value)}
+                    onChange={setNewTreatmentType}
+                    suggestions={treatments.map((t) => t.name)}
+                    placeholder="Tedavi listenizden seçin veya yazın"
                     className="w-full rounded-xl border border-neutral-border bg-neutral-white px-3.5 py-2 text-sm text-text-primary focus:outline-hidden focus:ring-2 focus:ring-green-800"
                   />
                 </div>
@@ -806,7 +749,7 @@ function OnamFormlariPageContent() {
                     className="flex items-center gap-2 rounded-xl bg-green-800 hover:bg-green-700 px-5 py-2 text-sm font-medium text-white shadow-xs"
                   >
                     <Plus className="h-4 w-4" />
-                    Formu Başlat & Kaydet
+                    Formu Oluştur
                   </button>
                 </div>
               </form>

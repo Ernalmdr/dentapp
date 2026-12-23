@@ -118,14 +118,15 @@ export async function getSeries(clinicId: string, range: SeriesRange, now: Date 
   return buckets.map((b) => ({ ...b, appointments: a.get(b.key) ?? 0, treatments: t.get(b.key) ?? 0, newPatients: n.get(b.key) ?? 0 }));
 }
 
-/** Completed treatments of the period grouped by catalog category (custom treatments count as "Diğer"). */
+/** Treatment name without its variant: "Kanal Tedavisi (Tek Kanal)" counts as "Kanal Tedavisi". */
+const treatmentType = sql<string>`regexp_replace(${pt.name}, '\\s*\\([^()]*\\)\\s*$', '')`;
+
+/** Completed treatments of the period, in the same groups as on Raporlar. */
 export async function getTreatmentDistribution(clinicId: string, period: ReportPeriod, now: Date = new Date()): Promise<TreatmentShare[]> {
   const { from, to } = periodRange(period, now);
-  const category = sql<string>`coalesce(${schema.treatments.category}, 'Diğer')`;
   const rows = await db
-    .select({ name: category, value: count() })
+    .select({ name: treatmentType, value: count() })
     .from(pt)
-    .leftJoin(schema.treatments, eq(schema.treatments.id, pt.treatmentId))
     .where(and(eq(pt.clinicId, clinicId), eq(pt.status, "Tamamlandı"), gte(pt.completedAt, from), lt(pt.completedAt, to)))
     .groupBy(sql`1`);
   return toShares(rows);
@@ -175,9 +176,6 @@ interface PaymentRow extends Record<string, unknown> {
   no_dentist: number;
   amount: string;
 }
-
-/** Treatment name without its variant: "Kanal Tedavisi (Tek Kanal)" counts as "Kanal Tedavisi". */
-const treatmentType = sql<string>`regexp_replace(${pt.name}, '\\s*\\([^()]*\\)\\s*$', '')`;
 
 /**
  * Everything on the Raporlar page for a range, optionally for one dentist. Distinct patients cannot be

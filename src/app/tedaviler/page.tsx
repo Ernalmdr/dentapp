@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useState } from "react";
-import Link from "next/link";
+import React, { Suspense, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import BannerHeader from "@/components/layout/BannerHeader";
 import {
   Stethoscope,
@@ -9,100 +9,104 @@ import {
   Plus,
   Pencil,
   Trash2,
-  Filter,
   ArrowUpDown,
   RotateCcw,
   Clock,
-  CheckCircle2,
-  AlertTriangle,
-  X,
-  ExternalLink,
 } from "lucide-react";
 import { formatCurrency } from "@/lib/utils";
+import { useDepsChanged } from "@/lib/use-deps-changed";
 import { useModal } from "@/components/modals/ModalContext";
-import { TreatmentModal, TreatmentItem } from "@/components/modals/TreatmentModal";
+import { TreatmentModal } from "@/components/modals/TreatmentModal";
+import { PageSkeleton } from "@/components/ui/Skeleton";
+import { TREATMENT_CATEGORIES, type TreatmentItem } from "@/lib/treatment-catalog";
 import * as treatmentsApi from "@/lib/treatments-client";
+import type { TreatmentDraft } from "@/lib/treatments-client";
+import EmptyState from "@/components/ui/EmptyState";
+import LoadState from "@/components/ui/LoadState";
+import { whenLoaded } from "@/lib/use-resource";
 
 export default function TedavilerPage() {
-  const { showToast } = useModal();
+  return (
+    <Suspense fallback={<PageSkeleton />}>
+      <TreatmentCatalog />
+    </Suspense>
+  );
+}
 
-  const { treatments, setTreatments } = treatmentsApi.useTreatments();
-  const [search, setSearch] = useState("");
+function TreatmentCatalog() {
+  const router = useRouter();
+  // "?yeni=1" opens the new treatment form, for the button in Ayarlar.
+  const params = useSearchParams();
+  const isCreating = params.get("yeni") !== null;
+  const { showToast, confirm } = useModal();
+
+  const { treatments, status, setTreatments } = treatmentsApi.useTreatments();
+  // "?ara=Dolgu" starts filtered, for the links from the search.
+  const linkedSearch = params.get("ara") ?? "";
+  const [search, setSearch] = useState(linkedSearch);
+  if (useDepsChanged([linkedSearch]) && linkedSearch) setSearch(linkedSearch);
   const [category, setCategory] = useState("Tümü");
   const [sortBy, setSortBy] = useState<"default" | "price-asc" | "price-desc" | "name">("default");
 
-  // Modal State
-  const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingTreatment, setEditingTreatment] = useState<TreatmentItem | null>(null);
-
-  // Delete Confirmation State
-  const [treatmentToDelete, setTreatmentToDelete] = useState<TreatmentItem | null>(null);
-
-  const handleOpenCreateModal = () => {
+  const openCreate = () => router.push("/tedaviler?yeni=1", { scroll: false });
+  const closeForm = () => {
     setEditingTreatment(null);
-    setIsModalOpen(true);
+    if (isCreating) router.replace("/tedaviler", { scroll: false });
   };
 
-  const handleOpenEditModal = (item: TreatmentItem) => {
-    setEditingTreatment(item);
-    setIsModalOpen(true);
-  };
-
-  const handleSaveTreatment = async (item: TreatmentItem) => {
-    const { id, ...draft } = item;
-    try {
-      if (editingTreatment) {
-        const saved = await treatmentsApi.updateTreatment(id, draft);
-        setTreatments((list) => list.map((t) => (t.id === saved.id ? saved : t)));
-        showToast(`✓ "${saved.name}" tedavisi ve fiyatı güncellendi.`, "success");
-      } else {
-        const saved = await treatmentsApi.createTreatment(draft);
-        setTreatments((list) => [saved, ...list]);
-        showToast(`✓ Yeni tedavi eklendi: "${saved.name}" (${formatCurrency(saved.price)} ${saved.currency}).`, "success");
-      }
-    } catch (e) {
-      showToast((e as Error).message, "error");
+  const handleSaveTreatment = async (draft: TreatmentDraft) => {
+    if (editingTreatment) {
+      const saved = await treatmentsApi.updateTreatment(editingTreatment.id, draft);
+      setTreatments((list) => list.map((t) => (t.id === saved.id ? saved : t)));
+      showToast(`"${saved.name}" güncellendi.`, "success");
+    } else {
+      const saved = await treatmentsApi.createTreatment(draft);
+      setTreatments((list) => [saved, ...list]);
+      showToast(`"${saved.name}" tedavi listesine eklendi.`, "success");
     }
   };
 
-  const confirmDeleteTreatment = async () => {
-    if (!treatmentToDelete) return;
-    const { id, name: targetName } = treatmentToDelete;
-    setTreatmentToDelete(null);
+  const handleDelete = async ({ id, name }: TreatmentItem) => {
+    const ok = await confirm({
+      title: "Tedavi Silinsin mi?",
+      description: `"${name}" klinik fiyat listesinden silinecek. Hastalara daha önce eklenen tedaviler değişmez.`,
+      confirmLabel: "Tedaviyi Sil",
+    });
+    if (!ok) return;
     try {
       await treatmentsApi.deleteTreatment(id);
       setTreatments((list) => list.filter((t) => t.id !== id));
-      showToast(`✓ "${targetName}" tedavisi listeden silindi.`, "info");
+      showToast(`"${name}" listeden silindi.`, "info");
     } catch (e) {
       showToast((e as Error).message, "error");
     }
   };
 
   const handleResetDefaults = async () => {
+    const ok = await confirm({
+      title: "Liste Sıfırlansın mı?",
+      description: `Klinik listenizdeki ${treatments.length} tedavi ve fiyatları silinip yerine başlangıç listesi gelecek. Bu işlem geri alınamaz.`,
+      confirmLabel: "Listeyi Sıfırla",
+    });
+    if (!ok) return;
     try {
-      setTreatments(await treatmentsApi.resetTreatments());
-      showToast("✓ Tedavi listesi TDB 2026 varsayılan kataloğuna sıfırlandı.", "info");
+      const list = await treatmentsApi.resetTreatments();
+      setTreatments(() => list);
+      showToast("Tedavi listesi başlangıç haline döndü.", "info");
     } catch (e) {
       showToast((e as Error).message, "error");
     }
   };
 
-  const categories = [
-    "Tümü",
-    "Cerrahi",
-    "Endodonti",
-    "Restoratif",
-    "Protez",
-    "Periodontoloji",
-    "Estetik",
-  ];
+  const categories = ["Tümü", ...TREATMENT_CATEGORIES];
 
   // Filtering & Sorting
   let filtered = treatments.filter((t) => {
     const matchesCategory = category === "Tümü" || t.category === category;
     const matchesSearch =
-      t.name.toLowerCase().includes(search.toLowerCase()) ||
-      t.tdbCode.toLowerCase().includes(search.toLowerCase());
+      t.name.toLocaleLowerCase("tr-TR").includes(search.toLocaleLowerCase("tr-TR")) ||
+      t.tdbCode.toLocaleLowerCase("tr-TR").includes(search.toLocaleLowerCase("tr-TR"));
     return matchesCategory && matchesSearch;
   });
 
@@ -138,22 +142,15 @@ export default function TedavilerPage() {
     <div className="flex flex-col gap-6">
       <BannerHeader
         title="Tedavi Protokolleri & Fiyat Listesi"
-        description="Türk Dişhekimleri Birliği (TDB) 2026 asgari tarifesi ve klinik özel tedavi fiyatlandırmaları."
+        description="Kliniğinizin tedavi listesi, süreleri ve liste fiyatları."
         breadcrumbs={[
           { label: "Ana Sayfa", href: "/" },
           { label: "Tedaviler" },
         ]}
         actions={
           <div className="flex items-center gap-2">
-            <Link
-              href="/tedaviler/yeni"
-              className="hidden sm:inline-flex items-center gap-1.5 rounded-xl border border-neutral-border bg-neutral-soft hover:bg-neutral-border px-3.5 py-2 text-xs font-semibold text-text-primary transition-colors shadow-2xs"
-            >
-              <ExternalLink className="h-3.5 w-3.5 text-text-secondary" />
-              Yeni Sayfada Ekle
-            </Link>
             <button
-              onClick={handleOpenCreateModal}
+              onClick={openCreate}
               className="flex items-center gap-2 rounded-xl bg-green-800 hover:bg-green-700 px-4 py-2.5 text-xs font-semibold text-white transition-colors shadow-sm cursor-pointer"
             >
               <Plus className="h-4 w-4" />
@@ -183,7 +180,7 @@ export default function TedavilerPage() {
                       : "bg-neutral-soft hover:bg-neutral-border text-text-primary"
                   }`}
                 >
-                  {c} <span className="text-[10px] opacity-75 tabular-nums">({count})</span>
+                  {c} <span className="text-[10px] opacity-75 tabular-nums">({whenLoaded(status, count)})</span>
                 </button>
               );
             })}
@@ -191,7 +188,7 @@ export default function TedavilerPage() {
 
           <button
             onClick={handleResetDefaults}
-            title="TDB 2026 Varsayılan Fiyat Listesine Sıfırla"
+            title="Bütün listeyi siler ve başlangıç listesini getirir"
             className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-neutral-border bg-neutral-soft hover:bg-neutral-border text-[11px] font-semibold text-text-primary transition-colors cursor-pointer"
           >
             <RotateCcw className="h-3 w-3 text-text-secondary" />
@@ -245,7 +242,13 @@ export default function TedavilerPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-neutral-border text-text-primary">
-              {filtered.length > 0 ? (
+              {!status.ready ? (
+                <tr>
+                  <td colSpan={6} className="p-6">
+                    <LoadState {...status} title="Tedavi Listesi Yüklenemedi" />
+                  </td>
+                </tr>
+              ) : filtered.length > 0 ? (
                 filtered.map((item) => (
                   <tr
                     key={item.id}
@@ -296,14 +299,9 @@ export default function TedavilerPage() {
 
                     {/* Price */}
                     <td className="py-3.5 px-4 text-right">
-                      <button
-                        type="button"
-                        onClick={() => handleOpenEditModal(item)}
-                        title="Fiyatı Düzenle"
-                        className="tabular-nums font-bold text-sm text-green-800 dark:text-status-success-text hover:underline cursor-pointer"
-                      >
+                      <span className="tabular-nums font-bold text-sm text-text-primary">
                         {formatCurrency(item.price)} {item.currency}
-                      </button>
+                      </span>
                     </td>
 
                     {/* Actions: Edit & Delete */}
@@ -311,7 +309,7 @@ export default function TedavilerPage() {
                       <div className="flex items-center justify-center gap-1">
                         <button
                           type="button"
-                          onClick={() => handleOpenEditModal(item)}
+                          onClick={() => setEditingTreatment(item)}
                           title="Tedaviyi & Fiyatı Düzenle"
                           className="flex h-7 w-7 items-center justify-center rounded-lg border border-neutral-border bg-neutral-soft hover:bg-neutral-border text-text-primary transition-colors cursor-pointer"
                         >
@@ -319,7 +317,7 @@ export default function TedavilerPage() {
                         </button>
                         <button
                           type="button"
-                          onClick={() => setTreatmentToDelete(item)}
+                          onClick={() => handleDelete(item)}
                           title="Tedaviyi Sil"
                           className="flex h-7 w-7 items-center justify-center rounded-lg border border-status-danger-text/30 bg-status-danger-bg hover:bg-status-danger-text/10 text-status-danger-text transition-colors cursor-pointer"
                         >
@@ -331,11 +329,28 @@ export default function TedavilerPage() {
                 ))
               ) : (
                 <tr>
-                  <td colSpan={6} className="py-12 text-center text-text-secondary">
-                    <p className="font-semibold text-xs">Aradığınız kriterlere uygun tedavi bulunamadı.</p>
-                    <p className="text-[11px] text-text-secondary mt-1">
-                      Filtreleri temizleyebilir veya yeni bir tedavi ekleyebilirsiniz.
-                    </p>
+                  <td colSpan={6} className="p-6">
+                    {treatments.length === 0 ? (
+                      <EmptyState
+                        icon={Stethoscope}
+                        message="Tedavi Listesi Boş"
+                        subMessage="Kliniğinizde uygulanan tedavileri ve fiyatlarını ekleyin."
+                        action={{ label: "Yeni Tedavi Ekle", onClick: openCreate }}
+                      />
+                    ) : (
+                      <EmptyState
+                        variant="filter"
+                        message="Eşleşen Tedavi Bulunamadı"
+                        subMessage="Aramanızla veya seçili kategoriyle eşleşen tedavi yok."
+                        action={{
+                          label: "Filtreleri Temizle",
+                          onClick: () => {
+                            setSearch("");
+                            setCategory("Tümü");
+                          },
+                        }}
+                      />
+                    )}
                   </td>
                 </tr>
               )}
@@ -345,59 +360,13 @@ export default function TedavilerPage() {
       </div>
 
       {/* Add / Edit Treatment Modal */}
-      <TreatmentModal
-        isOpen={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
-        onSave={handleSaveTreatment}
-        initialData={editingTreatment}
-      />
-
-      {/* Delete Confirmation Modal */}
-      {treatmentToDelete && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs animate-in fade-in duration-200">
-          <div className="w-full max-w-sm rounded-2xl bg-neutral-surface border border-neutral-border p-6 shadow-2xl space-y-4 text-text-primary">
-            <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-status-danger-bg text-status-danger-text">
-                <AlertTriangle className="h-5 w-5" />
-              </div>
-              <div>
-                <h3 className="text-sm font-bold text-text-primary">
-                  Tedaviyi Silmek İstiyor musunuz?
-                </h3>
-                <p className="text-xs text-text-secondary">
-                  Bu işlem klinik fiyat listenizden tedaviyi kaldıracaktır.
-                </p>
-              </div>
-            </div>
-
-            <div className="p-3 rounded-xl bg-neutral-soft border border-neutral-border text-xs">
-              <span className="font-semibold text-text-primary block">
-                {treatmentToDelete.name}
-              </span>
-              <span className="tabular-nums text-text-secondary text-[11px]">
-                {treatmentToDelete.tdbCode} • {formatCurrency(treatmentToDelete.price)} {treatmentToDelete.currency}
-              </span>
-            </div>
-
-            <div className="flex items-center justify-end gap-2 pt-2 border-t border-neutral-border">
-              <button
-                type="button"
-                onClick={() => setTreatmentToDelete(null)}
-                className="px-4 py-2 rounded-xl text-xs font-semibold border border-neutral-border bg-neutral-soft hover:bg-neutral-border text-text-primary transition-colors cursor-pointer"
-              >
-                İptal
-              </button>
-              <button
-                type="button"
-                onClick={confirmDeleteTreatment}
-                className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-status-danger-text text-white text-xs font-semibold hover:bg-status-danger-text transition-colors shadow-xs cursor-pointer dark:text-neutral-bg"
-              >
-                <Trash2 className="h-3.5 w-3.5" />
-                Evet, Sil
-              </button>
-            </div>
-          </div>
-        </div>
+      {(isCreating || editingTreatment) && (
+        <TreatmentModal
+          initialData={editingTreatment}
+          codes={treatments.map((t) => t.tdbCode)}
+          onClose={closeForm}
+          onSave={handleSaveTreatment}
+        />
       )}
     </div>
   );

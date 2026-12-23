@@ -1,916 +1,332 @@
 "use client";
 
+import { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import { ChevronLeft, ChevronRight, Info, type LucideIcon, Phone, RotateCcw, Save, UserCheck } from "lucide-react";
+import { useRecord } from "@/components/documents/use-print-data";
+import { useModal } from "@/components/modals/ModalContext";
 import { PatientConsentsCard } from "@/components/patients/PatientConsentsCard";
-import { SHOW_SIMULATIONS } from "@/lib/app-mode";
-import React, { useState } from "react";
-import {
-  RotateCcw,
-  Plus,
-  Trash2,
-  Pencil,
-  Save,
-  ChevronLeft,
-  ChevronRight,
-  Printer,
-  Calendar,
-  FileText,
-  Receipt,
-  Send,
-  ClipboardList,
-  CalendarDays,
-  UserCheck,
-  Phone,
-  Info,
-} from "lucide-react";
+import StaffSelect from "@/components/ui/StaffSelect";
+import SuggestInput from "@/components/ui/SuggestInput";
+import { toTrDateWithWeekday, toDayAndTime, toTrDate } from "@/lib/calendar-week";
 import { PatientGate, useCurrentPatient } from "@/lib/current-patient";
-import { deletePatient, updatePatient, usePatients } from "@/lib/patients-client";
-import type { Patient } from "@/lib/types";
+import { PATIENT_STATUSES, updatePatient, usePatients } from "@/lib/patients-client";
+import { PROVINCES, districtsOf } from "@/lib/provinces";
+import { useTariffPrices } from "@/lib/treatments-client";
+import type { Patient, PatientStatus, PatientSummary } from "@/lib/types";
+import { useClinicToday } from "@/lib/use-clinic-today";
 
-const isoToTr = (iso?: string) => (iso ? iso.split("-").reverse().join(".") : "");
-const trToIso = (tr: string) => {
-  const m = tr.trim().match(/^(\d{2})\.(\d{2})\.(\d{4})$/);
-  return m ? `${m[3]}-${m[2]}-${m[1]}` : undefined;
-};
+const BLOOD_GROUPS = ["A Rh(+)", "A Rh(-)", "B Rh(+)", "B Rh(-)", "AB Rh(+)", "AB Rh(-)", "0 Rh(+)", "0 Rh(-)"];
+const CONTROL_PERIODS = ["3 Ay", "6 Ay", "1 Yıl"];
+const CURRENCIES = ["TRY", "EUR", "USD", "GBP"];
+const COUNTRIES = ["Türkiye", "Almanya", "İngiltere", "Fransa", "Hollanda", "Azerbaycan"];
+const INSTITUTIONS = ["Özel", "SGK", "Anlaşmalı Kurum"];
+const REFERRALS = ["Tavsiye / Tanıdık", "Sosyal Medya", "Google Arama"];
 
-// Fields not stored in the database yet keep their demo defaults.
+const field =
+  "h-10 w-full min-w-0 rounded-lg border border-neutral-border bg-neutral-white px-3 text-sm text-text-body outline-none transition focus:border-green-800 focus:ring-1 focus:ring-green-800";
+const iconButton =
+  "flex h-8 w-8 items-center justify-center rounded-lg border border-neutral-border text-text-body transition-colors hover:bg-neutral-track hover:text-text-primary disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer";
+
+/** The free-text columns: an empty box is saved as empty. */
+const TEXT_FIELDS = [
+  "dentist", "bloodGroup", "profession", "address", "city", "district", "country", "postalCode", "nationality", "secondPhone",
+  "landline", "institution", "family", "patientGroup", "relativeName", "relativePhone", "referredBy", "controlPeriod", "tariff",
+  "currency", "specialCode1", "specialCode2",
+] as const;
+type TextField = (typeof TEXT_FIELDS)[number];
+
 function formFromPatient(p: Patient) {
   return {
     firstName: p.firstName,
     lastName: p.lastName,
-    gender: p.gender as string,
-    birthDate: isoToTr(p.birthDate),
-    nationality: "TÜRKİYE",
+    gender: p.gender,
+    birthDate: p.birthDate,
     tcNo: p.tcNo,
-    registrationDate: isoToTr(p.registrationDate),
-    dentist: p.dentist ?? "",
-    mobilePhone: p.phone,
-    phone2: "",
-    landline: "",
+    phone: p.phone,
     email: p.email ?? "",
-    country: (p.country ?? "").toLocaleUpperCase("tr-TR"),
-    city: (p.city ?? "").toLocaleUpperCase("tr-TR"),
-    postalCode: p.postalCode ?? "",
-    district: p.district ?? "",
-    address: p.address ?? "",
-    currency: "Türk Lirası (TRY)",
-    nextAppointmentDate: "",
-    tariff: "TDB 2021",
-    lastTreatmentDate: "",
-    institution: "Özel",
-    lastPaymentDate: "",
-    family: "Seçiniz",
-    profession: p.profession ?? "",
-    group: "Seçiniz",
-    bloodGroup: p.bloodGroup ?? "",
-    relativeName: "",
-    controlPeriod: "6 Ay",
-    relativePhone: "",
-    specialCode1: "",
-    referenceName: "Seçiniz",
-    specialCode2: "",
+    status: p.status,
+    ...(Object.fromEntries(TEXT_FIELDS.map((f) => [f, p[f] ?? ""])) as Record<TextField, string>),
   };
 }
-import { PatientCardDocument } from "@/components/documents/PatientCardDocument";
-import { useModal } from "@/components/modals/ModalContext";
-import { useRouter, useParams } from "next/navigation";
-import StaffSelect from "@/components/ui/StaffSelect";
-import { useAuth } from "@/lib/auth-context";
+type PatientForm = ReturnType<typeof formFromPatient>;
+
+const trimmed = (form: PatientForm) =>
+  Object.fromEntries(Object.entries(form).map(([key, value]) => [key, value.trim()])) as PatientForm;
 
 export default function PatientInfoPage() {
   return (
     <PatientGate>
-      <PatientInfoPageContent />
+      <PatientInfoForm />
     </PatientGate>
   );
 }
 
-function PatientInfoPageContent() {
-  const { user } = useAuth();
+function PatientInfoForm() {
   const router = useRouter();
-  const params = useParams();
+  const { showToast, confirm } = useModal();
   const patient = useCurrentPatient();
-  const currentId = params?.id as string;
-  const { patients: allPatients } = usePatients();
-  const currentIndex = allPatients.findIndex((p) => p.id === currentId);
-  const {
-    openAppointmentModal,
-    openSmsModal,
-    openReportModal,
-    openPrintDocument,
-    showToast,
-  } = useModal();
+  const { patients } = usePatients();
+  const { tariffs } = useTariffPrices("");
+  const today = useClinicToday();
+  const summary = useRecord<PatientSummary>(`/api/patients/${patient.id}/summary`);
 
-  const [isEditing, setIsEditing] = useState(false);
+  const saved = formFromPatient(patient);
+  const [form, setForm] = useState(saved);
+  const [saving, setSaving] = useState(false);
+  const isDirty = JSON.stringify(trimmed(form)) !== JSON.stringify(trimmed(saved));
 
-  const [formData, setFormData] = useState(() => formFromPatient(patient));
-  const [gender, setGender] = useState<"Erkek" | "Kadın">(patient.gender);
+  const set = <K extends keyof PatientForm>(key: K, value: PatientForm[K]) => setForm((f) => ({ ...f, [key]: value }));
+  const text = (key: Exclude<keyof PatientForm, "gender" | "status">) => ({
+    value: form[key],
+    onChange: (e: React.ChangeEvent<HTMLInputElement>) => set(key, e.target.value),
+    className: field,
+  });
+  /** A box that suggests `known` values and what the clinic already wrote on other cards. */
+  const suggest = (key: TextField, known: readonly string[] = []) => ({
+    value: form[key],
+    onChange: (value: string) => set(key, value),
+    suggestions: [...new Set([...known, ...patients.map((p) => p[key] ?? "")])].filter(Boolean),
+    className: field,
+  });
+  /** A list of fixed choices; a value saved earlier stays selectable even if it is no longer on the list. */
+  const select = (key: TextField, options: string[]) => (
+    <select value={form[key]} onChange={(e) => set(key, e.target.value)} className={field}>
+      <option value="">Belirtilmedi</option>
+      {[...new Set([...options, saved[key]])].filter(Boolean).map((o) => (
+        <option key={o} value={o}>
+          {o}
+        </option>
+      ))}
+    </select>
+  );
 
-  const handleSave = async () => {
-    const birthDate = trToIso(formData.birthDate);
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSaving(true);
     try {
-      await updatePatient(patient.id, {
-        firstName: formData.firstName.trim(),
-        lastName: formData.lastName.trim(),
-        gender,
-        ...(birthDate ? { birthDate } : {}),
-        tcNo: formData.tcNo.trim(),
-        phone: formData.mobilePhone.trim(),
-        email: formData.email.trim() || undefined,
-        dentist: formData.dentist || user.name,
-        country: formData.country,
-        city: formData.city,
-        postalCode: formData.postalCode,
-        district: formData.district,
-        address: formData.address,
-        profession: formData.profession,
-        bloodGroup: formData.bloodGroup,
-      });
-      setIsEditing(false);
-      showToast("✓ Hasta bilgileri başarıyla güncellendi.", "success");
+      const values = trimmed(form);
+      await updatePatient(patient.id, values);
+      setForm(values);
+      showToast("Hasta bilgileri kaydedildi.", "success");
     } catch (err) {
       showToast(`Kaydedilemedi: ${(err as Error).message}`, "error");
+    } finally {
+      setSaving(false);
     }
   };
 
-  const handleDelete = async () => {
-    if (!confirm(`${patient.firstName} ${patient.lastName} kaydını silmek istediğinize emin misiniz?`)) return;
-    try {
-      await deletePatient(patient.id);
-      showToast("Hasta kaydı silindi.", "info");
-      router.push("/hastalar");
-    } catch (err) {
-      showToast(`Silinemedi: ${(err as Error).message}`, "error");
-    }
+  const index = useMemo(() => patients.findIndex((p) => p.id === patient.id), [patients, patient.id]);
+  const goTo = async (target: Patient) => {
+    const leave =
+      !isDirty ||
+      (await confirm({
+        title: "Değişiklikler Kaydedilmedi",
+        description: "Başka bir hastaya geçerseniz bu karttaki değişiklikler kaybolur.",
+        confirmLabel: "Kaydetmeden Geç",
+      }));
+    if (leave) router.push(`/hastalar/${target.id}`);
   };
 
-  const handleChange = (field: string, value: string) => {
-    setFormData((prev) => ({ ...prev, [field]: value }));
-  };
-
-  const actionButtons = [
-    { name: "Yazdır", icon: Printer, action: "print" },
-    { name: "Randevu", icon: Calendar, action: "appointment" },
-    { name: "Anamnez", icon: FileText, action: "anamnesis" },
-    { name: "Fatura", icon: Receipt, action: "invoice" },
-    { name: "SMS", icon: Send, action: "sms" },
-    { name: "İstirahat Raporu", icon: ClipboardList, action: "report" },
-  ].filter((btn) => SHOW_SIMULATIONS || btn.action !== "sms");
+  const day = (iso: string | null | undefined) => (iso ? toTrDate(iso) : "Yok");
+  const next = summary?.nextAppointment;
 
   return (
-    <div className="space-y-6">
-      {/* ============================================================ */}
-      {/* Top Toolbar Row */}
-      {/* ============================================================ */}
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-neutral-border bg-neutral-surface px-4 py-2.5 shadow-2xs">
-        {/* Left Toolbar actions */}
-        <div className="flex items-center gap-1 sm:gap-2">
-          <button
-            type="button"
-            title="Geri Al"
-            onClick={() => {
-              setFormData(formFromPatient(patient));
-              setGender(patient.gender);
-              showToast("Form orijinal değerlere sıfırlandı.", "info");
-            }}
-            className="flex h-9 w-9 items-center justify-center rounded-lg text-text-secondary transition-colors hover:bg-neutral-track hover:text-text-primary cursor-pointer"
-          >
-            <RotateCcw className="h-4 w-4" />
-          </button>
-          <div className="h-4 w-px bg-neutral-border" />
-          <button
-            type="button"
-            title="Ekle"
-            onClick={() => showToast("Yeni hasta kayıt modu açıldı.", "info")}
-            className="flex h-9 w-9 items-center justify-center rounded-lg text-text-secondary transition-colors hover:bg-neutral-track hover:text-text-primary cursor-pointer"
-          >
-            <Plus className="h-4 w-4" />
-          </button>
-          <button
-            type="button"
-            title="Sil"
-            onClick={handleDelete}
-            className="flex h-9 w-9 items-center justify-center rounded-lg text-status-danger-text transition-colors hover:bg-status-danger-bg cursor-pointer"
-          >
-            <Trash2 className="h-4 w-4" />
-          </button>
-          <button
-            type="button"
-            title="Düzenle"
-            onClick={() => {
-              setIsEditing(!isEditing);
-              showToast(isEditing ? "Düzenleme modu kapatıldı." : "Düzenleme modu açıldı.", "info");
-            }}
-            className="flex h-9 w-9 items-center justify-center rounded-lg text-text-secondary transition-colors hover:bg-neutral-track hover:text-text-primary cursor-pointer"
-          >
-            <Pencil className="h-4 w-4" />
-          </button>
-          <div className="h-4 w-px bg-neutral-border" />
-          <button
-            type="button"
-            title="Kaydet"
-            onClick={handleSave}
-            className="flex items-center gap-1.5 rounded-lg bg-green-800 px-3.5 py-1.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-green-700 cursor-pointer"
-          >
-            <Save className="h-3.5 w-3.5" />
-            <span>Kaydet</span>
-          </button>
-        </div>
-
-        {/* Right Navigation Arrows */}
-        <div className="flex items-center gap-2">
-          <span className="text-xs font-medium text-text-secondary">Hasta {currentIndex + 1} / {allPatients.length}</span>
-          <div className="flex items-center gap-1">
+    <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
+      <form onSubmit={save} className="space-y-6 xl:col-span-9">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-neutral-border bg-neutral-surface px-4 py-2.5 shadow-2xs">
+          <div className="flex items-center gap-2">
             <button
-              type="button"
-              title="Önceki Hasta"
-              onClick={() => {
-                if (allPatients.length === 0) return;
-                const prev = allPatients[(currentIndex - 1 + allPatients.length) % allPatients.length];
-                router.push(`/hastalar/${prev.id}`);
-              }}
-              className="flex h-8 w-8 items-center justify-center rounded-lg border border-neutral-border text-text-body transition-colors hover:bg-neutral-track hover:text-text-primary cursor-pointer"
+              type="submit"
+              disabled={!isDirty || saving}
+              className="flex items-center gap-1.5 rounded-lg bg-green-800 px-3.5 py-2 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
             >
-              <ChevronLeft className="h-4 w-4" />
+              <Save className="h-3.5 w-3.5" />
+              {saving ? "Kaydediliyor..." : "Kaydet"}
             </button>
             <button
               type="button"
-              title="Sonraki Hasta"
-              onClick={() => {
-                if (allPatients.length === 0) return;
-                const next = allPatients[(currentIndex + 1) % allPatients.length];
-                router.push(`/hastalar/${next.id}`);
-              }}
-              className="flex h-8 w-8 items-center justify-center rounded-lg border border-neutral-border text-text-body transition-colors hover:bg-neutral-track hover:text-text-primary cursor-pointer"
+              disabled={!isDirty || saving}
+              onClick={() => setForm(saved)}
+              className="flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-medium text-text-secondary transition-colors hover:bg-neutral-track hover:text-text-primary disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
             >
-              <ChevronRight className="h-4 w-4" />
+              <RotateCcw className="h-3.5 w-3.5" />
+              Geri Al
             </button>
           </div>
+
+          {index >= 0 && (
+            <div className="flex items-center gap-2">
+              <span className="text-xs font-medium text-text-secondary">
+                Hasta {index + 1} / {patients.length}
+              </span>
+              <button type="button" aria-label="Önceki Hasta" title="Önceki Hasta" disabled={index === 0} onClick={() => goTo(patients[index - 1])} className={iconButton}>
+                <ChevronLeft className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                aria-label="Sonraki Hasta"
+                title="Sonraki Hasta"
+                disabled={index === patients.length - 1}
+                onClick={() => goTo(patients[index + 1])}
+                className={iconButton}
+              >
+                <ChevronRight className="h-4 w-4" />
+              </button>
+            </div>
+          )}
         </div>
+
+        <Section title="Kişisel Bilgiler" icon={UserCheck}>
+          <Row label="Ad">
+            <input type="text" required {...text("firstName")} />
+          </Row>
+          <Row label="Soyad">
+            <input type="text" required {...text("lastName")} />
+          </Row>
+          <Row label="T.C. Kimlik No">
+            <input type="text" inputMode="numeric" required pattern="\d{11}" maxLength={11} title="11 haneli T.C. kimlik numarası" {...text("tcNo")} />
+          </Row>
+          <Row label="Uyruk">
+            <SuggestInput {...suggest("nationality", ["T.C."])} />
+          </Row>
+          <Row label="Cinsiyet">
+            <select value={form.gender} onChange={(e) => set("gender", e.target.value as Patient["gender"])} className={field}>
+              <option value="Kadın">Kadın</option>
+              <option value="Erkek">Erkek</option>
+            </select>
+          </Row>
+          <Row label="Doğum Tarihi">
+            <input type="date" required min="1900-01-01" max={today?.iso} {...text("birthDate")} />
+          </Row>
+          <Row label="Dişhekimi">
+            <StaffSelect by="name" value={form.dentist} onChange={(name) => set("dentist", name)} className={field} />
+          </Row>
+          <Row label="Durum">
+            <select value={form.status} onChange={(e) => set("status", e.target.value as PatientStatus)} className={field}>
+              {PATIENT_STATUSES.map((s) => (
+                <option key={s} value={s}>
+                  {s}
+                </option>
+              ))}
+            </select>
+          </Row>
+        </Section>
+
+        <Section title="İletişim Bilgileri" icon={Phone}>
+          <Row label="Cep Telefonu">
+            <input type="tel" required minLength={5} {...text("phone")} />
+          </Row>
+          <Row label="İkinci Telefon">
+            <input type="tel" {...text("secondPhone")} />
+          </Row>
+          <Row label="Sabit Telefon">
+            <input type="tel" {...text("landline")} />
+          </Row>
+          <Row label="E-posta">
+            <input type="email" {...text("email")} />
+          </Row>
+          <Row label="Yakınının Adı">
+            <input type="text" {...text("relativeName")} />
+          </Row>
+          <Row label="Yakınının Tel.">
+            <input type="tel" {...text("relativePhone")} />
+          </Row>
+          <Row label="Ülke">
+            <SuggestInput {...suggest("country", COUNTRIES)} />
+          </Row>
+          <Row label="Şehir">
+            <SuggestInput {...suggest("city", PROVINCES)} />
+          </Row>
+          <Row label="İlçe">
+            <SuggestInput {...suggest("district", districtsOf(form.city))} />
+          </Row>
+          <Row label="Posta Kodu">
+            <input type="text" inputMode="numeric" {...text("postalCode")} />
+          </Row>
+          <label className="flex flex-col gap-1.5 sm:flex-row sm:items-start sm:gap-3 md:col-span-2">
+            <span className="w-28 shrink-0 text-xs font-medium text-text-secondary sm:pt-3">Adres</span>
+            <textarea rows={2} maxLength={500} value={form.address} onChange={(e) => set("address", e.target.value)} className={`${field} h-auto py-2.5`} />
+          </label>
+        </Section>
+
+        <Section title="Diğer Bilgiler" icon={Info}>
+          <Row label="Kurum">
+            <SuggestInput {...suggest("institution", INSTITUTIONS)} />
+          </Row>
+          <Row label="Tarife">{select("tariff", tariffs.map((t) => t.name))}</Row>
+          <Row label="Para Birimi">{select("currency", CURRENCIES)}</Row>
+          <Row label="Kontrol Periyodu">{select("controlPeriod", CONTROL_PERIODS)}</Row>
+          <Row label="Aile">
+            <SuggestInput {...suggest("family")} />
+          </Row>
+          <Row label="Grup">
+            <SuggestInput {...suggest("patientGroup")} />
+          </Row>
+          <Row label="Referans">
+            <SuggestInput {...suggest("referredBy", REFERRALS)} />
+          </Row>
+          <Row label="Meslek">
+            <input type="text" {...text("profession")} />
+          </Row>
+          <Row label="Kan Grubu">{select("bloodGroup", BLOOD_GROUPS)}</Row>
+          <Row label="Özel Kod 1">
+            <input type="text" {...text("specialCode1")} />
+          </Row>
+          <Row label="Özel Kod 2">
+            <input type="text" {...text("specialCode2")} />
+          </Row>
+        </Section>
+      </form>
+
+      <div className="space-y-6 xl:col-span-3">
+        <div className="rounded-xl border border-neutral-border bg-neutral-surface p-5 shadow-xs">
+          <h2 className="mb-3 border-b border-neutral-border pb-3 text-xs font-bold uppercase tracking-wider text-text-primary">Tarihler</h2>
+          <dl className="space-y-3 text-sm">
+            <Fact label="Kayıt Tarihi">{toTrDate(patient.registrationDate)}</Fact>
+            {summary && (
+              <>
+                <Fact label="Gelecek Randevu">
+                  {next ? `${toTrDateWithWeekday(new Date(next))} ${toDayAndTime(new Date(next)).time}` : "Yok"}
+                </Fact>
+                <Fact label="Son Tedavi">{day(summary.lastTreatment)}</Fact>
+                {summary.lastPayment !== undefined && <Fact label="Son Ödeme">{day(summary.lastPayment)}</Fact>}
+              </>
+            )}
+          </dl>
+        </div>
+        <PatientConsentsCard patientId={patient.id} patientName={`${patient.firstName} ${patient.lastName}`} />
       </div>
+    </div>
+  );
+}
 
-      {/* ============================================================ */}
-      {/* Main Layout: Form (Left) + Action Panel (Right) */}
-      {/* ============================================================ */}
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
-        {/* Left: 3 Form Sections (9 columns on XL) */}
-        <div className="space-y-6 xl:col-span-9">
-          {/* ======================================================== */}
-          {/* Section 1: Kişisel Bilgiler */}
-          {/* ======================================================== */}
-          <div className="rounded-xl border border-neutral-border bg-neutral-surface p-5 shadow-xs">
-            <div className="mb-4 flex items-center gap-2 border-b border-neutral-border pb-3">
-              <UserCheck className="h-4 w-4 text-green-800 dark:text-status-success-text" />
-              <h2 className="text-sm font-bold text-text-primary uppercase tracking-wider">
-                Kişisel Bilgiler
-              </h2>
-            </div>
-
-            <div className="grid grid-cols-1 gap-x-8 gap-y-3 md:grid-cols-2">
-              {/* Left Column */}
-              <div className="space-y-3">
-                {/* Ad */}
-                <div className="flex items-center gap-3">
-                  <label className="w-28 shrink-0 text-xs font-medium text-text-secondary">
-                    Ad
-                  </label>
-                  <input
-                    type="text"
-                    value={formData.firstName}
-                    onChange={(e) => handleChange("firstName", e.target.value)}
-                    className="h-10 w-full rounded-lg border border-neutral-border bg-neutral-white px-3 text-sm text-text-body outline-none transition focus:border-green-800 focus:ring-1 focus:ring-green-800"
-                  />
-                </div>
-
-                {/* Soyad */}
-                <div className="flex items-center gap-3">
-                  <label className="w-28 shrink-0 text-xs font-medium text-text-secondary">
-                    Soyad
-                  </label>
-                  <input
-                    type="text"
-                    value={formData.lastName}
-                    onChange={(e) => handleChange("lastName", e.target.value)}
-                    className="h-10 w-full rounded-lg border border-neutral-border bg-neutral-white px-3 text-sm text-text-body outline-none transition focus:border-green-800 focus:ring-1 focus:ring-green-800"
-                  />
-                </div>
-
-                {/* Cinsiyet: Radio (Erkek / Kadın) */}
-                <div className="flex items-center gap-3">
-                  <label className="w-28 shrink-0 text-xs font-medium text-text-secondary">
-                    Cinsiyet
-                  </label>
-                  <div className="flex h-10 items-center gap-6">
-                    <label className="flex cursor-pointer items-center gap-2 text-sm text-text-body">
-                      <input
-                        type="radio"
-                        name="gender"
-                        value="Erkek"
-                        checked={gender === "Erkek"}
-                        onChange={() => {
-                          setGender("Erkek");
-                          handleChange("gender", "Erkek");
-                        }}
-                        className="h-4 w-4 accent-green-800"
-                      />
-                      <span>Erkek</span>
-                    </label>
-                    <label className="flex cursor-pointer items-center gap-2 text-sm text-text-body">
-                      <input
-                        type="radio"
-                        name="gender"
-                        value="Kadın"
-                        checked={gender === "Kadın"}
-                        onChange={() => {
-                          setGender("Kadın");
-                          handleChange("gender", "Kadın");
-                        }}
-                        className="h-4 w-4 accent-green-800"
-                      />
-                      <span>Kadın</span>
-                    </label>
-                  </div>
-                </div>
-
-                {/* Doğum Tarihi */}
-                <div className="flex items-center gap-3">
-                  <label className="w-28 shrink-0 text-xs font-medium text-text-secondary">
-                    Doğum Tarihi
-                  </label>
-                  <div className="relative w-full">
-                    <input
-                      type="text"
-                      value={formData.birthDate}
-                      onChange={(e) => handleChange("birthDate", e.target.value)}
-                      placeholder="GG.AA.YYYY"
-                      className="h-10 w-full rounded-lg border border-neutral-border bg-neutral-white px-3 text-sm text-text-body outline-none transition focus:border-green-800 focus:ring-1 focus:ring-green-800"
-                    />
-                    <CalendarDays className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-secondary" />
-                  </div>
-                </div>
-              </div>
-
-              {/* Right Column */}
-              <div className="space-y-3">
-                {/* Uyruk (dropdown) */}
-                <div className="flex items-center gap-3">
-                  <label className="w-28 shrink-0 text-xs font-medium text-text-secondary">
-                    Uyruk
-                  </label>
-                  <select
-                    value={formData.nationality}
-                    onChange={(e) => handleChange("nationality", e.target.value)}
-                    className="h-10 w-full rounded-lg border border-neutral-border bg-neutral-white px-3 text-sm text-text-body outline-none transition focus:border-green-800 focus:ring-1 focus:ring-green-800"
-                  >
-                    <option value="TÜRKİYE">TÜRKİYE</option>
-                    <option value="ALMANYA">ALMANYA</option>
-                    <option value="İNGİLTERE">İNGİLTERE</option>
-                    <option value="DİĞER">DİĞER</option>
-                  </select>
-                </div>
-
-                {/* TC Kimlik No */}
-                <div className="flex items-center gap-3">
-                  <label className="w-28 shrink-0 text-xs font-medium text-text-secondary">
-                    TC Kimlik No
-                  </label>
-                  <input
-                    type="text"
-                    maxLength={11}
-                    value={formData.tcNo}
-                    onChange={(e) => handleChange("tcNo", e.target.value)}
-                    className="h-10 w-full rounded-lg border border-neutral-border bg-neutral-white px-3 tabular-nums text-sm text-text-body outline-none transition focus:border-green-800 focus:ring-1 focus:ring-green-800"
-                  />
-                </div>
-
-                {/* Kayıt Tarihi (date picker style) */}
-                <div className="flex items-center gap-3">
-                  <label className="w-28 shrink-0 text-xs font-medium text-text-secondary">
-                    Kayıt Tarihi
-                  </label>
-                  <div className="relative w-full">
-                    <input
-                      type="text"
-                      value={formData.registrationDate}
-                      onChange={(e) =>
-                        handleChange("registrationDate", e.target.value)
-                      }
-                      className="h-10 w-full rounded-lg border border-neutral-border bg-neutral-white px-3 text-sm text-text-body outline-none transition focus:border-green-800 focus:ring-1 focus:ring-green-800"
-                    />
-                    <CalendarDays className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-secondary" />
-                  </div>
-                </div>
-
-                {/* Dişhekimi (dropdown) */}
-                <div className="flex items-center gap-3">
-                  <label className="w-28 shrink-0 text-xs font-medium text-text-secondary">
-                    Dişhekimi
-                  </label>
-                  <StaffSelect
-                    by="name"
-                    value={formData.dentist}
-                    onChange={(name) => handleChange("dentist", name)}
-                    className="h-10 w-full rounded-lg border border-neutral-border bg-neutral-white px-3 text-sm text-text-body outline-none transition focus:border-green-800 focus:ring-1 focus:ring-green-800"
-                  />
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* ======================================================== */}
-          {/* Section 2: İletişim Bilgileri */}
-          {/* ======================================================== */}
-          <div className="rounded-xl border border-neutral-border bg-neutral-surface p-5 shadow-xs">
-            <div className="mb-4 flex items-center gap-2 border-b border-neutral-border pb-3">
-              <Phone className="h-4 w-4 text-green-800 dark:text-status-success-text" />
-              <h2 className="text-sm font-bold text-text-primary uppercase tracking-wider">
-                İletişim Bilgileri
-              </h2>
-            </div>
-
-            <div className="grid grid-cols-1 gap-x-8 gap-y-3 md:grid-cols-2">
-              {/* Left Column */}
-              <div className="space-y-3">
-                {/* Cep Telefonu */}
-                <div className="flex items-center gap-3">
-                  <label className="w-28 shrink-0 text-xs font-medium text-text-secondary">
-                    Cep Telefonu
-                  </label>
-                  <input
-                    type="text"
-                    value={formData.mobilePhone}
-                    onChange={(e) => handleChange("mobilePhone", e.target.value)}
-                    className="h-10 w-full rounded-lg border border-neutral-border bg-neutral-white px-3 text-sm text-text-body outline-none transition focus:border-green-800 focus:ring-1 focus:ring-green-800"
-                  />
-                </div>
-
-                {/* Telefon */}
-                <div className="flex items-center gap-3">
-                  <label className="w-28 shrink-0 text-xs font-medium text-text-secondary">
-                    Telefon
-                  </label>
-                  <input
-                    type="text"
-                    value={formData.phone2}
-                    onChange={(e) => handleChange("phone2", e.target.value)}
-                    className="h-10 w-full rounded-lg border border-neutral-border bg-neutral-white px-3 text-sm text-text-body outline-none transition focus:border-green-800 focus:ring-1 focus:ring-green-800"
-                  />
-                </div>
-
-                {/* Ülke (dropdown) */}
-                <div className="flex items-center gap-3">
-                  <label className="w-28 shrink-0 text-xs font-medium text-text-secondary">
-                    Ülke
-                  </label>
-                  <select
-                    value={formData.country}
-                    onChange={(e) => handleChange("country", e.target.value)}
-                    className="h-10 w-full rounded-lg border border-neutral-border bg-neutral-white px-3 text-sm text-text-body outline-none transition focus:border-green-800 focus:ring-1 focus:ring-green-800"
-                  >
-                    <option value="TÜRKİYE">TÜRKİYE</option>
-                    <option value="ALMANYA">ALMANYA</option>
-                    <option value="DİĞER">DİĞER</option>
-                  </select>
-                </div>
-
-                {/* Posta Kodu */}
-                <div className="flex items-center gap-3">
-                  <label className="w-28 shrink-0 text-xs font-medium text-text-secondary">
-                    Posta Kodu
-                  </label>
-                  <input
-                    type="text"
-                    value={formData.postalCode}
-                    onChange={(e) => handleChange("postalCode", e.target.value)}
-                    className="h-10 w-full rounded-lg border border-neutral-border bg-neutral-white px-3 text-sm text-text-body outline-none transition focus:border-green-800 focus:ring-1 focus:ring-green-800"
-                  />
-                </div>
-              </div>
-
-              {/* Right Column */}
-              <div className="space-y-3">
-                {/* Sabit Telefon */}
-                <div className="flex items-center gap-3">
-                  <label className="w-28 shrink-0 text-xs font-medium text-text-secondary">
-                    Sabit Telefon
-                  </label>
-                  <input
-                    type="text"
-                    value={formData.landline}
-                    onChange={(e) => handleChange("landline", e.target.value)}
-                    placeholder="—"
-                    className="h-10 w-full rounded-lg border border-neutral-border bg-neutral-white px-3 text-sm text-text-body outline-none transition focus:border-green-800 focus:ring-1 focus:ring-green-800"
-                  />
-                </div>
-
-                {/* E-posta */}
-                <div className="flex items-center gap-3">
-                  <label className="w-28 shrink-0 text-xs font-medium text-text-secondary">
-                    E-posta
-                  </label>
-                  <input
-                    type="email"
-                    value={formData.email}
-                    onChange={(e) => handleChange("email", e.target.value)}
-                    className="h-10 w-full rounded-lg border border-neutral-border bg-neutral-white px-3 text-sm text-text-body outline-none transition focus:border-green-800 focus:ring-1 focus:ring-green-800"
-                  />
-                </div>
-
-                {/* Şehir (dropdown) */}
-                <div className="flex items-center gap-3">
-                  <label className="w-28 shrink-0 text-xs font-medium text-text-secondary">
-                    Şehir
-                  </label>
-                  <select
-                    value={formData.city}
-                    onChange={(e) => handleChange("city", e.target.value)}
-                    className="h-10 w-full rounded-lg border border-neutral-border bg-neutral-white px-3 text-sm text-text-body outline-none transition focus:border-green-800 focus:ring-1 focus:ring-green-800"
-                  >
-                    <option value="İSTANBUL">İSTANBUL</option>
-                    <option value="ANKARA">ANKARA</option>
-                    <option value="İZMİR">İZMİR</option>
-                    <option value="BURSA">BURSA</option>
-                    <option value="ANTALYA">ANTALYA</option>
-                  </select>
-                </div>
-
-                {/* İlçe (dropdown) */}
-                <div className="flex items-center gap-3">
-                  <label className="w-28 shrink-0 text-xs font-medium text-text-secondary">
-                    İlçe
-                  </label>
-                  <select
-                    value={formData.district}
-                    onChange={(e) => handleChange("district", e.target.value)}
-                    className="h-10 w-full rounded-lg border border-neutral-border bg-neutral-white px-3 text-sm text-text-body outline-none transition focus:border-green-800 focus:ring-1 focus:ring-green-800"
-                  >
-                    <option value="Kadıköy">Kadıköy</option>
-                    <option value="Beşiktaş">Beşiktaş</option>
-                    <option value="Üsküdar">Üsküdar</option>
-                    <option value="Şişli">Şişli</option>
-                    <option value="Maltepe">Maltepe</option>
-                  </select>
-                </div>
-              </div>
-
-              {/* Full Width Row: Adres */}
-              <div className="md:col-span-2 pt-1">
-                <div className="flex flex-col sm:flex-row sm:items-start gap-3">
-                  <label className="w-28 shrink-0 pt-2 text-xs font-medium text-text-secondary">
-                    Adres
-                  </label>
-                  <textarea
-                    rows={2}
-                    value={formData.address}
-                    onChange={(e) => handleChange("address", e.target.value)}
-                    className="w-full rounded-lg border border-neutral-border bg-neutral-white p-3 text-sm text-text-body outline-none transition focus:border-green-800 focus:ring-1 focus:ring-green-800"
-                  />
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* ======================================================== */}
-          {/* Section 3: Diğer Bilgiler */}
-          {/* ======================================================== */}
-          <div className="rounded-xl border border-neutral-border bg-neutral-surface p-5 shadow-xs">
-            <div className="mb-4 flex items-center gap-2 border-b border-neutral-border pb-3">
-              <Info className="h-4 w-4 text-green-800 dark:text-status-success-text" />
-              <h2 className="text-sm font-bold text-text-primary uppercase tracking-wider">
-                Diğer Bilgiler
-              </h2>
-            </div>
-
-            <div className="grid grid-cols-1 gap-x-8 gap-y-3 md:grid-cols-2">
-              {/* Left Column */}
-              <div className="space-y-3">
-                {/* Para Birimi */}
-                <div className="flex items-center gap-3">
-                  <label className="w-32 shrink-0 text-xs font-medium text-text-secondary">
-                    Para Birimi
-                  </label>
-                  <input
-                    type="text"
-                    value={formData.currency}
-                    onChange={(e) => handleChange("currency", e.target.value)}
-                    className="h-10 w-full rounded-lg border border-neutral-border bg-neutral-white px-3 text-sm text-text-body outline-none transition focus:border-green-800 focus:ring-1 focus:ring-green-800"
-                  />
-                </div>
-
-                {/* Tarife */}
-                <div className="flex items-center gap-3">
-                  <label className="w-32 shrink-0 text-xs font-medium text-text-secondary">
-                    Tarife
-                  </label>
-                  <select
-                    value={formData.tariff}
-                    onChange={(e) => handleChange("tariff", e.target.value)}
-                    className="h-10 w-full rounded-lg border border-neutral-border bg-neutral-white px-3 text-sm text-text-body outline-none transition focus:border-green-800 focus:ring-1 focus:ring-green-800"
-                  >
-                    <option value="TDB 2021">TDB 2021</option>
-                    <option value="TDB 2024">TDB 2024</option>
-                    <option value="Özel Liste">Özel Liste</option>
-                  </select>
-                </div>
-
-                {/* Kurum */}
-                <div className="flex items-center gap-3">
-                  <label className="w-32 shrink-0 text-xs font-medium text-text-secondary">
-                    Kurum
-                  </label>
-                  <select
-                    value={formData.institution}
-                    onChange={(e) => handleChange("institution", e.target.value)}
-                    className="h-10 w-full rounded-lg border border-neutral-border bg-neutral-white px-3 text-sm text-text-body outline-none transition focus:border-green-800 focus:ring-1 focus:ring-green-800"
-                  >
-                    <option value="Özel">Özel</option>
-                    <option value="SGK">SGK</option>
-                    <option value="Anlaşmalı Kurum">Anlaşmalı Kurum</option>
-                  </select>
-                </div>
-
-                {/* Aile: Seçiniz (+) */}
-                <div className="flex items-center gap-3">
-                  <label className="w-32 shrink-0 text-xs font-medium text-text-secondary">
-                    Aile
-                  </label>
-                  <div className="flex w-full items-center gap-2">
-                    <select
-                      value={formData.family}
-                      onChange={(e) => handleChange("family", e.target.value)}
-                      className="h-10 flex-1 rounded-lg border border-neutral-border bg-neutral-white px-3 text-sm text-text-body outline-none transition focus:border-green-800 focus:ring-1 focus:ring-green-800"
-                    >
-                      <option value="Seçiniz">Seçiniz</option>
-                      <option value="Üngör Ailesi">Üngör Ailesi</option>
-                    </select>
-                    <button
-                      type="button"
-                      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-neutral-border bg-neutral-track text-text-body transition hover:bg-highlight-price-border hover:text-text-primary cursor-pointer"
-                    >
-                      <Plus className="h-4 w-4" />
-                    </button>
-                  </div>
-                </div>
-
-                {/* Grup: Seçiniz (+) */}
-                <div className="flex items-center gap-3">
-                  <label className="w-32 shrink-0 text-xs font-medium text-text-secondary">
-                    Grup
-                  </label>
-                  <div className="flex w-full items-center gap-2">
-                    <select
-                      value={formData.group}
-                      onChange={(e) => handleChange("group", e.target.value)}
-                      className="h-10 flex-1 rounded-lg border border-neutral-border bg-neutral-white px-3 text-sm text-text-body outline-none transition focus:border-green-800 focus:ring-1 focus:ring-green-800"
-                    >
-                      <option value="Seçiniz">Seçiniz</option>
-                      <option value="VIP">VIP</option>
-                      <option value="Ortodonti Grubu">Ortodonti Grubu</option>
-                    </select>
-                    <button
-                      type="button"
-                      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-neutral-border bg-neutral-track text-text-body transition hover:bg-highlight-price-border hover:text-text-primary cursor-pointer"
-                    >
-                      <Plus className="h-4 w-4" />
-                    </button>
-                  </div>
-                </div>
-
-                {/* Yakınının Adı */}
-                <div className="flex items-center gap-3">
-                  <label className="w-32 shrink-0 text-xs font-medium text-text-secondary">
-                    Yakınının Adı
-                  </label>
-                  <input
-                    type="text"
-                    value={formData.relativeName}
-                    onChange={(e) =>
-                      handleChange("relativeName", e.target.value)
-                    }
-                    className="h-10 w-full rounded-lg border border-neutral-border bg-neutral-white px-3 text-sm text-text-body outline-none transition focus:border-green-800 focus:ring-1 focus:ring-green-800"
-                  />
-                </div>
-
-                {/* Yakının Tel. */}
-                <div className="flex items-center gap-3">
-                  <label className="w-32 shrink-0 text-xs font-medium text-text-secondary">
-                    Yakının Tel.
-                  </label>
-                  <input
-                    type="text"
-                    value={formData.relativePhone}
-                    onChange={(e) =>
-                      handleChange("relativePhone", e.target.value)
-                    }
-                    className="h-10 w-full rounded-lg border border-neutral-border bg-neutral-white px-3 text-sm text-text-body outline-none transition focus:border-green-800 focus:ring-1 focus:ring-green-800"
-                  />
-                </div>
-
-                {/* Referans Adı: Seçiniz */}
-                <div className="flex items-center gap-3">
-                  <label className="w-32 shrink-0 text-xs font-medium text-text-secondary">
-                    Referans Adı
-                  </label>
-                  <select
-                    value={formData.referenceName}
-                    onChange={(e) =>
-                      handleChange("referenceName", e.target.value)
-                    }
-                    className="h-10 w-full rounded-lg border border-neutral-border bg-neutral-white px-3 text-sm text-text-body outline-none transition focus:border-green-800 focus:ring-1 focus:ring-green-800"
-                  >
-                    <option value="Seçiniz">Seçiniz</option>
-                    <option value="Tavsiye / Tanıdık">Tavsiye / Tanıdık</option>
-                    <option value="Sosyal Medya">Sosyal Medya</option>
-                    <option value="Google Arama">Google Arama</option>
-                  </select>
-                </div>
-              </div>
-
-              {/* Right Column */}
-              <div className="space-y-3">
-                {/* Gelecek Rand. Tar. */}
-                <div className="flex items-center gap-3">
-                  <label className="w-32 shrink-0 text-xs font-medium text-text-secondary">
-                    Gelecek Rand. Tar.
-                  </label>
-                  <div className="relative w-full">
-                    <input
-                      type="text"
-                      placeholder="GG.AA.YYYY"
-                      value={formData.nextAppointmentDate}
-                      onChange={(e) =>
-                        handleChange("nextAppointmentDate", e.target.value)
-                      }
-                      className="h-10 w-full rounded-lg border border-neutral-border bg-neutral-white px-3 text-sm text-text-body outline-none transition focus:border-green-800 focus:ring-1 focus:ring-green-800"
-                    />
-                    <CalendarDays className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-secondary" />
-                  </div>
-                </div>
-
-                {/* Son Tedavi Tarihi */}
-                <div className="flex items-center gap-3">
-                  <label className="w-32 shrink-0 text-xs font-medium text-text-secondary">
-                    Son Tedavi Tarihi
-                  </label>
-                  <input
-                    type="text"
-                    value={formData.lastTreatmentDate}
-                    onChange={(e) =>
-                      handleChange("lastTreatmentDate", e.target.value)
-                    }
-                    className="h-10 w-full rounded-lg border border-neutral-border bg-neutral-white px-3 text-sm text-text-body outline-none transition focus:border-green-800 focus:ring-1 focus:ring-green-800"
-                  />
-                </div>
-
-                {/* Son Ödeme Tarihi */}
-                <div className="flex items-center gap-3">
-                  <label className="w-32 shrink-0 text-xs font-medium text-text-secondary">
-                    Son Ödeme Tarihi
-                  </label>
-                  <input
-                    type="text"
-                    value={formData.lastPaymentDate}
-                    onChange={(e) =>
-                      handleChange("lastPaymentDate", e.target.value)
-                    }
-                    className="h-10 w-full rounded-lg border border-neutral-border bg-neutral-white px-3 text-sm text-text-body outline-none transition focus:border-green-800 focus:ring-1 focus:ring-green-800"
-                  />
-                </div>
-
-                {/* Meslek */}
-                <div className="flex items-center gap-3">
-                  <label className="w-32 shrink-0 text-xs font-medium text-text-secondary">
-                    Meslek
-                  </label>
-                  <input
-                    type="text"
-                    value={formData.profession}
-                    onChange={(e) => handleChange("profession", e.target.value)}
-                    className="h-10 w-full rounded-lg border border-neutral-border bg-neutral-white px-3 text-sm text-text-body outline-none transition focus:border-green-800 focus:ring-1 focus:ring-green-800"
-                  />
-                </div>
-
-                {/* Kan Grubu */}
-                <div className="flex items-center gap-3">
-                  <label className="w-32 shrink-0 text-xs font-medium text-text-secondary">
-                    Kan Grubu
-                  </label>
-                  <select
-                    value={formData.bloodGroup}
-                    onChange={(e) => handleChange("bloodGroup", e.target.value)}
-                    className="h-10 w-full rounded-lg border border-neutral-border bg-neutral-white px-3 text-sm text-text-body outline-none transition focus:border-green-800 focus:ring-1 focus:ring-green-800"
-                  >
-                    <option value="A Rh(+)">A Rh(+)</option>
-                    <option value="A Rh(-)">A Rh(-)</option>
-                    <option value="B Rh(+)">B Rh(+)</option>
-                    <option value="B Rh(-)">B Rh(-)</option>
-                    <option value="AB Rh(+)">AB Rh(+)</option>
-                    <option value="AB Rh(-)">AB Rh(-)</option>
-                    <option value="0 Rh(+)">0 Rh(+)</option>
-                    <option value="0 Rh(-)">0 Rh(-)</option>
-                  </select>
-                </div>
-
-                {/* Kontrol Periyodu */}
-                <div className="flex items-center gap-3">
-                  <label className="w-32 shrink-0 text-xs font-medium text-text-secondary">
-                    Kontrol Periyodu
-                  </label>
-                  <select
-                    value={formData.controlPeriod}
-                    onChange={(e) =>
-                      handleChange("controlPeriod", e.target.value)
-                    }
-                    className="h-10 w-full rounded-lg border border-neutral-border bg-neutral-white px-3 text-sm text-text-body outline-none transition focus:border-green-800 focus:ring-1 focus:ring-green-800"
-                  >
-                    <option value="3 Ay">3 Ay</option>
-                    <option value="6 Ay">6 Ay</option>
-                    <option value="1 Yıl">1 Yıl</option>
-                  </select>
-                </div>
-
-                {/* Özel Kod (1) */}
-                <div className="flex items-center gap-3">
-                  <label className="w-32 shrink-0 text-xs font-medium text-text-secondary">
-                    Özel Kod
-                  </label>
-                  <input
-                    type="text"
-                    value={formData.specialCode1}
-                    onChange={(e) =>
-                      handleChange("specialCode1", e.target.value)
-                    }
-                    placeholder="—"
-                    className="h-10 w-full rounded-lg border border-neutral-border bg-neutral-white px-3 text-sm text-text-body outline-none transition focus:border-green-800 focus:ring-1 focus:ring-green-800"
-                  />
-                </div>
-
-                {/* Özel Kod (2) */}
-                <div className="flex items-center gap-3">
-                  <label className="w-32 shrink-0 text-xs font-medium text-text-secondary">
-                    Özel Kod
-                  </label>
-                  <input
-                    type="text"
-                    value={formData.specialCode2}
-                    onChange={(e) =>
-                      handleChange("specialCode2", e.target.value)
-                    }
-                    placeholder="—"
-                    className="h-10 w-full rounded-lg border border-neutral-border bg-neutral-white px-3 text-sm text-text-body outline-none transition focus:border-green-800 focus:ring-1 focus:ring-green-800"
-                  />
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* ======================================================== */}
-        {/* Right Sidebar Panel: 2x3 Grid of Action Buttons */}
-        {/* ======================================================== */}
-        <div className="xl:col-span-3 space-y-6">
-          <div className="rounded-xl border border-neutral-border bg-neutral-surface p-5 shadow-xs">
-            <h3 className="mb-4 text-xs font-bold uppercase tracking-wider text-text-primary">
-              Hızlı İşlemler
-            </h3>
-
-            <div className="grid grid-cols-2 gap-3">
-              {actionButtons.map((btn) => {
-                const Icon = btn.icon;
-                return (
-                  <button
-                    key={btn.name}
-                    type="button"
-                    onClick={() => {
-                      if (btn.action === "appointment") {
-                        openAppointmentModal(`${formData.firstName} ${formData.lastName}`);
-                      } else if (btn.action === "invoice") {
-                        router.push(`/hastalar/${currentId}/fatura`);
-                      } else if (btn.action === "print") {
-                        openPrintDocument({ title: "Hasta Klinik Kartı", content: <PatientCardDocument patient={patient} /> });
-                      } else if (btn.action === "sms") {
-                        openSmsModal(`${formData.firstName} ${formData.lastName}`, formData.mobilePhone);
-                      } else if (btn.action === "anamnesis") {
-                        router.push(`/hastalar/${currentId}/anamnez`);
-                      } else if (btn.action === "report") {
-                        openReportModal(currentId, `${formData.firstName} ${formData.lastName}`, formData.tcNo);
-                      }
-                    }}
-                    className="group flex flex-col items-center justify-center rounded-xl border border-neutral-border bg-neutral-white p-4 text-center shadow-2xs transition-all duration-200 hover:border-green-800 hover:bg-neutral-soft/60 hover:shadow-xs cursor-pointer dark:hover:bg-neutral-soft"
-                  >
-                    <div className="mb-2 flex h-11 w-11 items-center justify-center rounded-lg bg-neutral-track text-green-800 transition-colors group-hover:bg-green-800 group-hover:text-neutral-white dark:text-status-success-text">
-                      <Icon className="h-5 w-5" />
-                    </div>
-                    <span className="text-xs font-medium text-text-body group-hover:text-text-primary">
-                      {btn.name}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-          <PatientConsentsCard patientId={currentId} patientName={`${formData.firstName} ${formData.lastName}`} />
-        </div>
+function Section({ title, icon: Icon, children }: { title: string; icon: LucideIcon; children: React.ReactNode }) {
+  return (
+    <section className="rounded-xl border border-neutral-border bg-neutral-surface p-5 shadow-xs">
+      <div className="mb-4 flex items-center gap-2 border-b border-neutral-border pb-3">
+        <Icon className="h-4 w-4 text-green-800 dark:text-status-success-text" />
+        <h2 className="text-sm font-bold uppercase tracking-wider text-text-primary">{title}</h2>
       </div>
+      <div className="grid grid-cols-1 gap-x-8 gap-y-3 md:grid-cols-2">{children}</div>
+    </section>
+  );
+}
+
+function Row({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <label className="flex items-center gap-3">
+      <span className="w-28 shrink-0 text-xs font-medium text-text-secondary">{label}</span>
+      {children}
+    </label>
+  );
+}
+
+function Fact({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div>
+      <dt className="text-xs text-text-secondary">{label}</dt>
+      <dd className="font-medium text-text-primary">{children}</dd>
     </div>
   );
 }

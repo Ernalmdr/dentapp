@@ -28,6 +28,13 @@ export function formatDate(date: string): string {
   });
 }
 
+/** The number as wa.me expects it: country code first, digits only. Numbers without one are Turkish. */
+export function whatsappNumber(phone: string): string {
+  const digits = phone.replace(/\D/g, "").replace(/^00/, "");
+  if (digits.length === 11 && digits.startsWith("0")) return `9${digits}`;
+  return digits.length === 10 ? `90${digits}` : digits;
+}
+
 export function formatPhone(phone: string): string {
   return phone.replace(/(\+90)(\d{3})(\d{3})(\d{2})(\d{2})/, "$1 $2 $3 $4 $5");
 }

@@ -10,6 +10,7 @@ import type { PatientTreatmentDto, usePatientAccount } from "@/lib/account-clien
 import { useAuth } from "@/lib/auth-context";
 import { toothName } from "@/lib/teeth";
 import type { useToothFindings } from "@/lib/tooth-findings-client";
+import LoadState from "@/components/ui/LoadState";
 
 const TABS = [
   { value: "tedavi", label: "Tedavi Ekle" },
@@ -67,28 +68,24 @@ export default function ToothPanel({ tooth, onClearTooth, account, treatments, t
           <SegmentedTabs options={TABS} value={tab} onChange={setTab} stretch />
           {tab === "tedavi" ? (
             <OralTreatmentForm key={tooth} selectedTooth={tooth} dentistId={dentistId} onDentistChange={setDentist} onAdd={account.addTreatment} />
-          ) : status === "failed" ? (
-            <p className="text-xs text-status-danger-text">Bulgular yüklenemedi. Lütfen sayfayı yenileyiniz.</p>
           ) : (
-            status === "ready" && (
-              <>
-                {tooth ? (
-                  <ToothFindingsForm
-                    key={tooth}
-                    tooth={tooth}
-                    findings={findings}
-                    dentistId={dentistId}
-                    onDentistChange={setDentist}
-                    onSave={saveTooth}
-                  />
-                ) : (
-                  <p className="text-xs text-text-secondary">Bulgu eklemek için şemadan bir diş seçiniz.</p>
-                )}
-                <div className="border-t border-neutral-border pt-4">
-                  <ToothHistory tooth={tooth} findings={findings} treatments={treatments} />
-                </div>
-              </>
-            )
+            <LoadState {...status} title="Diş Bulguları Yüklenemedi" size="row">
+              {tooth ? (
+                <ToothFindingsForm
+                  key={tooth}
+                  tooth={tooth}
+                  findings={findings}
+                  dentistId={dentistId}
+                  onDentistChange={setDentist}
+                  onSave={saveTooth}
+                />
+              ) : (
+                <p className="text-xs text-text-secondary">Bulgu eklemek için şemadan bir diş seçiniz.</p>
+              )}
+              <div className="border-t border-neutral-border pt-4">
+                <ToothHistory tooth={tooth} findings={findings} treatments={treatments} />
+              </div>
+            </LoadState>
           )}
         </div>
       )}

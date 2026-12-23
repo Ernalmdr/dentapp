@@ -1,26 +1,17 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
 import { api, json } from "./api-client";
 import type { MedicalReport } from "./medical-records";
+import { useResource } from "./use-resource";
 
 /** Saved istirahat raporları of one patient, newest first. */
 export function useMedicalReports(patientId: string) {
-  const [reports, setReports] = useState<MedicalReport[]>([]);
   const base = `/api/patients/${patientId}/reports`;
-
-  const reload = useCallback(() => api<MedicalReport[]>(base).then(setReports), [base]);
-
-  useEffect(() => {
-    reload().catch(() => {});
-  }, [reload]);
+  const { data, status, run } = useResource<[MedicalReport[]]>([base]);
 
   return {
-    reports,
-    createReport: async (draft: Pick<MedicalReport, "restDays" | "diagnosis" | "notes">) => {
-      const saved = await api<MedicalReport>(base, json("POST", draft));
-      await reload();
-      return saved;
-    },
+    reports: data?.[0] ?? [],
+    status,
+    createReport: (draft: Pick<MedicalReport, "restDays" | "diagnosis" | "notes">) => run(api<MedicalReport>(base, json("POST", draft))),
   };
 }

@@ -14,6 +14,9 @@ export async function api<T>(url: string, init?: RequestInit): Promise<T> {
     ...init,
     // FormData bodies set their own multipart boundary.
     headers: init?.body instanceof FormData ? init.headers : { "Content-Type": "application/json", ...init?.headers },
+  }).catch(() => {
+    // The browser's own message ("Failed to fetch") is English and says nothing useful.
+    throw new Error("Sunucuya ulaşılamadı. İnternet bağlantınızı kontrol edip tekrar deneyiniz.");
   });
   if (res.status === 401) {
     const { pathname, search } = window.location;

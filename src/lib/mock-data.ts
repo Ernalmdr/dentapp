@@ -82,7 +82,7 @@ export const patients: Patient[] = [
     dentist: "Dr. Selin Yılmaz", city: "İstanbul", district: "Üsküdar", country: "Türkiye",
   },
   {
-    id: "5", hsNo: "HS-10252", firstName: "Can", lastName: "Demeir",
+    id: "5", hsNo: "HS-10252", firstName: "Can", lastName: "Demir",
     gender: "Erkek", age: 41, birthDate: "1985-11-08", tcNo: "56789012345",
     phone: "+905363456789", email: "can@email.com",
     status: "Takip", lastTreatment: "Diş Çekimi", registrationDate: "2026-08-18",
@@ -112,26 +112,3 @@ export const patientNotes: Note[] = [
   { id: "3", date: "07.04.2021", content: "11/21 black 5 dolgu" },
 ];
 
-// ── Medicines ────────────────────────────────────────────────
-export const medicines: string[] = [
-  "Advil Liquigel 200 mg 20 kapsül",
-  "Atofel 5 gr jel",
-  "Aklovir %5 Krem 10 gr.",
-  "Aksef 500 mg 14 tb.",
-  "Aksef 500 mg 20 tb.",
-  "Aksef 750 mg İm enj. toz içeren 1 flakon",
-  "Allerset 10 mg film kaplı tablet (20 tablet)",
-  "Amoksina 1000 mg 14 tablet",
-  "Augmentin BID 1000 mg 14 tablet",
-  "Cataflam 50 mg 20 draje",
-  "Dikloron 75 mg 2 ml 3 ampül",
-  "Dolorex 400 mg 20 tablet",
-  "Flagyl 500 mg 20 film tablet",
-  "İbufen 400 mg 30 tablet",
-  "Majezik 100 mg 30 film tablet",
-  "Metpamid 10 mg 30 tablet",
-  "Nurofen 400 mg 20 kapsül",
-  "Oki 100 mg granül",
-  "Parol 500 mg 20 tablet",
-  "Voltaren 75 mg 3 ml 5 ampül",
-];

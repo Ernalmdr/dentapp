@@ -9,6 +9,7 @@ import { addMonths, type InstallmentStatus } from "@/lib/payment-plan";
 import { usePaymentPlan } from "@/lib/payment-plan-client";
 import { useClinicToday } from "@/lib/use-clinic-today";
 import { cn, formatCurrency } from "@/lib/utils";
+import LoadState from "@/components/ui/LoadState";
 
 const STATUS_CLASSES: Record<InstallmentStatus, string> = {
   Ödendi: "bg-status-success-bg text-status-success-text",
@@ -30,9 +31,9 @@ interface PaymentPlanCardProps {
 
 /** Hasta hesabı: the active payment plan (taksitler, vadeler) or a button to make one. */
 export default function PaymentPlanCard({ patientId, balance, paymentsVersion }: PaymentPlanCardProps) {
-  const { showToast } = useModal();
+  const { showToast, confirm } = useModal();
   const today = useClinicToday();
-  const { plan, create, cancel } = usePaymentPlan(patientId, paymentsVersion);
+  const { plan, status, create, cancel } = usePaymentPlan(patientId, paymentsVersion);
   const [isOpen, setIsOpen] = useState(false);
   const [total, setTotal] = useState("");
   const [downPayment, setDownPayment] = useState("");
@@ -66,7 +67,12 @@ export default function PaymentPlanCard({ patientId, balance, paymentsVersion }:
   };
 
   const handleCancel = async () => {
-    if (!window.confirm("Ödeme planı iptal edilsin mi? Alınan tahsilatlar silinmez.")) return;
+    const ok = await confirm({
+      title: "Ödeme Planı İptal Edilsin mi?",
+      description: "Kalan taksitler silinir. Alınan tahsilatlar silinmez.",
+      confirmLabel: "Planı İptal Et",
+    });
+    if (!ok) return;
     try {
       await cancel();
       showToast("Ödeme planı iptal edildi.", "info");
@@ -95,7 +101,7 @@ export default function PaymentPlanCard({ patientId, balance, paymentsVersion }:
           >
             Planı İptal Et
           </button>
-        ) : (
+        ) : status.ready && (
           <button
             type="button"
             onClick={open}
@@ -107,7 +113,9 @@ export default function PaymentPlanCard({ patientId, balance, paymentsVersion }:
         )}
       </div>
 
-      {!plan ? (
+      {!status.ready ? (
+        <LoadState {...status} title="Ödeme Planı Yüklenemedi" size="row" className="mt-4" />
+      ) : !plan ? (
         <p className="pt-4 text-sm text-text-secondary">
           Taksitli ödeme için plan oluşturun. Alınan tahsilatlar en eski vadeli taksitten başlayarak düşülür; vadesi geçen
           taksitler burada ve Finans sayfasında görünür.

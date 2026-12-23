@@ -3,13 +3,13 @@ import { enabledPaymentMethods, percentFrom } from "../use-billing-settings";
 
 describe("enabledPaymentMethods", () => {
   it("keeps only the methods turned on", () => {
-    expect(enabledPaymentMethods({ cash: true, card: false, bankTransfer: true, installment: true })).toEqual([
+    expect(enabledPaymentMethods({ cash: true, card: false, bankTransfer: true })).toEqual([
       "Nakit",
       "Havale/EFT",
     ]);
   });
   it("offers every method when all are off, so a payment can still be taken", () => {
-    expect(enabledPaymentMethods({ cash: false, card: false, bankTransfer: false, installment: false })).toHaveLength(3);
+    expect(enabledPaymentMethods({ cash: false, card: false, bankTransfer: false })).toHaveLength(3);
   });
 });
 

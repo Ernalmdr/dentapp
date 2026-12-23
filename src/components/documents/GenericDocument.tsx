@@ -20,8 +20,7 @@ export const TYPE_LABELS: Record<PrintDocumentData["type"], string> = {
 const money = (value: number | string | undefined) =>
   value === undefined ? "" : typeof value === "number" ? `${formatCurrency(value)} ₺` : value;
 
-/** Printouts without their own design: a title, label/value pairs, paragraphs and a list. */
-export function GenericDocument({ data }: { data: PrintDocumentData }) {
+function genericBlocks(data: Omit<PrintDocumentData, "isOpen">): Block[] {
   const info = Object.entries({
     ...(data.patientName ? { "Ad / Ünvan": data.patientName } : {}),
     ...(data.doctorName ? { Sorumlu: data.doctorName } : {}),
@@ -30,7 +29,7 @@ export function GenericDocument({ data }: { data: PrintDocumentData }) {
   const items = data.items ?? [];
   const priced = items.some((i) => i.price !== undefined);
 
-  const blocks: Block[] = [
+  return [
     {
       key: "info",
       node: (
@@ -64,14 +63,31 @@ export function GenericDocument({ data }: { data: PrintDocumentData }) {
         ]
       : []),
   ];
+}
 
+/** Several leaflets in one printout, each starting on its own page. */
+export function BookletDocument({ title, parts }: { title: string; parts: Omit<PrintDocumentData, "isOpen">[] }) {
+  const blocks = parts.flatMap((part, i): Block[] => [
+    {
+      key: `title-${i}`,
+      node: <h2 className="pb-3 font-serif text-[17px] font-bold">{part.title}</h2>,
+      keepWithNext: true,
+      breakBefore: i > 0,
+    },
+    ...genericBlocks(part).map((block) => ({ ...block, key: `${i}-${block.key}` })),
+  ]);
+  return <DocumentSheet title={title} date={parts[0]?.date} blocks={blocks} />;
+}
+
+/** Printouts without their own design: a title, label/value pairs, paragraphs and a list. */
+export function GenericDocument({ data }: { data: PrintDocumentData }) {
   // Reports and leaflets are not signed.
   const signed = data.type !== "report" && data.type !== "info";
   return (
     <DocumentSheet
       title={data.title || TYPE_LABELS[data.type]}
       date={data.date}
-      blocks={blocks}
+      blocks={genericBlocks(data)}
       closing={
         signed && (
           <SignersClosing

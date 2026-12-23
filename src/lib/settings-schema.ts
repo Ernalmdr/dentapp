@@ -1,15 +1,16 @@
 import { z } from "zod";
+import { PROTOCOL_CATEGORIES, PROTOCOL_ROLES, type AssistantProtocol } from "./assistant-protocols";
+import { GUIDE_CATEGORIES, type EducationGuide } from "./education-guides";
+import { MEDICINE_CATEGORIES, type Medicine } from "./medicines";
 import { IDLE_MINUTES } from "./settings-types";
 import type {
   AccessSettings,
   AiSupportSettings,
   AllClinicSettings,
   AppointmentSettings,
-  BackupSettings,
   BillingSettings,
   ClinicInfoSettings,
   IdleLogoutSettings,
-  IntegrationItem,
   NotificationSettings,
 } from "./settings-types";
 
@@ -56,12 +57,8 @@ const appointments = z.object({
   calendarInterval: str(20),
   dayEnd: str(20),
   calendarView: str(20),
-  defaultUnit: str(50),
   preventOverlapping: z.boolean(),
-  onlineBooking: z.boolean(),
-  smsReminderEnabled: z.boolean(),
   emailReminderEnabled: z.boolean(),
-  reminderTiming: str(50),
   reminderTemplate: str(1000),
   appointmentTypes: z.array(z.object({ id: str(50), name: str(), duration: z.number().int().min(5).max(480), color: str(30) })).max(50),
 }) satisfies z.ZodType<AppointmentSettings>;
@@ -69,14 +66,7 @@ const appointments = z.object({
 const billing = z.object({
   invoiceType: str(50),
   defaultVat: str(50),
-  invoiceSeries: str(20),
-  withholdingTax: str(50),
-  nextNumber: str(20),
-  defaultCurrency: str(50),
-  useEInvoice: z.boolean(),
-  sendInvoiceByEmail: z.boolean(),
-  paymentMethods: z.object({ cash: z.boolean(), card: z.boolean(), bankTransfer: z.boolean(), installment: z.boolean() }),
-  currencies: z.object({ TRY: z.boolean(), EUR: z.boolean(), USD: z.boolean(), GBP: z.boolean() }),
+  paymentMethods: z.object({ cash: z.boolean(), card: z.boolean(), bankTransfer: z.boolean() }),
 }) satisfies z.ZodType<BillingSettings>;
 
 const ai = z.object({
@@ -96,30 +86,51 @@ const ai = z.object({
   requireDoctorApproval: z.boolean(),
 }) satisfies z.ZodType<AiSupportSettings>;
 
-const backup = z.object({
-  autoBackupEnabled: z.boolean(),
-  frequency: str(30),
-  time: str(10),
-  retention: str(30),
-  lastBackupAt: str(50),
-  exportModules: z.object({
-    patients: z.boolean(),
-    appointments: z.boolean(),
-    treatments: z.boolean(),
-    billing: z.boolean(),
-    stock: z.boolean(),
-    documents: z.boolean(),
-  }),
-  exportFormat: str(20),
-}) satisfies z.ZodType<BackupSettings>;
-
-const integrations = z
-  .array(z.object({ id: str(50), name: str(), description: str(500), connected: z.boolean(), configSummary: str(500).optional() }))
-  .max(50) satisfies z.ZodType<IntegrationItem[]>;
-
 const idleLogout = z.object({ minutes: z.literal(IDLE_MINUTES) }) satisfies z.ZodType<IdleLogoutSettings>;
 
-export const CLINIC_SETTINGS_SCHEMAS = { access, clinic, notifications, appointments, billing, ai, idleLogout, backup, integrations };
+export const medicineSchema = z.object({
+  name: z.string().trim().min(1).max(200),
+  category: z.enum(MEDICINE_CATEGORIES),
+  usage: str(200).optional(),
+  description: str(200).optional(),
+}) satisfies z.ZodType<Medicine>;
+
+const medicines = z.array(medicineSchema).max(500);
+
+const line = z.string().trim().min(1).max(500);
+
+const guides = z
+  .array(
+    z.object({
+      id: str(50),
+      title: z.string().trim().min(1).max(200),
+      category: z.enum(GUIDE_CATEGORIES),
+      targetAudience: str(),
+      summary: z.string().trim().min(1).max(1000),
+      importantRules: z.array(line).max(20),
+      steps: z.array(z.object({ title: str(), desc: str(1000) })).max(20),
+      warningNote: str(500).optional(),
+    }),
+  )
+  .max(100) satisfies z.ZodType<EducationGuide[]>;
+
+const protocols = z
+  .array(
+    z.object({
+      id: str(50),
+      title: z.string().trim().min(1).max(200),
+      category: z.enum(PROTOCOL_CATEGORIES),
+      role: z.enum(PROTOCOL_ROLES),
+      estimatedTime: str(30),
+      description: z.string().trim().min(1).max(1000),
+      checklist: z.array(z.object({ id: str(50), text: line })).min(1).max(50),
+      sterileInstruments: z.array(line).max(50),
+      safetyWarnings: z.array(line).max(20),
+    }),
+  )
+  .max(100) satisfies z.ZodType<AssistantProtocol[]>;
+
+export const CLINIC_SETTINGS_SCHEMAS = { access, clinic, notifications, appointments, billing, ai, idleLogout, guides, protocols, medicines };
 
 export type ClinicSettingsKey = keyof typeof CLINIC_SETTINGS_SCHEMAS;
 export type ClinicSettings = Pick<AllClinicSettings, ClinicSettingsKey>;

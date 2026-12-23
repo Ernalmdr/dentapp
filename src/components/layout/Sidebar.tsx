@@ -7,7 +7,6 @@ import { cn } from "@/lib/utils";
 import {
   CircleHelp,
   Pencil,
-  LogIn,
   LogOut,
   PanelLeftClose,
   PanelLeftOpen,
@@ -252,7 +251,7 @@ export default function Sidebar() {
                 {user.name}
               </p>
               <p suppressHydrationWarning className="text-[11px] truncate" style={{ color: "#c3ccc5" }}>
-                {user.title} • {user.role}
+                {[user.title, user.role].filter(Boolean).join(", ")}
               </p>
             </div>
 
@@ -266,14 +265,14 @@ export default function Sidebar() {
               className="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-left hover:bg-green-700 text-sidebar-text hover:text-white transition-colors cursor-pointer"
             >
               <Pencil className="h-3.5 w-3.5 text-sidebar-img-hl" />
-              Doktor & Klinik Bilgilerini Düzenle
+              Profili Düzenle
             </button>
 
             {/* Switch User List */}
             {registeredUsers.length > 1 && (
               <div className="pt-1" style={{ borderTop: "1px solid #2e3832" }}>
                 <span className="block px-2.5 py-1 text-[10px] uppercase font-bold tracking-wider" style={{ color: "#c3ccc5" }}>
-                  Kayıtlı Hekimler
+                  Hesap Değiştir
                 </span>
                 {registeredUsers.map((u) => (
                   <button
@@ -299,14 +298,6 @@ export default function Sidebar() {
 
             {/* Login / Logout */}
             <div className="pt-1" style={{ borderTop: "1px solid #2e3832" }}>
-              <Link
-                href="/login"
-                onClick={() => setMenuOpen(false)}
-                className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-sidebar-text hover:bg-green-700 hover:text-white transition-colors"
-              >
-                <LogIn className="h-3.5 w-3.5" />
-                Farklı Hesapla Giriş Yap
-              </Link>
               <button
                 type="button"
                 onClick={handleLogout}
@@ -334,7 +325,7 @@ export default function Sidebar() {
             border: "1px solid #2e3832",
             backdropFilter: "blur(8px)",
           }}
-          title={isCollapsed ? `${user.clinicName || "Açıkkalın Diş Kliniği"} • Profil` : "Klinik ve Doktor Profilini Değiştir"}
+          title={isCollapsed ? `${user.clinicName} • Profil` : "Profil ve hesap"}
         >
           {/* Clinic Logo Image */}
           <div
@@ -345,7 +336,7 @@ export default function Sidebar() {
           >
             <img
               src="/images/figma/clinic-logo.png"
-              alt="Açıkkalın Diş Kliniği"
+              alt=""
               className="size-full object-cover"
             />
           </div>
@@ -357,7 +348,7 @@ export default function Sidebar() {
                   suppressHydrationWarning
                   className="text-[13px] font-semibold text-white truncate leading-normal"
                 >
-                  {user.clinicName || "Açıkkalın Diş Kliniği"}
+                  {user.clinicName}
                 </p>
                 <p className="text-[12px] font-normal text-sidebar-text-muted truncate leading-normal">
                   Klinik Yönetimi

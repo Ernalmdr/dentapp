@@ -1,24 +1,16 @@
 "use client";
 
-import React from "react";
+import type React from "react";
 import { useTheme } from "@/components/theme/ThemeProvider";
-import { Check, Sun, Moon, Monitor, Palette, Type, Languages } from "lucide-react";
-import { AppearanceSettings } from "@/lib/settings-types";
+import { Check, Sun, Moon, Monitor, Palette, PanelLeft } from "lucide-react";
 import { useSidebar } from "@/lib/sidebar-context";
-import {
-  SettingsCard,
-  SettingsField,
-  settingsSelectClass,
-} from "@/components/settings/SettingsUI";
+import { SettingsCard } from "@/components/settings/SettingsUI";
 import { cn } from "@/lib/utils";
 
-interface GorunumTabProps {
-  value: AppearanceSettings;
-  onChange: (val: AppearanceSettings) => void;
-}
+type Theme = "light" | "dark" | "system";
 
 const THEME_OPTIONS: {
-  id: AppearanceSettings["theme"];
+  id: Theme;
   label: string;
   icon: React.ComponentType<{ className?: string }>;
 }[] = [
@@ -27,33 +19,15 @@ const THEME_OPTIONS: {
   { id: "system", label: "Sistem", icon: Monitor },
 ];
 
-const FONT_SIZES: AppearanceSettings["fontSize"][] = [
-  "Küçük",
-  "Normal",
-  "Büyük",
+const SIDEBAR_MODES = [
+  { label: "Geniş", collapsed: false },
+  { label: "Dar", collapsed: true },
 ];
 
-const SIDEBAR_MODES: AppearanceSettings["sidebarMode"][] = ["Geniş", "Dar"];
-
-export default function GorunumTab({ value, onChange }: GorunumTabProps) {
-  const { preference: activeTheme, setTheme } = useTheme();
+/** Choices of this browser; they apply at once, without the save button. */
+export default function GorunumTab() {
+  const { preference: currentTheme, setTheme } = useTheme();
   const { isCollapsed, setIsCollapsed } = useSidebar();
-
-  const currentTheme: AppearanceSettings["theme"] = activeTheme;
-  const currentSidebarMode: AppearanceSettings["sidebarMode"] = isCollapsed
-    ? "Dar"
-    : value.sidebarMode;
-
-  const handleThemeSelect = (theme: AppearanceSettings["theme"]) => {
-    setTheme(theme);
-    onChange({ ...value, theme });
-  };
-
-  const handleSidebarModeSelect = (mode: AppearanceSettings["sidebarMode"]) => {
-    const collapsed = mode === "Dar";
-    setIsCollapsed(collapsed);
-    onChange({ ...value, sidebarMode: mode });
-  };
 
   return (
     <div className="space-y-5">
@@ -67,7 +41,7 @@ export default function GorunumTab({ value, onChange }: GorunumTabProps) {
               <button
                 key={option.id}
                 type="button"
-                onClick={() => handleThemeSelect(option.id)}
+                onClick={() => setTheme(option.id)}
                 className={cn(
                   "group relative flex flex-col rounded-2xl border p-3 text-left transition-all cursor-pointer",
                   selected
@@ -126,122 +100,22 @@ export default function GorunumTab({ value, onChange }: GorunumTabProps) {
         </div>
       </SettingsCard>
 
-      <SettingsCard
-        icon={Type}
-        title="Yazı ve Yerleşim"
-        description="Okunabilirlik ve ekran düzeni."
-      >
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-          <div className="space-y-2">
-            <span className="block text-xs font-medium text-text-body">
-              Yazı Boyutu
-            </span>
-            <div className="inline-flex w-full rounded-xl border border-neutral-border bg-neutral-bg p-1">
-              {FONT_SIZES.map((size) => {
-                const active = value.fontSize === size;
-                return (
-                  <button
-                    key={size}
-                    type="button"
-                    onClick={() => onChange({ ...value, fontSize: size })}
-                    className={cn(
-                      "flex-1 rounded-lg py-2 text-xs font-medium transition-all cursor-pointer",
-                      active
-                        ? "bg-neutral-white text-text-primary shadow-xs"
-                        : "text-text-secondary hover:text-text-primary"
-                    )}
-                  >
-                    {size}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          <div className="space-y-2">
-            <span className="block text-xs font-medium text-text-body">
-              Yan Menü
-            </span>
-            <div className="inline-flex w-full rounded-xl border border-neutral-border bg-neutral-bg p-1">
-              {SIDEBAR_MODES.map((mode) => {
-                const active = currentSidebarMode === mode;
-                return (
-                  <button
-                    key={mode}
-                    type="button"
-                    onClick={() => handleSidebarModeSelect(mode)}
-                    className={cn(
-                      "flex-1 rounded-lg py-2 text-xs font-medium transition-all cursor-pointer",
-                      active
-                        ? "bg-neutral-white text-text-primary shadow-xs"
-                        : "text-text-secondary hover:text-text-primary"
-                    )}
-                  >
-                    {mode}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        </div>
-      </SettingsCard>
-
-      <SettingsCard
-        icon={Languages}
-        title="Dil ve Bölge"
-        description="Tarih, saat ve para birimi biçimleri."
-      >
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <SettingsField label="Dil">
-            <select
-              value={value.language}
-              onChange={(e) => onChange({ ...value, language: e.target.value })}
-              className={settingsSelectClass}
+      <SettingsCard icon={PanelLeft} title="Yan Menü" description="Dar menü yalnızca simgeleri gösterir.">
+        <div className="inline-flex w-full max-w-xs rounded-xl border border-neutral-border bg-neutral-bg p-1">
+          {SIDEBAR_MODES.map(({ label, collapsed }) => (
+            <button
+              key={label}
+              type="button"
+              aria-pressed={isCollapsed === collapsed}
+              onClick={() => setIsCollapsed(collapsed)}
+              className={cn(
+                "flex-1 rounded-lg py-2 text-xs font-medium transition-colors cursor-pointer",
+                isCollapsed === collapsed ? "bg-neutral-white text-text-primary shadow-xs" : "text-text-secondary hover:text-text-primary"
+              )}
             >
-              <option value="Türkçe">Türkçe</option>
-              <option value="English">English</option>
-            </select>
-          </SettingsField>
-
-          <SettingsField label="Tarih Biçimi">
-            <select
-              value={value.dateFormat}
-              onChange={(e) =>
-                onChange({ ...value, dateFormat: e.target.value })
-              }
-              className={settingsSelectClass}
-            >
-              <option value="GG.AA.YYYY">GG.AA.YYYY</option>
-              <option value="AA/GG/YYYY">AA/GG/YYYY</option>
-              <option value="YYYY-AA-GG">YYYY-AA-GG</option>
-            </select>
-          </SettingsField>
-
-          <SettingsField label="Para Birimi">
-            <select
-              value={value.currency}
-              onChange={(e) => onChange({ ...value, currency: e.target.value })}
-              className={settingsSelectClass}
-            >
-              <option value="Türk Lirası (TRY)">Türk Lirası (TRY)</option>
-              <option value="Euro (EUR)">Euro (EUR)</option>
-              <option value="ABD Doları (USD)">ABD Doları (USD)</option>
-              <option value="İngiliz Sterlini (GBP)">İngiliz Sterlini (GBP)</option>
-            </select>
-          </SettingsField>
-
-          <SettingsField label="Saat Dilimi">
-            <select
-              value={value.timezone}
-              onChange={(e) => onChange({ ...value, timezone: e.target.value })}
-              className={settingsSelectClass}
-            >
-              <option value="İstanbul (UTC+03:00)">İstanbul (UTC+03:00)</option>
-              <option value="Londra (UTC+00:00)">Londra (UTC+00:00)</option>
-              <option value="Berlin (UTC+01:00)">Berlin (UTC+01:00)</option>
-              <option value="New York (UTC-05:00)">New York (UTC-05:00)</option>
-            </select>
-          </SettingsField>
+              {label}
+            </button>
+          ))}
         </div>
       </SettingsCard>
     </div>

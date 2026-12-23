@@ -9,6 +9,7 @@ import { useAuth } from "@/lib/auth-context";
 import type { MedicalReport } from "@/lib/medical-records";
 import { useMedicalReports } from "@/lib/medical-records-client";
 import { X, ClipboardList, CheckCircle2, Printer, User } from "lucide-react";
+import { LoadError } from "@/components/ui/LoadState";
 
 export function MedicalReportModal() {
   const { reportData } = useModal();
@@ -19,10 +20,10 @@ export function MedicalReportModal() {
 function MedicalReportForm({ patientId }: { patientId: string }) {
   const { reportData, closeReportModal, showToast, openPrintDocument } = useModal();
   const { user } = useAuth();
-  const { reports, createReport } = useMedicalReports(patientId);
+  const { reports, status, createReport } = useMedicalReports(patientId);
   const [saving, setSaving] = useState(false);
   const [days, setDays] = useState<number>(3);
-  const [diagnosis, setDiagnosis] = useState<string>("K04.0 - Pulpitis Akut (Cerrahi Girişim Sonrası)");
+  const [diagnosis, setDiagnosis] = useState<string>("");
   const [customDiagnosis, setCustomDiagnosis] = useState<string>("");
   const [note, setNote] = useState<string>(
     "Hastanın cerrahi müdahale sonrası fiziksel dinlenmesi ve medikal tedavisine devamı uygundur."
@@ -50,7 +51,7 @@ function MedicalReportForm({ patientId }: { patientId: string }) {
   const handleSave = async (print: boolean) => {
     const activeDiagnosis = diagnosis === "Diğer (Özel Belirtin)" ? customDiagnosis.trim() : diagnosis;
     if (!activeDiagnosis) {
-      showToast("Lütfen teşhisi yazın.", "error");
+      showToast("Lütfen tanıyı seçin ya da yazın.", "error");
       return;
     }
     setSaving(true);
@@ -85,6 +86,8 @@ function MedicalReportForm({ patientId }: { patientId: string }) {
             </div>
           </div>
           <button
+            type="button"
+            aria-label="Kapat"
             onClick={closeReportModal}
             className="flex h-8 w-8 items-center justify-center rounded-lg text-text-icon-muted hover:text-text-body dark:hover:text-text-primary hover:bg-neutral-soft transition-colors"
           >
@@ -157,6 +160,9 @@ function MedicalReportForm({ patientId }: { patientId: string }) {
               onChange={(e) => setDiagnosis(e.target.value)}
               className="w-full rounded-xl border border-neutral-border bg-neutral-white px-3 py-2 text-xs text-text-primary outline-none focus:border-green-600 focus:ring-1 focus:ring-green-600"
             >
+              <option value="" disabled>
+                Tanı seçin
+              </option>
               {diagnosisOptions.map((opt) => (
                 <option key={opt} value={opt} className="dark:bg-neutral-white">
                   {opt}
@@ -202,6 +208,9 @@ function MedicalReportForm({ patientId }: { patientId: string }) {
           </div>
         </div>
 
+        {status.error && (
+          <LoadError {...status} error={status.error} size="row" title="Önceki Raporlar Yüklenemedi" className="mx-4 mb-4 sm:mx-6" />
+        )}
         {reports.length > 0 && (
           <div className="px-4 sm:px-6 pb-4 space-y-2">
             <h3 className="text-xs font-semibold text-text-body">Önceki Raporlar ({reports.length})</h3>

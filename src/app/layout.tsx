@@ -8,11 +8,11 @@ import { AuthProvider } from "@/lib/auth-context";
 import { AppointmentModal } from "@/components/modals/AppointmentModal";
 import { CommandPalette } from "@/components/modals/CommandPalette";
 import { ImageLightboxModal } from "@/components/modals/ImageLightboxModal";
+import { ConfirmModal } from "@/components/modals/ConfirmModal";
 import { ToastContainer } from "@/components/modals/ToastContainer";
 import { SmsModal } from "@/components/modals/SmsModal";
 import { MedicalReportModal } from "@/components/modals/MedicalReportModal";
 import { PrintPreviewModal } from "@/components/modals/PrintPreviewModal";
-import { StockOrderModal } from "@/components/modals/StockOrderModal";
 
 const inter = Inter({
   variable: "--font-inter",
@@ -66,7 +66,7 @@ export default function RootLayout({
               <SmsModal />
               <MedicalReportModal />
               <PrintPreviewModal />
-              <StockOrderModal />
+              <ConfirmModal />
               <ToastContainer />
             </ModalProvider>
           </AuthProvider>

@@ -1,3 +1,7 @@
+import type { AssistantProtocol } from "./assistant-protocols";
+import type { EducationGuide } from "./education-guides";
+import type { Medicine } from "./medicines";
+
 export type SettingsTabId =
   | "klinik"
   | "kullanicilar"
@@ -8,8 +12,7 @@ export type SettingsTabId =
   | "ai"
   | "gorunum"
   | "guvenlik"
-  | "yedekleme"
-  | "entegrasyonlar";
+  | "yedekleme";
 
 export interface WorkingDayHours {
   day: string;
@@ -43,18 +46,6 @@ export interface UserMember {
   role: string;
   status: "Aktif" | "Bekliyor" | "Pasif";
   lastLogin: string;
-}
-
-export interface RolePermissionRow {
-  id: string;
-  label: string;
-  permissions: Record<string, boolean>;
-}
-
-export interface UsersAndRolesSettings {
-  users: UserMember[];
-  roles: string[];
-  matrix: RolePermissionRow[];
 }
 
 export interface NotificationPreferenceRow {
@@ -100,13 +91,10 @@ export interface AppointmentSettings {
   calendarInterval: string;
   dayEnd: string;
   calendarView: string;
-  defaultUnit: string;
+  /** Refuses a second appointment for the same dentist at an overlapping time. */
   preventOverlapping: boolean;
-  onlineBooking: boolean;
-  smsReminderEnabled: boolean;
   /** Daily e-mail to patients with an appointment tomorrow (needs a patient e-mail address). */
   emailReminderEnabled: boolean;
-  reminderTiming: string;
   reminderTemplate: string;
   appointmentTypes: AppointmentTypeItem[];
 }
@@ -114,23 +102,10 @@ export interface AppointmentSettings {
 export interface BillingSettings {
   invoiceType: string;
   defaultVat: string;
-  invoiceSeries: string;
-  withholdingTax: string;
-  nextNumber: string;
-  defaultCurrency: string;
-  useEInvoice: boolean;
-  sendInvoiceByEmail: boolean;
   paymentMethods: {
     cash: boolean;
     card: boolean;
     bankTransfer: boolean;
-    installment: boolean;
-  };
-  currencies: {
-    TRY: boolean;
-    EUR: boolean;
-    USD: boolean;
-    GBP: boolean;
   };
 }
 
@@ -150,12 +125,6 @@ export interface TariffItem {
   badge: "Varsayılan" | "Aktif" | "Pasif";
 }
 
-export interface TreatmentPricingSettings {
-  activeTariffId: string;
-  treatments: TreatmentPriceItem[];
-  tariffs: TariffItem[];
-}
-
 export interface AiSupportSettings {
   xrayAnalysis: boolean;
   noteSummarization: boolean;
@@ -173,50 +142,11 @@ export interface AiSupportSettings {
   requireDoctorApproval: boolean;
 }
 
-export interface AppearanceSettings {
-  theme: "light" | "dark" | "system";
-  fontSize: "Küçük" | "Normal" | "Büyük";
-  sidebarMode: "Geniş" | "Dar";
-  language: string;
-  dateFormat: string;
-  currency: string;
-  timezone: string;
-}
-
-export interface SecuritySettings {
-  maskPatientData: boolean;
-}
-
 /** Minutes without activity before a browser signs out. One value for the whole clinic. */
 export const IDLE_MINUTES = [15, 30, 60, 240] as const;
 
 export interface IdleLogoutSettings {
   minutes: (typeof IDLE_MINUTES)[number];
-}
-
-export interface BackupSettings {
-  autoBackupEnabled: boolean;
-  frequency: string;
-  time: string;
-  retention: string;
-  lastBackupAt: string;
-  exportModules: {
-    patients: boolean;
-    appointments: boolean;
-    treatments: boolean;
-    billing: boolean;
-    stock: boolean;
-    documents: boolean;
-  };
-  exportFormat: string;
-}
-
-export interface IntegrationItem {
-  id: string;
-  name: string;
-  description: string;
-  connected: boolean;
-  configSummary?: string;
 }
 
 /** What the clinic itself opens to a role, on top of the fixed role permissions. */
@@ -228,17 +158,17 @@ export interface AccessSettings {
 export interface AllClinicSettings {
   access: AccessSettings;
   clinic: ClinicInfoSettings;
-  usersAndRoles: UsersAndRolesSettings;
   notifications: NotificationSettings;
   appointments: AppointmentSettings;
   billing: BillingSettings;
-  treatments: TreatmentPricingSettings;
   ai: AiSupportSettings;
-  appearance: AppearanceSettings;
-  security: SecuritySettings;
   idleLogout: IdleLogoutSettings;
-  backup: BackupSettings;
-  integrations: IntegrationItem[];
+  /** The clinic's own guides on Hasta Eğitimi, next to the built-in ones. */
+  guides: EducationGuide[];
+  /** The clinic's own checklists on Dr.DENTES, next to the built-in ones. */
+  protocols: AssistantProtocol[];
+  /** The clinic's own medicines on Reçete, next to the built-in ones. */
+  medicines: Medicine[];
 }
 
 export const DEFAULT_SETTINGS: AllClinicSettings = {
@@ -266,81 +196,6 @@ export const DEFAULT_SETTINGS: AllClinicSettings = {
     lunchStart: "12:30",
     lunchEnd: "13:30",
   },
-  usersAndRoles: {
-    users: [
-      {
-        id: "u1",
-        initials: "SY",
-        name: "Dr. Selin Yılmaz",
-        title: "Yönetici Diş Hekimi",
-        role: "Hekim",
-        status: "Aktif",
-        lastLogin: "Bugün",
-      },
-      {
-        id: "u2",
-        initials: "MA",
-        name: "Mahir Açıkalın",
-        title: "Diş Hekimi",
-        role: "Hekim",
-        status: "Aktif",
-        lastLogin: "Dün",
-      },
-      {
-        id: "u3",
-        initials: "AS",
-        name: "asistan@ornek.com",
-        title: "Davet gönderildi",
-        email: "asistan@ornek.com",
-        role: "Asistan",
-        status: "Bekliyor",
-        lastLogin: "-",
-      },
-    ],
-    roles: ["Yönetici", "Hekim", "Asistan", "Sekreter"],
-    matrix: [
-      {
-        id: "p1",
-        label: "Hasta kartı",
-        permissions: { Yönetici: true, Hekim: true, Asistan: true, Sekreter: true },
-      },
-      {
-        id: "p2",
-        label: "Oral ve tedavi kaydı",
-        permissions: { Yönetici: true, Hekim: true, Asistan: true, Sekreter: false },
-      },
-      {
-        id: "p3",
-        label: "Randevular",
-        permissions: { Yönetici: true, Hekim: true, Asistan: true, Sekreter: true },
-      },
-      {
-        id: "p4",
-        label: "Fatura ve hesap",
-        permissions: { Yönetici: true, Hekim: true, Asistan: false, Sekreter: true },
-      },
-      {
-        id: "p5",
-        label: "Reçete yazma",
-        permissions: { Yönetici: true, Hekim: true, Asistan: false, Sekreter: false },
-      },
-      {
-        id: "p6",
-        label: "Stok",
-        permissions: { Yönetici: true, Hekim: false, Asistan: true, Sekreter: false },
-      },
-      {
-        id: "p7",
-        label: "Raporlar",
-        permissions: { Yönetici: true, Hekim: false, Asistan: false, Sekreter: false },
-      },
-      {
-        id: "p8",
-        label: "Ayarlar",
-        permissions: { Yönetici: true, Hekim: false, Asistan: false, Sekreter: false },
-      },
-    ],
-  },
   notifications: {
     channels: {
       inApp: true,
@@ -367,12 +222,8 @@ export const DEFAULT_SETTINGS: AllClinicSettings = {
     calendarInterval: "30 dakika",
     dayEnd: "18:00",
     calendarView: "Hafta",
-    defaultUnit: "Ünit 1",
     preventOverlapping: true,
-    onlineBooking: true,
-    smsReminderEnabled: true,
     emailReminderEnabled: false,
-    reminderTiming: "24 saat önce",
     reminderTemplate:
       "Sayın {hasta_adi}, {tarih} {saat} tarihli {hekim} ile randevunuzu hatırlatırız.",
     appointmentTypes: [
@@ -386,40 +237,11 @@ export const DEFAULT_SETTINGS: AllClinicSettings = {
   billing: {
     invoiceType: "Eski Tip / Basılı",
     defaultVat: "%10",
-    invoiceSeries: "DS",
-    withholdingTax: "%0",
-    nextNumber: "000001",
-    defaultCurrency: "Türk Lirası (TRY)",
-    useEInvoice: false,
-    sendInvoiceByEmail: true,
     paymentMethods: {
       cash: true,
       card: true,
       bankTransfer: true,
-      installment: false,
     },
-    currencies: {
-      TRY: true,
-      EUR: true,
-      USD: true,
-      GBP: false,
-    },
-  },
-  treatments: {
-    activeTariffId: "tdb-2021",
-    treatments: [
-      { id: "tr1", name: "Diş Çekimi", category: "Cerrahi", tariffId: "tdb-2021", price: 230, currency: "TRY", vat: 10 },
-      { id: "tr2", name: "Komplikasyonlu Diş Çekimi", category: "Cerrahi", tariffId: "tdb-2021", price: 395, currency: "TRY", vat: 10 },
-      { id: "tr3", name: "Gömülü Diş Operasyonu", category: "Cerrahi", tariffId: "tdb-2021", price: 740, currency: "TRY", vat: 10 },
-      { id: "tr4", name: "Gömülü Diş Operasyonu (Kemik Retansiyonlu)", category: "Cerrahi", tariffId: "tdb-2021", price: 1120, currency: "TRY", vat: 10 },
-      { id: "tr5", name: "Dolgu", category: "Restoratif", tariffId: "tdb-2021", price: 1200, currency: "TRY", vat: 10 },
-      { id: "tr6", name: "Kanal Tedavisi", category: "Endodonti", tariffId: "tdb-2021", price: 4500, currency: "TRY", vat: 10 },
-      { id: "tr7", name: "İmplant", category: "İmplantoloji", tariffId: "tdb-2021", price: 18000, currency: "TRY", vat: 10 },
-    ],
-    tariffs: [
-      { id: "tdb-2021", name: "TDB 2021", badge: "Varsayılan" },
-      { id: "ozel", name: "Özel", badge: "Aktif" },
-    ],
   },
   ai: {
     xrayAnalysis: true,
@@ -437,73 +259,8 @@ export const DEFAULT_SETTINGS: AllClinicSettings = {
     anonymizePatientData: true,
     requireDoctorApproval: true,
   },
-  appearance: {
-    theme: "light",
-    fontSize: "Normal",
-    sidebarMode: "Geniş",
-    language: "Türkçe",
-    dateFormat: "GG.AA.YYYY",
-    currency: "Türk Lirası (TRY)",
-    timezone: "İstanbul (UTC+03:00)",
-  },
-  security: {
-    maskPatientData: true,
-  },
   idleLogout: { minutes: 30 },
-  backup: {
-    autoBackupEnabled: true,
-    frequency: "Her gün",
-    time: "03:00",
-    retention: "30 gün",
-    lastBackupAt: "Bugün, 03:00",
-    exportModules: {
-      patients: true,
-      appointments: true,
-      treatments: false,
-      billing: true,
-      stock: false,
-      documents: false,
-    },
-    exportFormat: "Excel (.xlsx)",
-  },
-  integrations: [
-    {
-      id: "sms",
-      name: "SMS Sağlayıcı",
-      description: "Randevu hatırlatma ve bilgilendirme SMS'leri.",
-      connected: true,
-      configSummary: "NetGSM · Başlık: ACIKKALIN",
-    },
-    {
-      id: "efatura",
-      name: "e-Fatura / e-Arşiv",
-      description: "Faturaları entegratör üzerinden elektronik kesin.",
-      connected: false,
-    },
-    {
-      id: "erecete",
-      name: "e-Reçete",
-      description: "Reçeteleri elektronik olarak düzenleyin.",
-      connected: false,
-    },
-    {
-      id: "gcal",
-      name: "Google Takvim",
-      description: "Randevuları hekimlerin takvimleriyle eşleyin.",
-      connected: false,
-    },
-    {
-      id: "whatsapp",
-      name: "WhatsApp Business",
-      description: "Hatırlatmaları WhatsApp üzerinden gönderin.",
-      connected: false,
-    },
-    {
-      id: "smtp",
-      name: "E-posta (SMTP)",
-      description: "Bildirim e-postalarını kendi adresinizden gönderin.",
-      connected: true,
-      configSummary: "smtp.ornek.com:587",
-    },
-  ],
+  guides: [],
+  protocols: [],
+  medicines: [],
 };

@@ -21,6 +21,7 @@ import {
   settingsSelectClass,
 } from "@/components/settings/SettingsUI";
 import { cn } from "@/lib/utils";
+import LoadState from "@/components/ui/LoadState";
 
 /** The list prices (treatments.price) shown as the default tariff; real tariffs override them. */
 const LIST_TARIFF_ID = "";
@@ -64,7 +65,7 @@ function getBadgeClass(badge: TariffItem["badge"]): string {
 
 export default function TedaviFiyatTab() {
   const router = useRouter();
-  const { showToast } = useModal();
+  const { showToast, confirm } = useModal();
   const [activeTariffId, setActiveTariffId] = useState(LIST_TARIFF_ID);
   const pricing = useTreatmentPricing(activeTariffId);
   const isListTariff = activeTariffId === LIST_TARIFF_ID;
@@ -139,7 +140,7 @@ export default function TedaviFiyatTab() {
   }, [value.treatments, value.activeTariffId, selectedCategory, searchQuery]);
 
   // New treatments need the full catalog form (code, duration, description).
-  const openNewTreatmentForm = () => router.push("/tedaviler/yeni");
+  const openNewTreatmentForm = () => router.push("/tedaviler?yeni=1");
 
   const openEditTreatmentForm = (item: TreatmentPriceItem) => {
     setEditingTreatmentId(item.id);
@@ -187,6 +188,14 @@ export default function TedaviFiyatTab() {
 
   // In the list it deletes the treatment; in a tariff it removes the override (back to the list price).
   const handleDeleteTreatment = async (id: string) => {
+    if (isListTariff) {
+      const ok = await confirm({
+        title: "Tedavi Silinsin mi?",
+        description: "Tedavi katalogdan ve bütün tarifelerden kalkar. Hastalara işlenmiş tedaviler değişmez.",
+        confirmLabel: "Tedaviyi Sil",
+      });
+      if (!ok) return;
+    }
     try {
       if (isListTariff) {
         await deleteTreatment(id);
@@ -453,7 +462,13 @@ export default function TedaviFiyatTab() {
               </tr>
             </thead>
             <tbody className="divide-y divide-neutral-grid text-xs">
-              {filteredTreatments.length === 0 ? (
+              {!pricing.status.ready ? (
+                <tr>
+                  <td colSpan={5} className="p-4">
+                    <LoadState {...pricing.status} title="Fiyat Listesi Yüklenemedi" />
+                  </td>
+                </tr>
+              ) : filteredTreatments.length === 0 ? (
                 <tr>
                   <td
                     colSpan={5}

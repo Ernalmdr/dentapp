@@ -3,8 +3,8 @@
 import type { PaymentMethod } from "@/lib/finance";
 import { useBillingSettings } from "@/lib/use-billing-settings";
 import PaymentPlanCard from "@/components/account/PaymentPlanCard";
-import { SHOW_SIMULATIONS } from "@/lib/app-mode";
-import React, { useContext, useState } from "react";
+import React, { useContext, useEffect, useState } from "react";
+import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useAuth } from "@/lib/auth-context";
 import { toTrDate, usePatientAccount } from "@/lib/account-client";
@@ -13,23 +13,14 @@ import { CHARGED_STATUSES, nextStatuses, type PatientTreatmentStatus } from "@/l
 import StatusBadge from "@/components/ui/StatusBadge";
 import EmptyState from "@/components/ui/EmptyState";
 import {
-  Eye,
-  Settings,
-  Send,
-  Bell,
   Trash2,
   Plus,
-  Pencil,
   CreditCard,
   Banknote,
   Printer,
   Tag,
-  Check,
   X,
   Receipt,
-  CheckCircle2,
-  AlertCircle,
-  FileOutput,
   Stethoscope,
   Wallet,
 } from "lucide-react";
@@ -37,7 +28,11 @@ import { formatCurrency } from "@/lib/utils";
 import { TreatmentRecord, Payment } from "@/lib/types";
 import { ReceiptDocument } from "@/components/documents/ReceiptDocument";
 import { useModal } from "@/components/modals/ModalContext";
-import { amountInputProps } from "@/lib/amount";
+import { usePatientInvoices } from "@/lib/invoices-client";
+import { useTariffPrices, useTreatments } from "@/lib/treatments-client";
+import SuggestInput from "@/components/ui/SuggestInput";
+import { softButtonSmall } from "@/components/ui/button-styles";
+import { amountInputProps, formatAmountInput } from "@/lib/amount";
 import {
   defaultPaymentAmount,
   parsePositiveAmount,
@@ -45,6 +40,7 @@ import {
   toggleSelection,
   toggleSelectAll as toggleSelectAllIds,
 } from "@/lib/account";
+import LoadState, { LoadError } from "@/components/ui/LoadState";
 
 const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
   Nakit: "Nakit",
@@ -64,7 +60,7 @@ const STATUS_ACTIONS: Record<PatientTreatmentStatus, string> = {
 export default function PatientHesapPage() {
   const params = useParams();
   const patientId = params?.id as string | undefined;
-  const { showToast, openPrintPreview, openPrintDocument } = useModal();
+  const { showToast, confirm, openPrintPreview, openPrintDocument } = useModal();
 
   // Account data comes from the API; the page keeps its existing row shapes.
   const { user, dentists: staff, defaultDentist } = useAuth();
@@ -94,7 +90,14 @@ export default function PatientHesapPage() {
   const discount = account.summary.discount;
   const fail = (e: unknown) => showToast((e as Error).message, "error");
 
-  const [selectedTreatments, setSelectedTreatments] = useState<string[]>([]);
+  // Ticked rows go to the Fatura tab, so only treatments that can be invoiced are selectable.
+  const { billable, reload: reloadBillable } = usePatientInvoices(patientId);
+  useEffect(() => {
+    reloadBillable();
+  }, [account.treatments, reloadBillable]);
+  const billableIds = new Set(billable.map((t) => t.id));
+  const [pickedTreatments, setSelectedTreatments] = useState<string[]>([]);
+  const selectedTreatments = pickedTreatments.filter((id) => billableIds.has(id));
 
   // Modals state
   const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
@@ -104,9 +107,31 @@ export default function PatientHesapPage() {
   const [payDentist, setPayDentist] = useState("");
 
   const [isTreatmentModalOpen, setIsTreatmentModalOpen] = useState(false);
-  const [treatmentTooth, setTreatmentTooth] = useState("11");
-  const [treatmentName, setTreatmentName] = useState("Zirkonyum Kaplama");
-  const [treatmentFee, setTreatmentFee] = useState("8000");
+  const [treatmentTooth, setTreatmentTooth] = useState("");
+  const [treatmentName, setTreatmentName] = useState("");
+  const [treatmentFee, setTreatmentFee] = useState("");
+  // The clinic's price list, at the prices of the tariff on the patient's card if there is one.
+  const { treatments: priceList, status: priceListStatus } = useTreatments();
+  const [tariffId, setTariffId] = useState("");
+  const { tariffs, prices: tariffPrices, status: tariffStatus } = useTariffPrices(tariffId);
+  const pricesStatus = priceListStatus.ready ? tariffStatus : priceListStatus;
+  // Nothing is suggested until the patient's own prices are known, so a wrong fee is never filled in.
+  const catalog = pricesStatus.ready ? priceList : [];
+  const patientTariffId = tariffs.find((t) => t.name === patient?.tariff)?.id ?? "";
+  if (tariffId !== patientTariffId) setTariffId(patientTariffId);
+
+  const handleOpenTreatment = () => {
+    setTreatmentTooth("");
+    setTreatmentName("");
+    setTreatmentFee("");
+    setIsTreatmentModalOpen(true);
+  };
+  const listedTreatment = (name: string) => catalog.find((t) => t.name === name.trim());
+  const pickTreatment = (name: string) => {
+    setTreatmentName(name);
+    const listed = listedTreatment(name);
+    if (listed) setTreatmentFee(formatAmountInput(tariffPrices[listed.id] ?? listed.price));
+  };
   const [treatmentDoctor, setTreatmentDoctor] = useState("");
 
   const [isDiscountModalOpen, setIsDiscountModalOpen] = useState(false);
@@ -121,8 +146,8 @@ export default function PatientHesapPage() {
   const remainingBalance = account.summary.balance;
 
   // Handlers
-  const handleOpenPayment = (method: PaymentMethod) => {
-    setPayMethod(paymentMethods.includes(method) ? method : paymentMethods[0]);
+  const handleOpenPayment = () => {
+    setPayMethod(paymentMethods[0]);
     setPayAmount(defaultPaymentAmount(remainingBalance));
     setIsPaymentModalOpen(true);
   };
@@ -149,7 +174,9 @@ export default function PatientHesapPage() {
     try {
       // Added from the account page, so it is already agreed and counts toward the balance.
       await account.addTreatment({
-        name: treatmentName,
+        // A listed treatment also brings its VAT rate.
+        treatmentId: listedTreatment(treatmentName)?.id,
+        name: treatmentName.trim(),
         price: feeVal,
         toothNo: tooth >= 11 && tooth <= 85 ? tooth : null,
         status: "Onaylandı",
@@ -181,7 +208,7 @@ export default function PatientHesapPage() {
   };
 
   const toggleSelectAll = () => {
-    setSelectedTreatments(toggleSelectAllIds(selectedTreatments, treatments.map((t) => t.id)));
+    setSelectedTreatments(toggleSelectAllIds(selectedTreatments, [...billableIds]));
   };
 
   const changeStatus = async (id: string, status: PatientTreatmentStatus) => {
@@ -194,7 +221,13 @@ export default function PatientHesapPage() {
   };
 
   // Charged treatments cannot be deleted (they are part of the account), so they are cancelled.
-  const removeTreatment = async (id: string) => {
+  const removeTreatment = async (id: string, name: string) => {
+    const ok = await confirm({
+      title: "Tedavi İptal Edilsin mi?",
+      description: `${name} iptal edilir ve hastanın borcundan düşer.`,
+      confirmLabel: "Tedaviyi İptal Et",
+    });
+    if (!ok) return;
     try {
       await account.updateTreatment(id, { status: "İptal" });
       setSelectedTreatments((prev) => prev.filter((item) => item !== id));
@@ -204,7 +237,13 @@ export default function PatientHesapPage() {
     }
   };
 
-  const removePayment = async (id: string) => {
+  const removePayment = async (id: string, amount: number, date: string) => {
+    const ok = await confirm({
+      title: "Tahsilat Silinsin mi?",
+      description: `${date} tarihli ${formatCurrency(amount)} TL tahsilat silinir ve hastanın borcuna geri eklenir. Bu işlem geri alınamaz.`,
+      confirmLabel: "Tahsilatı Sil",
+    });
+    if (!ok) return;
     try {
       await account.deletePayment(id);
       showToast("Tahsilat kaydı silindi.", "info");
@@ -213,9 +252,8 @@ export default function PatientHesapPage() {
     }
   };
 
-  const reloadSamples = () => {
-    account.reload().then(() => showToast("✓ Kayıtlı tedaviler yüklendi.", "info"), fail);
-  };
+  // A zero balance must never stand in for one that could not be read.
+  if (!account.status.ready) return <LoadState {...account.status} title="Hasta Hesabı Yüklenemedi" />;
 
   return (
     <div className="space-y-6">
@@ -280,33 +318,18 @@ export default function PatientHesapPage() {
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-[16px] border border-neutral-border bg-neutral-surface p-4 shadow-2xs">
         <div className="flex items-center gap-2 text-sm font-bold text-text-primary">
           <Receipt className="h-4 w-4 text-green-800 dark:text-status-success-text" />
-          <span>Hızlı Kasa İşlemleri</span>
+          <span>Hesap İşlemleri</span>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
-          {/* Nakit Tahsilat */}
-          {paymentMethods.includes("Nakit") && (
           <button
             type="button"
-            onClick={() => handleOpenPayment("Nakit")}
+            onClick={handleOpenPayment}
             className="flex items-center gap-2 rounded-xl border border-neutral-border bg-neutral-white px-4 py-2 text-sm font-medium text-text-primary shadow-2xs transition-colors hover:bg-neutral-bg cursor-pointer"
           >
             <Banknote className="h-4 w-4 text-text-secondary" />
-            <span>Nakit Tahsilat</span>
+            <span>Tahsilat Al</span>
           </button>
-          )}
-
-          {/* Kart Tahsilat */}
-          {paymentMethods.includes("Kredi Kartı") && (
-          <button
-            type="button"
-            onClick={() => handleOpenPayment("Kredi Kartı")}
-            className="flex items-center gap-2 rounded-xl border border-neutral-border bg-neutral-white px-4 py-2 text-sm font-medium text-text-primary shadow-2xs transition-colors hover:bg-neutral-bg cursor-pointer"
-          >
-            <CreditCard className="h-4 w-4 text-text-secondary" />
-            <span>Kart Tahsilat</span>
-          </button>
-          )}
 
           {/* İndirim Yap */}
           <button
@@ -321,7 +344,7 @@ export default function PatientHesapPage() {
           {/* Tedavi Ekle */}
           <button
             type="button"
-            onClick={() => setIsTreatmentModalOpen(true)}
+            onClick={handleOpenTreatment}
             className="flex items-center gap-2 rounded-xl bg-green-800 px-4 py-2 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-green-700 cursor-pointer"
           >
             <Plus className="h-4 w-4 text-white" />
@@ -348,64 +371,12 @@ export default function PatientHesapPage() {
                 </span>
               </div>
 
-              {/* Toolbar */}
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  title="Örnek Tedavileri Yükle"
-                  onClick={reloadSamples}
-                  className="rounded-lg border border-neutral-border bg-neutral-white p-2 text-text-body shadow-2xs hover:bg-neutral-bg transition-colors cursor-pointer"
-                >
-                  <Eye className="h-4 w-4 text-text-secondary" />
-                </button>
-                <button
-                  type="button"
-                  title="Ayarlar & Tarife"
-                  onClick={() => showToast("Fiyat tarifesi: TDB 2026 Asgari Ücret Tarifesi geçerlidir.", "info")}
-                  className="rounded-lg border border-neutral-border bg-neutral-white p-2 text-text-body shadow-2xs hover:bg-neutral-bg transition-colors cursor-pointer"
-                >
-                  <Settings className="h-4 w-4 text-text-secondary" />
-                </button>
-                {SHOW_SIMULATIONS && (
-                <button
-                  type="button"
-                  title="E-Fatura / Muhasebeye Gönder"
-                  onClick={() => showToast("✓ Seçili tedaviler fatura modülüne aktarıldı.", "success")}
-                  className="rounded-lg bg-green-800 p-2 text-white shadow-2xs hover:bg-green-700 transition-colors cursor-pointer"
-                >
-                  <Send className="h-4 w-4 text-white" />
-                </button>
-                )}
-                {SHOW_SIMULATIONS && (
-                <button
-                  type="button"
-                  title="Hastaya Bakiye SMS Hatırlatması"
-                  onClick={() => showToast("✓ Hastaya kalan bakiye hatırlatma SMS'i iletildi.", "success")}
-                  className="rounded-lg border border-neutral-border bg-neutral-white p-2 text-text-body shadow-2xs hover:bg-neutral-bg transition-colors cursor-pointer"
-                >
-                  <Bell className="h-4 w-4 text-text-secondary" />
-                </button>
-                )}
-                <button
-                  type="button"
-                  title="Tabloyu Temizle"
-                  onClick={() => {
-                    // Account records are not bulk-deleted; each one is cancelled from its row.
-                    showToast("Toplu silme kapalı. Kayıtları satırdan tek tek iptal edebilirsiniz.", "info");
-                  }}
-                  className="rounded-lg border border-neutral-border bg-neutral-white p-2 text-status-danger-text shadow-2xs hover:bg-status-danger-bg transition-colors cursor-pointer"
-                >
-                  <Trash2 className="h-4 w-4" />
-                </button>
-                <button
-                  type="button"
-                  title="Yeni Tedavi Ekle"
-                  onClick={() => setIsTreatmentModalOpen(true)}
-                  className="rounded-lg bg-green-800 p-2 text-white shadow-2xs hover:bg-green-700 transition-colors cursor-pointer"
-                >
-                  <Plus className="h-4 w-4" />
-                </button>
-              </div>
+              {selectedTreatments.length > 0 && (
+                <Link href={`/hastalar/${patientId}/fatura?tedaviler=${selectedTreatments.join(",")}`} className={softButtonSmall}>
+                  <Receipt className="h-3.5 w-3.5" />
+                  Seçilenleri Faturala ({selectedTreatments.length})
+                </Link>
+              )}
             </div>
 
             {/* Table */}
@@ -416,10 +387,9 @@ export default function PatientHesapPage() {
                     <th className="py-2.5 px-3 w-8">
                       <input
                         type="checkbox"
-                        checked={
-                          treatments.length > 0 &&
-                          selectedTreatments.length === treatments.length
-                        }
+                        aria-label="Faturalanabilir tedavilerin hepsini seç"
+                        disabled={billableIds.size === 0}
+                        checked={billableIds.size > 0 && selectedTreatments.length === billableIds.size}
                         onChange={toggleSelectAll}
                         className="h-4 w-4 rounded border-neutral-border accent-green-800 text-green-800 dark:text-status-success-text"
                       />
@@ -444,6 +414,9 @@ export default function PatientHesapPage() {
                         <td className="py-2.5 px-3">
                           <input
                             type="checkbox"
+                            aria-label={`${t.treatment} seç`}
+                            disabled={!billableIds.has(t.id)}
+                            title={billableIds.has(t.id) ? undefined : "Onaylanmamış ya da zaten faturalı"}
                             checked={selectedTreatments.includes(t.id)}
                             onChange={() => toggleSelectTreatment(t.id)}
                             className="h-4 w-4 rounded border-neutral-border accent-green-800 text-green-800 dark:text-status-success-text"
@@ -477,7 +450,9 @@ export default function PatientHesapPage() {
                         <td className="py-2.5 px-2 text-center">
                           <button
                             type="button"
-                            onClick={() => removeTreatment(t.id)}
+                            title="Tedaviyi İptal Et"
+                            aria-label={`${t.treatment} tedavisini iptal et`}
+                            onClick={() => removeTreatment(t.id, t.treatment)}
                             className="text-text-placeholder hover:text-status-danger-text transition-colors cursor-pointer"
                           >
                             <Trash2 className="h-3.5 w-3.5 inline" />
@@ -504,7 +479,7 @@ export default function PatientHesapPage() {
 
           {/* Table Footer */}
           {treatments.length > 0 && (
-            <div className="mt-4 pt-3 border-t border-neutral-border flex items-center justify-between text-xs text-text-secondary">
+            <div className="mt-4 pt-3 border-t border-neutral-border flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs text-text-secondary">
               <span>
                 {selectedTreatments.length > 0
                   ? `${selectedTreatments.length} tedavi seçili`
@@ -531,50 +506,10 @@ export default function PatientHesapPage() {
                 </span>
               </div>
 
-              {/* Toolbar */}
-              <div className="flex items-center gap-1.5">
+              {payments.length > 0 && (
                 <button
                   type="button"
-                  title="Yeni Tahsilat Ekle"
-                  onClick={() => handleOpenPayment("Nakit")}
-                  className="rounded-lg bg-green-800 p-2 text-white shadow-2xs hover:bg-green-700 transition-colors cursor-pointer"
-                >
-                  <Plus className="h-4 w-4" />
-                </button>
-                {paymentMethods.includes("Kredi Kartı") && (
-                <button
-                  type="button"
-                  title="POS / Kart Tahsilat"
-                  onClick={() => handleOpenPayment("Kredi Kartı")}
-                  className="rounded-lg border border-event-green-border bg-status-success-bg p-2 text-status-success-text shadow-2xs hover:bg-status-success-bg/80 transition-colors cursor-pointer dark:hover:bg-status-success-bg"
-                >
-                  <CreditCard className="h-4 w-4" />
-                </button>
-                )}
-                {paymentMethods.includes("Nakit") && (
-                <button
-                  type="button"
-                  title="Nakit Tahsilat"
-                  onClick={() => handleOpenPayment("Nakit")}
-                  className="rounded-lg border border-neutral-border bg-neutral-white p-2 text-text-body shadow-2xs hover:bg-neutral-bg transition-colors cursor-pointer"
-                >
-                  <Banknote className="h-4 w-4 text-text-secondary" />
-                </button>
-                )}
-                <button
-                  type="button"
-                  title="Tahsilat Listesini Temizle"
-                  onClick={() => {
-                    showToast("Toplu silme kapalı. Tahsilatları satırdan tek tek silebilirsiniz.", "info");
-                  }}
-                  className="rounded-lg border border-neutral-border bg-neutral-white p-2 text-status-danger-text shadow-2xs hover:bg-status-danger-bg transition-colors cursor-pointer"
-                >
-                  <Trash2 className="h-4 w-4" />
-                </button>
-                <button
-                  type="button"
-                  title="Toplu Makbuz Yazdır"
-                  onClick={() => {
+                  onClick={() =>
                     openPrintPreview({
                       type: "receipt",
                       title: "Tahsilat Dökümü",
@@ -582,18 +517,19 @@ export default function PatientHesapPage() {
                       date: new Date().toLocaleDateString("tr-TR"),
                       doctorName: user.name,
                       total: totalPaid,
-                      items: payments.length > 0 ? payments.map((p) => ({
+                      items: payments.map((p) => ({
                         name: `${p.paymentType} Tahsilatı`,
                         price: p.amount,
                         detail: `${p.date} - ${p.dentist}`,
-                      })) : undefined,
-                    });
-                  }}
-                  className="rounded-lg border border-neutral-border bg-neutral-white p-2 text-text-body shadow-2xs hover:bg-neutral-bg transition-colors cursor-pointer"
+                      })),
+                    })
+                  }
+                  className={softButtonSmall}
                 >
-                  <Printer className="h-4 w-4 text-text-secondary" />
+                  <Printer className="h-3.5 w-3.5" />
+                  Döküm Yazdır
                 </button>
-              </div>
+              )}
             </div>
 
             {/* Table */}
@@ -660,7 +596,9 @@ export default function PatientHesapPage() {
                         <td className="py-2.5 px-2 text-center">
                           <button
                             type="button"
-                            onClick={() => removePayment(p.id)}
+                            title="Tahsilatı Sil"
+                            aria-label={`${p.date} tarihli tahsilatı sil`}
+                            onClick={() => removePayment(p.id, p.amount, p.date)}
                             className="text-text-placeholder hover:text-status-danger-text transition-colors cursor-pointer"
                           >
                             <Trash2 className="h-3.5 w-3.5 inline" />
@@ -712,9 +650,11 @@ export default function PatientHesapPage() {
           <div className="w-full max-w-md rounded-2xl bg-neutral-surface p-6 shadow-2xl border border-neutral-border text-text-primary">
             <div className="flex items-center justify-between pb-3 border-b border-neutral-border">
               <h3 className="text-lg font-serif font-bold text-text-primary">
-                {payMethod} Tahsilat Girişi
+                Tahsilat Girişi
               </h3>
               <button
+                type="button"
+                aria-label="Kapat"
                 onClick={() => setIsPaymentModalOpen(false)}
                 className="text-text-secondary hover:text-text-primary cursor-pointer"
               >
@@ -794,6 +734,8 @@ export default function PatientHesapPage() {
                 Yeni Tedavi Kaydı Ekle
               </h3>
               <button
+                type="button"
+                aria-label="Kapat"
                 onClick={() => setIsTreatmentModalOpen(false)}
                 className="text-text-secondary hover:text-text-primary cursor-pointer"
               >
@@ -827,14 +769,17 @@ export default function PatientHesapPage() {
 
               <div>
                 <label className="block font-semibold mb-1.5 text-text-secondary">Tedavi Adı</label>
-                <input
-                  type="text"
-                  placeholder="ör. Kompozit Dolgu, Kanal Tedavisi, Zirkonyum..."
+                <SuggestInput
+                  placeholder="Fiyat listesinden seçin veya yazın"
+                  suggestions={catalog.map((t) => t.name)}
                   value={treatmentName}
-                  onChange={(e) => setTreatmentName(e.target.value)}
+                  onChange={pickTreatment}
                   className="w-full h-11 rounded-xl border border-neutral-border bg-neutral-white px-3 text-text-primary outline-none focus:border-green-800"
                   required
                 />
+                {pricesStatus.error && (
+                  <LoadError {...pricesStatus} error={pricesStatus.error} size="row" title="Fiyat Listesi Yüklenemedi" className="mt-2" />
+                )}
               </div>
 
               <div>
@@ -881,6 +826,8 @@ export default function PatientHesapPage() {
                 Özel İndirim Uygula
               </h3>
               <button
+                type="button"
+                aria-label="Kapat"
                 onClick={() => setIsDiscountModalOpen(false)}
                 className="text-text-secondary hover:text-text-primary cursor-pointer"
               >

@@ -1,180 +1,171 @@
 "use client";
 
-import React, { useState } from "react";
+import { useState } from "react";
+import { Copy, Mail, Printer, ShoppingCart, X } from "lucide-react";
+import { StockOrderDocument } from "@/components/documents/StockOrderDocument";
+import { primaryButton, softButton } from "@/components/ui/button-styles";
+import { useAuth } from "@/lib/auth-context";
+import type { Supplier } from "@/lib/finance";
+import type { StockItem } from "@/lib/stock";
+import { orderMailto, orderText, suggestedQuantity, type StockOrder } from "@/lib/stock-order";
+import { cn, formatPhone } from "@/lib/utils";
 import { useModal } from "./ModalContext";
-import { X, ShoppingCart, Package, Building2, AlertCircle, CheckCircle2 } from "lucide-react";
 
-export function StockOrderModal() {
-  const { stockOrderData, closeStockOrderModal, showToast } = useModal();
+interface StockOrderModalProps {
+  /** What to order; the firm's own items are listed when there is more than one. */
+  items: StockItem[];
+  suppliers: Supplier[];
+  onClose: () => void;
+}
 
-  const [quantity, setQuantity] = useState<number>(5);
-  const [supplier, setSupplier] = useState<string>("Meda Dental Deposu");
-  const [urgency, setUrgency] = useState<"Normal" | "Acil" | "Kritik">("Normal");
-  const [note, setNote] = useState<string>("");
+const field =
+  "w-full rounded-xl border border-neutral-border bg-neutral-white px-3 py-2 text-sm text-text-primary placeholder-text-placeholder outline-none focus:border-green-800 focus:ring-1 focus:ring-green-800";
+const label = "mb-1.5 block text-xs font-semibold text-text-primary";
+const disabledLook = "disabled:cursor-not-allowed disabled:opacity-50";
 
-  if (!stockOrderData.isOpen) return null;
+/** Prepares an order for one firm. The app does not send it: it opens a mail, copies the text or prints the form. */
+export function StockOrderModal({ items, suppliers, onClose }: StockOrderModalProps) {
+  const { showToast, openPrintDocument } = useModal();
+  const { user } = useAuth();
+  const single = items.length === 1;
 
-  const suppliers = [
-    "Meda Dental Deposu",
-    "DentLab Dental Malzeme San.",
-    "Güler Medikal Sağlık Ürünleri",
-    "OMS Dental Tedarik Ltd.",
-    "Dentasya Ecza & Depo",
-  ];
+  const [supplierName, setSupplierName] = useState(items.find((i) => i.supplier)?.supplier ?? "");
+  const [quantities, setQuantities] = useState<Record<string, string>>({});
+  const [note, setNote] = useState("");
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    closeStockOrderModal();
-    showToast(
-      `✓ ${supplier} firmasına ${quantity} ${stockOrderData.unit} "${stockOrderData.itemName}" siparişi başarıyla iletildi (${urgency}).`,
-      "success"
-    );
+  // One order goes to one firm: its items, and the ones no firm is known for.
+  const listed = single ? items : items.filter((i) => !i.supplier || i.supplier === supplierName);
+  const quantityOf = (item: StockItem) => quantities[item.id] ?? String(suggestedQuantity(item));
+  const supplier = suppliers.find((s) => s.name === supplierName);
+  const order: StockOrder = {
+    supplier,
+    note,
+    lines: listed
+      .map((i) => ({ name: i.name, barcode: i.barcode, brand: i.brand, unit: i.unit, quantity: Number(quantityOf(i)) || 0 }))
+      .filter((l) => l.quantity > 0),
+  };
+  const empty = order.lines.length === 0;
+  const phone = supplier?.phone || supplier?.landlinePhone;
+
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(orderText(order, user.clinicName));
+      showToast("Sipariş metni kopyalandı.", "success");
+    } catch {
+      showToast("Metin kopyalanamadı.", "error");
+    }
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200">
-      <div className="w-[94%] max-h-[90vh] overflow-y-auto sm:max-w-md md:max-w-lg mx-auto rounded-2xl bg-neutral-white border border-neutral-border shadow-2xl flex flex-col text-text-primary">
-        {/* Header */}
-        <div className="flex items-center justify-between px-4 sm:px-6 py-4 border-b border-status-danger-bg dark:border-neutral-border bg-neutral-surface/50 dark:bg-neutral-surface">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs animate-in fade-in duration-200" onClick={onClose}>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="stock-order-title"
+        className="flex max-h-[90vh] w-full max-w-xl flex-col rounded-2xl border border-neutral-border bg-neutral-surface shadow-2xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-center justify-between border-b border-neutral-border px-6 py-4">
           <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-neutral-soft text-green-600 dark:text-status-success-text">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-status-success-bg text-status-success-text">
               <ShoppingCart className="h-5 w-5" />
             </div>
             <div>
-              <h2 className="text-sm font-bold text-text-primary">
-                Depo Siparişi Oluştur
-              </h2>
-              <p className="text-xs text-status-neutral-dot dark:text-text-secondary">
-                Klinik malzeme ikmali ve tedarik talebi
-              </p>
+              <h2 id="stock-order-title" className="font-serif text-lg text-text-primary">Sipariş Hazırla</h2>
+              <p className="text-xs text-text-secondary">Siparişi firmaya siz iletirsiniz: e-posta, mesaj veya çıktı.</p>
             </div>
           </div>
-          <button
-            onClick={closeStockOrderModal}
-            className="flex h-8 w-8 items-center justify-center rounded-lg text-text-icon-muted hover:text-text-body dark:hover:text-text-primary hover:bg-neutral-soft transition-colors"
-          >
+          <button type="button" onClick={onClose} aria-label="Kapat" className="rounded-lg p-2 text-text-secondary hover:bg-neutral-soft cursor-pointer">
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        {/* Content */}
-        <form onSubmit={handleSubmit} className="p-6 space-y-4">
-          {/* Material Info Card */}
-          <div className="p-3.5 rounded-xl bg-neutral-surface border border-neutral-border/70 dark:border-neutral-border">
-            <div className="flex items-start gap-3">
-              <Package className="h-5 w-5 text-green-600 dark:text-status-success-text shrink-0 mt-0.5" />
-              <div>
-                <h3 className="text-xs font-bold text-text-primary">
-                  {stockOrderData.itemName}
-                </h3>
-                <p className="text-[11px] text-status-neutral-dot dark:text-text-secondary mt-0.5">
-                  Mevcut Stok:{" "}
-                  <span className="font-semibold text-text-body">
-                    {stockOrderData.currentQuantity} {stockOrderData.unit}
-                  </span>
-                </p>
-              </div>
-            </div>
-          </div>
-
-          {/* Quantity & Unit */}
+        <div className="space-y-4 overflow-y-auto p-6">
           <div>
-            <label className="block text-xs font-semibold text-text-body mb-1.5">
-              Sipariş Edilecek Adet / Miktar
-            </label>
-            <div className="flex items-center gap-2">
-              <input
-                type="number"
-                min="1"
-                max="500"
-                value={quantity}
-                onChange={(e) => setQuantity(Number(e.target.value))}
-                required
-                className="w-full rounded-xl border border-neutral-border bg-neutral-white px-3 py-2 text-xs text-text-primary outline-none focus:border-green-600 focus:ring-1 focus:ring-green-600"
-              />
-              <span className="shrink-0 px-3 py-2 rounded-xl bg-neutral-soft text-status-neutral-text text-xs font-medium">
-                {stockOrderData.unit || "Adet"}
-              </span>
-            </div>
-          </div>
-
-          {/* Supplier Dropdown */}
-          <div>
-            <label className="block text-xs font-semibold text-text-body mb-1.5">
-              Anlaşmalı Tedarikçi Depo
-            </label>
-            <select
-              value={supplier}
-              onChange={(e) => setSupplier(e.target.value)}
-              className="w-full rounded-xl border border-neutral-border bg-neutral-white px-3 py-2 text-xs text-text-primary outline-none focus:border-green-600 focus:ring-1 focus:ring-green-600"
-            >
+            <label htmlFor="stock-order-firm" className={label}>Firma</label>
+            <select id="stock-order-firm" value={supplierName} onChange={(e) => setSupplierName(e.target.value)} className={field}>
+              <option value="">Firma Seçiniz</option>
               {suppliers.map((s) => (
-                <option key={s} value={s} className="dark:bg-neutral-white">
-                  {s}
-                </option>
+                <option key={s.id} value={s.name}>{s.name}</option>
               ))}
             </select>
+            {supplier && (
+              <p className="mt-1.5 text-xs text-text-secondary">
+                {[supplier.contactPerson, phone && formatPhone(phone), supplier.email].filter(Boolean).join(", ") ||
+                  "Bu firmanın telefon ve e-posta bilgisi kayıtlı değil. Finans sayfasındaki Gider Kartı'nda ekleyebilirsiniz."}
+              </p>
+            )}
           </div>
 
-          {/* Urgency */}
           <div>
-            <label className="block text-xs font-semibold text-text-body mb-1.5">
-              Aciliyet Durumu
-            </label>
-            <div className="grid grid-cols-3 gap-2">
-              {(["Normal", "Acil", "Kritik"] as const).map((level) => (
-                <button
-                  key={level}
-                  type="button"
-                  onClick={() => setUrgency(level)}
-                  className={`py-1.5 px-3 rounded-xl text-xs font-semibold border transition-all ${
-                    urgency === level
-                      ? level === "Kritik"
-                        ? "bg-status-danger-text text-white border-status-danger-text shadow-xs dark:text-neutral-bg"
-                        : level === "Acil"
-                        ? "bg-status-warning-dot text-white border-status-warning-dot shadow-xs dark:text-neutral-bg"
-                        : "bg-green-600 text-white border-green-600 shadow-xs"
-                      : "bg-neutral-white text-text-body border-neutral-border hover:bg-neutral-surface"
-                  }`}
-                >
-                  {level}
-                </button>
+            <p className={label}>Malzemeler</p>
+            <ul className="divide-y divide-neutral-border rounded-xl border border-neutral-border bg-neutral-white">
+              {listed.map((item) => (
+                <li key={item.id} className="flex items-center justify-between gap-3 px-3 py-2.5">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-medium text-text-primary">{item.name}</p>
+                    <p className="text-xs text-text-secondary">
+                      Mevcut {item.quantity} {item.unit}, kritik eşik {item.minThreshold}
+                    </p>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-2">
+                    <input
+                      type="number"
+                      min="0"
+                      aria-label={`${item.name} sipariş miktarı`}
+                      value={quantityOf(item)}
+                      onChange={(e) => setQuantities((q) => ({ ...q, [item.id]: e.target.value }))}
+                      className={cn(field, "w-20 text-right tabular-nums")}
+                    />
+                    <span className="w-14 text-xs text-text-secondary">{item.unit}</span>
+                  </div>
+                </li>
               ))}
-            </div>
+              {listed.length === 0 && <li className="px-3 py-4 text-sm text-text-secondary">Bu firmaya ait kritik malzeme yok.</li>}
+            </ul>
+            {!single && listed.length < items.length && (
+              <p className="mt-1.5 text-xs text-text-secondary">Diğer {items.length - listed.length} kritik malzeme başka firmalardan alınıyor.</p>
+            )}
           </div>
 
-          {/* Notes */}
           <div>
-            <label className="block text-xs font-semibold text-text-body mb-1.5">
-              Sipariş / Sevkiyat Notu (Opsiyonel)
-            </label>
+            <label htmlFor="stock-order-note" className={label}>Not</label>
             <textarea
+              id="stock-order-note"
               rows={2}
               value={note}
               onChange={(e) => setNote(e.target.value)}
-              placeholder="Örn: Saat 15:00'e kadar kliniğe ulaştırılması rica olunur..."
-              className="w-full rounded-xl border border-neutral-border bg-neutral-white p-2.5 text-xs text-text-primary dark:placeholder-text-placeholder outline-none focus:border-green-600 focus:ring-1 focus:ring-green-600"
+              placeholder="Örn: Teslimatı cuma gününe kadar rica ederiz."
+              className={field}
             />
           </div>
+        </div>
 
-          {/* Footer Buttons */}
-          <div className="flex items-center justify-end gap-2 pt-3 border-t border-status-danger-bg dark:border-neutral-border">
-            <button
-              type="button"
-              onClick={closeStockOrderModal}
-              className="px-4 py-2 rounded-xl text-xs font-semibold text-status-neutral-text hover:bg-neutral-soft transition-colors"
-            >
-              İptal
-            </button>
-            <button
-              type="submit"
-              className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-green-600 text-white text-xs font-semibold hover:bg-sidebar-img-wave transition-colors shadow-sm"
-            >
-              <CheckCircle2 className="h-3.5 w-3.5" />
-              Siparişi İlet
-            </button>
-          </div>
-        </form>
+        <div className="flex flex-wrap items-center justify-end gap-2 border-t border-neutral-border px-6 py-4">
+          <button
+            type="button"
+            disabled={empty}
+            onClick={() => openPrintDocument({ title: "Malzeme Sipariş Formu", content: <StockOrderDocument order={order} /> })}
+            className={cn(softButton, disabledLook)}
+          >
+            <Printer className="h-4 w-4" />
+            Yazdır
+          </button>
+          <button type="button" disabled={empty} onClick={copy} className={cn(softButton, disabledLook)}>
+            <Copy className="h-4 w-4" />
+            Metni Kopyala
+          </button>
+          <button
+            type="button"
+            disabled={empty || !supplier?.email}
+            title={supplier?.email ? undefined : "Firmanın e-posta adresi kayıtlı değil"}
+            onClick={() => window.location.assign(orderMailto(order, user.clinicName))}
+            className={cn(primaryButton, disabledLook)}
+          >
+            <Mail className="h-4 w-4" />
+            E-posta Hazırla
+          </button>
+        </div>
       </div>
     </div>
   );

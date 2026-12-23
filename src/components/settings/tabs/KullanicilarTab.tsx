@@ -18,6 +18,7 @@ import {
   settingsSelectClass,
 } from "@/components/settings/SettingsUI";
 import { cn } from "@/lib/utils";
+import LoadState from "@/components/ui/LoadState";
 
 const ROLES = Object.keys(ROLE_LABELS) as ClinicRole[];
 const INVITABLE_ROLES = ROLES.filter((r): r is Exclude<ClinicRole, "owner"> => r !== "owner");
@@ -68,9 +69,9 @@ interface KullanicilarTabProps {
 }
 
 export default function KullanicilarTab({ access, onAccessChange }: KullanicilarTabProps) {
-  const { showToast } = useModal();
+  const { showToast, confirm } = useModal();
   const { user, reloadStaff } = useAuth();
-  const { team, invite, changeRole, setDentist, remove, cancelInvite } = useTeam();
+  const { team, status, invite, changeRole, setDentist, remove, cancelInvite } = useTeam();
   const [inviteOpen, setInviteOpen] = useState(false);
   const [inviteIdentity, setInviteIdentity] = useState("");
   const [inviteRole, setInviteRole] = useState<Exclude<ClinicRole, "owner">>("hekim");
@@ -158,6 +159,15 @@ export default function KullanicilarTab({ access, onAccessChange }: Kullanicilar
   };
 
   const handleDeleteUser = async (row: Row) => {
+    const isMember = row.kind === "member";
+    const ok = await confirm({
+      title: isMember ? "Kullanıcı Çıkarılsın mı?" : "Davet İptal Edilsin mi?",
+      description: isMember
+        ? `${row.name} kliniğin verilerine artık erişemez. Girdiği kayıtlar silinmez.`
+        : `${row.name} adresine gönderilen davet bağlantısı çalışmaz olur.`,
+      confirmLabel: isMember ? "Klinikten Çıkar" : "Daveti İptal Et",
+    });
+    if (!ok) return;
     try {
       if (row.kind === "member") await remove(row.id);
       else await cancelInvite(row.id);
@@ -238,6 +248,9 @@ export default function KullanicilarTab({ access, onAccessChange }: Kullanicilar
           </form>
         )}
 
+        {!status.ready ? (
+          <LoadState {...status} title="Kullanıcılar Yüklenemedi" />
+        ) : (
         <div className="overflow-x-auto -mx-5 sm:-mx-6 px-5 sm:px-6">
           <table className="w-full text-left border-collapse min-w-[600px]">
             <thead>
@@ -352,6 +365,7 @@ export default function KullanicilarTab({ access, onAccessChange }: Kullanicilar
             </tbody>
           </table>
         </div>
+        )}
       </SettingsCard>
 
       <SettingsCard

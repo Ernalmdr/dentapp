@@ -6,13 +6,15 @@ import { useModal } from "@/components/modals/ModalContext";
 import EmptyState from "@/components/ui/EmptyState";
 import { toTrDate } from "@/lib/account-client";
 import { useImages } from "@/lib/images-client";
+import LoadState from "@/components/ui/LoadState";
+import { ApiError } from "@/lib/api-client";
 
 export default function RecentImages() {
   const { openLightbox } = useModal();
-  const { images, loading, error } = useImages({ limit: 6 });
+  const { images, status } = useImages({ limit: 6 });
 
   // Roles without clinical access (e.g. sekreter) cannot see images.
-  if (error) return null;
+  if (status.error instanceof ApiError && status.error.status === 403) return null;
 
   return (
     <div
@@ -36,7 +38,8 @@ export default function RecentImages() {
 
       {/* Thumbnails Grid (3 on top row, 1 on bottom as in Figma screenshot) */}
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-3.5">
-        {!loading && images.length === 0 && (
+        {!status.ready && <LoadState {...status} title="Görüntüler Yüklenemedi" size="row" className="col-span-full" />}
+        {status.ready && images.length === 0 && (
           <EmptyState
             icon={ImageIcon}
             size="row"
@@ -50,8 +53,9 @@ export default function RecentImages() {
           const date = toTrDate(img.takenAt);
 
           return (
-            <div
+            <button
               key={img.id}
+              type="button"
               onClick={() =>
                 openLightbox({
                   imageSrc: src,
@@ -61,7 +65,7 @@ export default function RecentImages() {
                   type: img.type,
                 })
               }
-              className="flex flex-col group cursor-pointer"
+              className="flex flex-col group cursor-pointer text-left"
             >
               {/* Image Container with Expand Icon */}
               <div
@@ -93,7 +97,7 @@ export default function RecentImages() {
                   {img.type} • {date}
                 </p>
               </div>
-            </div>
+            </button>
           );
         })}
       </div>

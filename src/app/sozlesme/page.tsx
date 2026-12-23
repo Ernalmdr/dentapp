@@ -5,13 +5,16 @@ import React, { Suspense, useState, useMemo } from "react";
 import { useSearchParams } from "next/navigation";
 import BannerHeader from "@/components/layout/BannerHeader";
 import { ContractDocument } from "@/components/documents/ContractDocument";
+import { ContractDetailModal } from "@/components/legal/ContractDetailModal";
+import { useAuth } from "@/lib/auth-context";
+import { consentFormParagraphs, privacyNoticeParagraphs } from "@/lib/kvkk-texts";
 import { useModal } from "@/components/modals/ModalContext";
 import { formatCurrency } from "@/lib/utils";
 import PatientSelect from "@/components/ui/PatientSelect";
 import StaffSelect from "@/components/ui/StaffSelect";
 import { toTrDate } from "@/lib/account-client";
 import { amountInputProps, parseAmount } from "@/lib/amount";
-import { CONTRACT_STATUSES, type ContractRecord } from "@/lib/documents";
+import { type ContractRecord } from "@/lib/documents";
 import { useContracts } from "@/lib/documents-client";
 import { createPlanFromContract } from "@/lib/payment-plan-client";
 import {
@@ -19,23 +22,21 @@ import {
   Search,
   Plus,
   Printer,
-  FileCheck2,
   Clock,
   Shield,
   CreditCard,
   Eye,
   Send,
-  Download,
-  AlertCircle,
   CheckCircle2,
   XCircle,
-  FileText,
   X,
-  Stethoscope,
   Calendar,
   Lock,
 } from "lucide-react";
 import { maskPhone, maskTcNo } from "@/lib/mask";
+import EmptyState from "@/components/ui/EmptyState";
+import LoadState from "@/components/ui/LoadState";
+import { whenLoaded } from "@/lib/use-resource";
 
 export default function SozlesmePage() {
   return (
@@ -48,12 +49,19 @@ export default function SozlesmePage() {
 function SozlesmePageContent() {
   // Belgeler > Oluştur opens the page with the chosen patient (?hasta=<id>).
   const requestedPatientId = useSearchParams().get("hasta") ?? "";
-  const { showToast, openPrintPreview, openPrintDocument, openSmsModal } = useModal();
-  const { items: contracts, create, update } = useContracts();
+  const { showToast, openPrintPreview, openPrintDocument, openSmsModal, confirm } = useModal();
+  const { user } = useAuth();
+  const { items: contracts, status, create, update } = useContracts();
 
   const handleCreatePlan = async (contract: ContractRecord) => {
     const installments = `${formatCurrency(contract.downPayment)} TL peşinat ve ${contract.installmentCount} aylık taksit`;
-    if (!window.confirm(`${contract.patientName} için ${installments} ile ödeme planı oluşturulsun mu? İlk taksit bir ay sonra.`)) return;
+    const ok = await confirm({
+      title: "Ödeme Planı Oluşturulsun mu?",
+      description: `${contract.patientName} için ${installments} ile ödeme planı oluşturulacak. İlk taksit bir ay sonra.`,
+      confirmLabel: "Planı Oluştur",
+      tone: "primary",
+    });
+    if (!ok) return;
     try {
       await createPlanFromContract(contract.id);
       showToast(`✓ Ödeme planı oluşturuldu. Hastanın Hesap sayfasında görünür.`, "success");
@@ -77,18 +85,18 @@ function SozlesmePageContent() {
   const [newTotalAmount, setNewTotalAmount] = useState("");
   const [newDownPayment, setNewDownPayment] = useState("");
   const [newInstallments, setNewInstallments] = useState<number>(4);
-  const [newWarranty, setNewWarranty] = useState("5 Yıl Klinik & Üretici Garantisi");
+  const [newWarranty, setNewWarranty] = useState("");
   const [newNotes, setNewNotes] = useState("");
 
   // Filtering
   const filteredContracts = useMemo(() => {
     return contracts.filter((c) => {
       const matchSearch =
-        c.patientName.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        c.patientName.toLocaleLowerCase("tr-TR").includes(searchQuery.toLocaleLowerCase("tr-TR")) ||
         c.patientTc.includes(searchQuery) ||
-        c.contractNo.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        c.treatmentScope.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        c.doctorName.toLowerCase().includes(searchQuery.toLowerCase());
+        c.contractNo.toLocaleLowerCase("tr-TR").includes(searchQuery.toLocaleLowerCase("tr-TR")) ||
+        c.treatmentScope.toLocaleLowerCase("tr-TR").includes(searchQuery.toLocaleLowerCase("tr-TR")) ||
+        c.doctorName.toLocaleLowerCase("tr-TR").includes(searchQuery.toLocaleLowerCase("tr-TR"));
 
       const matchType =
         selectedType === "Tümü" || c.contractType === selectedType;
@@ -109,9 +117,23 @@ function SozlesmePageContent() {
     return { active, pending, totalVolume, warrantyCount };
   }, [contracts]);
 
+  /** The privacy notice and the consent form; without a patient, a blank copy to fill in by hand. */
+  const printKvkkTexts = (patientName = "", date = "") =>
+    openPrintPreview({
+      type: "kvkk",
+      title: "Aydınlatma Metni ve Açık Rıza Beyanı",
+      patientName,
+      date,
+      paragraphs: [...privacyNoticeParagraphs(user.clinicName), ...consentFormParagraphs(null)],
+    });
+
   const handlePrintContract = (c: ContractRecord) => {
     if (c.contractType === "Tedavi Sözleşmesi" || c.contractType === "Taksitli Ödeme Anlaşması") {
       openPrintDocument({ title: `${c.contractType} — ${c.contractNo}`, content: <ContractDocument contract={c} /> });
+      return;
+    }
+    if (c.contractType === "KVKK & Açık Rıza") {
+      printKvkkTexts(c.patientName, toTrDate(c.startDate));
       return;
     }
     openPrintPreview({
@@ -121,19 +143,14 @@ function SozlesmePageContent() {
       date: toTrDate(c.startDate),
       doctorName: c.doctorName,
       extraInfo: {
-        "Sözleşme No": c.contractNo,
-        "T.C. Kimlik": maskTcNo(c.patientTc),
-        "Telefon": maskPhone(c.patientPhone),
-        "Sözleşme Türü": c.contractType,
-        "Yürürlük Durumu": c.status,
-        "Garanti Süresi": c.warrantyPeriod || "Belirtilmedi",
-        "Toplam Tutar": c.totalAmount > 0 ? `₺${formatCurrency(c.totalAmount)}` : "Mali Yükümlülük Yok",
-        "Ödeme Planı": c.installmentCount > 1 ? `${c.installmentCount} Taksit (Peşinat: ₺${formatCurrency(c.downPayment)})` : "Tek Çekim / Peşin",
+        "Belge No": c.contractNo,
+        "T.C. Kimlik No": maskTcNo(c.patientTc),
+        Telefon: maskPhone(c.patientPhone),
+        "Garanti Süresi": c.warrantyPeriod || "-",
       },
       items: [
-        { name: "Sözleşme ve Tedavi Konusu", detail: c.treatmentScope },
-        { name: "Klinik Yükümlülükleri & Garanti", detail: "Klinik, Sağlık Bakanlığı standartlarında biyomekanik uyumlu CE belgeli implant ve protez kullanmayı, oluşabilecek hekim kaynaklı revizyonları taahhüt eder." },
-        { name: "Hasta Yükümlülükleri & Hijyen", detail: "Hasta periyodik 6 aylık hekim kontrollerine uymak, post-op ağız hijyeni protokollerini sürdürmekle yükümlüdür." },
+        { name: "Garanti Kapsamındaki Tedavi", detail: c.treatmentScope },
+        ...(c.notes ? [{ name: "Özel Maddeler", detail: c.notes }] : []),
       ],
     });
   };
@@ -174,6 +191,7 @@ function SozlesmePageContent() {
       setNewPatientId("");
       setNewScope("");
       setNewNotes("");
+      setNewWarranty("");
       setNewTotalAmount("");
       setNewDownPayment("");
     } catch (err) {
@@ -183,6 +201,14 @@ function SozlesmePageContent() {
 
   /** Moves a contract to a new status; going into force from "Onay Bekliyor" records the patient's signature. */
   const handleStatusChange = async (c: ContractRecord, status: ContractRecord["status"]) => {
+    if (status === "Feshedildi") {
+      const ok = await confirm({
+        title: "Sözleşme Feshedilsin mi?",
+        description: `${c.contractNo} numaralı sözleşme feshedildi olarak işaretlenecek.`,
+        confirmLabel: "Sözleşmeyi Feshet",
+      });
+      if (!ok) return;
+    }
     try {
       const updated = await update(c.id, {
         status,
@@ -210,13 +236,11 @@ function SozlesmePageContent() {
           actions={
             <div className="flex flex-wrap items-center gap-3">
               <button
-                onClick={() => {
-                  showToast("KVKK Açık Rıza ve Aydınlatma Metinleri arşivi görüntülendi.", "info");
-                }}
+                onClick={() => printKvkkTexts()}
                 className="flex items-center gap-2 rounded-xl bg-neutral-soft hover:bg-neutral-border px-4 py-2.5 text-sm font-medium text-text-primary transition-colors"
               >
                 <Lock className="h-4 w-4 text-text-secondary" />
-                KVKK Metinleri
+                KVKK Metnini Yazdır
               </button>
               <button
                 onClick={() => setIsCreateModalOpen(true)}
@@ -239,25 +263,24 @@ function SozlesmePageContent() {
               </div>
             </div>
             <div className="mt-3 flex items-baseline gap-2">
-              <span className="text-3xl font-serif font-bold text-text-primary">{stats.active}</span>
-              <span className="text-xs text-status-success-text font-medium">Hukuki korumalı</span>
+              <span className="text-3xl font-serif font-bold text-text-primary">{whenLoaded(status, stats.active)}</span>
             </div>
-            <p className="mt-1 text-xs text-text-secondary">İmza süreci tamamlanmış</p>
+            <p className="mt-1 text-xs text-text-secondary">İmzası kaydedilmiş</p>
           </div>
 
           <div className="rounded-2xl border border-neutral-border bg-neutral-surface p-5 shadow-xs">
             <div className="flex items-center justify-between">
-              <span className="text-sm font-medium text-text-secondary">Taksitli Tedavi Hacmi</span>
+              <span className="text-sm font-medium text-text-secondary">Sözleşme Tutarları</span>
               <div className="rounded-xl bg-status-success-bg p-2">
                 <CreditCard className="h-5 w-5 text-status-success-text" />
               </div>
             </div>
             <div className="mt-3 flex items-baseline gap-2">
               <span className="text-2xl font-serif font-bold text-text-primary">
-                ₺{formatCurrency(stats.totalVolume)}
+                ₺{whenLoaded(status, formatCurrency(stats.totalVolume))}
               </span>
             </div>
-            <p className="mt-1 text-xs text-text-secondary">Taahhütlü mali planlama</p>
+            <p className="mt-1 text-xs text-text-secondary">Bütün sözleşmelerin toplamı</p>
           </div>
 
           <div className="rounded-2xl border border-neutral-border bg-neutral-surface p-5 shadow-xs">
@@ -269,10 +292,10 @@ function SozlesmePageContent() {
             </div>
             <div className="mt-3 flex items-baseline gap-2">
               <span className="text-3xl font-serif font-bold text-status-warning-text">
-                {stats.warrantyCount} Vaka
+                {whenLoaded(status, stats.warrantyCount)} Vaka
               </span>
             </div>
-            <p className="mt-1 text-xs text-text-secondary">İmplant ve zirkonyum sertifikalı</p>
+            <p className="mt-1 text-xs text-text-secondary">Garanti süresi yazılmış sözleşmeler</p>
           </div>
 
           <div className="rounded-2xl border border-neutral-border bg-neutral-surface p-5 shadow-xs">
@@ -283,10 +306,10 @@ function SozlesmePageContent() {
               </div>
             </div>
             <div className="mt-3 flex items-baseline gap-2">
-              <span className="text-3xl font-serif font-bold text-status-warning-text">{stats.pending}</span>
-              <span className="text-xs text-status-warning-text font-medium">SMS linki iletildi</span>
+              <span className="text-3xl font-serif font-bold text-status-warning-text">{whenLoaded(status, stats.pending)}</span>
+              <span className="text-xs text-status-warning-text font-medium">İmza bekliyor</span>
             </div>
-            <p className="mt-1 text-xs text-text-secondary">Hasta dijital onayı bekleniyor</p>
+            <p className="mt-1 text-xs text-text-secondary">Hasta imzası henüz kaydedilmedi</p>
           </div>
         </div>
 
@@ -359,11 +382,37 @@ function SozlesmePageContent() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-neutral-border/70 text-sm">
-                {filteredContracts.length === 0 ? (
+                {!status.ready ? (
                   <tr>
-                    <td colSpan={7} className="py-12 text-center text-text-secondary">
-                      <AlertCircle className="mx-auto h-8 w-8 text-text-icon-muted mb-2" />
-                      Aradığınız kriterlere uygun sözleşme veya garanti kaydı bulunamadı.
+                    <td colSpan={7} className="p-6">
+                      <LoadState {...status} title="Sözleşmeler Yüklenemedi" />
+                    </td>
+                  </tr>
+                ) : filteredContracts.length === 0 ? (
+                  <tr>
+                    <td colSpan={7} className="p-6">
+                      {contracts.length === 0 ? (
+                        <EmptyState
+                          icon={ScrollText}
+                          message="Henüz Sözleşme Yok"
+                          subMessage="Hastalarınızla yaptığınız sözleşmeler burada listelenir."
+                          action={{ label: "Yeni Sözleşme", onClick: () => setIsCreateModalOpen(true) }}
+                        />
+                      ) : (
+                        <EmptyState
+                          variant="filter"
+                          message="Eşleşen Kayıt Bulunamadı"
+                          subMessage="Aramanızla veya filtrelerle eşleşen sözleşme yok."
+                          action={{
+                            label: "Filtreleri Temizle",
+                            onClick: () => {
+                              setSearchQuery("");
+                              setSelectedType("Tümü");
+                              setSelectedStatus("Tümü");
+                            },
+                          }}
+                        />
+                      )}
                     </td>
                   </tr>
                 ) : (
@@ -467,7 +516,7 @@ function SozlesmePageContent() {
                           <button
                             onClick={() => setSelectedContractForPreview(contract)}
                             className="p-1.5 rounded-lg text-text-secondary hover:text-text-primary hover:bg-neutral-soft transition-colors"
-                            title="Sözleşmeyi Önizle"
+                            title="Ayrıntı ve Durum"
                           >
                             <Eye className="h-4 w-4" />
                           </button>
@@ -476,7 +525,7 @@ function SozlesmePageContent() {
                           <button
                             onClick={() => handlePrintContract(contract)}
                             className="p-1.5 rounded-lg text-text-secondary hover:text-text-primary hover:bg-neutral-soft transition-colors"
-                            title="Yazdır / PDF İndir"
+                            title="Yazdır"
                           >
                             <Printer className="h-4 w-4" />
                           </button>
@@ -514,144 +563,13 @@ function SozlesmePageContent() {
           </div>
         </div>
 
-        {/* Modal 1: Sözleşme PDF Önizleme Modalı */}
         {selectedContractForPreview && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
-            <div className="relative w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-2xl bg-neutral-surface border border-neutral-border p-6 shadow-2xl">
-              {/* Header of Modal */}
-              <div className="flex items-start justify-between border-b border-neutral-border pb-4">
-                <div className="flex items-center gap-3">
-                  <div className="rounded-xl bg-status-success-bg p-3 text-green-800 dark:text-status-success-text">
-                    <ScrollText className="h-6 w-6" />
-                  </div>
-                  <div>
-                    <h3 className="font-serif text-xl font-bold text-text-primary">
-                      Resmi Tedavi & Hizmet Sözleşmesi
-                    </h3>
-                    <p className="text-xs text-text-secondary">
-                      Belge No: {selectedContractForPreview.contractNo} • Düzenleme Tarihi: {toTrDate(selectedContractForPreview.startDate)}
-                    </p>
-                  </div>
-                </div>
-                <button
-                  onClick={() => setSelectedContractForPreview(null)}
-                  className="rounded-lg p-1 text-text-icon-muted hover:text-status-neutral-text"
-                >
-                  <X className="h-5 w-5" />
-                </button>
-              </div>
-
-              {/* Document Paper Simulation */}
-              <div className="mt-5 rounded-2xl border border-neutral-border bg-neutral-white p-6 sm:p-8 space-y-6 text-sm text-text-body">
-                {/* Clinic Letterhead */}
-                <div className="flex items-center justify-between border-b border-neutral-track pb-4">
-                  <div>
-                    <h4 className="font-serif text-lg font-bold text-green-800 dark:text-status-success-text">
-                      DENTASPHERE AĞIZ VE DİŞ SAĞLIĞI POLİKLİNİĞİ
-                    </h4>
-                    <p className="text-xs text-text-secondary">
-                      Sağlık Bakanlığı Ruhsat No: 34-DS-2026 • Levent / İstanbul
-                    </p>
-                  </div>
-                  <div className="text-right text-xs">
-                    <span className="tabular-nums font-semibold text-text-primary">
-                      {selectedContractForPreview.contractNo}
-                    </span>
-                    <p className="text-text-secondary">Durum: {selectedContractForPreview.status}</p>
-                  </div>
-                </div>
-
-                {/* Parties */}
-                <div className="grid grid-cols-2 gap-4 rounded-xl bg-neutral-track/50 dark:bg-neutral-track p-4 text-xs">
-                  <div>
-                    <span className="font-bold uppercase text-text-secondary">Klinik / Hekim (Hizmet Veren)</span>
-                    <p className="font-semibold text-text-primary mt-1">{selectedContractForPreview.doctorName}</p>
-                    <p className="text-text-secondary">DentaSphere Polikliniği</p>
-                  </div>
-                  <div>
-                    <span className="font-bold uppercase text-text-secondary">Hasta (Hizmet Alan)</span>
-                    <p className="font-semibold text-text-primary mt-1">{selectedContractForPreview.patientName}</p>
-                    <p className="text-text-secondary">T.C: {selectedContractForPreview.patientTc} • Tel: {selectedContractForPreview.patientPhone}</p>
-                  </div>
-                </div>
-
-                {/* Scope */}
-                <div>
-                  <h5 className="font-semibold text-xs uppercase tracking-wider text-text-primary mb-1.5">
-                    1. Sözleşmenin Konusu ve Tedavi Kapsamı
-                  </h5>
-                  <p className="rounded-xl border border-neutral-border p-3 text-xs leading-relaxed">
-                    İşbu sözleşme kapsamında hastaya uygulanacak planlanmış klinik operasyon:{" "}
-                    <strong>{selectedContractForPreview.treatmentScope}</strong>
-                  </p>
-                </div>
-
-                {/* Financial and Warranty Terms */}
-                {selectedContractForPreview.totalAmount > 0 && (
-                  <div>
-                    <h5 className="font-semibold text-xs uppercase tracking-wider text-text-primary mb-1.5">
-                      2. Mali Hükümler ve Ödeme Takvimi
-                    </h5>
-                    <div className="rounded-xl border border-neutral-border p-3 text-xs space-y-1">
-                      <p><strong>Toplam Tedavi Bedeli: </strong>₺{formatCurrency(selectedContractForPreview.totalAmount)}</p>
-                      <p><strong>Peşinat: </strong>₺{formatCurrency(selectedContractForPreview.downPayment)}</p>
-                      <p><strong>Taksit Sayısı: </strong>{selectedContractForPreview.installmentCount} Eşit Taksit</p>
-                      {selectedContractForPreview.warrantyPeriod && (
-                        <p className="text-status-success-text">
-                          <strong>Garanti Şartları: </strong>{selectedContractForPreview.warrantyPeriod}
-                        </p>
-                      )}
-                    </div>
-                  </div>
-                )}
-
-                {/* Stamp & Signature simulation box */}
-                <div className="grid grid-cols-2 gap-6 border-t border-neutral-track pt-6">
-                  <div className="text-center rounded-xl border border-dashed border-neutral-border p-4">
-                    <span className="text-xs text-text-secondary">DentaSphere Hekim Kaşe & İmza</span>
-                    <div className="h-14 flex items-center justify-center font-serif text-xs italic text-green-800 dark:text-status-success-text">
-                      [Dr. Dt. Selin Vural — E-İmzalı]
-                    </div>
-                  </div>
-                  <div className="text-center rounded-xl border border-dashed border-neutral-border p-4">
-                    <span className="text-xs text-text-secondary">Hasta Onay ve Dijital İmza</span>
-                    <div className="h-14 flex items-center justify-center font-serif text-xs italic text-status-success-text">
-                      {selectedContractForPreview.isSignedDigitally ? "[Hasta onayı alındı ✓]" : "[İmza Bekleniyor]"}
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Modal Actions */}
-              <div className="mt-6 flex items-center justify-between border-t border-neutral-border pt-4">
-                <button
-                  onClick={() => handlePrintContract(selectedContractForPreview)}
-                  className="flex items-center gap-1.5 rounded-xl bg-neutral-soft hover:bg-neutral-border px-4 py-2 text-xs font-semibold text-text-primary"
-                >
-                  <Printer className="h-4 w-4" />
-                  Sözleşmeyi Yazdır (PDF)
-                </button>
-                <select
-                  aria-label="Sözleşme durumu"
-                  value={selectedContractForPreview.status}
-                  onChange={(e) => handleStatusChange(selectedContractForPreview, e.target.value as ContractRecord["status"])}
-                  className="rounded-xl border border-neutral-border bg-neutral-white px-3 py-2 text-xs font-semibold text-text-primary focus:outline-hidden focus:ring-2 focus:ring-green-800"
-                >
-                  {CONTRACT_STATUSES.map((st) => (
-                    <option key={st} value={st}>
-                      {st}
-                    </option>
-                  ))}
-                </select>
-                <button
-                  onClick={() => setSelectedContractForPreview(null)}
-                  className="rounded-xl border border-neutral-border px-4 py-2 text-xs font-semibold text-text-primary"
-                >
-                  Kapat
-                </button>
-              </div>
-            </div>
-          </div>
+          <ContractDetailModal
+            contract={selectedContractForPreview}
+            onClose={() => setSelectedContractForPreview(null)}
+            onPrint={() => handlePrintContract(selectedContractForPreview)}
+            onStatusChange={(status) => handleStatusChange(selectedContractForPreview, status)}
+          />
         )}
 
         {/* Modal 2: Yeni Sözleşme Düzenle Modalı */}
@@ -777,6 +695,7 @@ function SozlesmePageContent() {
                   <input
                     type="text"
                     value={newWarranty}
+                    placeholder="Örn: 5 yıl"
                     onChange={(e) => setNewWarranty(e.target.value)}
                     className="w-full rounded-xl border border-neutral-border bg-neutral-white px-3.5 py-2 text-xs text-text-primary focus:outline-hidden focus:ring-2 focus:ring-green-800"
                   />
@@ -808,7 +727,7 @@ function SozlesmePageContent() {
                     className="flex items-center gap-1.5 rounded-xl bg-green-800 hover:bg-green-700 px-5 py-2 text-xs font-semibold text-white shadow-xs"
                   >
                     <Plus className="h-4 w-4" />
-                    Sözleşmeyi Oluştur & İmzalat
+                    Sözleşmeyi Oluştur
                   </button>
                 </div>
               </form>

@@ -47,13 +47,13 @@ export default function TopBar() {
         <div className="relative w-full min-w-0">
           <button
             type="button"
-            onClick={openCommandPalette}
+            onClick={() => openCommandPalette()}
             className="w-full flex items-center justify-between h-9 sm:h-10 rounded-xl px-2.5 sm:px-3.5 text-sm shadow-2xs hover:border-green-800 dark:hover:border-green-400 transition-all cursor-pointer group bg-neutral-surface border border-neutral-border text-text-secondary"
           >
             <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
               <Search className="h-4 w-4 shrink-0 text-text-placeholder" />
               <span className="text-xs sm:text-sm text-text-placeholder truncate">
-                Hasta, randevu veya tedavi ara...
+                Hasta veya sayfa ara
               </span>
             </div>
             <kbd
@@ -116,7 +116,6 @@ export default function TopBar() {
           title="Doktor Profilini Düzenle"
           className="flex items-center gap-2 px-2 sm:px-2.5 py-1 rounded-xl shadow-2xs transition-colors cursor-pointer bg-neutral-surface border border-neutral-border"
         >
-          {/* Green/900 #121815 "MA" badge */}
           <div
             suppressHydrationWarning
             className="flex h-7 w-7 items-center justify-center rounded-lg text-[11px] font-bold text-sidebar-img-hl shrink-0 bg-green-900 dark:bg-neutral-white"
@@ -126,7 +125,7 @@ export default function TopBar() {
               .filter((p) => !p.startsWith("Dr."))
               .map((n) => n[0])
               .slice(0, 2)
-              .join("") || "MA"}
+              .join("")}
           </div>
           <span
             suppressHydrationWarning

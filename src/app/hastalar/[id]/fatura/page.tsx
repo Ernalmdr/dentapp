@@ -1,41 +1,36 @@
 "use client";
 
-import { SHOW_SIMULATIONS } from "@/lib/app-mode";
-import React, { useState } from "react";
-import { useParams } from "next/navigation";
-import EmptyState from "@/components/ui/EmptyState";
-import {
-  RotateCcw,
-  Plus,
-  Save,
-  Pencil,
-  ArrowLeft,
-  ArrowRight,
-  Printer,
-  Settings,
-  SlidersHorizontal,
-  Minus,
-  ChevronDown,
-  Mail,
-  Receipt,
-} from "lucide-react";
-import { PatientGate, useCurrentPatient } from "@/lib/current-patient";
-import { formatCurrency } from "@/lib/utils";
-import { InvoiceItem } from "@/lib/types";
+import { useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { Ban, Printer, Receipt } from "lucide-react";
 import { InvoiceDocument } from "@/components/documents/InvoiceDocument";
 import { useModal } from "@/components/modals/ModalContext";
-import { toTrDate } from "@/lib/account-client";
-import { toDayAndTime } from "@/lib/calendar-week";
+import EmptyState from "@/components/ui/EmptyState";
+import StatusBadge from "@/components/ui/StatusBadge";
+import SuggestInput from "@/components/ui/SuggestInput";
+import { primaryButton, softButton } from "@/components/ui/button-styles";
+import { toDayAndTime, toTrDate } from "@/lib/calendar-week";
+import { PatientGate, useCurrentPatient } from "@/lib/current-patient";
 import { lineTotals } from "@/lib/invoice-math";
+import { type BillableTreatmentDto, type InvoiceBuyerDto, savedLines, usePatientInvoices } from "@/lib/invoices-client";
 import { fromKurus, toKurus } from "@/lib/money";
-import { savedLines, usePatientInvoices, type BillableTreatmentDto } from "@/lib/invoices-client";
+import { PROVINCES, districtsOf } from "@/lib/provinces";
+import type { InvoiceItem, Patient } from "@/lib/types";
+import { useBillingSettings } from "@/lib/use-billing-settings";
+import { cn, formatCurrency } from "@/lib/utils";
+import LoadState from "@/components/ui/LoadState";
 
-const DRAFT_NUMBER = "Kayıtta atanır";
-const DEFAULT_ISSUER = "-- / 0000000000";
+const INVOICE_TYPES = ["Eski Tip / Basılı", "E-Fatura", "E-Arşiv Fatura"];
+
+interface LineRates {
+  included: boolean;
+  discountPercent: number;
+  withholdingPercent: number;
+}
 
 /** A treatment waiting to be invoiced, as a draft line with VAT-inclusive totals. */
-function draftLine(t: BillableTreatmentDto): InvoiceItem {
-  const totals = lineTotals({ grossKurus: toKurus(t.price), discountPercent: 0, withholdingPercent: 0, vatPercent: t.vatPercent });
+function draftLine(t: BillableTreatmentDto, { discountPercent, withholdingPercent }: LineRates): InvoiceItem {
+  const totals = lineTotals({ grossKurus: toKurus(t.price), discountPercent, withholdingPercent, vatPercent: t.vatPercent });
   return {
     id: t.id,
     date: toTrDate(t.createdAt),
@@ -43,9 +38,9 @@ function draftLine(t: BillableTreatmentDto): InvoiceItem {
     treatment: t.name,
     dentist: t.dentistName ?? "-",
     amount: t.price,
-    discountPercent: 0,
+    discountPercent,
     discount: fromKurus(totals.discountKurus),
-    withholdingPercent: 0,
+    withholdingPercent,
     withholding: fromKurus(totals.withholdingKurus),
     vatPercent: t.vatPercent,
     vat: fromKurus(totals.vatKurus),
@@ -54,595 +49,327 @@ function draftLine(t: BillableTreatmentDto): InvoiceItem {
   };
 }
 
+const buyerFromPatient = (p: Patient): Required<Omit<InvoiceBuyerDto, "invoiceType">> => ({
+  buyerName: `${p.firstName} ${p.lastName}`,
+  buyerAddress: p.address ?? "",
+  buyerCity: p.city ?? "",
+  buyerDistrict: p.district ?? "",
+  buyerCountry: p.country ?? "",
+  buyerTaxOffice: "",
+  buyerTaxNo: p.tcNo,
+  buyerEmail: p.email ?? "",
+});
+
+const field =
+  "h-10 w-full min-w-0 rounded-lg border border-neutral-border bg-neutral-white px-3 text-sm text-text-body outline-none transition-colors focus:border-green-800 focus:ring-1 focus:ring-green-800 disabled:bg-neutral-track disabled:text-text-secondary";
+const rateField =
+  "h-8 w-16 rounded-lg border border-neutral-border bg-neutral-white px-2 text-right text-xs tabular-nums text-text-body outline-none focus:border-green-800 disabled:opacity-50";
+const cell = "py-2.5 px-2 text-text-secondary";
+
 export default function PatientFaturaPage() {
   return (
     <PatientGate>
-      <PatientFaturaPageContent />
+      <PatientInvoice />
     </PatientGate>
   );
 }
 
-function PatientFaturaPageContent() {
-  const { showToast, openPrintDocument } = useModal();
-  const params = useParams();
-  const patientId = params?.id as string;
-
+function PatientInvoice() {
+  const { showToast, openPrintDocument, confirm } = useModal();
   const patient = useCurrentPatient();
+  const { invoices, billable, status, create, cancel } = usePatientInvoices(patient.id);
+  const { invoiceType: defaultType } = useBillingSettings();
+  // "?tedaviler=id,id": the treatments ticked on the Hesap tab; without it every one is on the draft.
+  const requested = useSearchParams().get("tedaviler")?.split(",");
 
-  const fullName = `${patient.firstName} ${patient.lastName}`;
+  // The draft, kept while an issued invoice is looked at.
+  const [date, setDate] = useState(() => toDayAndTime(new Date()).date);
+  const [pickedType, setType] = useState<string | null>(null);
+  const [draftBuyer, setDraftBuyer] = useState(() => buyerFromPatient(patient));
+  const [rates, setRates] = useState<Record<string, Partial<LineRates>>>({});
+  const [saving, setSaving] = useState(false);
 
-  // Form states
-  const [faturayiKesen, setFaturayiKesen] = useState(DEFAULT_ISSUER);
-  const [tarih, setTarih] = useState(() => toDayAndTime(new Date()).date);
-  const [saat, setSaat] = useState("14:30");
-  const [sayin, setSayin] = useState(fullName);
-  const [adres, setAdres] = useState(patient.address || "Kadıköy, İstanbul");
-  const [sehir, setSehir] = useState("İZMİR");
-  const [ilce, setIlce] = useState("KARŞIYAKA");
+  /** The issued invoice on the screen; empty for the draft. */
+  const [openId, setOpenId] = useState("");
+  const viewing = invoices.find((i) => i.id === openId);
 
-  const [faturaTuru, setFaturaTuru] = useState("Eski Tip / Basılı");
-  const [faturaNo, setFaturaNo] = useState(DRAFT_NUMBER);
-  const [vergiDairesi, setVergiDairesi] = useState("Karşıyaka VD");
-  const [vergiNo, setVergiNo] = useState(patient.tcNo || "23456789012");
-  const [ulke, setUlke] = useState("TÜRKİYE");
-  const [eposta, setEposta] = useState(patient.email || "hasta@email.com");
+  const ratesOf = (id: string): LineRates => ({
+    included: !requested || requested.includes(id),
+    discountPercent: 0,
+    withholdingPercent: 0,
+    ...rates[id],
+  });
+  const setRate = (id: string, patch: Partial<LineRates>) => setRates((r) => ({ ...r, [id]: { ...r[id], ...patch } }));
 
-  // Draft = every billable treatment except the ones taken out; -1 views the draft,
-  // 0..n-1 view saved invoices (newest first) with Önceki / Sonraki.
-  const { invoices, billable, create } = usePatientInvoices(patientId);
-  const [excluded, setExcluded] = useState<string[]>([]);
-  const [viewIndex, setViewIndex] = useState(-1);
-  const viewing = viewIndex >= 0 ? invoices[viewIndex] : undefined;
-  const items: InvoiceItem[] = viewing
-    ? savedLines(viewing)
-    : billable.filter((t) => !excluded.includes(t.id)).map(draftLine);
-  const [selectedItems, setSelectedItems] = useState<string[]>([]);
+  const rows = viewing ? savedLines(viewing) : billable.map((t) => draftLine(t, ratesOf(t.id)));
+  const items = viewing ? rows : rows.filter((r) => ratesOf(r.id).included);
+  const total = items.reduce((sum, i) => sum + i.total, 0);
 
-  const showInvoice = (index: number) => {
-    setViewIndex(index);
-    setSelectedItems([]);
-    const inv = invoices[index];
-    if (!inv) {
-      setFaturaNo(DRAFT_NUMBER);
-      return;
-    }
-    setFaturaNo(`${inv.number}${inv.status === "İptal" ? " (İptal)" : ""}`);
-    setTarih(inv.issuedAt);
-    setSayin(inv.buyerName);
-    setAdres(inv.buyerAddress ?? "");
-    setSehir(inv.buyerCity ?? "");
-    setIlce(inv.buyerDistrict ?? "");
-    setUlke(inv.buyerCountry ?? "");
-    setFaturaTuru(inv.invoiceType ?? faturaTuru);
-    setVergiDairesi(inv.buyerTaxOffice ?? "");
-    setVergiNo(inv.buyerTaxNo ?? "");
-    setEposta(inv.buyerEmail ?? "");
-  };
+  const buyer: InvoiceBuyerDto = viewing ?? draftBuyer;
+  const type = viewing ? (viewing.invoiceType ?? "") : (pickedType ?? defaultType);
+  const buyerField = (key: keyof typeof draftBuyer) => ({
+    disabled: Boolean(viewing),
+    value: buyer[key] ?? "",
+    onChange: (e: React.ChangeEvent<HTMLInputElement>) => setDraftBuyer((b) => ({ ...b, [key]: e.target.value })),
+    className: field,
+  });
 
-  const saveInvoice = async () => {
-    if (viewing) {
-      showToast("Kesilmiş fatura değiştirilemez.", "info");
-      return;
-    }
-    if (items.length === 0) {
-      showToast("Faturalanacak onaylı tedavi yok.", "info");
-      return;
-    }
+  const issue = async () => {
+    setSaving(true);
     try {
       const created = await create({
-        issuedAt: tarih,
-        invoiceType: faturaTuru,
-        buyerName: sayin,
-        buyerAddress: adres,
-        buyerCity: sehir,
-        buyerDistrict: ilce,
-        buyerCountry: ulke,
-        buyerTaxOffice: vergiDairesi,
-        buyerTaxNo: vergiNo,
-        buyerEmail: eposta,
-        items: items.map((i) => ({ patientTreatmentId: i.id })),
+        ...draftBuyer,
+        issuedAt: date,
+        invoiceType: type,
+        items: items.map((i) => ({
+          patientTreatmentId: i.id,
+          discountPercent: i.discountPercent,
+          withholdingPercent: i.withholdingPercent,
+        })),
       });
-      setExcluded([]);
-      setViewIndex(0);
-      setFaturaNo(created.number);
-      showToast(`✓ Fatura ${created.number} başarıyla kaydedildi.`, "success");
+      setRates({});
+      setOpenId(created.id);
+      showToast(`${created.number} numaralı fatura kesildi.`, "success");
     } catch (e) {
-      showToast((e as Error).message, "error");
+      showToast(`Fatura kesilemedi: ${(e as Error).message}`, "error");
+    } finally {
+      setSaving(false);
     }
   };
 
-  const toggleSelectItem = (id: string) => {
-    setSelectedItems((prev) =>
-      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
-    );
-  };
-
-  const toggleSelectAll = () => {
-    if (selectedItems.length === items.length && items.length > 0) {
-      setSelectedItems([]);
-    } else {
-      setSelectedItems(items.map((i) => i.id));
+  const cancelInvoice = async () => {
+    if (!viewing) return;
+    const ok = await confirm({
+      title: "Fatura İptal Edilsin mi?",
+      description: `${viewing.number} iptal olarak işaretlenir ve numarası yeniden kullanılmaz. İçindeki tedaviler yeniden faturalanabilir. Bu işlem geri alınamaz.`,
+      confirmLabel: "Faturayı İptal Et",
+    });
+    if (!ok) return;
+    try {
+      await cancel(viewing.id);
+      showToast(`${viewing.number} iptal edildi.`, "info");
+    } catch (e) {
+      showToast(`Fatura iptal edilemedi: ${(e as Error).message}`, "error");
     }
   };
 
-  // + brings back the first treatment taken out of the draft.
-  const addItem = () => {
-    if (viewing || excluded.length === 0) {
-      showToast("Eklenecek başka onaylı tedavi yok.", "info");
-      return;
-    }
-    setExcluded((prev) => prev.slice(1));
-  };
+  const print = () =>
+    openPrintDocument({
+      title: "Fatura / Döküm",
+      content: (
+        <InvoiceDocument
+          patient={patient}
+          number={viewing?.number}
+          cancelled={viewing?.status === "İptal"}
+          date={toTrDate(viewing?.issuedAt ?? date)}
+          buyer={{
+            name: buyer.buyerName,
+            taxNo: buyer.buyerTaxNo ?? "",
+            address: [buyer.buyerAddress, buyer.buyerDistrict, buyer.buyerCity].filter(Boolean).join(", "),
+          }}
+          items={items}
+          issuedBy={viewing?.createdByName}
+        />
+      ),
+    });
 
-  const removeItem = () => {
-    if (viewing) return;
-    const ids = selectedItems.length > 0 ? selectedItems : items.slice(-1).map((i) => i.id);
-    setExcluded((prev) => [...prev, ...ids]);
-    setSelectedItems([]);
-  };
-
-  const totalAmount = items.reduce((sum, item) => sum + item.total, 0);
+  if (!status.ready) return <LoadState {...status} title="Faturalar Yüklenemedi" />;
 
   return (
-    <div className="rounded-xl bg-neutral-surface p-6 shadow-xs border border-neutral-border space-y-8">
-      {/* Top Header Row: Title + Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-4 pb-5 border-b border-neutral-border">
-        <h2 className="text-xl sm:text-2xl font-serif font-bold text-text-primary tracking-tight">
-          Fatura
-        </h2>
+    <div className="space-y-8 rounded-xl border border-neutral-border bg-neutral-surface p-4 shadow-xs sm:p-6">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-neutral-border pb-5">
+        <div className="flex flex-wrap items-center gap-3">
+          <h2 className="font-serif text-2xl text-text-primary">Fatura</h2>
+          {invoices.length > 0 && (
+            <select value={openId} onChange={(e) => setOpenId(e.target.value)} aria-label="Fatura seç" className={cn(field, "w-auto")}>
+              <option value="">Yeni Fatura</option>
+              {invoices.map((i) => (
+                <option key={i.id} value={i.id}>
+                  {i.number} · {toTrDate(i.issuedAt)} · {formatCurrency(i.total)} TL
+                </option>
+              ))}
+            </select>
+          )}
+          {viewing?.status === "İptal" && <StatusBadge status="İptal" />}
+        </div>
 
-        {/* Top Toolbar: Row of Icon Buttons */}
-        <div className="flex flex-wrap items-center gap-1.5">
-          <button
-            type="button"
-            title="Geri Al"
-            onClick={() => {
-              setExcluded([]);
-              showInvoice(-1);
-              showToast("Fatura kalemleri sıfırlandı.", "info");
-            }}
-            className="rounded-lg border border-neutral-border bg-neutral-track p-2 text-text-body shadow-2xs hover:bg-highlight-price-border hover:text-text-primary transition-colors cursor-pointer"
-          >
-            <RotateCcw className="h-4 w-4" />
-          </button>
-          <button
-            type="button"
-            onClick={addItem}
-            title="Yeni Kalem Ekle"
-            className="rounded-lg bg-green-800 p-2 text-white shadow-2xs hover:bg-green-700 transition-colors cursor-pointer dark:hover:bg-green-500"
-          >
-            <Plus className="h-4 w-4" />
-          </button>
-          <button
-            type="button"
-            title="Faturayı Kaydet"
-            onClick={saveInvoice}
-            className="rounded-lg border border-neutral-border bg-neutral-track p-2 text-text-body shadow-2xs hover:bg-highlight-price-border hover:text-text-primary transition-colors cursor-pointer"
-          >
-            <Save className="h-4 w-4" />
-          </button>
-          <button
-            type="button"
-            title="Düzenle"
-            onClick={() => showToast("Fatura düzenleme modu açık.", "info")}
-            className="rounded-lg border border-neutral-border bg-neutral-track p-2 text-text-body shadow-2xs hover:bg-highlight-price-border hover:text-text-primary transition-colors cursor-pointer"
-          >
-            <Pencil className="h-4 w-4" />
-          </button>
-          <button
-            type="button"
-            title="Önceki"
-            onClick={() =>
-              viewIndex + 1 < invoices.length
-                ? showInvoice(viewIndex + 1)
-                : showToast("Daha eski fatura yok.", "info")
-            }
-            className="rounded-lg border border-neutral-border bg-neutral-track p-2 text-text-body shadow-2xs hover:bg-highlight-price-border hover:text-text-primary transition-colors cursor-pointer"
-          >
-            <ArrowLeft className="h-4 w-4" />
-          </button>
-          <button
-            type="button"
-            title="Sonraki"
-            onClick={() => (viewIndex >= 0 ? showInvoice(viewIndex - 1) : showToast("Taslaktasınız.", "info"))}
-            className="rounded-lg border border-neutral-border bg-neutral-track p-2 text-text-body shadow-2xs hover:bg-highlight-price-border hover:text-text-primary transition-colors cursor-pointer"
-          >
-            <ArrowRight className="h-4 w-4" />
-          </button>
-          <button
-            type="button"
-            title="Faturayı Yazdır / PDF"
-            onClick={() => {
-              openPrintDocument({
-                title: "Fatura / Döküm",
-                content: (
-                  <InvoiceDocument
-                    patient={patient}
-                    number={viewing?.number}
-                    cancelled={viewing?.status === "İptal"}
-                    date={toTrDate(tarih)}
-                    buyer={{ name: sayin, taxNo: vergiNo, address: [adres, ilce, sehir].filter(Boolean).join(", ") }}
-                    issuedBy={faturayiKesen === DEFAULT_ISSUER ? undefined : faturayiKesen}
-                    items={items}
-                  />
-                ),
-              });
-            }}
-            className="rounded-lg border border-neutral-border bg-neutral-track p-2 text-text-body shadow-2xs hover:bg-highlight-price-border hover:text-text-primary transition-colors cursor-pointer"
-          >
+        <div className="flex flex-wrap items-center gap-2">
+          <button type="button" onClick={print} disabled={items.length === 0} className={cn(softButton, "disabled:opacity-50")}>
             <Printer className="h-4 w-4" />
+            Yazdır
           </button>
-          {SHOW_SIMULATIONS && (
-          <button
-            type="button"
-            title="Fatura Ayarları"
-            onClick={() => showToast("GİB Entegratör ve E-Arşiv parametreleri aktif.", "info")}
-            className="rounded-lg bg-green-700 p-2 text-white shadow-2xs hover:bg-green-800 transition-colors cursor-pointer dark:hover:bg-green-500"
-          >
-            <Settings className="h-4 w-4" />
-          </button>
+          {viewing?.status === "Kesildi" && (
+            <button
+              type="button"
+              onClick={cancelInvoice}
+              className="inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-medium text-status-danger-text transition-colors hover:bg-status-danger-bg cursor-pointer"
+            >
+              <Ban className="h-4 w-4" />
+              Faturayı İptal Et
+            </button>
+          )}
+          {!viewing && (
+            <button
+              type="button"
+              onClick={issue}
+              disabled={saving || items.length === 0 || !draftBuyer.buyerName.trim()}
+              className={cn(primaryButton, "disabled:cursor-not-allowed disabled:opacity-50")}
+            >
+              <Receipt className="h-4 w-4" />
+              {saving ? "Kesiliyor..." : "Faturayı Kes"}
+            </button>
           )}
         </div>
       </div>
 
-      {/* Fatura Bilgileri (2-column form) */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-x-8 gap-y-4">
-        {/* LEFT COLUMN */}
-        <div className="space-y-4">
-          {/* Faturayı Kesen - VURGU: #2F5A3D */}
-          <div>
-            <div className="flex items-center gap-2 mb-1.5">
-              <label className="text-xs font-semibold text-green-500 dark:text-status-success-text">
-                Faturayı Kesen
-              </label>
-              <span className="rounded-md bg-green-500/10 px-2 py-0.5 text-[10px] font-bold text-green-500 dark:bg-neutral-soft dark:text-status-success-text">
-                Yetkili Hekim
-              </span>
-            </div>
-            <input
-              type="text"
-              value={faturayiKesen}
-              onChange={(e) => setFaturayiKesen(e.target.value)}
-              className="h-10 w-full rounded-lg border border-neutral-border bg-neutral-white px-3 text-sm text-text-body placeholder-text-secondary outline-none focus:border-green-500 focus:ring-1 focus:ring-green-500 transition-colors"
+      {viewing && (
+        <p className="text-xs text-text-secondary">
+          Faturayı Kesen: <span className="font-semibold text-text-primary">{viewing.createdByName ?? "Bilinmiyor"}</span>,{" "}
+          {toTrDate(viewing.createdAt)} {toDayAndTime(new Date(viewing.createdAt)).time}
+        </p>
+      )}
+
+      <div className="grid grid-cols-1 gap-x-8 gap-y-4 lg:grid-cols-2">
+        <Labelled label="Tarih">
+          <input type="date" disabled={Boolean(viewing)} value={viewing?.issuedAt ?? date} onChange={(e) => setDate(e.target.value)} className={field} />
+        </Labelled>
+        <Labelled label="Fatura Türü">
+          <select disabled={Boolean(viewing)} value={type} onChange={(e) => setType(e.target.value)} className={field}>
+            {[...new Set([...INVOICE_TYPES, type])].map((t) => (
+              <option key={t} value={t}>
+                {t}
+              </option>
+            ))}
+          </select>
+        </Labelled>
+        <Labelled label="Alıcı">
+          <input type="text" {...buyerField("buyerName")} />
+        </Labelled>
+        <Labelled label="E-posta">
+          <input type="email" {...buyerField("buyerEmail")} />
+        </Labelled>
+        <Labelled label="Vergi Dairesi">
+          <input type="text" {...buyerField("buyerTaxOffice")} />
+        </Labelled>
+        <Labelled label="Vergi / T.C. Kimlik No">
+          <input type="text" inputMode="numeric" {...buyerField("buyerTaxNo")} />
+        </Labelled>
+        <Labelled label="Adres" className="lg:col-span-2">
+          <input type="text" {...buyerField("buyerAddress")} />
+        </Labelled>
+        <Labelled label="Şehir">
+          <SuggestInput
+            {...buyerField("buyerCity")}
+            suggestions={PROVINCES}
+            onChange={(buyerCity) => setDraftBuyer((b) => ({ ...b, buyerCity }))}
+          />
+        </Labelled>
+        <div className="grid grid-cols-2 gap-4">
+          <Labelled label="İlçe">
+            <SuggestInput
+              {...buyerField("buyerDistrict")}
+              suggestions={districtsOf(buyer.buyerCity ?? "")}
+              onChange={(buyerDistrict) => setDraftBuyer((b) => ({ ...b, buyerDistrict }))}
             />
-          </div>
-
-          {/* Tarih & Saat side by side */}
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs font-medium text-text-secondary mb-1.5">
-                Tarih
-              </label>
-              <input
-                type="date"
-                value={tarih}
-                onChange={(e) => setTarih(e.target.value)}
-                className="h-10 w-full rounded-lg border border-neutral-border bg-neutral-white px-3 text-sm text-text-body outline-none focus:border-green-800 focus:ring-1 focus:ring-green-800 transition-colors"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-text-secondary mb-1.5">
-                Saat
-              </label>
-              <input
-                type="time"
-                value={saat}
-                onChange={(e) => setSaat(e.target.value)}
-                className="h-10 w-full rounded-lg border border-neutral-border bg-neutral-white px-3 text-sm text-text-body outline-none focus:border-green-800 focus:ring-1 focus:ring-green-800 transition-colors"
-              />
-            </div>
-          </div>
-
-          {/* Alıcı Subheader */}
-          <div className="pt-2">
-            <span className="text-xs font-bold uppercase tracking-wider text-text-primary">
-              Alıcı
-            </span>
-          </div>
-
-          {/* Sayın */}
-          <div>
-            <label className="block text-xs font-medium text-text-secondary mb-1.5">
-              Sayın
-            </label>
-            <input
-              type="text"
-              value={sayin}
-              onChange={(e) => setSayin(e.target.value)}
-              placeholder="Sayın"
-              className="h-10 w-full rounded-lg border border-neutral-border bg-neutral-white px-3 text-sm text-text-body placeholder-text-secondary outline-none focus:border-green-800 focus:ring-1 focus:ring-green-800 transition-colors"
-            />
-          </div>
-
-          {/* Adres */}
-          <div>
-            <label className="block text-xs font-medium text-text-secondary mb-1.5">
-              Adres
-            </label>
-            <input
-              type="text"
-              value={adres}
-              onChange={(e) => setAdres(e.target.value)}
-              placeholder="Adres"
-              className="h-10 w-full rounded-lg border border-neutral-border bg-neutral-white px-3 text-sm text-text-body placeholder-text-secondary outline-none focus:border-green-800 focus:ring-1 focus:ring-green-800 transition-colors"
-            />
-          </div>
-
-          {/* Şehir & İlçe side by side */}
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs font-medium text-text-secondary mb-1.5">
-                Şehir
-              </label>
-              <div className="relative">
-                <select
-                  value={sehir}
-                  onChange={(e) => setSehir(e.target.value)}
-                  className="h-10 w-full appearance-none rounded-lg border border-neutral-border bg-neutral-white px-3 pr-8 text-sm text-text-body outline-none focus:border-green-800 focus:ring-1 focus:ring-green-800 transition-colors"
-                >
-                  <option value="İZMİR">İZMİR</option>
-                  <option value="İSTANBUL">İSTANBUL</option>
-                  <option value="ANKARA">ANKARA</option>
-                  <option value="BURSA">BURSA</option>
-                  <option value="ANTALYA">ANTALYA</option>
-                </select>
-                <ChevronDown className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-text-secondary" />
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-xs font-medium text-text-secondary mb-1.5">
-                İlçe
-              </label>
-              <div className="relative">
-                <select
-                  value={ilce}
-                  onChange={(e) => setIlce(e.target.value)}
-                  className="h-10 w-full appearance-none rounded-lg border border-neutral-border bg-neutral-white px-3 pr-8 text-sm text-text-body outline-none focus:border-green-800 focus:ring-1 focus:ring-green-800 transition-colors"
-                >
-                  <option value="KARŞIYAKA">KARŞIYAKA</option>
-                  <option value="KONAK">KONAK</option>
-                  <option value="BORNOVA">BORNOVA</option>
-                  <option value="KADIKÖY">KADIKÖY</option>
-                  <option value="BEŞİKTAŞ">BEŞİKTAŞ</option>
-                </select>
-                <ChevronDown className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-text-secondary" />
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* RIGHT COLUMN */}
-        <div className="space-y-4">
-          {/* Fatura Türü */}
-          <div>
-            <label className="block text-xs font-medium text-text-secondary mb-1.5">
-              Fatura Türü
-            </label>
-            <div className="relative">
-              <select
-                value={faturaTuru}
-                onChange={(e) => setFaturaTuru(e.target.value)}
-                className="h-10 w-full appearance-none rounded-lg border border-neutral-border bg-neutral-white px-3 pr-8 text-sm text-text-body outline-none focus:border-green-800 focus:ring-1 focus:ring-green-800 transition-colors"
-              >
-                <option value="Eski Tip / Basılı">Eski Tip / Basılı</option>
-                <option value="E-Fatura">E-Fatura</option>
-                <option value="E-Arşiv Fatura">E-Arşiv Fatura</option>
-              </select>
-              <ChevronDown className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-text-secondary" />
-            </div>
-          </div>
-
-          {/* Fatura No */}
-          <div>
-            <label className="block text-xs font-medium text-text-secondary mb-1.5">
-              Fatura No
-            </label>
-            <input
-              type="text"
-              value={faturaNo}
-              onChange={(e) => setFaturaNo(e.target.value)}
-              placeholder="Fatura No"
-              className="h-10 w-full rounded-lg border border-neutral-border bg-neutral-white px-3 text-sm text-text-body placeholder-text-secondary outline-none focus:border-green-800 focus:ring-1 focus:ring-green-800 transition-colors"
-            />
-          </div>
-
-          {/* Vergi Dairesi & Vergi/TC No side by side */}
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs font-medium text-text-secondary mb-1.5">
-                Vergi Dairesi
-              </label>
-              <input
-                type="text"
-                value={vergiDairesi}
-                onChange={(e) => setVergiDairesi(e.target.value)}
-                placeholder="Vergi Dairesi"
-                className="h-10 w-full rounded-lg border border-neutral-border bg-neutral-white px-3 text-sm text-text-body placeholder-text-secondary outline-none focus:border-green-800 focus:ring-1 focus:ring-green-800 transition-colors"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-medium text-text-secondary mb-1.5">
-                Vergi/TC No
-              </label>
-              <input
-                type="text"
-                value={vergiNo}
-                onChange={(e) => setVergiNo(e.target.value)}
-                placeholder="Vergi Numarası"
-                className="h-10 w-full rounded-lg border border-neutral-border bg-neutral-white px-3 tabular-nums text-sm text-text-body placeholder-text-secondary outline-none focus:border-green-800 focus:ring-1 focus:ring-green-800 transition-colors"
-              />
-            </div>
-          </div>
-
-          {/* Ülke & Empty space */}
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs font-medium text-text-secondary mb-1.5">
-                Ülke
-              </label>
-              <div className="relative">
-                <select
-                  value={ulke}
-                  onChange={(e) => setUlke(e.target.value)}
-                  className="h-10 w-full appearance-none rounded-lg border border-neutral-border bg-neutral-white px-3 pr-8 text-sm text-text-body outline-none focus:border-green-800 focus:ring-1 focus:ring-green-800 transition-colors"
-                >
-                  <option value="TÜRKİYE">TÜRKİYE</option>
-                  <option value="DİĞER">DİĞER</option>
-                </select>
-                <ChevronDown className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-text-secondary" />
-              </div>
-            </div>
-            <div />
-          </div>
-
-          {/* E-posta with mail icon */}
-          <div>
-            <label className="block text-xs font-medium text-text-secondary mb-1.5">
-              E-posta
-            </label>
-            <div className="relative">
-              <input
-                type="email"
-                value={eposta}
-                onChange={(e) => setEposta(e.target.value)}
-                placeholder="E-posta"
-                className="h-10 w-full rounded-lg border border-neutral-border bg-neutral-white pl-10 pr-3 text-sm text-text-body placeholder-text-secondary outline-none focus:border-green-800 focus:ring-1 focus:ring-green-800 transition-colors"
-              />
-              <button
-                type="button"
-                className="absolute left-3 top-1/2 -translate-y-1/2 text-text-secondary hover:text-text-primary transition-colors"
-              >
-                <Mail className="h-4 w-4" />
-              </button>
-            </div>
-          </div>
+          </Labelled>
+          <Labelled label="Ülke">
+            <input type="text" {...buyerField("buyerCountry")} />
+          </Labelled>
         </div>
       </div>
 
-      {/* Fatura Kalemleri Section */}
-      <div className="pt-6 border-t border-neutral-border">
-        <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-          <h3 className="text-base font-serif font-bold text-text-primary tracking-tight">
-            Fatura Kalemleri
-          </h3>
-
-          {/* Kalemler Toolbar */}
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={addItem}
-              title="Kalem Ekle"
-              className="rounded-lg bg-green-800 p-2 text-white shadow-2xs hover:bg-green-700 transition-colors cursor-pointer dark:hover:bg-green-500"
-            >
-              <Plus className="h-4 w-4" />
-            </button>
-            <button
-              type="button"
-              title="Düzenle"
-              className="rounded-lg border border-neutral-border bg-neutral-track p-2 text-text-body shadow-2xs hover:bg-highlight-price-border hover:text-text-primary transition-colors cursor-pointer"
-            >
-              <Pencil className="h-4 w-4" />
-            </button>
-            <button
-              type="button"
-              onClick={removeItem}
-              title="Kaldır"
-              className="rounded-lg border border-neutral-border bg-neutral-track p-2 text-text-body shadow-2xs hover:bg-highlight-price-border hover:text-text-primary transition-colors cursor-pointer"
-            >
-              <Minus className="h-4 w-4" />
-            </button>
-          </div>
-        </div>
-
-        {/* Table: Checkbox | Tarih | Diş | Tedavi | Dişhekimi | Tutar | İskonto(%) | İskonto | Stopaj(%) | Stopaj | KDV(%) | KDV | Toplam | P.Br. */}
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead>
-              <tr className="border-b border-neutral-border text-text-secondary bg-neutral-track/60 dark:bg-neutral-track">
-                <th className="py-3 px-2 w-8">
-                  <input
-                    type="checkbox"
-                    checked={
-                      items.length > 0 && selectedItems.length === items.length
-                    }
-                    onChange={toggleSelectAll}
-                    className="h-3.5 w-3.5 rounded border-neutral-border accent-green-800 text-green-800 dark:text-status-success-text"
-                  />
-                </th>
-                <th className="py-3 px-2 font-semibold">Tarih</th>
-                <th className="py-3 px-2 font-semibold">Diş</th>
-                <th className="py-3 px-2 font-semibold">Tedavi</th>
-                <th className="py-3 px-2 font-semibold">Dişhekimi</th>
-                <th className="py-3 px-2 font-semibold">Tutar</th>
-                <th className="py-3 px-2 font-semibold">İskonto(%)</th>
-                <th className="py-3 px-2 font-semibold">İskonto</th>
-                <th className="py-3 px-2 font-semibold">Stopaj(%)</th>
-                <th className="py-3 px-2 font-semibold">Stopaj</th>
-                <th className="py-3 px-2 font-semibold">KDV(%)</th>
-                <th className="py-3 px-2 font-semibold">KDV</th>
-                <th className="py-3 px-2 font-semibold">Toplam</th>
-                <th className="py-3 px-2 font-semibold">P.Br.</th>
-              </tr>
-            </thead>
-            <tbody>
-              {items.length > 0 ? (
-                items.map((item) => (
-                  <tr
-                    key={item.id}
-                    className="border-b border-neutral-border hover:bg-highlight-price-bg/40 transition-colors text-text-body dark:hover:bg-highlight-price-bg/60"
-                  >
-                    <td className="py-2.5 px-2">
+      <div className="border-t border-neutral-border pt-6">
+        <h3 className="font-serif text-base text-text-primary">Fatura Kalemleri</h3>
+        {!viewing && rows.length > 0 && (
+          <p className="mt-1 text-xs text-text-secondary">Faturaya girmeyecek tedavinin işaretini kaldırın. İskonto ve stopaj yüzdelerini satırdan yazabilirsiniz.</p>
+        )}
+        {rows.length === 0 ? (
+          <EmptyState
+            icon={Receipt}
+            message="Faturalanacak Tedavi Yok"
+            subMessage="Onaylanan ve henüz faturası kesilmeyen tedaviler burada listelenir."
+          />
+        ) : (
+          <div className="mt-4 overflow-x-auto">
+            <table className="w-full min-w-[900px] text-left text-xs">
+              <thead>
+                <tr className="border-b border-neutral-border bg-neutral-track/60 text-text-secondary dark:bg-neutral-track">
+                  {!viewing && <th className="w-8 px-2 py-3" />}
+                  {["Tarih", "Diş", "Tedavi", "Dişhekimi", "Tutar", "İskonto (%)", "İskonto", "Stopaj (%)", "Stopaj", "KDV (%)", "KDV", "Toplam (TL)"].map((h) => (
+                    <th key={h} className="px-2 py-3 font-semibold">
+                      {h}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((item) => {
+                  const included = Boolean(viewing) || ratesOf(item.id).included;
+                  const rate = (key: "discountPercent" | "withholdingPercent", label: string) =>
+                    viewing ? (
+                      `%${item[key]}`
+                    ) : (
                       <input
-                        type="checkbox"
-                        checked={selectedItems.includes(item.id)}
-                        onChange={() => toggleSelectItem(item.id)}
-                        className="h-3.5 w-3.5 rounded border-neutral-border accent-green-800 text-green-800 dark:text-status-success-text"
+                        type="number"
+                        min={0}
+                        max={100}
+                        step={1}
+                        disabled={!included}
+                        aria-label={`${item.treatment} ${label}`}
+                        value={item[key] || ""}
+                        placeholder="0"
+                        onChange={(e) => setRate(item.id, { [key]: Math.min(100, Math.max(0, Math.trunc(Number(e.target.value)) || 0)) })}
+                        className={rateField}
                       />
-                    </td>
-                    <td className="py-2.5 px-2 text-text-secondary">{item.date}</td>
-                    <td className="py-2.5 px-2 font-medium text-text-primary">{item.toothNo}</td>
-                    <td className="py-2.5 px-2 text-text-body">{item.treatment}</td>
-                    <td className="py-2.5 px-2 text-text-secondary">{item.dentist}</td>
-                    <td className="py-2.5 px-2 text-text-body">{formatCurrency(item.amount)}</td>
-                    <td className="py-2.5 px-2 text-text-secondary">%{item.discountPercent}</td>
-                    <td className="py-2.5 px-2 text-text-secondary">{formatCurrency(item.discount)}</td>
-                    <td className="py-2.5 px-2 text-text-secondary">%{item.withholdingPercent}</td>
-                    <td className="py-2.5 px-2 text-text-secondary">{formatCurrency(item.withholding)}</td>
-                    <td className="py-2.5 px-2 text-text-secondary">%{item.vatPercent}</td>
-                    <td className="py-2.5 px-2 text-text-secondary">{formatCurrency(item.vat)}</td>
-                    <td className="py-2.5 px-2 font-bold text-text-primary">
-                      {formatCurrency(item.total)}
-                    </td>
-                    <td className="py-2.5 px-2 text-text-secondary">{item.currency}</td>
-                  </tr>
-                ))
-              ) : null}
-            </tbody>
-          </table>
-        </div>
-
-        {/* Empty State */}
-        {items.length === 0 && (
-          <div className="p-4">
-            <EmptyState
-              icon={Receipt}
-              message="Henüz Fatura Kalemi Yok"
-            />
+                    );
+                  return (
+                    <tr key={item.id} className={cn("border-b border-neutral-border text-text-body", !included && "opacity-50")}>
+                      {!viewing && (
+                        <td className="px-2 py-2.5">
+                          <input
+                            type="checkbox"
+                            aria-label={`${item.treatment} faturaya girsin`}
+                            checked={included}
+                            onChange={(e) => setRate(item.id, { included: e.target.checked })}
+                            className="h-4 w-4 accent-green-800 cursor-pointer"
+                          />
+                        </td>
+                      )}
+                      <td className={cell}>{item.date}</td>
+                      <td className="px-2 py-2.5 font-medium text-text-primary">{item.toothNo || "-"}</td>
+                      <td className="px-2 py-2.5">{item.treatment}</td>
+                      <td className={cell}>{item.dentist}</td>
+                      <td className="px-2 py-2.5">{formatCurrency(item.amount)}</td>
+                      <td className={cell}>{rate("discountPercent", "iskonto yüzdesi")}</td>
+                      <td className={cell}>{formatCurrency(item.discount)}</td>
+                      <td className={cell}>{rate("withholdingPercent", "stopaj yüzdesi")}</td>
+                      <td className={cell}>{formatCurrency(item.withholding)}</td>
+                      <td className={cell}>%{item.vatPercent}</td>
+                      <td className={cell}>{formatCurrency(item.vat)}</td>
+                      <td className="px-2 py-2.5 font-bold text-text-primary">{formatCurrency(item.total)}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
           </div>
         )}
       </div>
 
-      {/* Bottom Summary Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-4 pt-6 border-t border-neutral-border">
-        <div className="text-sm font-semibold text-text-secondary">
-          Toplam: <span className="text-text-primary font-bold">{formatCurrency(totalAmount)}</span>
-        </div>
-        <div className="rounded-xl bg-highlight-price-bg border border-highlight-price-border px-6 py-2.5 text-base font-serif font-bold text-text-primary shadow-2xs">
-          Genel Toplam: {formatCurrency(totalAmount)}
-        </div>
+      <div className="flex justify-end border-t border-neutral-border pt-6">
+        <p className="rounded-xl border border-highlight-price-border bg-highlight-price-bg px-6 py-2.5 font-serif text-base font-bold text-text-primary shadow-2xs">
+          Genel Toplam: {formatCurrency(total)} TL
+        </p>
       </div>
     </div>
+  );
+}
+
+function Labelled({ label, className, children }: { label: string; className?: string; children: React.ReactNode }) {
+  return (
+    <label className={cn("block", className)}>
+      <span className="mb-1.5 block text-xs font-medium text-text-secondary">{label}</span>
+      {children}
+    </label>
   );
 }

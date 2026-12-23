@@ -1,669 +1,231 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
+import { useState } from "react";
+import { AlertTriangle, BookOpen, Check, Clock, Pencil, Plus, Printer, RotateCcw, Trash2, type LucideIcon } from "lucide-react";
+import { BookletDocument } from "@/components/documents/GenericDocument";
+import { ProtocolFormModal } from "@/components/education/ProtocolFormModal";
 import BannerHeader from "@/components/layout/BannerHeader";
-import { ASSISTANT_PROTOCOLS, protocolPrintData, type AssistantProtocol, type ChecklistTask } from "@/lib/assistant-protocols";
 import { useModal } from "@/components/modals/ModalContext";
+import EmptyState from "@/components/ui/EmptyState";
+import FilterSelect from "@/components/ui/FilterSelect";
+import SearchInput from "@/components/ui/SearchInput";
+import { primaryButton, softButton } from "@/components/ui/button-styles";
 import {
-  Sparkles,
-  CheckSquare,
-  Square,
-  RotateCcw,
-  Plus,
-  Printer,
-  ShieldCheck,
-  Stethoscope,
-  Flame,
-  AlertTriangle,
-  Search,
-  BookOpen,
-  Filter,
-  Users,
-  Award,
-  ChevronRight,
-  ClipboardList,
-  Clock,
-  CheckCircle2,
-  X,
-  FileCheck,
-} from "lucide-react";
+  ASSISTANT_PROTOCOLS,
+  PROTOCOL_CATEGORIES,
+  PROTOCOL_ROLES,
+  protocolPrintData,
+  type AssistantProtocol,
+} from "@/lib/assistant-protocols";
+import { useClinicContent } from "@/lib/clinic-content";
+import { useDailyTicks } from "@/lib/use-daily-ticks";
+import { cn } from "@/lib/utils";
+
+const fold = (text: string) => text.toLocaleLowerCase("tr-TR");
 
 export default function DrDentesPage() {
-  const { showToast, openPrintPreview } = useModal();
-  const [protocols, setProtocols] = useState<AssistantProtocol[]>([...ASSISTANT_PROTOCOLS]);
-  const [selectedRole, setSelectedRole] = useState<string>("Tümü");
-  const [selectedCategory, setSelectedCategory] = useState<string>("Tümü");
-  const [searchQuery, setSearchQuery] = useState("");
+  const { showToast, confirm, openPrintPreview, openPrintDocument } = useModal();
+  const { items: protocols, canEdit, isOwn, saveItem, removeItem } = useClinicContent("protocols", ASSISTANT_PROTOCOLS);
+  const { isTicked, toggle, clear } = useDailyTicks();
+  const [search, setSearch] = useState("");
+  const [category, setCategory] = useState("");
+  const [role, setRole] = useState("");
+  /** "new", or the protocol being edited. */
+  const [form, setForm] = useState<AssistantProtocol | "new" | null>(null);
 
-  // Detail Modal
-  const [selectedProtocolForDetail, setSelectedProtocolForDetail] = useState<AssistantProtocol | null>(null);
+  const query = fold(search.trim());
+  const shown = protocols.filter(
+    (p) =>
+      (!category || p.category === category) &&
+      (!role || p.role === role || p.role === "Tüm Ekip") &&
+      fold([p.title, p.description, ...p.checklist.map((t) => t.text), ...p.sterileInstruments].join(" ")).includes(query),
+  );
 
-  // New Protocol Modal
-  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
-  const [newTitle, setNewTitle] = useState("");
-  const [newCategory, setNewCategory] = useState<AssistantProtocol["category"]>("Sterilizasyon");
-  const [newRole, setNewRole] = useState<AssistantProtocol["role"]>("Klinik Asistanı");
-  const [newEstimatedTime, setNewEstimatedTime] = useState("15 dk");
-  const [newDesc, setNewDesc] = useState("");
-  const [newTasks, setNewTasks] = useState("");
-
-  // Toggle checklist item
-  const handleToggleTask = (protocolId: string, taskId: string) => {
-    setProtocols((prev) =>
-      prev.map((proto) => {
-        if (proto.id !== protocolId) return proto;
-        const updatedChecklist = proto.checklist.map((task) =>
-          task.id === taskId ? { ...task, completed: !task.completed } : task
-        );
-        return { ...proto, checklist: updatedChecklist };
-      })
-    );
-  };
-
-  // Reset checklist for a protocol
-  const handleResetChecklist = (protocolId: string) => {
-    setProtocols((prev) =>
-      prev.map((proto) => {
-        if (proto.id !== protocolId) return proto;
-        const updatedChecklist = proto.checklist.map((task) => ({ ...task, completed: false }));
-        return { ...proto, checklist: updatedChecklist };
-      })
-    );
-    showToast("Kontrol listesi sıfırlandı; yeni döngüye hazır.", "info");
-  };
-
-  // Complete all tasks for a protocol
-  const handleCompleteAllTasks = (protocolId: string) => {
-    setProtocols((prev) =>
-      prev.map((proto) => {
-        if (proto.id !== protocolId) return proto;
-        const updatedChecklist = proto.checklist.map((task) => ({ ...task, completed: true }));
-        return { ...proto, checklist: updatedChecklist };
-      })
-    );
-    showToast("Tüm görevler tamamlandı olarak işaretlendi!", "success");
-  };
-
-  // Print Protocol SOP
-  const handlePrintProtocol = (proto: AssistantProtocol) => openPrintPreview(protocolPrintData(proto));
-
-  // Filtering
-  const filteredProtocols = useMemo(() => {
-    return protocols.filter((proto) => {
-      const matchSearch =
-        proto.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        proto.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        proto.checklist.some((c) => c.text.toLowerCase().includes(searchQuery.toLowerCase()));
-
-      const matchRole =
-        selectedRole === "Tümü" || proto.role === selectedRole || proto.role === "Tüm Ekip";
-
-      const matchCategory =
-        selectedCategory === "Tümü" || proto.category === selectedCategory;
-
-      return matchSearch && matchRole && matchCategory;
+  const remove = async (protocol: AssistantProtocol) => {
+    const ok = await confirm({
+      title: "Protokol Silinsin mi?",
+      description: `"${protocol.title}" klinikteki herkes için silinir.`,
+      confirmLabel: "Protokolü Sil",
     });
-  }, [protocols, searchQuery, selectedRole, selectedCategory]);
-
-  // Overall completion metrics
-  const totalTasks = useMemo(() => {
-    let total = 0;
-    let completed = 0;
-    protocols.forEach((p) => {
-      p.checklist.forEach((c) => {
-        total++;
-        if (c.completed) completed++;
-      });
-    });
-    const percentage = total > 0 ? Math.round((completed / total) * 100) : 0;
-    return { total, completed, percentage };
-  }, [protocols]);
-
-  const handleCreateProtocol = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newTitle.trim() || !newDesc.trim()) {
-      showToast("Lütfen başlık ve açıklama alanlarını doldurunuz.", "error");
-      return;
+    if (!ok) return;
+    try {
+      await removeItem(protocol.id);
+      showToast("Protokol silindi.", "success");
+    } catch (err) {
+      showToast((err as Error).message, "error");
     }
-
-    const taskLines = newTasks
-      .split("\n")
-      .map((t) => t.trim())
-      .filter((t) => t.length > 0);
-
-    const generatedTasks: ChecklistTask[] =
-      taskLines.length > 0
-        ? taskLines.map((line, idx) => ({
-            id: `task-${Date.now()}-${idx}`,
-            text: line,
-            completed: false,
-            role: newRole === "Tüm Ekip" ? "Klinik Asistanı" : newRole,
-          }))
-        : [
-            { id: `task-1`, text: "Standart hazırlık adımlarını tamamlayın.", completed: false, role: "Klinik Asistanı" },
-            { id: `task-2`, text: "Hekime hazır olduğunu bildiriniz.", completed: false, role: "Klinik Asistanı" },
-          ];
-
-    const nextProtocol: AssistantProtocol = {
-      id: `prot-${Date.now()}`,
-      title: newTitle.trim(),
-      category: newCategory,
-      role: newRole,
-      estimatedTime: newEstimatedTime || "15 dk",
-      priority: "Yüksek",
-      description: newDesc.trim(),
-      checklist: generatedTasks,
-      sterileInstruments: ["Standart Muayene Seti", "Bariyer Koruyucu"],
-      safetyWarnings: ["Tüm adımları eksiksiz sırasıyla uygulayınız."],
-    };
-
-    setProtocols([nextProtocol, ...protocols]);
-    setIsCreateModalOpen(false);
-    showToast(`"${nextProtocol.title}" protokolü sisteme eklendi.`, "success");
-
-    setNewTitle("");
-    setNewDesc("");
-    setNewTasks("");
   };
 
   return (
-    <div className="min-h-screen bg-neutral-bg p-6 lg:p-8 transition-colors">
-      <div className="mx-auto max-w-7xl">
-        {/* BannerHeader */}
-        <BannerHeader
-          title="Dr.DENTES Eğitimi & Klinik Asistanı"
-          description="Klinik personeli, hekimler ve dental asistanlar için standart operasyon protokolleri (SOP), sterilizasyon standartları ve canlı kontrol listeleri."
-          breadcrumbs={[
-            { label: "Ana Sayfa", href: "/" },
-            { label: "Dr.DENTES Eğitimi & Asistan" },
-          ]}
-          actions={
-            <div className="flex flex-wrap items-center gap-3">
-              <button
-                onClick={() => {
-                  showToast("Klinik SOP Kitapçığı PDF formatında hazırlandı.", "info");
-                }}
-                className="flex items-center gap-2 rounded-xl bg-neutral-soft hover:bg-neutral-border px-4 py-2.5 text-sm font-medium text-text-primary transition-colors"
-              >
-                <Printer className="h-4 w-4 text-text-secondary" />
-                SOP El Kitabı Yazdır
-              </button>
-              <button
-                onClick={() => setIsCreateModalOpen(true)}
-                className="flex items-center gap-2 rounded-xl bg-green-800 hover:bg-green-700 px-5 py-2.5 text-sm font-medium text-white shadow-xs transition-colors"
-              >
-                <Plus className="h-4 w-4" />
-                Yeni Protokol / Kontrol Listesi
-              </button>
-            </div>
-          }
-        />
-
-        {/* Global Progress & Quick Stats Card */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
-          <div className="rounded-2xl border border-neutral-border bg-neutral-surface p-5 shadow-xs">
-            <div className="flex items-center justify-between">
-              <span className="text-sm font-medium text-text-secondary">Günlük Klinik Hazırlık Durumu</span>
-              <span className="text-xs font-bold text-status-success-text bg-status-success-bg px-2 py-0.5 rounded-md">
-                %{totalTasks.percentage} Hazır
-              </span>
-            </div>
-            <div className="mt-3 flex items-baseline gap-2">
-              <span className="text-3xl font-serif font-bold text-text-primary">
-                {totalTasks.completed} / {totalTasks.total}
-              </span>
-              <span className="text-xs text-text-secondary">adım tamamlandı</span>
-            </div>
-            {/* Progress bar */}
-            <div className="mt-3 h-2 w-full rounded-full bg-neutral-soft overflow-hidden">
-              <div
-                className="h-full bg-green-800 dark:bg-status-success-text transition-all duration-300 rounded-full"
-                style={{ width: `${totalTasks.percentage}%` }}
-              />
-            </div>
-          </div>
-
-          <div className="rounded-2xl border border-neutral-border bg-neutral-surface p-5 shadow-xs">
-            <div className="flex items-center justify-between">
-              <span className="text-sm font-medium text-text-secondary">Kritik Sterilizasyon Güvencesi</span>
-              <div className="rounded-xl bg-status-success-bg p-2">
-                <ShieldCheck className="h-5 w-5 text-status-success-text" />
-              </div>
-            </div>
-            <div className="mt-3 flex items-baseline gap-2">
-              <span className="text-3xl font-serif font-bold text-status-success-text">134°C B-Sınıfı</span>
-            </div>
-            <p className="mt-1 text-xs text-text-secondary">Bowie-Dick & Helix testleri tam onaylı</p>
-          </div>
-
-          <div className="rounded-2xl border border-neutral-border bg-neutral-surface p-5 shadow-xs">
-            <div className="flex items-center justify-between">
-              <span className="text-sm font-medium text-text-secondary">Dr.DENTES Asistan Rozeti</span>
-              <div className="rounded-xl bg-status-warning-bg p-2">
-                <Award className="h-5 w-5 text-status-warning-text" />
-              </div>
-            </div>
-            <div className="mt-3 flex items-baseline gap-2">
-              <span className="text-3xl font-serif font-bold text-status-warning-text">Seviye 3</span>
-              <span className="text-xs text-status-warning-text font-medium">Kıdemli Klinik Yetkinliği</span>
-            </div>
-            <p className="mt-1 text-xs text-text-secondary">Son periyodik eğitim: 18 Kasım 2026</p>
-          </div>
-        </div>
-
-        {/* Filter and Role Bar */}
-        <div className="rounded-2xl border border-neutral-border bg-neutral-surface p-5 mb-8 shadow-xs">
-          <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-4">
-            {/* Search */}
-            <div className="relative flex-1">
-              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-text-placeholder" />
-              <input
-                type="text"
-                placeholder="Protokol, kontrol adımı veya sterilizasyon aleti ara..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full rounded-xl border border-neutral-border bg-neutral-white pl-10 pr-4 py-2.5 text-sm text-text-primary placeholder-text-placeholder focus:outline-hidden focus:ring-2 focus:ring-green-800"
-              />
-              {searchQuery && (
-                <button
-                  onClick={() => setSearchQuery("")}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-text-icon-muted hover:text-status-neutral-text"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              )}
-            </div>
-
-            {/* Role Filter */}
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-xs font-semibold text-text-secondary mr-1">Rol:</span>
-              {["Tümü", "Klinik Asistanı", "Sterilizasyon Sorumlusu", "Tedavi Hekimi"].map((role) => (
-                <button
-                  key={role}
-                  onClick={() => setSelectedRole(role)}
-                  className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition-colors ${
-                    selectedRole === role
-                      ? "bg-green-800 text-white"
-                      : "bg-neutral-soft hover:bg-neutral-border text-text-primary"
-                  }`}
-                >
-                  {role}
-                </button>
-              ))}
-            </div>
-
-            {/* Category Filter */}
-            <select
-              value={selectedCategory}
-              onChange={(e) => setSelectedCategory(e.target.value)}
-              className="rounded-xl border border-neutral-border bg-neutral-white px-3.5 py-2 text-xs font-semibold text-text-primary focus:outline-hidden focus:ring-2 focus:ring-green-800"
+    <div className="space-y-6">
+      <BannerHeader
+        title="Dr.DENTES Eğitimi"
+        description="Klinik ekibi için çalışma protokolleri ve günlük kontrol listeleri."
+        breadcrumbs={[{ label: "Ana Sayfa", href: "/" }, { label: "Dr.DENTES Eğitimi" }]}
+        actions={
+          <div className="flex flex-wrap items-center gap-2.5">
+            <button
+              type="button"
+              disabled={shown.length === 0}
+              onClick={() =>
+                openPrintDocument({
+                  title: "Klinik Protokolleri El Kitabı",
+                  content: <BookletDocument title="Klinik Protokolleri El Kitabı" parts={shown.map(protocolPrintData)} />,
+                })
+              }
+              className={cn(softButton, "disabled:opacity-50")}
             >
-              <option value="Tümü">Tüm Kategoriler</option>
-              <option value="Klinik Açılış/Kapanış">Klinik Açılış/Kapanış</option>
-              <option value="Sterilizasyon">Sterilizasyon</option>
-              <option value="Cerrahi Hazırlık">Cerrahi Hazırlık</option>
-              <option value="Endodonti">Endodonti</option>
-              <option value="Acil Yönetim">Acil Yönetim</option>
-            </select>
+              <BookOpen className="h-4 w-4" />
+              El Kitabı Yazdır ({shown.length})
+            </button>
+            {canEdit && (
+              <button type="button" onClick={() => setForm("new")} className={primaryButton}>
+                <Plus className="h-4 w-4" />
+                Yeni Protokol
+              </button>
+            )}
           </div>
-        </div>
+        }
+      />
 
-        {/* Protocols & Checklists Stack */}
-        <div className="space-y-6">
-          {filteredProtocols.length === 0 ? (
-            <div className="rounded-2xl border border-neutral-border bg-neutral-surface p-12 text-center text-text-secondary">
-              <ClipboardList className="mx-auto h-10 w-10 text-text-icon-muted mb-3" />
-              <p className="text-base font-semibold text-text-primary">Eşleşen protokol bulunamadı</p>
-              <p className="text-sm mt-1">Filtreleri temizleyebilir veya yeni bir kontrol listesi oluşturabilirsiniz.</p>
-            </div>
-          ) : (
-            filteredProtocols.map((proto) => {
-              const completedCount = proto.checklist.filter((t) => t.completed).length;
-              const isAllDone = completedCount === proto.checklist.length;
-              const percent = Math.round((completedCount / (proto.checklist.length || 1)) * 100);
+      <div className="flex flex-wrap items-center gap-2.5">
+        <SearchInput value={search} onChange={setSearch} label="Protokol ara" placeholder="Protokol, adım veya alet ara" className="w-full sm:w-80 lg:w-96" />
+        <FilterSelect
+          label="Kategori"
+          value={category}
+          onChange={setCategory}
+          options={[{ value: "", label: "Tümü" }, ...PROTOCOL_CATEGORIES.map((c) => ({ value: c, label: c }))]}
+        />
+        <FilterSelect
+          label="Sorumlu"
+          value={role}
+          onChange={setRole}
+          options={[{ value: "", label: "Herkes" }, ...PROTOCOL_ROLES.filter((r) => r !== "Tüm Ekip").map((r) => ({ value: r, label: r }))]}
+        />
+      </div>
+      <p className="text-xs text-text-secondary">İşaretler bu cihazda tutulur ve her gün sıfırdan başlar.</p>
 
-              return (
-                <div
-                  key={proto.id}
-                  className="rounded-2xl border border-neutral-border bg-neutral-surface p-6 shadow-xs"
-                >
-                  {/* Top Bar of Card */}
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-neutral-border pb-4">
-                    <div className="flex items-center gap-3">
-                      <div className="rounded-xl bg-status-success-bg p-2.5">
-                        <Sparkles className="h-5 w-5 text-status-success-text" />
-                      </div>
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <span className="rounded-md bg-neutral-soft px-2 py-0.5 text-xs font-semibold text-text-secondary">
-                            {proto.category}
-                          </span>
-                          <span className="text-xs font-medium text-status-warning-text">
-                            {proto.role}
-                          </span>
-                          <span className="text-xs text-text-secondary flex items-center gap-1">
-                            <Clock className="h-3 w-3" />
-                            {proto.estimatedTime}
-                          </span>
-                        </div>
-                        <h3 className="mt-1 font-serif text-lg font-bold text-text-primary">
-                          {proto.title}
-                        </h3>
-                      </div>
-                    </div>
-
-                    {/* Progress Badge & Action Buttons */}
-                    <div className="flex items-center gap-2">
-                      <span
-                        className={`px-3 py-1 rounded-full text-xs font-bold ${
-                          isAllDone
-                            ? "bg-status-success-bg text-status-success-text"
-                            : "bg-status-warning-bg text-status-warning-text"
-                        }`}
-                      >
-                        {isAllDone ? "Tamamlandı (%100)" : `%${percent} (${completedCount}/${proto.checklist.length})`}
-                      </span>
-
-                      <button
-                        onClick={() => handleResetChecklist(proto.id)}
-                        className="p-1.5 rounded-lg text-text-secondary hover:bg-neutral-soft transition-colors"
-                        title="Listeyi Sıfırla"
-                      >
-                        <RotateCcw className="h-4 w-4" />
-                      </button>
-
-                      <button
-                        onClick={() => handleCompleteAllTasks(proto.id)}
-                        className="p-1.5 rounded-lg text-status-success-text hover:bg-status-success-bg transition-colors"
-                        title="Tümünü Tamamla"
-                      >
-                        <CheckCircle2 className="h-4 w-4" />
-                      </button>
-
-                      <button
-                        onClick={() => handlePrintProtocol(proto)}
-                        className="p-1.5 rounded-lg text-text-secondary hover:bg-neutral-soft transition-colors"
-                        title="SOP Yazdır"
-                      >
-                        <Printer className="h-4 w-4" />
-                      </button>
-
-                      <button
-                        onClick={() => setSelectedProtocolForDetail(proto)}
-                        className="rounded-xl bg-neutral-soft hover:bg-neutral-border px-3 py-1.5 text-xs font-semibold text-text-primary transition-colors"
-                      >
-                        Detay & Aletler
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Description */}
-                  <p className="mt-3 text-xs text-text-secondary leading-relaxed">
-                    {proto.description}
-                  </p>
-
-                  {/* Interactive Checklist Items */}
-                  <div className="mt-4 space-y-2">
-                    {proto.checklist.map((task) => (
-                      <div
-                        key={task.id}
-                        onClick={() => handleToggleTask(proto.id, task.id)}
-                        className={`flex items-start gap-3 rounded-xl border p-3 cursor-pointer transition-colors select-none ${
-                          task.completed
-                            ? "bg-status-success-bg/40 border-event-green-border dark:bg-status-success-bg/30"
-                            : "bg-neutral-white border-neutral-border hover:bg-neutral-track/40 dark:hover:bg-neutral-track"
-                        }`}
-                      >
-                        <div className="mt-0.5 shrink-0">
-                          {task.completed ? (
-                            <CheckSquare className="h-4 w-4 text-status-success-text" />
-                          ) : (
-                            <Square className="h-4 w-4 text-text-placeholder" />
-                          )}
-                        </div>
-                        <span
-                          className={`text-xs ${
-                            task.completed
-                              ? "line-through text-text-secondary"
-                              : "text-text-primary font-medium"
-                          }`}
-                        >
-                          {task.text}
+      {shown.length === 0 ? (
+        <EmptyState
+          size="page"
+          variant="filter"
+          message="Protokol Bulunamadı"
+          subMessage="Aramayı ya da filtreleri değiştirin."
+          action={{ label: "Filtreleri Temizle", onClick: () => (setSearch(""), setCategory(""), setRole("")) }}
+        />
+      ) : (
+        <div className="space-y-5">
+          {shown.map((protocol) => {
+            const done = protocol.checklist.filter((t) => isTicked(t.id)).length;
+            const complete = done === protocol.checklist.length;
+            return (
+              <article key={protocol.id} className="rounded-2xl border border-neutral-border bg-neutral-surface p-5 shadow-xs sm:p-6">
+                <div className="flex flex-wrap items-start justify-between gap-3 border-b border-neutral-border pb-4">
+                  <div className="min-w-0">
+                    <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-text-secondary">
+                      <span className="font-semibold">{protocol.category}</span>
+                      <span>{protocol.role}</span>
+                      {protocol.estimatedTime && (
+                        <span className="inline-flex items-center gap-1">
+                          <Clock className="h-3 w-3" />
+                          {protocol.estimatedTime}
                         </span>
-                      </div>
-                    ))}
+                      )}
+                    </p>
+                    <h2 className="mt-1 font-serif text-lg text-text-primary">{protocol.title}</h2>
                   </div>
-
-                  {/* Safety Warning Snippet */}
-                  {proto.safetyWarnings.length > 0 && (
-                    <div className="mt-4 flex items-center gap-2 text-[11px] text-status-warning-text bg-status-warning-bg/60 dark:bg-status-warning-bg/40 rounded-xl px-3 py-2">
-                      <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
-                      <span className="truncate">
-                        <strong>Kritik Kural:</strong> {proto.safetyWarnings[0]}
-                      </span>
-                    </div>
-                  )}
-                </div>
-              );
-            })
-          )}
-        </div>
-
-        {/* Modal 1: Protokol & SOP Detay Modalı */}
-        {selectedProtocolForDetail && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4">
-            <div className="relative w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl bg-neutral-surface border border-neutral-border p-6 shadow-2xl">
-              <div className="flex items-start justify-between border-b border-neutral-border pb-4">
-                <div>
-                  <span className="rounded-md bg-status-success-bg px-2.5 py-1 text-xs font-semibold text-status-success-text">
-                    {selectedProtocolForDetail.category}
-                  </span>
-                  <h3 className="mt-2 font-serif text-xl font-bold text-text-primary">
-                    {selectedProtocolForDetail.title}
-                  </h3>
-                  <p className="text-xs text-text-secondary mt-0.5">
-                    Sorumlu: {selectedProtocolForDetail.role} • Süre: {selectedProtocolForDetail.estimatedTime}
-                  </p>
-                </div>
-                <button
-                  onClick={() => setSelectedProtocolForDetail(null)}
-                  className="rounded-lg p-1 text-text-icon-muted hover:text-status-neutral-text"
-                >
-                  <X className="h-5 w-5" />
-                </button>
-              </div>
-
-              <div className="mt-5 space-y-5 text-sm">
-                <div>
-                  <h4 className="font-semibold text-text-primary mb-1">Standart Operasyon Tanımı</h4>
-                  <p className="text-xs text-text-secondary leading-relaxed">
-                    {selectedProtocolForDetail.description}
-                  </p>
-                </div>
-
-                {/* Sterile Instruments */}
-                <div className="rounded-xl border border-neutral-border bg-neutral-white p-4">
-                  <h4 className="font-semibold text-xs uppercase tracking-wide text-green-800 dark:text-status-success-text mb-2 flex items-center gap-1.5">
-                    <ShieldCheck className="h-4 w-4" />
-                    Zorunlu Steril Cihaz ve Sarf Malzemeleri
-                  </h4>
-                  <div className="flex flex-wrap gap-2">
-                    {selectedProtocolForDetail.sterileInstruments.map((item, idx) => (
-                      <span
-                        key={idx}
-                        className="rounded-lg bg-neutral-soft px-2.5 py-1 text-xs font-medium text-text-primary"
-                      >
-                        ✓ {item}
-                      </span>
-                    ))}
+                  <div className="flex items-center gap-1">
+                    <span
+                      className={cn(
+                        "mr-1 rounded-full px-3 py-1 text-xs font-semibold tabular-nums",
+                        complete ? "bg-status-success-bg text-status-success-text" : "bg-neutral-track text-text-secondary",
+                      )}
+                    >
+                      {complete ? "Tamamlandı" : `${done} / ${protocol.checklist.length}`}
+                    </span>
+                    <IconButton label="İşaretleri temizle" icon={RotateCcw} disabled={done === 0} onClick={() => clear(protocol.checklist.map((t) => t.id))} />
+                    <IconButton label="Protokolü yazdır" icon={Printer} onClick={() => openPrintPreview(protocolPrintData(protocol))} />
+                    {isOwn(protocol.id) && canEdit && (
+                      <>
+                        <IconButton label="Protokolü düzenle" icon={Pencil} onClick={() => setForm(protocol)} />
+                        <IconButton label="Protokolü sil" icon={Trash2} onClick={() => remove(protocol)} />
+                      </>
+                    )}
                   </div>
                 </div>
 
-                {/* Safety & Sterilization Warnings */}
-                <div>
-                  <h4 className="font-semibold text-text-primary mb-2 flex items-center gap-1.5">
-                    <Flame className="h-4 w-4 text-status-danger-text" />
-                    Enfeksiyon Kontrol & Güvenlik İlkeleri
-                  </h4>
-                  <ul className="space-y-2 text-xs text-text-secondary">
-                    {selectedProtocolForDetail.safetyWarnings.map((w, idx) => (
-                      <li key={idx} className="flex items-start gap-2 rounded-lg bg-status-danger-bg/60 dark:bg-status-danger-bg/40 p-2.5 text-status-danger-text">
-                        <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
-                        <span>{w}</span>
+                <p className="mt-3 text-xs leading-relaxed text-text-secondary">{protocol.description}</p>
+
+                <ul className="mt-4 space-y-2">
+                  {protocol.checklist.map((task) => {
+                    const ticked = isTicked(task.id);
+                    return (
+                      <li key={task.id}>
+                        <button
+                          type="button"
+                          role="checkbox"
+                          aria-checked={ticked}
+                          onClick={() => toggle(task.id)}
+                          className={cn(
+                            "flex w-full cursor-pointer items-start gap-3 rounded-xl border p-3 text-left text-xs transition-colors",
+                            ticked
+                              ? "border-event-green-border bg-status-success-bg/40 text-text-secondary line-through"
+                              : "border-neutral-border bg-neutral-white font-medium text-text-primary hover:bg-neutral-track",
+                          )}
+                        >
+                          <span
+                            className={cn(
+                              "flex h-4 w-4 shrink-0 items-center justify-center rounded border",
+                              ticked ? "border-green-800 bg-green-800 text-white dark:border-green-400 dark:bg-green-400" : "border-neutral-border-strong",
+                            )}
+                          >
+                            {ticked && <Check className="h-3 w-3" />}
+                          </span>
+                          {task.text}
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+
+                {protocol.sterileInstruments.length > 0 && (
+                  <p className="mt-4 text-xs text-text-secondary">
+                    <strong className="font-semibold text-text-primary">Alet ve malzemeler: </strong>
+                    {protocol.sterileInstruments.join(", ")}
+                  </p>
+                )}
+                {protocol.safetyWarnings.length > 0 && (
+                  <ul className="mt-3 space-y-1.5 rounded-xl bg-status-warning-bg px-3.5 py-2.5 text-xs text-status-warning-text">
+                    {protocol.safetyWarnings.map((warning) => (
+                      <li key={warning} className="flex items-start gap-2">
+                        <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                        {warning}
                       </li>
                     ))}
                   </ul>
-                </div>
-              </div>
+                )}
+              </article>
+            );
+          })}
+        </div>
+      )}
 
-              {/* Modal Actions */}
-              <div className="mt-6 flex items-center justify-between border-t border-neutral-border pt-4">
-                <button
-                  onClick={() => handlePrintProtocol(selectedProtocolForDetail)}
-                  className="flex items-center gap-1.5 rounded-xl bg-neutral-soft hover:bg-neutral-border px-4 py-2 text-xs font-semibold text-text-primary"
-                >
-                  <Printer className="h-4 w-4" />
-                  SOP Belgesini Yazdır
-                </button>
-                <button
-                  onClick={() => setSelectedProtocolForDetail(null)}
-                  className="rounded-xl border border-neutral-border px-4 py-2 text-xs font-semibold text-text-primary"
-                >
-                  Kapat
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* Modal 2: Yeni Protokol / Kontrol Listesi Ekle Modalı */}
-        {isCreateModalOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4">
-            <div className="relative w-full max-w-lg rounded-2xl bg-neutral-surface border border-neutral-border p-6 shadow-2xl">
-              <div className="flex items-center justify-between border-b border-neutral-border pb-4">
-                <div className="flex items-center gap-2.5">
-                  <div className="rounded-xl bg-green-800 p-2 text-white">
-                    <Plus className="h-5 w-5" />
-                  </div>
-                  <div>
-                    <h3 className="font-serif text-lg font-bold text-text-primary">
-                      Yeni Klinik Protokolü Tanımla
-                    </h3>
-                    <p className="text-xs text-text-secondary">
-                      Dr.DENTES asistan kontrol listesine yeni operasyon standardı ekleyin.
-                    </p>
-                  </div>
-                </div>
-                <button
-                  onClick={() => setIsCreateModalOpen(false)}
-                  className="rounded-lg p-1 text-text-icon-muted hover:text-status-neutral-text"
-                >
-                  <X className="h-5 w-5" />
-                </button>
-              </div>
-
-              <form onSubmit={handleCreateProtocol} className="mt-4 space-y-4">
-                <div>
-                  <label className="block text-xs font-semibold uppercase text-text-secondary mb-1">
-                    Protokol Başlığı *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="Örn: Panoramik Röntgen Odası Güvenlik Protokolü"
-                    value={newTitle}
-                    onChange={(e) => setNewTitle(e.target.value)}
-                    className="w-full rounded-xl border border-neutral-border bg-neutral-white px-3.5 py-2 text-sm text-text-primary focus:outline-hidden focus:ring-2 focus:ring-green-800"
-                  />
-                </div>
-
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-xs font-semibold uppercase text-text-secondary mb-1">
-                      Kategori
-                    </label>
-                    <select
-                      value={newCategory}
-                      onChange={(e) =>
-                        setNewCategory(e.target.value as AssistantProtocol["category"])
-                      }
-                      className="w-full rounded-xl border border-neutral-border bg-neutral-white px-3 py-2 text-xs font-semibold text-text-primary focus:outline-hidden focus:ring-2 focus:ring-green-800"
-                    >
-                      <option value="Sterilizasyon">Sterilizasyon</option>
-                      <option value="Cerrahi Hazırlık">Cerrahi Hazırlık</option>
-                      <option value="Endodonti">Endodonti</option>
-                      <option value="Klinik Açılış/Kapanış">Klinik Açılış/Kapanış</option>
-                      <option value="Acil Yönetim">Acil Yönetim</option>
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-semibold uppercase text-text-secondary mb-1">
-                      Sorumlu Personel Rolü
-                    </label>
-                    <select
-                      value={newRole}
-                      onChange={(e) =>
-                        setNewRole(e.target.value as AssistantProtocol["role"])
-                      }
-                      className="w-full rounded-xl border border-neutral-border bg-neutral-white px-3 py-2 text-xs font-semibold text-text-primary focus:outline-hidden focus:ring-2 focus:ring-green-800"
-                    >
-                      <option value="Klinik Asistanı">Klinik Asistanı</option>
-                      <option value="Sterilizasyon Sorumlusu">Sterilizasyon Sorumlusu</option>
-                      <option value="Tedavi Hekimi">Tedavi Hekimi</option>
-                      <option value="Tüm Ekip">Tüm Ekip</option>
-                    </select>
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold uppercase text-text-secondary mb-1">
-                    Operasyon Amacı & Açıklama *
-                  </label>
-                  <textarea
-                    rows={2}
-                    required
-                    placeholder="Bu protokolün amacı ve hedeflenen klinik standardı..."
-                    value={newDesc}
-                    onChange={(e) => setNewDesc(e.target.value)}
-                    className="w-full rounded-xl border border-neutral-border bg-neutral-white p-2.5 text-xs text-text-primary focus:outline-hidden focus:ring-2 focus:ring-green-800"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold uppercase text-text-secondary mb-1">
-                    Kontrol Listesi Maddeleri (Her satıra bir adım)
-                  </label>
-                  <textarea
-                    rows={3}
-                    placeholder={"Kurşun önlüğü hazırla\nHastanın metal takılarını çıkarttır\nPozisyonlama lazerini ayarla"}
-                    value={newTasks}
-                    onChange={(e) => setNewTasks(e.target.value)}
-                    className="w-full rounded-xl border border-neutral-border bg-neutral-white p-2.5 text-xs text-text-primary focus:outline-hidden focus:ring-2 focus:ring-green-800"
-                  />
-                </div>
-
-                <div className="flex items-center justify-end gap-2 border-t border-neutral-border pt-4">
-                  <button
-                    type="button"
-                    onClick={() => setIsCreateModalOpen(false)}
-                    className="rounded-xl px-4 py-2 text-xs font-semibold text-text-secondary hover:bg-neutral-soft"
-                  >
-                    İptal
-                  </button>
-                  <button
-                    type="submit"
-                    className="flex items-center gap-1.5 rounded-xl bg-green-800 hover:bg-green-700 px-5 py-2 text-xs font-semibold text-white shadow-xs"
-                  >
-                    <Plus className="h-4 w-4" />
-                    Protokolü Kaydet
-                  </button>
-                </div>
-              </form>
-            </div>
-          </div>
-        )}
-      </div>
+      {form && <ProtocolFormModal protocol={form === "new" ? undefined : form} onClose={() => setForm(null)} onSave={saveItem} />}
     </div>
+  );
+}
+
+function IconButton({ label, icon: Icon, onClick, disabled }: { label: string; icon: LucideIcon; onClick: () => void; disabled?: boolean }) {
+  return (
+    <button
+      type="button"
+      title={label}
+      aria-label={label}
+      disabled={disabled}
+      onClick={onClick}
+      className="cursor-pointer rounded-lg p-2 text-text-secondary hover:bg-neutral-soft hover:text-text-primary disabled:cursor-default disabled:opacity-40"
+    >
+      <Icon className="h-4 w-4" />
+    </button>
   );
 }
