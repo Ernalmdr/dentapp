@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Pencil, Stethoscope, Trash2 } from "lucide-react";
 import EmptyState from "@/components/ui/EmptyState";
 import { toTrDate, type PatientTreatmentDto } from "@/lib/account-client";
+import { surfaceCode } from "@/lib/teeth";
 import { cn, formatCurrency } from "@/lib/utils";
 
 interface OralTreatmentTableProps {
@@ -65,7 +66,8 @@ export default function OralTreatmentTable({ treatments, loading, editingId, onE
                   <input type="checkbox" aria-label={`Seç: ${t.name}`} checked={checkedIds.includes(t.id)} onChange={() => toggle(t.id)} className={checkboxClass} />
                 </td>
                 <td className="px-2 py-3 whitespace-nowrap tabular-nums">{toTrDate(t.createdAt)}</td>
-                <td className="px-2 py-3 tabular-nums">{t.toothNo ?? "-"}</td>
+                <td className="px-2 py-3 tabular-nums">{t.toothNo ?? "-"}
+                  {t.surfaces && <span className="ml-1 text-text-secondary">{surfaceCode(t.surfaces)}</span>}</td>
                 <td className="px-2 py-3 font-medium">{t.name}</td>
                 <td className="px-2 py-3 whitespace-nowrap">{t.dentistName ?? "-"}</td>
                 <td className="px-2 py-3 whitespace-nowrap text-text-secondary">{t.status}</td>

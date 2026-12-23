@@ -1,6 +1,8 @@
 // Outlines of the anatomic teeth. Every tooth is drawn standing on y = 0 (biting edge) with its root going up
 // (negative y), root tips leaning left; the chart flips lower teeth and mirrors the patient's left side.
 
+import { isUpperTooth } from "@/lib/teeth";
+
 type ToothKind = "incisor" | "canine" | "premolar" | "molar";
 
 export interface ToothShape {
@@ -11,6 +13,10 @@ export interface ToothShape {
   root: string;
   /** Root seen behind the front ones (upper molars and first premolar). */
   backRoot?: string;
+  /** Centre lines of the root canals, from the crown to the root tips. */
+  canals: string[];
+  /** y of the highest root tip. */
+  rootTop: number;
   crown: string;
   /** Grooves on the chewing surface. */
   fissures?: string;
@@ -52,6 +58,14 @@ const MILK_AS_PERMANENT = [0, 1, 2, 3, 7, 6];
 
 const NECK = 0.78; // neck width / crown width
 
+/** Line of a canal that ends in a root whose tip is at (x, tip). */
+function canal(x: number, tip: number, top: number, root: number): string {
+  return `M${x * 0.35},${top * 0.62} C${x * 0.6},${top - 8} ${x},${tip + root * 0.45} ${x},${tip + 6}`;
+}
+
+/** x of the root tips of a two-rooted tooth. */
+const twoRootTips = (neck: number, lean: number) => [-neck * 0.36 - lean, neck * 0.36 - lean];
+
 function singleRoot(neck: number, top: number, root: number, lean: number): string {
   const tip = top - root;
   return [
@@ -66,8 +80,7 @@ function singleRoot(neck: number, top: number, root: number, lean: number): stri
 function twoRoots(neck: number, top: number, root: number, lean: number): string {
   const tip = top - root;
   const fork = top - root * 0.3;
-  const left = -neck * 0.36 - lean;
-  const right = neck * 0.36 - lean;
+  const [left, right] = twoRootTips(neck, lean);
   return [
     `M${-neck / 2},${top + 3}`,
     `C${-neck * 0.54},${top - root * 0.4} ${left - 5},${tip + root * 0.3} ${left - 2.5},${tip + 3}`,
@@ -96,23 +109,25 @@ function crownPath(kind: ToothKind, w: number, neck: number, h: number): string 
   }
 }
 
-/** Quadrants 1, 2, 5 and 6 are the upper jaw. */
-export const isUpperTooth = (tooth: number) => [1, 2, 5, 6].includes(Math.floor(tooth / 10));
-/** Quadrants on the right of the chart, i.e. the patient's left side. */
-export const isMirroredTooth = (tooth: number) => [2, 3, 6, 7].includes(Math.floor(tooth / 10));
-
 export function toothShape(tooth: number): ToothShape {
   const isMilk = tooth > 50;
   const position = isMilk ? MILK_AS_PERMANENT[tooth % 10] : tooth % 10;
   const size = (isUpperTooth(tooth) ? UPPER : LOWER)[position];
   const { kind, width, crown: h, root, lean } = size;
   const neck = width * NECK;
+  const backRoot = size.back ? { length: root * 1.04, lean: kind === "molar" ? 0 : 7 } : undefined;
+  const tips = size.roots === 2 ? twoRootTips(neck, lean) : [-lean];
   return {
     kind,
     width,
     crownHeight: h,
     root: size.roots === 2 ? twoRoots(neck, -h, root, lean) : singleRoot(neck, -h, root, lean),
-    backRoot: size.back ? singleRoot(neck * 0.42, -h, root * 1.04, kind === "molar" ? 0 : 7) : undefined,
+    backRoot: backRoot && singleRoot(neck * 0.42, -h, backRoot.length, backRoot.lean),
+    canals: [
+      ...(backRoot ? [canal(-backRoot.lean, -h - backRoot.length, -h, backRoot.length)] : []),
+      ...tips.map((x) => canal(x, -h - root, -h, root)),
+    ],
+    rootTop: -h - Math.max(root, backRoot?.length ?? 0),
     crown: crownPath(kind, width, neck, h),
     fissures:
       kind === "molar"
