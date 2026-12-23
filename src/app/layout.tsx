@@ -10,7 +10,6 @@ import { CommandPalette } from "@/components/modals/CommandPalette";
 import { ImageLightboxModal } from "@/components/modals/ImageLightboxModal";
 import { ToastContainer } from "@/components/modals/ToastContainer";
 import { SmsModal } from "@/components/modals/SmsModal";
-import { AnamnesisModal } from "@/components/modals/AnamnesisModal";
 import { MedicalReportModal } from "@/components/modals/MedicalReportModal";
 import { PrintPreviewModal } from "@/components/modals/PrintPreviewModal";
 import { StockOrderModal } from "@/components/modals/StockOrderModal";
@@ -65,7 +64,6 @@ export default function RootLayout({
               <CommandPalette />
               <ImageLightboxModal />
               <SmsModal />
-              <AnamnesisModal />
               <MedicalReportModal />
               <PrintPreviewModal />
               <StockOrderModal />

@@ -20,6 +20,11 @@ export const UPDATES: UpdateGroup[] = [
     date: "2026-12-22",
     items: [
       {
+        type: "Yeni",
+        title: "Anamnez Sekmesi ve Risk Rozeti",
+        description: "Hasta kartındaki Anamnez sekmesinde yedi bölümlük form ve güncelleme geçmişi var. Alerji ve kan sulandırıcı gibi kritik bilgiler hastanın adının altında ve hasta listesinde görünür.",
+      },
+      {
         type: "İyileştirme",
         title: "Yeni Diş Çizimleri",
         description: "Oral sekmesinde dişler gerçeğe yakın çizildi. Kanal, dolgu, kron, implant ve çürük dişin üzerinde görünür; tedavinin durumunu listeden düzenleyebilirsiniz.",

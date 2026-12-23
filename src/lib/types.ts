@@ -25,6 +25,8 @@ export interface Patient {
   district?: string;
   country?: string;
   postalCode?: string;
+  /** Critical health information for lists, e.g. "Penisilin Alerjisi". Only sent to members with clinical access. */
+  criticalInfo?: string[];
 }
 
 export type PatientStatus = "Aktif Tedavi" | "Takip" | "Tamamlandı" | "Arşiv";

@@ -2,64 +2,11 @@ import "server-only";
 import { and, desc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { db, schema } from "@/db";
-import {
-  ANAMNESIS_ALLERGIES,
-  ANAMNESIS_DISEASES,
-  EMPTY_ANAMNESIS,
-  MAX_REST_DAYS,
-  type Anamnesis,
-  type AnamnesisAllergy,
-  type AnamnesisDisease,
-  type MedicalReport,
-} from "@/lib/medical-records";
+import { MAX_REST_DAYS, type MedicalReport } from "@/lib/medical-records";
 import { nextDocumentNumber } from "./document-numbers";
 import { todayInClinic } from "./scope";
 
-const an = schema.patientAnamnesis;
 const rep = schema.medicalReports;
-const keys = <T extends readonly { key: string }[]>(list: T) => list.map((i) => i.key) as [T[number]["key"], ...T[number]["key"][]];
-
-// ---------- Anamnez ----------
-
-export const anamnesisInput = z.object({
-  diseases: z.array(z.enum(keys(ANAMNESIS_DISEASES))).max(ANAMNESIS_DISEASES.length),
-  allergies: z.array(z.enum(keys(ANAMNESIS_ALLERGIES))).max(ANAMNESIS_ALLERGIES.length),
-  bloodThinner: z.boolean(),
-  pregnant: z.boolean(),
-  medications: z.string().trim().max(1000),
-  notes: z.string().trim().max(2000),
-});
-
-/** The patient's anamnesis, or an empty one when nothing has been recorded. */
-export async function getAnamnesis(clinicId: string, patientId: string): Promise<Anamnesis> {
-  const [r] = await db
-    .select({ row: an, by: schema.user.name })
-    .from(an)
-    .leftJoin(schema.user, eq(schema.user.id, an.updatedBy))
-    .where(and(eq(an.clinicId, clinicId), eq(an.patientId, patientId)));
-  if (!r) return EMPTY_ANAMNESIS;
-  return {
-    diseases: r.row.diseases as AnamnesisDisease[],
-    allergies: r.row.allergies as AnamnesisAllergy[],
-    bloodThinner: r.row.bloodThinner,
-    pregnant: r.row.pregnant,
-    medications: r.row.medications ?? "",
-    notes: r.row.notes ?? "",
-    updatedAt: r.row.updatedAt.toISOString(),
-    updatedByName: r.by ?? undefined,
-  };
-}
-
-export async function saveAnamnesis(clinicId: string, patientId: string, input: z.infer<typeof anamnesisInput>, userId: string): Promise<Anamnesis> {
-  const values = { ...input, medications: input.medications || null, notes: input.notes || null, updatedBy: userId, updatedAt: new Date() };
-  await db
-    .insert(an)
-    .values({ clinicId, patientId, ...values })
-    .onConflictDoUpdate({ target: an.patientId, set: values });
-  return getAnamnesis(clinicId, patientId);
-}
-
-// ---------- İstirahat raporu ----------
 
 export const medicalReportInput = z.object({
   restDays: z.number().int().min(1).max(MAX_REST_DAYS),

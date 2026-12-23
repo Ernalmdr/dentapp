@@ -15,6 +15,7 @@ import {
   jsonb,
   bigint,
 } from "drizzle-orm/pg-core";
+import type { AnamnesisAnswers, SectionKey } from "../lib/anamnesis";
 import type { UnitConversion } from "../lib/stock";
 import type { PrescriptionLine } from "../lib/prescription";
 import { CONSENT_STATUSES, CONTRACT_STATUSES } from "../lib/documents";
@@ -722,20 +723,35 @@ export const prescriptions = pgTable(
 );
 
 // Tıbbi anamnez: one row per patient, created on first save and overwritten after.
+// `answers` is structured (src/lib/anamnesis.ts), so allergies, drugs and diseases can be searched later.
+// The columns it replaced (diseases, allergies, blood_thinner, pregnant, medications, notes) are still in the
+// database but unused; see docs/ertelenen-kararlar.md.
 export const patientAnamnesis = pgTable("patient_anamnesis", {
   patientId: uuid("patient_id")
     .primaryKey()
     .references(() => patients.id, { onDelete: "cascade" }),
   clinicId: clinicId(),
-  diseases: text("diseases").array().notNull().default([]),
-  allergies: text("allergies").array().notNull().default([]),
-  bloodThinner: boolean("blood_thinner").notNull().default(false),
-  pregnant: boolean("pregnant").notNull().default(false),
-  medications: text("medications"),
-  notes: text("notes"),
+  answers: jsonb("answers").$type<Partial<AnamnesisAnswers>>().notNull().default({}),
   updatedBy: text("updated_by").references(() => user.id, { onDelete: "set null" }),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+// Every save of an anamnesis, with the answers as they were then. No changed sections = confirmed as still correct.
+export const anamnesisHistory = pgTable(
+  "anamnesis_history",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    clinicId: clinicId(),
+    patientId: uuid("patient_id")
+      .notNull()
+      .references(() => patients.id, { onDelete: "cascade" }),
+    sections: text("sections").array().$type<SectionKey[]>().notNull(),
+    answers: jsonb("answers").$type<Partial<AnamnesisAnswers>>().notNull(),
+    createdBy: text("created_by").references(() => user.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("anamnesis_history_patient_idx").on(t.clinicId, t.patientId, t.createdAt)],
+);
 
 // İstirahat raporları, numbered RAP-<year>-<0001> per clinic. Kept like prescriptions.
 export const medicalReports = pgTable(

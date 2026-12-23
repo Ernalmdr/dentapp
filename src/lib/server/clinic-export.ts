@@ -22,6 +22,7 @@ export const CLINIC_EXPORT: Record<ExportModule, Record<string, Section>> = {
     hastalar: { table: s.patients },
     cariHesaplar: { table: s.patientAccounts, parent: s.patients, column: s.patientAccounts.patientId },
     anamnez: { table: s.patientAnamnesis },
+    anamnezGecmisi: { table: s.anamnesisHistory },
     notlar: { table: s.patientNotes },
     disBulgulari: { table: s.toothFindings },
     rizalar: { table: s.patientConsents },
