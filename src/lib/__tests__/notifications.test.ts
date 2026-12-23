@@ -124,14 +124,16 @@ describe("becameCritical", () => {
 
 describe("notification e-mails", () => {
   it("escapes content and links to the app", () => {
-    const mail = notificationEmail({ clinicName: "Klinik", title: "Kritik stok uyarısı", body: "<b>Eldiven</b>", link: "https://x.test/stok" });
+    const mail = notificationEmail({ kind: "stock", settingsLink: "https://x.test/ayarlar", clinicName: "Klinik", title: "Kritik stok uyarısı", body: "<b>Eldiven</b>", link: "https://x.test/stok" });
     expect(mail.subject).toBe("Kritik stok uyarısı · Klinik");
     expect(mail.html).toContain("&lt;b&gt;Eldiven&lt;/b&gt;");
     expect(mail.html).toContain("https://x.test/stok");
   });
   it("lists today's appointments in the daily summary", () => {
-    const mail = dailySummaryEmail({ clinicName: "Klinik", date: "07.12.2026", lines: ["09:00 · Ayşe"], link: "https://x.test/randevular" });
-    expect(mail.text).toContain("Bugün (07.12.2026) 1 randevu var:");
-    expect(dailySummaryEmail({ clinicName: "Klinik", date: "07.12.2026", lines: [], link: "l" }).text).toContain("randevu yok");
+    const day = { clinicName: "Klinik", date: "07.12.2026", day: "07.12.2026, Pazartesi", link: "https://x.test/randevular", settingsLink: "https://x.test/ayarlar" };
+    const mail = dailySummaryEmail({ ...day, appointments: [{ time: "09:00", patientName: "Ayşe", treatment: "Dolgu", dentist: "Dr. X" }] });
+    expect(mail.text).toContain("07.12.2026, Pazartesi: 1 randevu");
+    expect(mail.text).toContain("09:00 · Ayşe · Dolgu · Dr. X");
+    expect(dailySummaryEmail({ ...day, appointments: [] }).text).toContain("kayıtlı randevu bulunmuyor");
   });
 });

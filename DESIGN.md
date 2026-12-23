@@ -136,6 +136,10 @@ Etiket: `text-xs font-semibold text-text-secondary`, alanın üstünde, `mb-1`. 
 
 **Tam sayfa durumları** (404, beklenmeyen hata, yetki yok): `StatusPage` (`src/components/ui/StatusPage.tsx`). Hata için `tone="danger"`. Link olarak verilen butonlar `button-styles.ts` içindeki `primaryButton` / `softButton` sınıflarını kullanır.
 
+**Giriş ekranları** (giriş, kayıt, şifre, iki adımlı doğrulama, davet): `AuthLayout` (solda koyu yeşil panel, sağda form; tablette kart, telefonda düz) ve `AuthUI.tsx` parçaları (`AuthHeading`, `AuthField`, `AuthNotice`, `CodeInput` ...) kullanılır. Panel metinleri `panels.ts`'te. Birincil düğme koyu modda açık yeşildir (`authPrimaryButton`).
+
+**E-postalar**: `src/lib/email-layout.ts` blokları; renkler satır içi hex (posta programları token bilmez), başlık Georgia, en fazla 600px.
+
 **Bildirim**: geri bildirim için yalnızca `showToast(mesaj, "success" | "info" | "error")` (`ModalContext`). `alert()` / `confirm()` kullanılmaz.
 
 ## 6. Yerleşim

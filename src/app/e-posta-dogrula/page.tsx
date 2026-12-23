@@ -3,11 +3,13 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowRight, MailCheck, TriangleAlert } from "lucide-react";
+import { Check, Mail, MailCheck, RefreshCw, TriangleAlert } from "lucide-react";
 import { authClient, authErrorText } from "@/lib/auth-client";
 import { verifiedRedirect } from "@/lib/email-verification";
 import { safeNext } from "@/lib/public-routes";
-import { AuthCard, authInput, authPrimaryButton, authSecondaryButton } from "@/components/auth/AuthCard";
+import { AuthLayout } from "@/components/auth/AuthLayout";
+import { AuthBackLink, AuthField, AuthHeading, AuthNotice, AuthSubmit, authPrimaryButton, authSecondaryButton } from "@/components/auth/AuthUI";
+import { ACCOUNT_PANEL } from "@/components/auth/panels";
 
 /**
  * E-mail verification, three cases by query:
@@ -18,7 +20,9 @@ import { AuthCard, authInput, authPrimaryButton, authSecondaryButton } from "@/c
 export default function VerifyEmailPage() {
   return (
     <React.Suspense fallback={null}>
-      <VerifyEmail />
+      <AuthLayout panel={ACCOUNT_PANEL}>
+        <VerifyEmail />
+      </AuthLayout>
     </React.Suspense>
   );
 }
@@ -57,72 +61,68 @@ function VerifyEmail() {
 
   if (verified) {
     return (
-      <AuthCard title="E-posta Doğrulandı">
-        <p className="flex items-start gap-2 text-sm text-text-primary">
-          <MailCheck className="h-4 w-4 mt-0.5 shrink-0 text-status-success-dot" />
-          E-posta adresiniz doğrulandı, panele yönlendiriliyorsunuz...
-        </p>
-      </AuthCard>
+      <AuthHeading title="E-postanız Doğrulandı" icon={Check} tone="success">
+        Panele yönlendiriliyorsunuz...
+      </AuthHeading>
+    );
+  }
+
+  if (sentTo) {
+    return (
+      <>
+        <AuthHeading title="E-postanızı Kontrol Edin" icon={MailCheck} tone="success">
+          <p>Hesabınızı etkinleştirmek için doğrulama bağlantısını bu adrese gönderdik:</p>
+          <p className="mt-1 break-words font-semibold text-text-primary">{sentTo}</p>
+        </AuthHeading>
+        <div className="space-y-3">
+          {resent ? (
+            <AuthNotice tone="success" title="Bağlantı tekrar gönderildi.">
+              Gelen kutunuzdaki en son e-postadaki bağlantıyı kullanın.
+            </AuthNotice>
+          ) : (
+            <AuthNotice tone="info">
+              Bağlantı 24 saat geçerlidir. E-posta birkaç dakika içinde gelmezse <strong>Spam</strong> veya <strong>Gereksiz</strong>{" "}
+              klasörünü kontrol edin.
+            </AuthNotice>
+          )}
+          {error && <AuthNotice tone="danger">{error}</AuthNotice>}
+          <button type="button" onClick={() => resend()} disabled={sending || resent} className={authSecondaryButton}>
+            <RefreshCw className="h-4 w-4" /> {sending ? "Gönderiliyor..." : "Tekrar Gönder"}
+          </button>
+          <Link href="/login" className={authPrimaryButton}>
+            Girişe Dön
+          </Link>
+        </div>
+      </>
     );
   }
 
   return (
-    <AuthCard title="E-posta Doğrulama">
-      {sentTo ? (
-        <div className="space-y-4">
-          <p className="flex items-start gap-2 text-sm text-text-primary">
-            <MailCheck className="h-4 w-4 mt-0.5 shrink-0 text-status-success-dot" />
-            <span>
-              <strong className="font-semibold">{sentTo}</strong> adresine bir doğrulama bağlantısı gönderdik. Hesabınızı
-              etkinleştirmek için bağlantıyı açın. Bağlantı 24 saat geçerlidir.
-            </span>
-          </p>
-          <p className="text-xs text-text-secondary">E-posta birkaç dakikada gelmezse gereksiz (spam) klasörünü kontrol edin.</p>
-          {resent && <p className="text-xs text-status-success-text">Yeni bağlantı gönderildi.</p>}
-          {error && <p className="text-xs text-status-danger-text">{error}</p>}
-          <button type="button" onClick={() => resend()} disabled={sending || resent} className={authSecondaryButton}>
-            {sending ? "Gönderiliyor..." : "Bağlantıyı Tekrar Gönder"}
-          </button>
-          <Link href="/login" className={authSecondaryButton}>
-            Girişe Dön
-          </Link>
-        </div>
+    <>
+      <AuthBackLink />
+      <AuthHeading title="Bağlantı Geçersiz" icon={TriangleAlert} tone="warning">
+        {authErrorText({ code: linkError ?? undefined }, "Doğrulama bağlantısı geçersiz.")}
+      </AuthHeading>
+      {resent ? (
+        <AuthNotice tone="success">Bu adrese doğrulanmamış bir hesap varsa yeni bağlantı gönderildi.</AuthNotice>
       ) : (
-        <form onSubmit={resend} className="space-y-4">
-          <p className="flex items-start gap-2 text-sm text-text-primary">
-            <TriangleAlert className="h-4 w-4 mt-0.5 shrink-0 text-status-warning-text" />
-            {authErrorText({ code: linkError ?? undefined }, "Doğrulama bağlantısı geçersiz.")}
-          </p>
-          {resent ? (
-            <p className="text-sm text-text-body">Bu adrese doğrulanmamış bir hesap varsa yeni bağlantı gönderildi.</p>
-          ) : (
-            <>
-              <div>
-                <label htmlFor="email" className="block text-xs font-semibold text-text-body mb-1.5">
-                  E-posta
-                </label>
-                <input
-                  id="email"
-                  type="email"
-                  required
-                  autoComplete="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="hekim@klinik.com"
-                  className={authInput}
-                />
-              </div>
-              {error && <p className="text-xs text-status-danger-text">{error}</p>}
-              <button type="submit" disabled={sending} className={authPrimaryButton}>
-                {sending ? "Gönderiliyor..." : "Yeni Bağlantı Gönder"} {!sending && <ArrowRight className="h-4 w-4" />}
-              </button>
-            </>
-          )}
-          <Link href="/login" className={authSecondaryButton}>
-            Girişe Dön
-          </Link>
+        <form onSubmit={resend} className="space-y-6">
+          <AuthField
+            label="E-posta"
+            icon={Mail}
+            type="email"
+            required
+            autoComplete="email"
+            placeholder="ornek@klinik.com"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            error={error}
+          />
+          <AuthSubmit busy={sending} busyLabel="Gönderiliyor...">
+            Yeni Bağlantı Gönder
+          </AuthSubmit>
         </form>
       )}
-    </AuthCard>
+    </>
   );
 }

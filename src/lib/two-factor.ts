@@ -9,6 +9,14 @@ export const TWO_FACTOR_VERIFY_PATH = "/iki-adim";
 /** First-time setup, forced for accounts without 2FA. */
 export const TWO_FACTOR_SETUP_PATH = "/iki-adim/kurulum";
 
+/** `method` is null until 2FA is set up. Older accounts with e-mailed codes may have no backup codes. */
+export interface TwoFactorStatus {
+  method: "app" | "email" | null;
+  hasBackupCodes: boolean;
+  /** False when no e-mail provider is configured, so e-mailed codes cannot be chosen. */
+  emailAvailable: boolean;
+}
+
 /** Every account must use 2FA, except the shared public demo account (it has no single owner). */
 export const needsTwoFactorSetup = (user: { email: string; twoFactorEnabled?: boolean | null }) =>
   !user.twoFactorEnabled && user.email !== DEMO_EMAIL;

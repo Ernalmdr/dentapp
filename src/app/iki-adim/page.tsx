@@ -3,24 +3,33 @@
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowRight } from "lucide-react";
-import { authClient, authErrorText } from "@/lib/auth-client";
+import { KeyRound, Mail, RefreshCw, Smartphone, TriangleAlert, type LucideIcon } from "lucide-react";
+import { authClient, authErrorText, onRateLimited } from "@/lib/auth-client";
 import { safeNext } from "@/lib/public-routes";
-import { AuthCard, authInput, authPrimaryButton, authSecondaryButton } from "@/components/auth/AuthCard";
+import { useCountdown } from "@/lib/use-countdown";
+import { AuthLayout } from "@/components/auth/AuthLayout";
+import { AuthField, AuthHeading, AuthNotice, AuthSubmit, CODE_LENGTH, CodeInput, ResendRow, authLink, authPrimaryButton } from "@/components/auth/AuthUI";
+import { TWO_FACTOR_PANEL } from "@/components/auth/panels";
 
 type Mode = "app" | "backup" | "email";
 
-const INTRO: Record<Mode, string> = {
-  app: "Doğrulayıcı uygulamanızdaki (Google Authenticator, Microsoft Authenticator vb.) 6 haneli kodu girin.",
-  backup: "Kurulumda aldığınız yedek kodlardan birini girin. Her kod bir kez kullanılabilir.",
-  email: "E-posta adresinize 6 haneli bir giriş kodu gönderdik. Kod 5 dakika geçerlidir.",
+const INTRO: Record<Mode, { icon: LucideIcon; title: string; text: string }> = {
+  app: { icon: Smartphone, title: "Doğrulama Kodunu Girin", text: "Doğrulayıcı uygulamada DentaSphere için görünen 6 haneli kodu girin." },
+  backup: { icon: KeyRound, title: "Yedek Kod ile Giriş", text: "Kurulumda kaydettiğiniz yedek kodlardan birini girin." },
+  email: { icon: Mail, title: "E-postanızı Kontrol Edin", text: "Hesabınıza kayıtlı e-posta adresine 6 haneli bir kod gönderdik. Kod 5 dakika geçerlidir." },
 };
+
+/** The e-mailed code can no longer be used; only a new one helps. */
+const DEAD_CODE_ERRORS = ["OTP_HAS_EXPIRED", "TOO_MANY_ATTEMPTS_REQUEST_NEW_CODE"];
+const RESEND_WAIT_SECONDS = 60;
 
 /** Second step of sign-in: the authenticator app code (or a backup code), or a code sent by e-mail. */
 export default function TwoFactorVerifyPage() {
   return (
     <React.Suspense fallback={null}>
-      <TwoFactorVerify />
+      <AuthLayout panel={TWO_FACTOR_PANEL}>
+        <TwoFactorVerify />
+      </AuthLayout>
     </React.Suspense>
   );
 }
@@ -29,44 +38,54 @@ function TwoFactorVerify() {
   const router = useRouter();
   const params = useSearchParams();
   const next = safeNext(params.get("next"));
-  const [mode, setMode] = useState<Mode>(params.get("yontem") === "eposta" ? "email" : "app");
+  const method = params.get("yontem") === "eposta" ? "email" : "app";
+  const [mode, setMode] = useState<Mode>(method);
   const [code, setCode] = useState("");
   const [trustDevice, setTrustDevice] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [error, setError] = useState<{ text: string; dead: boolean } | null>(null);
+  const [resent, setResent] = useState(false);
+  const { secondsLeft: resendIn, start: waitToResend } = useCountdown();
   const sentOnce = useRef(false);
+  const intro = INTRO[mode];
+  const isBackup = mode === "backup";
 
-  const sendEmailCode = () =>
-    authClient.twoFactor.sendOtp().then(({ error }) => {
-      if (error) setError(authErrorText(error, "Kod gönderilemedi."));
-      else setNotice("Yeni kod gönderildi.");
+  const requestCode = () =>
+    authClient.twoFactor.sendOtp({}, onRateLimited(waitToResend)).then(({ error }) => {
+      if (error) setError({ text: authErrorText(error, "Kod gönderilemedi."), dead: false });
+      else waitToResend(RESEND_WAIT_SECONDS);
+      return !error;
     });
 
   // E-mail accounts get their code as soon as the page opens (once, also under React's double effects).
   useEffect(() => {
     if (mode !== "email" || sentOnce.current) return;
     sentOnce.current = true;
-    authClient.twoFactor.sendOtp().then(({ error }) => {
-      if (error) setError(authErrorText(error, "Kod gönderilemedi."));
-    });
+    void requestCode();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- one send per visit
   }, [mode]);
+
+  const resend = async () => {
+    setBusy(true);
+    setError(null);
+    setResent(false);
+    setCode("");
+    setResent(await requestCode());
+    setBusy(false);
+  };
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setBusy(true);
     setError(null);
-    setNotice(null);
-    const value = code.trim();
-    const digits = value.replace(/\s/g, "");
-    const { error } =
-      mode === "backup"
-        ? await authClient.twoFactor.verifyBackupCode({ code: value, trustDevice })
-        : mode === "email"
-          ? await authClient.twoFactor.verifyOtp({ code: digits, trustDevice })
-          : await authClient.twoFactor.verifyTotp({ code: digits, trustDevice });
+    setResent(false);
+    const { error } = isBackup
+      ? await authClient.twoFactor.verifyBackupCode({ code: code.trim(), trustDevice })
+      : mode === "email"
+        ? await authClient.twoFactor.verifyOtp({ code, trustDevice })
+        : await authClient.twoFactor.verifyTotp({ code, trustDevice });
     setBusy(false);
-    if (error) return setError(authErrorText(error, "Kod doğrulanamadı."));
+    if (error) return setError({ text: authErrorText(error, "Kod doğrulanamadı."), dead: DEAD_CODE_ERRORS.includes(error.code ?? "") });
     router.replace(next);
     router.refresh();
   };
@@ -75,59 +94,87 @@ function TwoFactorVerify() {
     setMode(to);
     setCode("");
     setError(null);
-    setNotice(null);
+  };
+
+  const changeCode = (value: string) => {
+    setCode(value);
+    setError(null);
   };
 
   return (
-    <AuthCard title="İki Adımlı Doğrulama">
-      <form onSubmit={submit} className="space-y-4">
-        <p className="text-sm text-text-body">{INTRO[mode]}</p>
-        <div>
-          <label htmlFor="code" className="block text-xs font-semibold text-text-body mb-1.5">
-            {mode === "backup" ? "Yedek kod" : "Doğrulama kodu"}
-          </label>
-          <input
-            id="code"
-            required
-            autoFocus
-            autoComplete="one-time-code"
-            inputMode={mode === "backup" ? "text" : "numeric"}
-            maxLength={mode === "backup" ? 20 : 7}
-            value={code}
-            onChange={(e) => setCode(e.target.value)}
-            placeholder={mode === "backup" ? "xxxxx-xxxxx" : "123456"}
-            className={`${authInput} tracking-widest`}
-          />
-        </div>
-        <label className="flex items-center gap-2 cursor-pointer select-none">
-          <input
-            type="checkbox"
-            checked={trustDevice}
-            onChange={(e) => setTrustDevice(e.target.checked)}
-            className="h-4 w-4 rounded border-neutral-border-strong text-green-600 focus:ring-green-600"
-          />
-          <span className="text-xs text-text-secondary">Bu cihaza 30 gün güven (ortak kullanılan bilgisayarlarda işaretlemeyin)</span>
-        </label>
-        {error && <p className="text-xs text-status-danger-text">{error}</p>}
-        {notice && <p className="text-xs text-status-success-text">{notice}</p>}
-        <button type="submit" disabled={busy} className={authPrimaryButton}>
-          {busy ? "Doğrulanıyor..." : "Doğrula"} {!busy && <ArrowRight className="h-4 w-4" />}
-        </button>
-        {mode === "email" ? (
-          <button type="button" onClick={sendEmailCode} className={authSecondaryButton}>
-            Kodu tekrar gönder
+    <>
+      <AuthHeading title={intro.title} icon={intro.icon}>
+        {intro.text}
+      </AuthHeading>
+      <form onSubmit={submit} className="space-y-5">
+        {resent && (
+          <AuthNotice tone="success" title="Yeni kod gönderildi.">
+            Gelen kutunuzdaki en son e-postadaki kodu kullanın.
+          </AuthNotice>
+        )}
+        {error?.dead && <AuthNotice tone="warning">{error.text}</AuthNotice>}
+
+        {isBackup ? (
+          <>
+            <AuthField
+              key="backup"
+              label="Yedek Kod"
+              icon={KeyRound}
+              required
+              autoFocus
+              autoComplete="off"
+              maxLength={20}
+              placeholder="xxxxx-xxxxx"
+              value={code}
+              onChange={(e) => changeCode(e.target.value)}
+              error={error?.text}
+            />
+            <AuthNotice tone="info">
+              Her yedek kod yalnızca bir kez kullanılabilir. Girişten sonra Ayarlar &gt; Güvenlik bölümünden yeni yedek kodlar
+              oluşturabilirsiniz.
+            </AuthNotice>
+          </>
+        ) : (
+          <div>
+            <CodeInput key={mode} value={code} onChange={changeCode} invalid={Boolean(error)} disabled={error?.dead} />
+            {error && !error.dead && (
+              <p role="alert" className="mt-2 flex items-center gap-1.5 text-xs text-status-danger-text">
+                <TriangleAlert className="h-3.5 w-3.5 shrink-0" /> {error.text}
+              </p>
+            )}
+          </div>
+        )}
+
+        {error?.dead ? (
+          <button type="button" onClick={resend} disabled={busy} className={authPrimaryButton}>
+            <RefreshCw className="h-4 w-4" /> Yeni Kod Gönder
           </button>
         ) : (
-          <button type="button" onClick={() => switchMode(mode === "app" ? "backup" : "app")} className={authSecondaryButton}>
-            {mode === "app" ? "Telefonuma erişemiyorum: yedek kod kullan" : "Uygulama kodunu kullan"}
-          </button>
+          <>
+            {mode === "email" && <ResendRow question="Kod gelmedi mi?" secondsLeft={resendIn} busy={busy} onResend={resend} />}
+            <label className="flex cursor-pointer select-none items-center gap-2.5 text-sm text-text-primary">
+              <input type="checkbox" checked={trustDevice} onChange={(e) => setTrustDevice(e.target.checked)} className="h-4.5 w-4.5 accent-green-400" />
+              Bu cihaza 30 gün güven
+            </label>
+            {trustDevice && (
+              <AuthNotice tone="warning" title="Ortak kullanılan bir bilgisayarda mısınız?">
+                Resepsiyon gibi herkesin kullandığı cihazlarda bu seçeneği işaretlemeyin. 30 gün boyunca bu cihazdan girişte kod istenmez.
+              </AuthNotice>
+            )}
+            <AuthSubmit busy={busy} busyLabel="Doğrulanıyor..." disabled={isBackup ? !code.trim() : code.length < CODE_LENGTH}>
+              {isBackup ? "Giriş Yap" : error ? "Tekrar Dene" : "Doğrula"}
+            </AuthSubmit>
+          </>
         )}
-        <p className="text-center text-xs text-text-secondary">
-          <Link href="/login" className="font-semibold text-green-500 dark:text-status-success-text hover:underline">
-            Girişe dön
-          </Link>
-        </p>
       </form>
-    </AuthCard>
+      <div className="mt-6 flex flex-col items-center gap-3 text-xs">
+        <button type="button" onClick={() => switchMode(isBackup ? method : "backup")} className={authLink}>
+          {isBackup ? "Doğrulama Koduna Geri Dön" : method === "email" ? "Yedek Kod Kullan" : "Telefonuma Erişemiyorum"}
+        </button>
+        <Link href="/login" className="text-text-secondary hover:underline">
+          Farklı Hesapla Giriş Yap
+        </Link>
+      </div>
+    </>
   );
 }

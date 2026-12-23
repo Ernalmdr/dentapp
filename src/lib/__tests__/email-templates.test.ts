@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { appointmentReminderEmail, escapeHtml, fillTemplate, invitationEmail, passwordResetEmail, emailVerificationEmail } from "../email-templates";
+import { appointmentReminderEmail, fillTemplate, invitationEmail, passwordResetEmail, emailVerificationEmail } from "../email-templates";
+import { escapeHtml, html } from "../email-layout";
 
 describe("fillTemplate", () => {
   it("fills known placeholders and keeps unknown ones", () => {
@@ -12,10 +13,19 @@ describe("fillTemplate", () => {
 describe("e-mail bodies", () => {
   it("escapes user text in HTML", () => {
     expect(escapeHtml(`<b>"x" & 'y'</b>`)).toBe("&lt;b&gt;&quot;x&quot; &amp; &#39;y&#39;&lt;/b&gt;");
-    const mail = appointmentReminderEmail({ clinicName: "A & B", message: "<script>" });
+    expect(html`<p>${"<i>"}${html`<b>${"&"}</b>`}</p>`.value).toBe("<p>&lt;i&gt;<b>&amp;</b></p>");
+    const mail = appointmentReminderEmail({ clinicName: "A & B", message: "<script>", date: "16.12.2026, Çarşamba", time: "11:15", dentist: "Dr. X" });
     expect(mail.html).not.toContain("<script>");
     expect(mail.html).toContain("A &amp; B");
     expect(mail.text).toContain("<script>");
+  });
+
+  it("shows the clinic's phone and address in a reminder only when they are known", () => {
+    const reminder = { clinicName: "Klinik", message: "Merhaba", date: "16.12.2026, Çarşamba", time: "11:15", dentist: "Dr. X" };
+    expect(appointmentReminderEmail(reminder).html).not.toContain("Kliniği Ara");
+    const full = appointmentReminderEmail({ ...reminder, clinicPhone: "0216 123 45 67", clinicAddress: "Bağdat Cad. No: 1" });
+    expect(full.html).toContain('href="tel:02161234567"');
+    expect(full.text).toContain("Adres: Bağdat Cad. No: 1");
   });
 
   it("puts the invitation link in both bodies", () => {
@@ -28,10 +38,10 @@ describe("e-mail bodies", () => {
 
 describe("passwordResetEmail", () => {
   it("links to the reset page and states how long the link is valid", () => {
-    const mail = passwordResetEmail({ name: "Ayşe <b>", link: "https://app.test/sifre-sifirla?token=abc", validMinutes: 30 });
+    const mail = passwordResetEmail({ email: "ayse<b>@x.test", link: "https://app.test/sifre-sifirla?token=abc", validMinutes: 30 });
     expect(mail.text).toContain("https://app.test/sifre-sifirla?token=abc");
     expect(mail.text).toContain("30 dakika");
-    expect(mail.html).toContain("Ayşe &lt;b&gt;");
+    expect(mail.html).toContain("ayse&lt;b&gt;@x.test");
     expect(mail.html).not.toContain("<b>");
   });
 });

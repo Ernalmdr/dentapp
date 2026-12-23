@@ -25,7 +25,8 @@ export async function api<T>(url: string, init?: RequestInit): Promise<T> {
   }
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));
-    if (body.code === TWO_FACTOR_REQUIRED && window.location.pathname !== TWO_FACTOR_SETUP_PATH) {
+    // Not on standalone pages: an invited member first accepts the invitation, then sets up 2FA.
+    if (body.code === TWO_FACTOR_REQUIRED && !isStandalonePage(window.location.pathname)) {
       window.location.href = TWO_FACTOR_SETUP_PATH;
     }
     throw new ApiError(body.error ?? `İstek başarısız (${res.status})`, res.status);

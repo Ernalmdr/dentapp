@@ -52,3 +52,10 @@ export function toTrDate(value: string): string {
   const [y, m, d] = iso.split("-");
   return `${d}.${m}.${y}`;
 }
+
+const WEEKDAYS = ["Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi", "Pazar"];
+
+/** "16.12.2026, Çarşamba", in clinic time. */
+export function toTrDateWithWeekday(date: Date): string {
+  return `${toTrDate(date.toISOString())}, ${WEEKDAYS[DAY_KEYS.indexOf(toDayAndTime(date).day)]}`;
+}

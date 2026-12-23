@@ -1,7 +1,7 @@
 import "server-only";
 import { and, eq, gte, inArray, isNotNull, isNull, lt, ne, notLike } from "drizzle-orm";
 import { db, schema } from "@/db";
-import { toDayAndTime, toTrDate } from "@/lib/calendar-week";
+import { toDayAndTime, toTrDate, toTrDateWithWeekday } from "@/lib/calendar-week";
 import { DEMO_CLINIC_SLUG_PREFIX } from "@/lib/demo";
 import { appointmentReminderEmail, fillTemplate } from "@/lib/email-templates";
 import { todayRange } from "@/lib/reports";
@@ -68,13 +68,23 @@ export async function sendAppointmentReminders(now: Date = new Date()): Promise<
     const delivered: string[] = [];
     for (const row of due) {
       const patientName = `${row.firstName} ${row.lastName}`;
+      const { time } = toDayAndTime(row.startsAt);
       const message = fillTemplate(settings.appointments.reminderTemplate, {
         hasta_adi: patientName,
         tarih: toTrDate(row.startsAt.toISOString()),
-        saat: toDayAndTime(row.startsAt).time,
+        saat: time,
         hekim: row.dentist,
       });
-      const mail = appointmentReminderEmail({ clinicName: clinic.name, message, clinicPhone: own(settings.clinic.phone, DEFAULT_SETTINGS.clinic.phone) });
+      const mail = appointmentReminderEmail({
+        clinicName: clinic.name,
+        message,
+        date: toTrDateWithWeekday(row.startsAt),
+        time,
+        dentist: row.dentist,
+        clinicPhone: own(settings.clinic.phone, DEFAULT_SETTINGS.clinic.phone),
+        clinicAddress: own(settings.clinic.address, DEFAULT_SETTINGS.clinic.address),
+        clinicPlace: own(settings.clinic.cityDistrict, DEFAULT_SETTINGS.clinic.cityDistrict),
+      });
       const replyEmail = own(settings.clinic.email, DEFAULT_SETTINGS.clinic.email);
       const replyTo = replyEmail ? { email: replyEmail, name: clinic.name } : undefined;
       if (await sendEmail({ to: { email: row.email!, name: patientName }, ...mail, replyTo, tags: ["randevu-hatirlatma"] })) {
