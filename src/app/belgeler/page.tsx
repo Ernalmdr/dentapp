@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Plus, Search, X } from "lucide-react";
+import { Plus } from "lucide-react";
 import { NewDocumentModal } from "@/components/belgeler/NewDocumentModal";
 import { ReadyContent } from "@/components/belgeler/ReadyContent";
 import { RecordsTable } from "@/components/belgeler/RecordsTable";
@@ -13,6 +13,8 @@ import { RecordDocument } from "@/components/documents/RecordDocument";
 import BannerHeader from "@/components/layout/BannerHeader";
 import { useModal } from "@/components/modals/ModalContext";
 import EmptyState from "@/components/ui/EmptyState";
+import FilterSelect from "@/components/ui/FilterSelect";
+import SearchInput from "@/components/ui/SearchInput";
 import { SkeletonLines } from "@/components/ui/Skeleton";
 import { primaryButton } from "@/components/ui/button-styles";
 import { useAuth } from "@/lib/auth-context";
@@ -121,22 +123,13 @@ export default function BelgelerPage() {
       />
 
       <div className="flex flex-wrap items-center gap-2.5">
-        <div className="relative w-full sm:w-80 lg:w-96">
-          <Search className="pointer-events-none absolute top-3 left-3.5 h-4 w-4 text-text-secondary" />
-          <input
-            type="text"
-            value={filters.search}
-            onChange={(e) => update({ search: e.target.value })}
-            aria-label="Belge ara"
-            placeholder="Belge adı, belge no veya hasta ara"
-            className="h-10 w-full rounded-xl border border-neutral-border bg-neutral-white px-10 text-sm text-text-primary placeholder:text-text-placeholder outline-none transition-colors hover:border-neutral-border-strong focus:border-green-800 focus:ring-1 focus:ring-green-800 dark:focus:border-green-400 dark:focus:ring-green-400"
-          />
-          {filters.search && (
-            <button type="button" onClick={() => update({ search: "" })} aria-label="Aramayı temizle" className="absolute top-2 right-2 cursor-pointer rounded-lg p-1 text-text-secondary hover:bg-neutral-soft" data-touch-exempt>
-              <X className="h-4 w-4" />
-            </button>
-          )}
-        </div>
+        <SearchInput
+          value={filters.search}
+          onChange={(search) => update({ search })}
+          label="Belge ara"
+          placeholder="Belge adı, belge no veya hasta ara"
+          className="w-full sm:w-80 lg:w-96"
+        />
         <FilterSelect
           label="Kategori"
           value={filters.category ?? ""}
@@ -224,23 +217,3 @@ export default function BelgelerPage() {
     </div>
   );
 }
-
-interface FilterSelectProps {
-  label: string;
-  value: string;
-  options: { value: string; label: string }[];
-  onChange: (value: string) => void;
-}
-
-const FilterSelect = ({ label, value, options, onChange }: FilterSelectProps) => (
-  <label className="flex h-10 items-center gap-1.5 rounded-xl border border-neutral-border bg-neutral-white pl-3.5 text-xs text-text-secondary transition-colors focus-within:border-green-800 hover:border-neutral-border-strong dark:focus-within:border-green-400">
-    {label}:
-    <select value={value} onChange={(e) => onChange(e.target.value)} className="h-full max-w-44 cursor-pointer rounded-xl bg-transparent pr-2 text-xs font-semibold text-text-primary outline-none">
-      {options.map((o) => (
-        <option key={o.value} value={o.value} className="bg-neutral-white">
-          {o.label}
-        </option>
-      ))}
-    </select>
-  </label>
-);

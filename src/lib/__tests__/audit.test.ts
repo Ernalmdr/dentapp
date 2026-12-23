@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { describeRequest, resourceLabel } from "../audit";
+import { RECORD_LABELS, describeRequest, resourceLabel, routesOfRecord } from "../audit";
 
 const P = "0b6c8f8e-1c2d-4e5f-8a9b-0c1d2e3f4a5b";
 const N = "9f8e7d6c-5b4a-4321-8fed-cba987654321";
@@ -45,5 +45,14 @@ describe("resourceLabel", () => {
     expect(resourceLabel("/api/patients/:id/notes")).toBe("Hasta notları");
     expect(resourceLabel("/api/settings/klinik")).toBe("Ayarlar");
     expect(resourceLabel("/api/yeni")).toBe("/api/yeni");
+  });
+});
+
+describe("record filter", () => {
+  it("covers every route shown under the same name", () => {
+    expect(RECORD_LABELS.filter((l) => l === "Randevu")).toHaveLength(1);
+    expect(routesOfRecord("Randevu")).toEqual({ routes: ["/api/appointments", "/api/appointments/:id"], settings: false });
+    expect(routesOfRecord("Ayarlar")).toEqual({ routes: [], settings: true });
+    for (const label of RECORD_LABELS) expect(routesOfRecord(label).routes.every((r) => resourceLabel(r) === label)).toBe(true);
   });
 });

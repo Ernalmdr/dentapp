@@ -1,9 +1,13 @@
 import "server-only";
-import { and, desc, eq, inArray, like, lt, or, sql } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, like, lt, or, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
+import { z } from "zod";
 import { db, schema } from "@/db";
-import { describeRequest, type AuditAction } from "@/lib/audit";
+import { AUDIT_ACTIONS, RECORD_LABELS, SETTINGS_ROUTE_PREFIX, describeRequest, routesOfRecord, type AuditAction } from "@/lib/audit";
 import { DEMO_CLINIC_SLUG_PREFIX } from "@/lib/demo";
+import { dayRangeInstants } from "@/lib/reports";
 import type { ClinicContext } from "./dal";
+import { patientNameContains } from "./search";
 
 /** Client IP as Vercel reports it (the first x-forwarded-for entry). */
 const clientIp = (req: Request) => req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || null;
@@ -42,22 +46,65 @@ export interface AuditLogRow {
   patientName: string | null;
 }
 
+export interface AuditLogUser {
+  id: string;
+  name: string;
+}
+
 export const AUDIT_PAGE_SIZE = 100;
 
-/** Newest entries first; `before` (an ISO time) pages back, `patientId` narrows to one patient. */
-export async function listAuditLog(clinicId: string, opts: { before?: Date; patientId?: string } = {}): Promise<AuditLogRow[]> {
+/** Query of GET /api/audit-log; every filter is optional and they add up. */
+export const auditQuery = z.object({
+  /** Pages back: the id of the last entry already shown. */
+  before: z.uuid().optional(),
+  /** Clinic days, both inclusive. */
+  from: z.iso.date().optional(),
+  to: z.iso.date().optional(),
+  userId: z.string().max(100).optional(),
+  action: z.enum(AUDIT_ACTIONS).optional(),
+  /** A name from RECORD_LABELS, e.g. "Reçete". */
+  record: z.enum(RECORD_LABELS).optional(),
+  patientId: z.uuid().optional(),
+  /** Part of the patient's name. */
+  patient: z.string().trim().max(100).optional(),
+});
+type AuditQuery = z.infer<typeof auditQuery>;
+
+function recordFilter(label: string) {
+  const { routes, settings } = routesOfRecord(label);
+  return or(inArray(schema.auditLog.resource, routes), settings ? like(schema.auditLog.resource, `${SETTINGS_ROUTE_PREFIX}%`) : undefined);
+}
+
+/** A page of the clinic's entries that match the filters, newest first. */
+export async function listAuditLog(clinicId: string, query: AuditQuery = {}): Promise<AuditLogRow[]> {
   const log = schema.auditLog;
+  const cursor = alias(log, "cursor");
+  const p = schema.patients;
   const rows = await db
     .select()
     .from(log)
     .where(
       and(
         eq(log.clinicId, clinicId),
-        opts.patientId ? eq(log.patientId, opts.patientId) : undefined,
-        opts.before ? lt(log.createdAt, opts.before) : undefined,
+        query.from ? gte(log.createdAt, dayRangeInstants({ from: query.from, to: query.from }).from) : undefined,
+        query.to ? lt(log.createdAt, dayRangeInstants({ from: query.to, to: query.to }).to) : undefined,
+        query.userId ? eq(log.userId, query.userId) : undefined,
+        query.action ? eq(log.action, query.action) : undefined,
+        query.record ? recordFilter(query.record) : undefined,
+        query.patientId ? eq(log.patientId, query.patientId) : undefined,
+        query.patient
+          ? inArray(log.patientId, db.select({ id: p.id }).from(p).where(and(eq(p.clinicId, clinicId), patientNameContains(query.patient))))
+          : undefined,
+        // Compared in the database: a JS date drops the microseconds, which would skip entries written in the same millisecond.
+        query.before
+          ? sql`(${log.createdAt}, ${log.id}) < (${db
+              .select({ createdAt: cursor.createdAt, id: cursor.id })
+              .from(cursor)
+              .where(and(eq(cursor.id, query.before), eq(cursor.clinicId, clinicId)))})`
+          : undefined,
       ),
     )
-    .orderBy(desc(log.createdAt))
+    .orderBy(desc(log.createdAt), desc(log.id))
     .limit(AUDIT_PAGE_SIZE);
 
   const patientIds = [...new Set(rows.map((r) => r.patientId).filter((id): id is string => Boolean(id)))];
@@ -79,6 +126,13 @@ export async function listAuditLog(clinicId: string, opts: { before?: Date; pati
     patientId: r.patientId,
     patientName: r.patientId ? (names.get(r.patientId) ?? null) : null,
   }));
+}
+
+/** Everyone with an entry in the clinic's log, including people who have left the team. */
+export async function listAuditUsers(clinicId: string): Promise<AuditLogUser[]> {
+  const seen = db.selectDistinct({ userId: schema.auditLog.userId }).from(schema.auditLog).where(eq(schema.auditLog.clinicId, clinicId));
+  const users = await db.select({ id: schema.user.id, name: schema.user.name }).from(schema.user).where(inArray(schema.user.id, seen));
+  return users.sort((a, b) => a.name.localeCompare(b.name, "tr"));
 }
 
 /**

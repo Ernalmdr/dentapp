@@ -1,19 +1,28 @@
 "use client";
 
-import React from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { RefreshCw, FileClock } from "lucide-react";
 import { AUDIT_ACTION_LABELS, resourceLabel } from "@/lib/audit";
-import { useAuditLog } from "@/lib/audit-client";
+import { NO_AUDIT_FILTERS, useAuditLog, type AuditFilters } from "@/lib/audit-client";
 import { toDayAndTime } from "@/lib/calendar-week";
 import { toTrDate } from "@/lib/account-client";
+import { useModal } from "@/components/modals/ModalContext";
+import { AccessLogFilters } from "@/components/settings/AccessLogFilters";
 import { SettingsCard } from "@/components/settings/SettingsUI";
+import EmptyState from "@/components/ui/EmptyState";
 import { SkeletonLines } from "@/components/ui/Skeleton";
+import { cn } from "@/lib/utils";
 
 /** Who opened or changed which records. Shown only to members with the settings area (owner, admin). */
 export function AccessLogCard() {
-  const { entries, allowed, hasMore, loading, loadMore, reload } = useAuditLog();
+  const { showToast } = useModal();
+  const [filters, setFilters] = useState<AuditFilters>(NO_AUDIT_FILTERS);
+  const { entries, allowed, hasMore, error, loading, loadingMore, loadMore, reload } = useAuditLog(filters);
   if (!allowed) return null;
+
+  const filtered = Object.values(filters).some((v) => v.trim());
+  const clearFilters = () => setFilters(NO_AUDIT_FILTERS);
 
   return (
     <SettingsCard
@@ -31,10 +40,24 @@ export function AccessLogCard() {
         </button>
       }
     >
+      <AccessLogFilters filters={filters} onChange={(patch) => setFilters((prev) => ({ ...prev, ...patch }))} />
+      {filtered && (
+        <button type="button" onClick={clearFilters} className="mb-3 cursor-pointer text-xs font-semibold text-green-500 hover:underline dark:text-status-success-text">
+          Filtreleri Temizle
+        </button>
+      )}
       {entries.length === 0 ? (
-        loading ? <SkeletonLines rows={5} /> : <p className="text-xs text-text-secondary">Henüz kayıt yok.</p>
+        loading ? (
+          <SkeletonLines rows={5} />
+        ) : error ? (
+          <EmptyState variant="filter" message="Kayıtlar Yüklenemedi" subMessage={error.message} action={{ label: "Tekrar Dene", onClick: reload }} />
+        ) : filtered ? (
+          <EmptyState variant="filter" message="Eşleşen Kayıt Bulunmadı" subMessage="Seçilen filtrelere uyan erişim kaydı yok." />
+        ) : (
+          <p className="text-xs text-text-secondary">Henüz kayıt yok.</p>
+        )
       ) : (
-        <div className="overflow-x-auto -mx-5 sm:-mx-6 px-5 sm:px-6">
+        <div className={cn("relative overflow-x-auto -mx-5 sm:-mx-6 px-5 sm:px-6", loading && "opacity-60")}>
           <table className="w-full text-left border-collapse min-w-[640px]">
             <thead>
               <tr className="border-b border-neutral-border text-[11px] font-semibold uppercase tracking-wider text-text-secondary">
@@ -74,11 +97,11 @@ export function AccessLogCard() {
       {hasMore && (
         <button
           type="button"
-          onClick={loadMore}
-          disabled={loading}
+          onClick={() => loadMore().catch((err: Error) => showToast(`Eski kayıtlar yüklenemedi: ${err.message}`, "error"))}
+          disabled={loading || loadingMore}
           className="mt-4 w-full rounded-xl bg-neutral-soft px-4 py-2 text-xs font-medium text-text-primary hover:bg-neutral-border transition-colors disabled:opacity-60 cursor-pointer"
         >
-          {loading ? "Yükleniyor..." : "Daha Eski Kayıtlar"}
+          {loadingMore ? "Yükleniyor..." : "Daha Eski Kayıtlar"}
         </button>
       )}
     </SettingsCard>
