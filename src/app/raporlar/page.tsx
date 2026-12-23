@@ -1,200 +1,148 @@
 "use client";
 
-import React, { useState } from "react";
-import type { LucideIcon } from "lucide-react";
-import { Calendar, CheckCircle2, Printer, Stethoscope, Users, Wallet } from "lucide-react";
+import { useState } from "react";
+import { Download } from "lucide-react";
 import BannerHeader from "@/components/layout/BannerHeader";
-import MonthlyClinicChart from "@/components/dashboard/MonthlyClinicChart";
-import TreatmentDistributionChart from "@/components/dashboard/TreatmentDistributionChart";
 import { useModal } from "@/components/modals/ModalContext";
-import EmptyState from "@/components/ui/EmptyState";
-import { toTrDate } from "@/lib/account-client";
+import CollectionsCard from "@/components/reports/CollectionsCard";
+import DentistPerformanceCard from "@/components/reports/DentistPerformanceCard";
+import MonthlyActivityCard from "@/components/reports/MonthlyActivityCard";
+import ReportFilters, { periodLabel, rangeText, type PeriodChoice } from "@/components/reports/ReportFilters";
+import { EmptyRangeNotice, FirstStepsNotice, ReportErrorNotice, ReportForbiddenNotice, ReportSkeleton } from "@/components/reports/ReportStates";
+import ReportSummaryCards from "@/components/reports/ReportSummaryCards";
+import TreatmentTypesCard from "@/components/reports/TreatmentTypesCard";
 import { useAuth } from "@/lib/auth-context";
-import { REPORT_PERIODS, type ReportData, type ReportPeriod } from "@/lib/reports";
+import { periodDays, rangeError, type DayRange } from "@/lib/reports";
 import { useReport } from "@/lib/reports-client";
-import { formatCurrency } from "@/lib/utils";
+import { useClinicToday } from "@/lib/use-clinic-today";
+import { formatCount, formatLira } from "@/lib/utils";
 
-const PERIOD_LABELS: Record<ReportPeriod, string> = {
-  month: "Bu Ay",
-  quarter: "Son 3 Ay",
-  year: "Bu Yıl",
-};
-
-const money = (value: number) => `${formatCurrency(value)} ₺`;
-const periodText = (r: ReportData) => `${toTrDate(r.from)} – ${toTrDate(r.to)}`;
-
-interface KpiCardProps {
-  title: string;
-  value: string;
-  caption: string;
-  icon: LucideIcon;
-  tone: string;
-}
-
-function KpiCard({ title, value, caption, icon: Icon, tone }: KpiCardProps) {
-  return (
-    <div className="rounded-2xl bg-neutral-surface p-5 shadow-xs border border-neutral-border">
-      <div className="flex items-center justify-between">
-        <span className="text-xs font-medium text-text-secondary">{title}</span>
-        <div className={`h-8 w-8 rounded-xl flex items-center justify-center ${tone}`}>
-          <Icon className="h-4 w-4" />
-        </div>
-      </div>
-      <span className="mt-2 block text-2xl font-bold font-mono tracking-tight text-text-primary">{value}</span>
-      <p className="mt-1 text-[11px] text-text-secondary">{caption}</p>
-    </div>
-  );
-}
+const NO_DATES: DayRange = { from: "", to: "" };
 
 export default function RaporlarPage() {
-  const { openPrintPreview, showToast } = useModal();
-  const { user } = useAuth();
-  const [period, setPeriod] = useState<ReportPeriod>("month");
-  const report = useReport(period);
+  const { openPrintPreview } = useModal();
+  const { dentists } = useAuth();
+  const today = useClinicToday()?.iso;
+  const [period, setPeriod] = useState<PeriodChoice>("half");
+  // The custom range as typed, and the last valid one, which the report shows.
+  const [draft, setDraft] = useState<DayRange>(NO_DATES);
+  const [custom, setCustom] = useState<DayRange>(NO_DATES);
+  const [dentistId, setDentistId] = useState("");
 
-  const show = (fn: (r: ReportData) => string) => (report ? fn(report) : "–");
-  const average = (r: ReportData) => (r.activePatients ? r.collected / r.activePatients : 0);
+  const range = !today ? null : period === "custom" ? custom : periodDays(period, today);
+  const draftError = period === "custom" && today ? rangeError(draft, today) : null;
+  const { report, error, forbidden, retry } = useReport(range, dentistId);
+
+  const changePeriod = (next: PeriodChoice) => {
+    // The custom range starts from the dates on screen.
+    if (next === "custom" && range) {
+      setDraft(range);
+      setCustom(range);
+    }
+    setPeriod(next);
+  };
+  const changeDraft = (next: DayRange) => {
+    setDraft(next);
+    if (today && !rangeError(next, today)) setCustom(next);
+  };
+
+  const isEmpty = report !== null && !report.appointments && !report.treatments && !report.collected;
+  const firstSteps = report?.firstSteps ?? null;
 
   const handleExport = () => {
     if (!report) return;
+    const dentist = dentists.find((d) => d.id === dentistId);
     openPrintPreview({
       type: "report",
       title: "Klinik Performans Raporu",
-      patientName: user.clinicName,
+      patientName: "", // Klinik raporu; kişi alanı yok
       date: new Date().toLocaleDateString("tr-TR"),
-      doctorName: user.name,
       extraInfo: {
-        "Rapor Dönemi": `${PERIOD_LABELS[period]} (${periodText(report)})`,
-        "Aktif Hasta": `${report.activePatients} hasta`,
-        "Yeni Hasta": `${report.newPatients} hasta`,
-        "Randevu": `${report.appointments} (iptal: ${report.cancelledAppointments})`,
-        "Tamamlanan Tedavi": String(report.completedTreatments),
-        "Toplam Tahsilat": money(report.collected),
+        "Rapor Dönemi": `${periodLabel(period)} (${rangeText(report)})`,
+        Hekim: dentist?.name ?? "Tüm Hekimler",
+        "Toplam Hasta": formatCount(report.patients),
+        "Toplam Tedavi": formatCount(report.treatments),
+        "Toplam Randevu": formatCount(report.appointments),
+        ...Object.fromEntries(report.methods.map((m) => [`Tahsilat (${m.method})`, formatLira(m.amount)])),
       },
+      items: report.series.map((p) => ({
+        name: p.title,
+        detail: `${formatCount(p.patients)} hasta, ${formatCount(p.appointments)} randevu`,
+        price: p.collected,
+      })),
+      total: report.collected,
     });
-    showToast("✓ Rapor yazdırma penceresine aktarıldı.", "success");
   };
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-4">
       <BannerHeader
-        title="Klinik Raporları & Analitik"
-        description="Hasta ve randevu hareketi, tedavi dağılımı, hekim bazlı performans ve tahsilat."
-        breadcrumbs={[{ label: "Anasayfa", href: "/" }, { label: "Raporlar" }]}
+        title="Raporlar"
+        description="Kliniğinizin genel performansı."
+        breadcrumbs={[{ label: "Ana Sayfa", href: "/" }, { label: "Raporlar" }]}
         actions={
-          <button
-            onClick={handleExport}
-            disabled={!report}
-            className="flex items-center gap-2 rounded-xl bg-green-800 hover:bg-green-700 dark:bg-neutral-border-strong dark:hover:bg-green-500 px-4 py-2.5 text-xs font-semibold text-white transition-colors shadow-sm cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
-          >
-            <Printer className="h-4 w-4" />
-            Raporu Yazdır / PDF
-          </button>
+          !forbidden && (
+            <button
+              type="button"
+              onClick={handleExport}
+              disabled={!report || isEmpty}
+              className="flex cursor-pointer items-center gap-2 rounded-xl border border-neutral-border bg-neutral-surface px-4 py-2.5 text-sm font-semibold text-text-primary transition-colors hover:bg-neutral-soft disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              <Download className="h-4 w-4" />
+              PDF Olarak İndir
+            </button>
+          )
         }
       />
 
-      {/* Period Filter Tabs */}
-      <div className="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-2xl bg-neutral-surface border border-neutral-border shadow-xs">
-        <div className="flex items-center gap-1.5">
-          {REPORT_PERIODS.map((p) => (
-            <button
-              key={p}
-              onClick={() => setPeriod(p)}
-              className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
-                period === p
-                  ? "bg-green-800 text-white shadow-2xs"
-                  : "bg-neutral-track hover:bg-neutral-border text-text-primary"
-              }`}
-            >
-              {PERIOD_LABELS[p]}
-            </button>
-          ))}
-        </div>
-        <span className="text-xs text-text-secondary font-mono pr-2">{show(periodText)}</span>
-      </div>
-
-      {/* KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <KpiCard
-          title="Aktif Hasta"
-          value={show((r) => String(r.activePatients))}
-          caption={show((r) => `Dönemde gelen hasta · ${r.newPatients} yeni kayıt`)}
-          icon={Users}
-          tone="bg-status-success-bg text-status-success-text"
+      {!forbidden && (
+        <ReportFilters
+          period={period}
+          onPeriodChange={changePeriod}
+          range={range}
+          draft={draft}
+          onDraftChange={changeDraft}
+          draftError={draftError}
+          today={today}
+          dentistId={dentistId}
+          onDentistChange={setDentistId}
+          disabled={firstSteps !== null}
         />
-        <KpiCard
-          title="Tamamlanan Tedavi"
-          value={show((r) => String(r.completedTreatments))}
-          caption="Dönemde tamamlanan işlem"
-          icon={CheckCircle2}
-          tone="bg-status-info-bg text-status-info-text"
-        />
-        <KpiCard
-          title="Randevu"
-          value={show((r) => String(r.appointments))}
-          caption={show((r) => `${r.cancelledAppointments} iptal edilen randevu`)}
-          icon={Calendar}
-          tone="bg-status-warning-bg text-status-warning-text"
-        />
-        <KpiCard
-          title="Tahsilat"
-          value={show((r) => money(r.collected))}
-          caption={show((r) => `Hasta başına ortalama ${money(average(r))}`)}
-          icon={Wallet}
-          tone="bg-neutral-track text-status-neutral-text"
-        />
-      </div>
+      )}
 
-      {/* Charts Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
-        <div className="lg:col-span-7">
-          <MonthlyClinicChart />
-        </div>
-        <div className="lg:col-span-5">
-          <TreatmentDistributionChart period={period} />
-        </div>
-      </div>
-
-      {/* Dentist Performance Table */}
-      <div className="rounded-2xl bg-neutral-surface p-6 border border-neutral-border shadow-xs space-y-4">
-        <div className="flex items-center justify-between pb-3 border-b border-neutral-border">
-          <div className="flex items-center gap-2">
-            <Stethoscope className="h-4 w-4 text-green-800 dark:text-status-success-dot" />
-            <h3 className="text-sm font-serif font-bold text-text-primary">Hekim Bazlı Performans</h3>
-          </div>
-          <span className="text-xs text-text-secondary">{show((r) => `${r.dentists.length} Hekim`)}</span>
-        </div>
-
-        {report && report.dentists.length === 0 ? (
-          <EmptyState message="Bu Dönemde Hekim Kaydı Yok" icon={Stethoscope} />
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-neutral-track/70 dark:bg-neutral-track text-text-secondary uppercase text-[11px] font-bold border-b border-neutral-border">
-                <tr>
-                  <th className="py-3 px-4">Hekim</th>
-                  <th className="py-3 px-4 text-center">Tedavi Ettiği Hasta</th>
-                  <th className="py-3 px-4 text-center">Tamamlanan Tedavi</th>
-                  <th className="py-3 px-4 text-right">Tahsilat</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-neutral-border text-text-primary">
-                {report?.dentists.map((doc) => (
-                  <tr key={doc.id} className="hover:bg-neutral-track/40 dark:hover:bg-neutral-track/50 transition-colors">
-                    <td className="py-3.5 px-4 font-bold">
-                      <span className="block text-text-primary">{doc.name}</span>
-                      {doc.title && <span className="text-[11px] font-normal text-text-secondary">{doc.title}</span>}
-                    </td>
-                    <td className="py-3.5 px-4 text-center font-mono font-semibold">{doc.patients}</td>
-                    <td className="py-3.5 px-4 text-center font-mono font-semibold">{doc.treatments}</td>
-                    <td className="py-3.5 px-4 text-right font-mono font-bold text-sm text-green-800 dark:text-status-success-dot">{money(doc.revenue)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
+      {forbidden ? (
+        <ReportForbiddenNotice />
+      ) : error ? (
+        <ReportErrorNotice message={error.message} onRetry={retry} />
+      ) : (
+        <>
+          <ReportSummaryCards
+            report={report}
+            emptyCaption={firstSteps ? "Henüz kayıt yok" : isEmpty ? "Seçilen dönemde kayıt yok" : undefined}
+          />
+          {!report ? (
+            <ReportSkeleton />
+          ) : firstSteps ? (
+            <FirstStepsNotice steps={firstSteps} />
+          ) : isEmpty ? (
+            <EmptyRangeNotice
+              range={rangeText(report)}
+              forDentist={dentistId !== ""}
+              onLastSixMonths={period === "half" ? undefined : () => setPeriod("half")}
+              onPickRange={() => changePeriod("custom")}
+            />
+          ) : (
+            <>
+              <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-5">
+                <MonthlyActivityCard report={report} className="xl:col-span-3" />
+                <TreatmentTypesCard report={report} className="xl:col-span-2" />
+              </div>
+              <CollectionsCard report={report} clinicWide={dentistId === ""} />
+              <DentistPerformanceCard report={report} filtered={dentistId !== ""} />
+            </>
+          )}
+        </>
+      )}
     </div>
   );
 }

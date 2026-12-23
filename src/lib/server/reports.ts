@@ -1,22 +1,30 @@
 import "server-only";
-import { and, count, countDistinct, eq, gte, inArray, lt, lte, ne, sql, sum } from "drizzle-orm";
+import { z } from "zod";
+import { and, count, eq, gte, inArray, lt, lte, ne, sql, sum } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { fromKurus } from "@/lib/money";
-import { CHARGED_STATUSES } from "@/lib/patient-treatment-status";
 import { canAccess } from "@/lib/permissions";
 import {
   CLINIC_TIME_ZONE,
+  dayRangeInstants,
+  periodDays,
   periodRange,
+  rangeError,
+  reportBuckets,
   seriesBuckets,
   todayRange,
   toShares,
   type DashboardData,
+  type DayRange,
+  type DentistPerformance,
+  type FirstSteps,
   type ReportData,
   type ReportPeriod,
   type SeriesPoint,
   type SeriesRange,
   type TreatmentShare,
 } from "@/lib/reports";
+import { isDentistMember } from "@/lib/team";
 import { getReceivables } from "./account";
 import { getClinicSettings } from "./settings";
 
@@ -123,72 +131,195 @@ export async function getTreatmentDistribution(clinicId: string, period: ReportP
   return toShares(rows);
 }
 
-/** Raporlar KPIs and per-dentist performance for a period. */
-export async function getReport(clinicId: string, period: ReportPeriod, now: Date = new Date()): Promise<ReportData> {
-  const { from, to } = periodRange(period, now);
-  const fromDay = isoDay(from);
-  const toDay = isoDay(to);
-  const p = schema.patients;
-  const m = schema.member;
-  const u = schema.user;
+const isDay = z.iso.date();
 
-  const inPeriod = and(eq(appt.clinicId, clinicId), gte(appt.startsAt, from), lt(appt.startsAt, to));
-  const completedInPeriod = and(eq(pt.clinicId, clinicId), eq(pt.status, "Tamamlandı"), gte(pt.completedAt, from), lt(pt.completedAt, to));
-  const paidInPeriod = and(eq(pay.clinicId, clinicId), gte(pay.paidAt, fromDay), lt(pay.paidAt, toDay));
+/** Query of GET /api/reports. Without dates it covers the last 6 months; an end date after today becomes today. */
+export function parseReportQuery(params: URLSearchParams, now: Date = new Date()): ReportFilter {
+  const today = isoDay(now);
+  const fallback = periodDays("half", today);
+  return z
+    .object({ from: isDay.default(fallback.from), to: isDay.default(today), dentistId: z.string().min(1).max(100).optional() })
+    .transform((q) => ({ ...q, to: q.to > today ? today : q.to }))
+    .superRefine((q, ctx) => {
+      const message = rangeError(q, today);
+      if (message) ctx.addIssue({ code: "custom", message });
+    })
+    .parse({
+      from: params.get("from") ?? undefined,
+      to: params.get("to") ?? undefined,
+      dentistId: params.get("dentistId") ?? undefined,
+    });
+}
 
-  const [[appointments], [cancelled], visitedRows, [newPatients], [completed], [collected], members, treatmentsByDentist, revenueByDentist] =
-    await Promise.all([
-      db.select({ value: count() }).from(appt).where(and(inPeriod, ne(appt.status, "İptal"))),
-      db.select({ value: count() }).from(appt).where(and(inPeriod, eq(appt.status, "İptal"))),
-      // Patients seen in the period: a non-cancelled appointment or a treatment that counts toward the account.
-      db.execute<{ value: number }>(sql`
-        select count(distinct pid)::int as value from (
-          select ${appt.patientId} as pid from ${appt}
-          where ${and(inPeriod, ne(appt.status, "İptal"))}
-          union
-          select ${pt.patientId} from ${pt}
-          where ${and(eq(pt.clinicId, clinicId), inArray(pt.status, [...CHARGED_STATUSES]), gte(pt.updatedAt, from), lt(pt.updatedAt, to))}
-        ) seen where pid is not null`),
-      db.select({ value: count() }).from(p).where(and(eq(p.clinicId, clinicId), gte(p.createdAt, from), lt(p.createdAt, to))),
-      db.select({ value: count() }).from(pt).where(completedInPeriod),
-      db.select({ value: sum(pay.amountKurus) }).from(pay).where(paidInPeriod),
-      db
-        .select({ id: u.id, name: u.name, title: u.title, role: m.role })
-        .from(m)
-        .innerJoin(u, eq(u.id, m.userId))
-        .where(eq(m.organizationId, clinicId)),
-      db
-        .select({ id: pt.dentistId, treatments: count(), patients: countDistinct(pt.patientId) })
-        .from(pt)
-        .where(completedInPeriod)
-        .groupBy(pt.dentistId),
-      db.select({ id: pay.dentistId, value: sum(pay.amountKurus) }).from(pay).where(paidInPeriod).groupBy(pay.dentistId),
-    ]);
+export interface ReportFilter extends DayRange {
+  dentistId?: string;
+}
 
-  const treatmentsMap = new Map(treatmentsByDentist.map((r) => [r.id, r]));
-  const revenueMap = new Map(revenueByDentist.map((r) => [r.id, num(r.value)]));
-  const dentists = members
-    .filter((d) => d.role.split(",").includes("hekim") || treatmentsMap.has(d.id) || revenueMap.has(d.id))
-    .map((d) => ({
-      id: d.id,
-      name: d.name,
-      title: d.title ?? null,
-      patients: treatmentsMap.get(d.id)?.patients ?? 0,
-      treatments: treatmentsMap.get(d.id)?.treatments ?? 0,
-      revenue: fromKurus(revenueMap.get(d.id) ?? 0),
-    }))
-    .sort((a, b) => b.revenue - a.revenue || b.treatments - a.treatments);
+/** One row per bucket, per dentist and for the whole range (GROUPING SETS); `grouping` is 1 for rolled-up columns. */
+interface ActivityRow extends Record<string, unknown> {
+  bucket: string | null;
+  dentist: string | null;
+  no_bucket: number;
+  no_dentist: number;
+  patients: number;
+  appointments: number;
+  treatments: number;
+}
+
+interface PaymentRow extends Record<string, unknown> {
+  bucket: string | null;
+  method: string | null;
+  dentist: string | null;
+  no_bucket: number;
+  no_method: number;
+  no_dentist: number;
+  amount: string;
+}
+
+/** Treatment name without its variant: "Kanal Tedavisi (Tek Kanal)" counts as "Kanal Tedavisi". */
+const treatmentType = sql<string>`regexp_replace(${pt.name}, '\\s*\\([^()]*\\)\\s*$', '')`;
+
+/**
+ * Everything on the Raporlar page for a range, optionally for one dentist. Distinct patients cannot be
+ * added up from smaller groups, so each table is read once and Postgres counts every grouping.
+ */
+export async function getReport(clinicId: string, filter: ReportFilter): Promise<ReportData> {
+  const { dentistId } = filter;
+  const { from, to } = dayRangeInstants(filter);
+  const { unit, buckets } = reportBuckets(filter);
+  const truncUnit = sql.raw(`'${unit}'`);
+
+  const appointmentsInRange = and(
+    eq(appt.clinicId, clinicId),
+    ne(appt.status, "İptal"),
+    gte(appt.startsAt, from),
+    lt(appt.startsAt, to),
+    dentistId ? eq(appt.dentistId, dentistId) : undefined,
+  );
+  const completedInRange = and(
+    eq(pt.clinicId, clinicId),
+    eq(pt.status, "Tamamlandı"),
+    gte(pt.completedAt, from),
+    lt(pt.completedAt, to),
+    dentistId ? eq(pt.dentistId, dentistId) : undefined,
+  );
+  const paidInRange = and(
+    eq(pay.clinicId, clinicId),
+    gte(pay.paidAt, filter.from),
+    lte(pay.paidAt, filter.to),
+    dentistId ? eq(pay.dentistId, dentistId) : undefined,
+  );
+
+  const [activity, payments, treatmentTypes, members] = await Promise.all([
+    db.execute<ActivityRow>(sql`
+      select bucket, dentist, grouping(bucket) as no_bucket, grouping(dentist) as no_dentist,
+        count(distinct patient)::int as patients,
+        (count(*) filter (where kind = 'a'))::int as appointments,
+        (count(*) filter (where kind = 't'))::int as treatments
+      from (
+        select 'a' as kind, ${bucketOf(appt.startsAt, unit)} as bucket, ${appt.dentistId} as dentist, ${appt.patientId} as patient
+        from ${appt} where ${appointmentsInRange}
+        union all
+        select 't', ${bucketOf(pt.completedAt, unit)}, ${pt.dentistId}, ${pt.patientId}
+        from ${pt} where ${completedInRange}
+      ) events
+      group by grouping sets ((bucket), (dentist), ())`),
+    db.execute<PaymentRow>(sql`
+      select bucket, method, dentist, grouping(bucket) as no_bucket, grouping(method) as no_method,
+        grouping(dentist) as no_dentist, sum(amount) as amount
+      from (
+        select to_char(date_trunc(${truncUnit}, ${pay.paidAt}), 'YYYY-MM-DD') as bucket, ${pay.method} as method,
+          ${pay.dentistId} as dentist, ${pay.amountKurus} as amount
+        from ${pay} where ${paidInRange}
+      ) paid
+      group by grouping sets ((bucket), (method), (dentist), ())`),
+    db.select({ name: treatmentType, value: count() }).from(pt).where(completedInRange).groupBy(sql`1`),
+    db
+      .select({ id: schema.member.userId, role: schema.member.role, isDentist: schema.member.isDentist })
+      .from(schema.member)
+      .where(eq(schema.member.organizationId, clinicId)),
+  ]);
+
+  const activityTotal = activity.find((r) => r.no_bucket && r.no_dentist);
+  const collectedKurus = num(payments.find((r) => r.no_bucket && r.no_method && r.no_dentist)?.amount);
+  const activityByBucket = new Map(activity.filter((r) => !r.no_bucket).map((r) => [r.bucket, r]));
+  const paidByBucket = new Map(payments.filter((r) => !r.no_bucket).map((r) => [r.bucket, num(r.amount)]));
+  const isEmpty = !activityTotal?.appointments && !activityTotal?.treatments && !collectedKurus;
 
   return {
-    period,
-    from: fromDay,
-    to: isoDay(new Date(to.getTime() - DAY_MS)),
-    activePatients: num(visitedRows[0]?.value),
-    newPatients: newPatients.value,
-    completedTreatments: completed.value,
-    collected: fromKurus(num(collected.value)),
-    appointments: appointments.value,
-    cancelledAppointments: cancelled.value,
-    dentists,
+    from: filter.from,
+    to: filter.to,
+    unit,
+    patients: activityTotal?.patients ?? 0,
+    treatments: activityTotal?.treatments ?? 0,
+    appointments: activityTotal?.appointments ?? 0,
+    collected: fromKurus(collectedKurus),
+    series: buckets.map((b) => ({
+      ...b,
+      patients: activityByBucket.get(b.key)?.patients ?? 0,
+      appointments: activityByBucket.get(b.key)?.appointments ?? 0,
+      collected: fromKurus(paidByBucket.get(b.key) ?? 0),
+    })),
+    distribution: toShares(treatmentTypes, 8),
+    methods: payments
+      .filter((r) => !r.no_method)
+      .map((r) => ({ method: r.method ?? "", amount: fromKurus(num(r.amount)) }))
+      .sort((a, b) => b.amount - a.amount),
+    dentists: await dentistRows(
+      members.filter((m) => !dentistId || m.id === dentistId),
+      new Map(activity.filter((r) => !r.no_dentist).map((r) => [r.dentist, r])),
+      new Map(payments.filter((r) => !r.no_dentist).map((r) => [r.dentist, num(r.amount)])),
+    ),
+    firstSteps: isEmpty ? await getFirstSteps(clinicId) : null,
   };
+}
+
+/** The clinic's dentists plus anyone else (or nobody, id null) with records in the range, highest collection first. */
+async function dentistRows(
+  members: { id: string; role: string; isDentist: boolean | null }[],
+  activity: Map<string | null, ActivityRow>,
+  paid: Map<string | null, number>,
+): Promise<DentistPerformance[]> {
+  const ids = new Set([
+    ...members.filter((m) => isDentistMember(m.role, m.isDentist)).map((m) => m.id),
+    ...activity.keys(),
+    ...paid.keys(),
+  ]);
+  const userIds = [...ids].filter((id) => id !== null);
+  const u = schema.user;
+  const users = userIds.length
+    ? await db.select({ id: u.id, name: u.name, title: u.title, specialty: u.specialty }).from(u).where(inArray(u.id, userIds))
+    : [];
+  const userById = new Map(users.map((r) => [r.id, r]));
+  const owners = new Set(members.filter((m) => m.role.split(",").includes("owner")).map((m) => m.id));
+
+  return [...ids]
+    .map((id) => {
+      const profile = id ? userById.get(id) : undefined;
+      return {
+        id,
+        name: profile?.name ?? "Hekim Belirtilmemiş",
+        specialty: profile ? profile.specialty || profile.title : null,
+        isOwner: id !== null && owners.has(id),
+        patients: activity.get(id)?.patients ?? 0,
+        treatments: activity.get(id)?.treatments ?? 0,
+        appointments: activity.get(id)?.appointments ?? 0,
+        collected: fromKurus(paid.get(id) ?? 0),
+      };
+    })
+    .sort((a, b) => Number(a.id === null) - Number(b.id === null) || b.collected - a.collected || b.appointments - a.appointments);
+}
+
+/** Setup progress of a clinic that has nothing to report on yet; null once it has any appointment, treatment or payment up to today. */
+async function getFirstSteps(clinicId: string): Promise<FirstSteps | null> {
+  const settings = schema.clinicSettings;
+  const [row] = await db.execute<{ reported: boolean; clinic_info: boolean; patient: boolean; appointment: boolean }>(sql`
+    select
+      exists(select 1 from ${appt} where ${and(eq(appt.clinicId, clinicId), ne(appt.status, "İptal"), lt(appt.startsAt, todayRange().to))})
+        or exists(select 1 from ${pt} where ${and(eq(pt.clinicId, clinicId), eq(pt.status, "Tamamlandı"))})
+        or exists(select 1 from ${pay} where ${eq(pay.clinicId, clinicId)}) as reported,
+      exists(select 1 from ${settings} where ${and(eq(settings.clinicId, clinicId), eq(settings.key, "clinic"))}) as clinic_info,
+      exists(select 1 from ${schema.patients} where ${eq(schema.patients.clinicId, clinicId)}) as patient,
+      exists(select 1 from ${appt} where ${eq(appt.clinicId, clinicId)}) as appointment`);
+  return row.reported ? null : { clinicInfo: row.clinic_info, patient: row.patient, appointment: row.appointment };
 }

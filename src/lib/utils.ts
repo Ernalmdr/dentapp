@@ -12,6 +12,14 @@ export function formatCurrency(amount: number, currency = "TRY"): string {
   }).format(amount);
 }
 
+/** "1.384" */
+export const formatCount = (value: number): string => value.toLocaleString("tr-TR");
+
+/** "1.842.350 ₺"; kuruş only when there are any. For totals, where ",00" is noise. */
+export function formatLira(amount: number): string {
+  return `${formatCurrency(amount).replace(/,00$/, "")} ₺`;
+}
+
 export function formatDate(date: string): string {
   return new Date(date).toLocaleDateString("tr-TR", {
     day: "2-digit",

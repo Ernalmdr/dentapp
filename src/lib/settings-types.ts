@@ -213,7 +213,14 @@ export interface IntegrationItem {
   configSummary?: string;
 }
 
+/** What the clinic itself opens to a role, on top of the fixed role permissions. */
+export interface AccessSettings {
+  /** Hekim role sees Raporlar. */
+  dentistReports: boolean;
+}
+
 export interface AllClinicSettings {
+  access: AccessSettings;
   clinic: ClinicInfoSettings;
   usersAndRoles: UsersAndRolesSettings;
   notifications: NotificationSettings;
@@ -228,6 +235,7 @@ export interface AllClinicSettings {
 }
 
 export const DEFAULT_SETTINGS: AllClinicSettings = {
+  access: { dentistReports: false },
   clinic: {
     logoUrl: null,
     clinicName: "Açıkkalın Diş Kliniği",
@@ -317,7 +325,7 @@ export const DEFAULT_SETTINGS: AllClinicSettings = {
       {
         id: "p7",
         label: "Raporlar",
-        permissions: { Yönetici: true, Hekim: true, Asistan: false, Sekreter: false },
+        permissions: { Yönetici: true, Hekim: false, Asistan: false, Sekreter: false },
       },
       {
         id: "p8",

@@ -84,6 +84,10 @@ html.light,
   --highlight-price-border: #EADFC8;
   --canvas-bg: #D9D5CD;
 
+  /* Grafikler */
+  --chart-green: #2F7A48;
+  --chart-blue: #4A78B5;
+
   /* Genel Layout Referansları */
   --background: var(--neutral-bg);
   --card-bg: var(--neutral-surface);
@@ -149,6 +153,10 @@ html.dark {
   --highlight-price-bg: #362B17;
   --highlight-price-border: #544324;
   --canvas-bg: #15221B;
+
+  /* Grafikler */
+  --chart-green: #3E9A5B;
+  --chart-blue: #5E8ED6;
 
   /* Genel Layout Referansları */
   --background: var(--neutral-bg);
@@ -231,6 +239,9 @@ html.dark {
   --color-highlight-price-bg: var(--highlight-price-bg);
   --color-highlight-price-border: var(--highlight-price-border);
   --color-canvas: var(--canvas-bg);
+
+  --color-chart-green: var(--chart-green);
+  --color-chart-blue: var(--chart-blue);
 }
 
 html.dark .figma-page-bg {
