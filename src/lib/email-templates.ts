@@ -1,6 +1,6 @@
 // E-mail bodies (HTML + plain text). Pure functions, so they can be tested without sending.
 import { Html, badge, button, details, emailLayout, fallbackLink, greenBox, html, link, note, paragraph, softBox, strong, warning } from "./email-layout";
-import { NOTIFICATION_EVENTS, PREFERENCE_LABELS, type NotificationKind } from "./notifications";
+import { NOTIFICATION_EVENTS, type NotificationKind } from "./notifications";
 
 /** Replaces {name} placeholders; unknown ones are left as they are. */
 export const fillTemplate = (template: string, vars: Record<string, string>) =>
@@ -95,7 +95,7 @@ const KIND_LABELS: Record<NotificationKind, string> = {
 
 /** Why a clinic member gets a notification e-mail, and where to turn it off. */
 function preferenceFooter(kind: NotificationKind, settingsLink: string): { html: Html; text: string } {
-  const preference = PREFERENCE_LABELS[NOTIFICATION_EVENTS[kind].preferenceId];
+  const preference = NOTIFICATION_EVENTS[kind].title;
   return {
     html: html`Bu e-postayı, klinik bildirim ayarlarında ${strong(preference)} için e-posta açık olduğu için aldınız. ${link(settingsLink, "Ayarlar")} sayfasının Bildirimler bölümünden değiştirebilirsiniz.`,
     text: `Bu e-postayı "${preference}" için e-posta açık olduğu için aldınız. Ayarlar > Bildirimler bölümünden değiştirebilirsiniz: ${settingsLink}`,
