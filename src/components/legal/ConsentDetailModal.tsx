@@ -6,7 +6,7 @@ import { consentTextFor } from "@/lib/consent-texts";
 import { formatDateTime, type ConsentForm } from "@/lib/documents";
 import { maskTcNo } from "@/lib/mask";
 import { cn } from "@/lib/utils";
-import { DetailDialog, Facts } from "./DetailDialog";
+import { DetailDialog, Facts } from "@/components/ui/DetailDialog";
 
 interface Props {
   form: ConsentForm;

@@ -6,30 +6,18 @@ import OverduePaymentsCard from "@/components/finance/OverduePaymentsCard";
 import {
   CreditCard,
   Receipt,
-  ArrowUpRight,
-  ArrowDownRight,
-  Plus,
+      Plus,
   Printer,
-  Calendar,
-  Filter,
+    Filter,
   Pencil,
   Trash2,
-  AlertTriangle,
-  RotateCcw,
-  Building,
-  Phone,
-  Mail,
-  MapPin,
-  User,
-  FileText,
-  CheckCircle2,
-  X,
-  Search,
+    RotateCcw,
+    Phone,
+        FileText,
+      Search,
   Wallet,
   Check,
-  ChevronRight,
-  Info,
-} from "lucide-react";
+    } from "lucide-react";
 import { formatCurrency, cn } from "@/lib/utils";
 import { CashDayDocument } from "@/components/documents/CashDayDocument";
 import { useModal } from "@/components/modals/ModalContext";

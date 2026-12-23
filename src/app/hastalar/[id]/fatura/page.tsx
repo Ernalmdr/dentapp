@@ -14,7 +14,7 @@ import { PatientGate, useCurrentPatient } from "@/lib/current-patient";
 import { lineTotals } from "@/lib/invoice-math";
 import { type BillableTreatmentDto, type InvoiceBuyerDto, savedLines, usePatientInvoices } from "@/lib/invoices-client";
 import { fromKurus, toKurus } from "@/lib/money";
-import { PROVINCES } from "@/lib/provinces";
+import { PROVINCES, districtsOf } from "@/lib/provinces";
 import type { InvoiceItem, Patient } from "@/lib/types";
 import { useBillingSettings } from "@/lib/use-billing-settings";
 import { cn, formatCurrency } from "@/lib/utils";
@@ -255,7 +255,11 @@ function PatientInvoice() {
         </Labelled>
         <div className="grid grid-cols-2 gap-4">
           <Labelled label="İlçe">
-            <input type="text" {...buyerField("buyerDistrict")} />
+            <SuggestInput
+              {...buyerField("buyerDistrict")}
+              suggestions={districtsOf(buyer.buyerCity ?? "")}
+              onChange={(buyerDistrict) => setDraftBuyer((b) => ({ ...b, buyerDistrict }))}
+            />
           </Labelled>
           <Labelled label="Ülke">
             <input type="text" {...buyerField("buyerCountry")} />

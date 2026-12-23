@@ -8,10 +8,12 @@ import type { ClinicSettings, ClinicSettingsKey } from "./settings-schema";
 export function useClinicSettings() {
   const [settings, setSettings] = useState<ClinicSettings | null>(null);
 
+  const [error, setError] = useState<string | null>(null);
+
   useEffect(() => {
     api<ClinicSettings>("/api/settings")
       .then(setSettings)
-      .catch(() => {});
+      .catch((err: Error) => setError(err.message));
   }, []);
 
   const save = useCallback(async <K extends ClinicSettingsKey>(key: K, value: ClinicSettings[K]) => {
@@ -20,5 +22,5 @@ export function useClinicSettings() {
     return saved;
   }, []);
 
-  return { settings, save };
+  return { settings, error, save };
 }

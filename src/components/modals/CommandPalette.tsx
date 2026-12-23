@@ -1,11 +1,18 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { CornerDownLeft, FileText, Search } from "lucide-react";
 import { SHOW_SIMULATIONS } from "@/lib/app-mode";
 import { usePatients } from "@/lib/patients-client";
-import { cn, formatPhone } from "@/lib/utils";
+import { useTreatments } from "@/lib/treatments-client";
+import { fetchAppointments, type CalendarAppointment } from "@/lib/appointments-data";
+import { clinicMidnight } from "@/lib/calendar";
+import { addDays, toTrDate } from "@/lib/calendar-week";
+import { useClinicToday } from "@/lib/use-clinic-today";
+import { maskPhone } from "@/lib/mask";
+import { usePatientMask } from "@/lib/use-patient-mask";
+import { cn, formatCurrency, formatPhone } from "@/lib/utils";
 import { useModal, type PatientPick } from "./ModalContext";
 
 const PAGES = [
@@ -26,9 +33,25 @@ const PAGES = [
   { name: "Yardım ve Yenilikler", href: "/yardim" },
 ];
 const MAX_PATIENTS = 20;
+const MAX_OTHER = 5;
+const UPCOMING_DAYS = 90;
 
 const fold = (text: string) => text.toLocaleLowerCase("tr-TR");
 const digits = (text: string) => text.replace(/\D/g, "");
+
+/** The appointments of the coming months; none for members who may not see them. */
+function useUpcomingAppointments() {
+  const today = useClinicToday()?.iso;
+  const [appointments, setAppointments] = useState<CalendarAppointment[]>([]);
+  useEffect(() => {
+    if (!today) return;
+    const from = clinicMidnight(today);
+    fetchAppointments({ from, to: addDays(from, UPCOMING_DAYS) })
+      .then(setAppointments)
+      .catch(() => {});
+  }, [today]);
+  return appointments;
+}
 
 export function CommandPalette() {
   const { isCommandPaletteOpen, patientPick } = useModal();
@@ -39,7 +62,10 @@ export function CommandPalette() {
 function Palette({ pick }: { pick: PatientPick | null }) {
   const { closeCommandPalette } = useModal();
   const router = useRouter();
+  const [masked] = usePatientMask();
   const { patients, loading } = usePatients();
+  const { treatments } = useTreatments();
+  const appointments = useUpcomingAppointments();
   const [query, setQuery] = useState("");
   const [picked, setPicked] = useState(0);
 
@@ -55,14 +81,36 @@ function Palette({ pick }: { pick: PatientPick | null }) {
   const people = (pick || text ? matches : []).slice(0, MAX_PATIENTS);
   const pages = pick ? [] : PAGES.filter((p) => fold(p.name).includes(text));
 
+  const searching = !pick && text.length >= 2;
+  const upcoming = searching
+    ? appointments.filter((a) => a.status !== "İptal" && fold(`${a.patientName} ${a.treatment} ${a.dentist}`).includes(text)).slice(0, MAX_OTHER)
+    : [];
+  const catalog = searching ? treatments.filter((t) => fold(`${t.name} ${t.tdbCode}`).includes(text)).slice(0, MAX_OTHER) : [];
+
   const results = [
     ...people.map((p) => ({
       key: p.id,
       href: `/hastalar/${p.id}${pick ? `/${pick.page}` : ""}`,
       group: "Hastalar",
       title: `${p.firstName} ${p.lastName}`,
-      detail: [p.hsNo, p.phone && formatPhone(p.phone)].filter(Boolean).join(", "),
+      detail: [p.hsNo, p.phone && (masked ? maskPhone(p.phone) : formatPhone(p.phone))].filter(Boolean).join(", "),
       initials: `${p.firstName.charAt(0)}${p.lastName.charAt(0)}`,
+    })),
+    ...upcoming.map((a) => ({
+      key: a.id,
+      href: `/randevular?tarih=${a.date}`,
+      group: "Yaklaşan Randevular",
+      title: a.patientName,
+      detail: `${toTrDate(a.date ?? "")} ${a.time}, ${a.treatment}, ${a.dentist}`,
+      initials: "",
+    })),
+    ...catalog.map((t) => ({
+      key: t.id,
+      href: `/tedaviler?ara=${encodeURIComponent(t.name)}`,
+      group: "Tedaviler",
+      title: t.name,
+      detail: `${t.category}, ${formatCurrency(t.price)} ${t.currency}`,
+      initials: "",
     })),
     ...pages.map((p) => ({ key: p.href, href: p.href, group: "Sayfalar", title: p.name, detail: "", initials: "" })),
   ];
@@ -107,8 +155,8 @@ function Palette({ pick }: { pick: PatientPick | null }) {
             aria-expanded="true"
             aria-controls="palette-results"
             aria-activedescendant={results[active] ? `palette-${active}` : undefined}
-            aria-label={pick ? "Hasta ara" : "Hasta veya sayfa ara"}
-            placeholder={pick ? "Ad, T.C. kimlik no veya telefon" : "Hasta adı, T.C. kimlik no, telefon veya sayfa"}
+            aria-label={pick ? "Hasta ara" : "Hasta, randevu, tedavi veya sayfa ara"}
+            placeholder={pick ? "Ad, T.C. kimlik no veya telefon" : "Hasta, T.C. kimlik no, randevu, tedavi veya sayfa"}
             value={query}
             onChange={(e) => {
               setQuery(e.target.value);

@@ -1,13 +1,17 @@
 import "server-only";
-import { and, asc, eq, gte, lt } from "drizzle-orm";
+import { and, asc, eq, gte, lt, ne, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db, schema } from "@/db";
 import type { AppointmentRow } from "@/db/schema";
 import type { CalendarAppointment } from "@/lib/appointments-data";
 import { patientInClinic } from "./scope";
 import { ConflictError } from "./errors";
+import { getClinicSetting } from "./settings";
 import { findClinicMember } from "./team";
 import { addDays, fromDayAndTime, startOfClinicWeek, toDayAndTime } from "@/lib/calendar-week";
+
+/** Same as the column default. */
+const DEFAULT_DURATION = 30;
 
 const status = z.enum(["Bekliyor", "Devam Ediyor", "Tamamlandı", "İptal"]);
 
@@ -113,14 +117,50 @@ function resolveStart(v: { startsAt?: string; day?: string; time?: string }, cur
   return undefined;
 }
 
+/**
+ * With "Çakışan randevulara izin verme" on (Ayarlar > Randevu Ayarları), refuses a time that overlaps
+ * another appointment of the same dentist. Cancelled ones and dentists kept only by name do not count.
+ */
+async function assertNoOverlap(
+  clinicId: string,
+  slot: { dentistId: string | null | undefined; startsAt: Date; durationMinutes: number },
+  exceptId?: string,
+) {
+  if (!slot.dentistId || !(await getClinicSetting(clinicId, "appointments")).preventOverlapping) return;
+  const a = schema.appointments;
+  const end = new Date(slot.startsAt.getTime() + slot.durationMinutes * 60_000);
+  const [other] = await db
+    .select({ patientName: a.patientName, startsAt: a.startsAt })
+    .from(a)
+    .where(
+      and(
+        eq(a.clinicId, clinicId),
+        eq(a.dentistId, slot.dentistId),
+        ne(a.status, "İptal"),
+        lt(a.startsAt, end),
+        sql`${a.startsAt} + make_interval(mins => ${a.durationMinutes}) > ${slot.startsAt.toISOString()}::timestamptz`,
+        exceptId ? ne(a.id, exceptId) : undefined,
+      ),
+    )
+    .limit(1);
+  if (other) {
+    throw new ConflictError(
+      `Hekimin saat ${toDayAndTime(other.startsAt).time} için ${other.patientName} adına randevusu var. Başka bir saat ya da hekim seçin.`,
+    );
+  }
+}
+
 export async function createAppointment(clinicId: string, input: z.infer<typeof appointmentInput>, userId: string) {
   const { day: _d, time: _t, startsAt: _s, dentistId: _i, dentist: _n, ...rest } = input;
   const dentist = await resolveDentist(clinicId, input);
   // A patient from another clinic must not be linkable by id.
   if (rest.patientId && !(await patientInClinic(clinicId, rest.patientId))) rest.patientId = null;
+  const startsAt = resolveStart(input)!;
+  const durationMinutes = input.durationMinutes ?? DEFAULT_DURATION;
+  if (input.status !== "İptal") await assertNoOverlap(clinicId, { dentistId: dentist.dentistId, startsAt, durationMinutes });
   const [row] = await db
     .insert(schema.appointments)
-    .values({ ...rest, dentistId: dentist.dentistId, dentist: dentist.dentist!, clinicId, startsAt: resolveStart(input)!, createdBy: userId })
+    .values({ ...rest, durationMinutes, dentistId: dentist.dentistId, dentist: dentist.dentist!, clinicId, startsAt, createdBy: userId })
     .returning();
   return toCalendarAppointment(row);
 }
@@ -129,15 +169,23 @@ export async function updateAppointment(clinicId: string, id: string, input: z.i
   if (!z.uuid().safeParse(id).success) return null;
   const { day: _d, time: _t, startsAt: _s, dentistId: _i, dentist: _n, ...rest } = input;
   const dentist = await resolveDentist(clinicId, input);
-  let startsAt: Date | undefined;
-  if (input.startsAt || input.day || input.time) {
-    const [current] = await db
-      .select({ startsAt: schema.appointments.startsAt })
-      .from(schema.appointments)
-      .where(inClinic(clinicId, id));
-    if (!current) return null;
-    startsAt = resolveStart(input, current.startsAt);
-  }
+  const [current] = await db.select().from(schema.appointments).where(inClinic(clinicId, id));
+  if (!current) return null;
+  const startsAt = input.startsAt || input.day || input.time ? resolveStart(input, current.startsAt) : undefined;
+
+  const next = {
+    dentistId: dentist.dentistId === undefined ? current.dentistId : dentist.dentistId,
+    startsAt: startsAt ?? current.startsAt,
+    durationMinutes: input.durationMinutes ?? current.durationMinutes,
+  };
+  // Only a new time, length or dentist can cause a clash, or bringing back a cancelled appointment.
+  const slotChanged =
+    next.dentistId !== current.dentistId ||
+    next.startsAt.getTime() !== current.startsAt.getTime() ||
+    next.durationMinutes > current.durationMinutes ||
+    (current.status === "İptal" && input.status !== undefined);
+  if (slotChanged && (input.status ?? current.status) !== "İptal") await assertNoOverlap(clinicId, next, id);
+
   const [row] = await db
     .update(schema.appointments)
     // A moved appointment gets a fresh reminder for its new day.

@@ -30,7 +30,7 @@ interface PaymentPlanCardProps {
 
 /** Hasta hesabı: the active payment plan (taksitler, vadeler) or a button to make one. */
 export default function PaymentPlanCard({ patientId, balance, paymentsVersion }: PaymentPlanCardProps) {
-  const { showToast } = useModal();
+  const { showToast, confirm } = useModal();
   const today = useClinicToday();
   const { plan, create, cancel } = usePaymentPlan(patientId, paymentsVersion);
   const [isOpen, setIsOpen] = useState(false);
@@ -66,7 +66,12 @@ export default function PaymentPlanCard({ patientId, balance, paymentsVersion }:
   };
 
   const handleCancel = async () => {
-    if (!window.confirm("Ödeme planı iptal edilsin mi? Alınan tahsilatlar silinmez.")) return;
+    const ok = await confirm({
+      title: "Ödeme Planı İptal Edilsin mi?",
+      description: "Kalan taksitler silinir. Alınan tahsilatlar silinmez.",
+      confirmLabel: "Planı İptal Et",
+    });
+    if (!ok) return;
     try {
       await cancel();
       showToast("Ödeme planı iptal edildi.", "info");

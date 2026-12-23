@@ -68,7 +68,7 @@ interface KullanicilarTabProps {
 }
 
 export default function KullanicilarTab({ access, onAccessChange }: KullanicilarTabProps) {
-  const { showToast } = useModal();
+  const { showToast, confirm } = useModal();
   const { user, reloadStaff } = useAuth();
   const { team, invite, changeRole, setDentist, remove, cancelInvite } = useTeam();
   const [inviteOpen, setInviteOpen] = useState(false);
@@ -158,6 +158,15 @@ export default function KullanicilarTab({ access, onAccessChange }: Kullanicilar
   };
 
   const handleDeleteUser = async (row: Row) => {
+    const isMember = row.kind === "member";
+    const ok = await confirm({
+      title: isMember ? "Kullanıcı Çıkarılsın mı?" : "Davet İptal Edilsin mi?",
+      description: isMember
+        ? `${row.name} kliniğin verilerine artık erişemez. Girdiği kayıtlar silinmez.`
+        : `${row.name} adresine gönderilen davet bağlantısı çalışmaz olur.`,
+      confirmLabel: isMember ? "Klinikten Çıkar" : "Daveti İptal Et",
+    });
+    if (!ok) return;
     try {
       if (row.kind === "member") await remove(row.id);
       else await cancelInvite(row.id);

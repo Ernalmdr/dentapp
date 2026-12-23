@@ -3,6 +3,8 @@
 import React, { useState } from "react";
 import { useParams } from "next/navigation";
 import EmptyState from "@/components/ui/EmptyState";
+import { softButtonSmall } from "@/components/ui/button-styles";
+import { cn } from "@/lib/utils";
 import {
   RotateCcw,
   Plus,
@@ -16,7 +18,9 @@ import {
   Pill,
   Check,
 } from "lucide-react";
-import { medicines } from "@/lib/mock-data";
+import { MedicineFormModal } from "@/components/prescription/MedicineFormModal";
+import { MEDICINE_CATEGORIES, type Medicine } from "@/lib/medicines";
+import { useMedicines } from "@/lib/medicines-client";
 import { PatientGate, useCurrentPatient } from "@/lib/current-patient";
 import { PrescriptionItem } from "@/lib/types";
 import { toTrDate } from "@/lib/account-client";
@@ -72,54 +76,50 @@ function PatientRecetePageContent() {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<string>("Tümü");
 
+  const { medicines, isOwn, add: addToList, remove: removeFromList } = useMedicines();
+  const [isAddingMedicine, setIsAddingMedicine] = useState(false);
 
+  const search = searchQuery.trim().toLocaleLowerCase("tr-TR");
+  const filteredMedicines = medicines.filter(
+    (med) => (selectedCategory === "Tümü" || med.category === selectedCategory) && med.name.toLocaleLowerCase("tr-TR").includes(search)
+  );
 
-  // Categories
-  const categories = ["Tümü", "Antibiyotik", "Ağrı Kesici", "Gargara", "Diğer"];
-
-  // Categorize medicine
-  const getCategory = (name: string): string => {
-    const lower = name.toLowerCase();
-    if (lower.includes("augmentin") || lower.includes("amoklavin") || lower.includes("klasid") || lower.includes("kroksil") || lower.includes("largopen")) {
-      return "Antibiyotik";
-    }
-    if (lower.includes("arveles") || lower.includes("parol") || lower.includes("apranax") || lower.includes("majezik") || lower.includes("dolorex") || lower.includes("minoset")) {
-      return "Ağrı Kesici";
-    }
-    if (lower.includes("gargara") || lower.includes("kloroben") || lower.includes("andorex") || lower.includes("tantum")) {
-      return "Gargara";
-    }
-    return "Diğer";
-  };
-
-  // Filtered medicine list
-  const filteredMedicines = medicines.filter((med) => {
-    const matchesSearch = med.toLocaleLowerCase("tr-TR").includes(searchQuery.toLocaleLowerCase("tr-TR"));
-    if (!matchesSearch) return false;
-    if (selectedCategory === "Tümü") return true;
-    return getCategory(med) === selectedCategory;
-  });
-
-  const addMedicineToPrescription = (medicineName: string) => {
+  const addMedicineToPrescription = (med: Medicine) => {
     if (prescriptionItems.length >= MAX_PRESCRIPTION_ITEMS) {
       showToast(`Reçeteye en fazla ${MAX_PRESCRIPTION_ITEMS} ilaç ekleyebilirsiniz.`, "info");
       return;
     }
-
-    const lower = medicineName.toLowerCase();
-    const isGargara = lower.includes("gargara");
-    const isAnti = lower.includes("augmentin") || lower.includes("amoklavin") || lower.includes("largopen");
-
     const newItem: PrescriptionItem = {
       id: newItemId(),
-      medicine: medicineName,
-      dosage: isGargara ? "1 Şişe" : "1 Kutu",
-      usage: isAnti ? "2x1 Tok" : isGargara ? "3x1" : "3x1 Tok",
-      description: isAnti ? "12 saatte bir tok karnına" : isGargara ? "Yemek sonrası ağız çalkalama" : "Ağrı hissedildiğinde",
+      medicine: med.name,
+      dosage: med.category === "Gargara" ? "1 Şişe" : "1 Kutu",
+      // How to use it is the dentist's decision; only what the clinic wrote for the medicine is filled in.
+      usage: med.usage ?? "",
+      description: med.description ?? "",
     };
-
     setPrescriptionItems((prev) => [...prev, newItem]);
-    showToast(`✓ ${medicineName} reçeteye eklendi.`, "success");
+    showToast(`${med.name} reçeteye eklendi.`, "success");
+  };
+
+  const saveMedicine = async (med: Medicine) => {
+    await addToList(med);
+    setSearchQuery("");
+    setSelectedCategory("Tümü");
+    showToast(`${med.name} ilaç listesine eklendi.`, "success");
+  };
+
+  const deleteMedicine = async (name: string) => {
+    const ok = await confirm({
+      title: "İlaç Listeden Silinsin mi?",
+      description: `${name} kliniğin ilaç listesinden kalkar. Yazılmış reçeteler değişmez.`,
+      confirmLabel: "Listeden Sil",
+    });
+    if (!ok) return;
+    try {
+      await removeFromList(name);
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "İlaç silinemedi.", "error");
+    }
   };
 
   const removePrescriptionItem = (id: string) => {
@@ -450,9 +450,10 @@ function PatientRecetePageContent() {
           <h3 className="text-lg font-serif font-bold text-text-primary tracking-tight">
             İlaç Listesi
           </h3>
-          <span className="rounded-full bg-neutral-track px-2.5 py-0.5 text-xs font-semibold text-text-body">
-            {medicines.length} İlaç
-          </span>
+          <button type="button" onClick={() => setIsAddingMedicine(true)} className={softButtonSmall}>
+            <Plus className="h-3.5 w-3.5" />
+            Listeye Ekle
+          </button>
         </div>
 
         {/* Search Input */}
@@ -460,7 +461,8 @@ function PatientRecetePageContent() {
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-secondary" />
           <input
             type="text"
-            placeholder="İlaç ara..."
+            aria-label="İlaç ara"
+            placeholder={`${medicines.length} ilaçta ara`}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="h-10 w-full rounded-xl border border-neutral-border bg-neutral-white pl-9 pr-3 text-xs sm:text-sm text-text-primary placeholder-text-placeholder outline-none transition focus:border-green-800"
@@ -469,7 +471,7 @@ function PatientRecetePageContent() {
 
         {/* Categories Pills */}
         <div className="flex flex-wrap gap-1.5 pb-1">
-          {categories.map((cat) => (
+          {["Tümü", ...MEDICINE_CATEGORIES].map((cat) => (
             <button
               key={cat}
               type="button"
@@ -487,13 +489,12 @@ function PatientRecetePageContent() {
 
         {/* Medicine List */}
         <div className="max-h-[500px] overflow-y-auto space-y-2 pr-1 scrollbar-thin">
-          {filteredMedicines.map((med, index) => {
-            const cat = getCategory(med);
-            const isAdded = prescriptionItems.some((item) => item.medicine === med);
+          {filteredMedicines.map((med) => {
+            const isAdded = prescriptionItems.some((item) => item.medicine === med.name);
 
             return (
+              <div key={med.name} className="flex items-center gap-1">
               <button
-                key={index}
                 type="button"
                 title={isAdded ? "Reçetede Mevcut" : "Reçeteye Ekle"}
                 disabled={isAdded || readOnly}
@@ -506,10 +507,10 @@ function PatientRecetePageContent() {
               >
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-xs sm:text-sm font-medium text-text-primary group-hover:text-green-800 dark:group-hover:text-status-success-text">
-                    {med}
+                    {med.name}
                   </span>
                   <span className="inline-block mt-0.5 text-[10px] font-semibold uppercase tracking-wider text-text-placeholder">
-                    {cat}
+                    {med.category}
                   </span>
                 </span>
 
@@ -527,16 +528,35 @@ function PatientRecetePageContent() {
                   )}
                 </span>
               </button>
+              {isOwn(med.name) && (
+                <button
+                  type="button"
+                  title="Listeden sil"
+                  aria-label={`${med.name}, listeden sil`}
+                  onClick={() => deleteMedicine(med.name)}
+                  className="rounded-lg p-2 text-text-secondary hover:bg-neutral-soft hover:text-status-danger-text cursor-pointer"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </button>
+              )}
+              </div>
             );
           })}
 
           {filteredMedicines.length === 0 && (
             <div className="py-8 text-center text-xs text-text-secondary">
-              Aranan kriterlere uygun ilaç bulunamadı.
+              <p>Bu adla ilaç yok.</p>
+              <button type="button" onClick={() => setIsAddingMedicine(true)} className={cn(softButtonSmall, "mt-3")}>
+                <Plus className="h-3.5 w-3.5" />
+                Listeye Ekle
+              </button>
             </div>
           )}
         </div>
       </div>
+      {isAddingMedicine && (
+        <MedicineFormModal initialName={searchQuery.trim()} onClose={() => setIsAddingMedicine(false)} onSave={saveMedicine} />
+      )}
     </div>
   );
 }

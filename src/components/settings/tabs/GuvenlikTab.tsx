@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { Monitor, Smartphone, Eye, EyeOff, LogOut, ShieldCheck, KeyRound } from "lucide-react";
-import { IDLE_MINUTES, type IdleLogoutSettings, type SecuritySettings } from "@/lib/settings-types";
+import { IDLE_MINUTES, type IdleLogoutSettings } from "@/lib/settings-types";
 import { toDayAndTime } from "@/lib/calendar-week";
 import { toTrDate } from "@/lib/account-client";
 import { useSessions } from "@/lib/sessions-client";
@@ -13,24 +13,26 @@ import {
   settingsInputClass,
   settingsSelectClass,
 } from "@/components/settings/SettingsUI";
+import { useModal } from "@/components/modals/ModalContext";
+import { usePatientMask } from "@/lib/use-patient-mask";
 import { AccessLogCard } from "@/components/settings/AccessLogCard";
 import { TwoFactorRow } from "@/components/settings/TwoFactorRow";
 
 interface GuvenlikTabProps {
-  value: SecuritySettings;
-  onChange: (val: SecuritySettings) => void;
+  isManager: boolean;
   idleLogout: IdleLogoutSettings;
   onIdleLogoutChange: (val: IdleLogoutSettings) => void;
   onNotify?: (msg: string, type?: "success" | "info" | "error") => void;
 }
 
 export default function GuvenlikTab({
-  value,
-  onChange,
+  isManager,
   idleLogout,
   onIdleLogoutChange,
   onNotify,
 }: GuvenlikTabProps) {
+  const { confirm } = useModal();
+  const [masked, setMasked] = usePatientMask();
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -92,7 +94,12 @@ export default function GuvenlikTab({
   };
 
   const handleTerminateOthers = async () => {
-    if (!window.confirm("Bu cihaz dışındaki tüm oturumlar kapatılsın mı? O cihazlarda yeniden giriş yapmak gerekir.")) return;
+    const ok = await confirm({
+      title: "Diğer Oturumlar Kapatılsın mı?",
+      description: "Bu cihaz dışındaki tüm cihazlarda yeniden giriş yapmak gerekir.",
+      confirmLabel: "Oturumları Kapat",
+    });
+    if (!ok) return;
     try {
       await revokeOtherSessions();
       onNotify?.("Diğer tüm oturumlar kapatıldı.", "info");
@@ -108,11 +115,9 @@ export default function GuvenlikTab({
           <TwoFactorRow onNotify={onNotify} />
           <SettingsToggleRow
             title="Hasta verilerini maskele"
-            description="Liste ve paylaşılan ekranlarda kimlik ve iletişim bilgilerini kısmen gizler."
-            checked={value.maskPatientData}
-            onChange={(checked) =>
-              onChange({ ...value, maskPatientData: checked })
-            }
+            description="Hasta listesinde ve aramada T.C. kimlik ve telefon numaralarının ortasını gizler. Yalnızca bu tarayıcıda geçerlidir."
+            checked={masked}
+            onChange={setMasked}
             noBorder
           />
         </div>
@@ -121,6 +126,7 @@ export default function GuvenlikTab({
           <SettingsField label="Hareketsiz Kalınca Çıkış (Tüm Klinik)">
             <select
               value={idleLogout.minutes}
+              disabled={!isManager}
               onChange={(e) => {
                 const minutes = IDLE_MINUTES.find((m) => m === Number(e.target.value));
                 if (minutes) onIdleLogoutChange({ minutes });

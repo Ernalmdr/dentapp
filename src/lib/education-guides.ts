@@ -1,18 +1,16 @@
 import type { PrintDocumentData } from "@/components/modals/ModalContext";
 
+export const GUIDE_CATEGORIES = ["Cerrahi Sonrası", "Ağız Bakımı", "Ortodonti", "Pedodonti", "Estetik"] as const;
+
 export interface EducationGuide {
   id: string;
   title: string;
-  category: "Cerrahi Sonrası" | "Ağız Bakımı" | "Ortodonti" | "Pedodonti" | "Estetik";
-  readTime: string;
+  category: (typeof GUIDE_CATEGORIES)[number];
   targetAudience: string;
   summary: string;
   importantRules: string[];
   steps: { title: string; desc: string }[];
   warningNote?: string;
-  sharesCount: number;
-  badgeColor?: string;
-  iconName: string;
 }
 
 export const EDUCATION_GUIDES: readonly EducationGuide[] = [
@@ -20,7 +18,6 @@ export const EDUCATION_GUIDES: readonly EducationGuide[] = [
     id: "g-1",
     title: "Dental İmplant Sonrası İlk 48 Saat Bakım Rehberi",
     category: "Cerrahi Sonrası",
-    readTime: "3 dk",
     targetAudience: "İmplant Cerrahisi Olan Hastalar",
     summary: "Cerrahi bölgenin pıhtı stabilitesini korumak, ödemi kontrol altına almak ve enfeksiyon riskini önlemek için kritik ilk 48 saat yönergeleri.",
     importantRules: [
@@ -35,14 +32,11 @@ export const EDUCATION_GUIDES: readonly EducationGuide[] = [
       { title: "4. Hijyen ve Fırçalama", desc: "Operasyon bölgesi hariç diğer dişlerinizi yumuşak fırça ile temizleyin. 24 saat sonra hekimin önerdiği gargara ile pasif çalkalama yapın." }
     ],
     warningNote: "Aşırı zonklayıcı ağrı, durmayan kanama veya 38°C üstü ateş durumunda derhal kliniğimizi arayınız.",
-    sharesCount: 428,
-    iconName: "ShieldAlert",
   },
   {
     id: "g-2",
     title: "Doğru Diş Fırçalama ve Arayüz Temizliği Standardı",
     category: "Ağız Bakımı",
-    readTime: "4 dk",
     targetAudience: "Tüm Yetişkin ve Genç Hastalar",
     summary: "Plak ve tartar oluşumunu engelleyen 45 derecelik modifiye Bass fırçalama tekniği, diş ipi ve arayüz fırçası kullanım prensipleri.",
     importantRules: [
@@ -57,14 +51,11 @@ export const EDUCATION_GUIDES: readonly EducationGuide[] = [
       { title: "4. Dil Temizliği", desc: "Ağız kokusunu önlemek için dil yüzeyini arkadan öne doğru özel dil sıyırıcı veya fırça yardımıyla nazikçe temizleyin." }
     ],
     warningNote: "Sert fırçalamak diş minesini aşındırır ve diş eti çekilmesine yol açar; basınç uygulamayın.",
-    sharesCount: 890,
-    iconName: "Sparkles",
   },
   {
     id: "g-3",
     title: "Ortodontik Braket ve Şeffaf Plak (Aligner) Kullanım Kuralları",
     category: "Ortodonti",
-    readTime: "3 dk",
     targetAudience: "Braket veya Şeffaf Plak Kullananlar",
     summary: "Braket kopmalarını önleme, şeffaf plakların günde 20-22 saat kesintisiz kullanımı ve aparey hijyeni kılavuzu.",
     importantRules: [
@@ -79,14 +70,11 @@ export const EDUCATION_GUIDES: readonly EducationGuide[] = [
       { title: "4. Plak Temizliği", desc: "Plakları ılık su ve sıvı sabunla fırçalayarak temizleyin. Sıcak su plakların formunu bozar." }
     ],
     warningNote: "Kopan braketler diş hareketini durdurur ve tedavi süresini uzatır, kopma anında kliniğe haber verin.",
-    sharesCount: 315,
-    iconName: "Smile",
   },
   {
     id: "g-4",
     title: "20 Yaş (Gömülü Diş) Çekimi Sonrası Beslenme ve İyileşme",
     category: "Cerrahi Sonrası",
-    readTime: "2 dk",
     targetAudience: "Çene Cerrahisi & Çekim Hastaları",
     summary: "Çekim boşluğunda alveolar osteit (kuru soket) oluşmasını engelleyen pıhtı koruma stratejileri ve menü önerileri.",
     importantRules: [
@@ -100,14 +88,11 @@ export const EDUCATION_GUIDES: readonly EducationGuide[] = [
       { title: "3. Dikişlerin Alınması", desc: "Emilmeyen dikişler cerrahiden 7-10 gün sonra randevunuzda alınacaktır." }
     ],
     warningNote: "Çekimden 3-4 gün sonra aniden başlayan şiddetli kulak/baş ağrısı kuru soket belirtisi olabilir, hekime başvurun.",
-    sharesCount: 512,
-    iconName: "HeartHandshake",
   },
   {
     id: "g-5",
     title: "Ofis Tipi Diş Beyazlatma (Bleaching) Sonrası Beyaz Diyet",
     category: "Estetik",
-    readTime: "3 dk",
     targetAudience: "Bleaching & Estetik Gülüş Hastaları",
     summary: "Beyazlatma sonrasında açık kalan mine prizmalarını renklendirici gıdalardan korumak için 7 günlük kritik 'Beyaz Diyet' rehberi.",
     importantRules: [
@@ -121,14 +106,11 @@ export const EDUCATION_GUIDES: readonly EducationGuide[] = [
       { title: "3. Parlaklığın Korunması", desc: "Düzenli 6 aylık profesyonel temizlik beyazlığın kalıcılığını 2-3 yıl boyunca destekler." }
     ],
     warningNote: "Renkli meyveler (vişne, nar, böğürtlen) ve köri/zerdeçal gibi baharatlar beyazlatmayı nötrler.",
-    sharesCount: 360,
-    iconName: "Sparkles",
   },
   {
     id: "g-6",
     title: "Çocuklarda İlk Diş Hekimi Muayenesi ve Flor Koruma",
     category: "Pedodonti",
-    readTime: "3 dk",
     targetAudience: "0-12 Yaş Çocuk Anneleri ve Babaları",
     summary: "Biberon çürüklerinin önlenmesi, parmak emme alışkanlığının bırakılması ve koruyucu fissür örtücü / flor vernik uygulamaları.",
     importantRules: [
@@ -142,8 +124,6 @@ export const EDUCATION_GUIDES: readonly EducationGuide[] = [
       { title: "3. Travma Önlemleri", desc: "Oyun sırasında diş darbe alır veya yerinden çıkarsa dişi süt veya serum içinde saklayıp 1 saatte kliniğe ulaştırın." }
     ],
     warningNote: "Süt dişleri 'nasılsa değişecek' denilerek ihmal edilmemelidir; alttaki daimi dişin kılavuzudur.",
-    sharesCount: 294,
-    iconName: "Smile",
   },
 ];
 
@@ -161,3 +141,15 @@ export const guidePrintData = (guide: EducationGuide): Omit<PrintDocumentData, "
     ...(guide.warningNote ? [{ name: "Acil Uyarı Notu", detail: guide.warningNote }] : []),
   ],
 });
+
+/** The guide as a chat message: greeting, rules, steps and the warning. */
+export function guideMessage(guide: EducationGuide, patientName: string, clinicName: string): string {
+  return [
+    `Sayın ${patientName},`,
+    `${guide.title}\n${guide.summary}`,
+    ...(guide.importantRules.length ? [`Önemli kurallar:\n${guide.importantRules.map((r) => `• ${r}`).join("\n")}`] : []),
+    ...(guide.steps.length ? [guide.steps.map((s) => `${s.title}\n${s.desc}`).join("\n\n")] : []),
+    ...(guide.warningNote ? [`Dikkat: ${guide.warningNote}`] : []),
+    `Geçmiş olsun dileklerimizle,\n${clinicName}`,
+  ].join("\n\n");
+}

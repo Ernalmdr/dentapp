@@ -63,6 +63,9 @@ export const ROLE_LABELS: Record<ClinicRole, string> = {
   sekreter: "Sekreter",
 };
 
+/** True for the role labels (AuthUser.role) that may change clinic-wide content and settings. */
+export const isManagerLabel = (label: string): boolean => label === ROLE_LABELS.owner || label === ROLE_LABELS.admin;
+
 export function isClinicRole(value: string): value is ClinicRole {
   return value in roles;
 }

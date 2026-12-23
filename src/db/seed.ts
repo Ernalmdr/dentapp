@@ -330,6 +330,11 @@ async function main() {
       })
       .onConflictDoNothing({ target: [schema.patients.clinicId, schema.patients.tcNo] });
   }
+  // Demo clinics seeded before the sample name was corrected.
+  await db
+    .update(schema.patients)
+    .set({ lastName: "Demir" })
+    .where(and(eq(schema.patients.clinicId, clinicId), eq(schema.patients.lastName, "Demeir")));
   const patients = await db.select().from(schema.patients).where(eq(schema.patients.clinicId, clinicId));
 
   // 4. Appointments in the current week, only into an empty calendar.

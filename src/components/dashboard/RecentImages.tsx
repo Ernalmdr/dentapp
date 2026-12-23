@@ -50,8 +50,9 @@ export default function RecentImages() {
           const date = toTrDate(img.takenAt);
 
           return (
-            <div
+            <button
               key={img.id}
+              type="button"
               onClick={() =>
                 openLightbox({
                   imageSrc: src,
@@ -61,7 +62,7 @@ export default function RecentImages() {
                   type: img.type,
                 })
               }
-              className="flex flex-col group cursor-pointer"
+              className="flex flex-col group cursor-pointer text-left"
             >
               {/* Image Container with Expand Icon */}
               <div
@@ -93,7 +94,7 @@ export default function RecentImages() {
                   {img.type} • {date}
                 </p>
               </div>
-            </div>
+            </button>
           );
         })}
       </div>

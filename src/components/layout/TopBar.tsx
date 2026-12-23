@@ -116,7 +116,6 @@ export default function TopBar() {
           title="Doktor Profilini Düzenle"
           className="flex items-center gap-2 px-2 sm:px-2.5 py-1 rounded-xl shadow-2xs transition-colors cursor-pointer bg-neutral-surface border border-neutral-border"
         >
-          {/* Green/900 #121815 "MA" badge */}
           <div
             suppressHydrationWarning
             className="flex h-7 w-7 items-center justify-center rounded-lg text-[11px] font-bold text-sidebar-img-hl shrink-0 bg-green-900 dark:bg-neutral-white"
@@ -126,7 +125,7 @@ export default function TopBar() {
               .filter((p) => !p.startsWith("Dr."))
               .map((n) => n[0])
               .slice(0, 2)
-              .join("") || "MA"}
+              .join("")}
           </div>
           <span
             suppressHydrationWarning

@@ -6,6 +6,7 @@ import { appointmentCard } from "./appointment-status";
 
 interface Props {
   cells: MonthCell[];
+  sundayOpen: boolean;
   appointments: CalendarAppointment[];
   onOpen: (appointment: CalendarAppointment) => void;
   onOpenDay: (date: string) => void;
@@ -15,11 +16,11 @@ interface Props {
 const SHOWN = 3;
 
 /** The whole month; a day opens in the day view, its "+" adds an appointment on that date. */
-export default function MonthGrid({ cells, appointments, onOpen, onOpenDay, onCreate }: Props) {
+export default function MonthGrid({ cells, sundayOpen, appointments, onOpen, onOpenDay, onCreate }: Props) {
   return (
     <div className="overflow-hidden rounded-2xl border border-neutral-border bg-neutral-surface shadow-xs">
       <div className="grid grid-cols-7 border-b border-neutral-grid bg-neutral-track/50 dark:bg-neutral-track/60">
-        {[...DAY_LABELS, "Pazar"].map((d) => (
+        {DAY_LABELS.map((d) => (
           <div key={d} className="border-r border-neutral-grid px-3 py-2.5 text-center text-xs font-bold text-text-secondary last:border-r-0">
             {d}
           </div>
@@ -29,7 +30,7 @@ export default function MonthGrid({ cells, appointments, onOpen, onOpenDay, onCr
       <div className="grid grid-cols-7">
         {cells.map((cell) => {
           const dayAppointments = getDayAppointments(appointments, cell.iso);
-          const isWorkingDay = cell.dayKey !== "Paz";
+          const isWorkingDay = sundayOpen || cell.dayKey !== "Paz";
           return (
             <div
               key={cell.iso}

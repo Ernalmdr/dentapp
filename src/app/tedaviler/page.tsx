@@ -14,6 +14,7 @@ import {
   Clock,
 } from "lucide-react";
 import { formatCurrency } from "@/lib/utils";
+import { useDepsChanged } from "@/lib/use-deps-changed";
 import { useModal } from "@/components/modals/ModalContext";
 import { TreatmentModal } from "@/components/modals/TreatmentModal";
 import { PageSkeleton } from "@/components/ui/Skeleton";
@@ -32,11 +33,15 @@ export default function TedavilerPage() {
 function TreatmentCatalog() {
   const router = useRouter();
   // "?yeni=1" opens the new treatment form, for the button in Ayarlar.
-  const isCreating = useSearchParams().get("yeni") !== null;
+  const params = useSearchParams();
+  const isCreating = params.get("yeni") !== null;
   const { showToast, confirm } = useModal();
 
   const { treatments, setTreatments } = treatmentsApi.useTreatments();
-  const [search, setSearch] = useState("");
+  // "?ara=Dolgu" starts filtered, for the links from the search.
+  const linkedSearch = params.get("ara") ?? "";
+  const [search, setSearch] = useState(linkedSearch);
+  if (useDepsChanged([linkedSearch]) && linkedSearch) setSearch(linkedSearch);
   const [category, setCategory] = useState("Tümü");
   const [sortBy, setSortBy] = useState<"default" | "price-asc" | "price-desc" | "name">("default");
 

@@ -7,12 +7,8 @@ import {
   ArrowRight,
   CalendarPlus,
   Check,
-  CheckCircle2,
-  Clock,
-  X,
-  ChevronDown,
-  Trash2,
-} from "lucide-react";
+        ChevronDown,
+  } from "lucide-react";
 import { useModal } from "@/components/modals/ModalContext";
 import { CalendarAppointment, updateAppointment } from "@/lib/appointments-data";
 import { useWeekAppointments } from "@/lib/use-appointments";

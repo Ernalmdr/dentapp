@@ -86,6 +86,7 @@ const RESOURCE_LABELS: Record<string, string> = {
   "/api/stock/:id": "Stok ürünü",
   "/api/stock/:id/movements": "Stok hareketi",
   "/api/suppliers": "Firma",
+  "/api/medicines": "İlaç listesi",
   "/api/tariffs": "Tarife",
   "/api/tariffs/:id": "Tarife",
   "/api/tariffs/:id/prices": "Tarife fiyatları",

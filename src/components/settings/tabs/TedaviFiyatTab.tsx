@@ -64,7 +64,7 @@ function getBadgeClass(badge: TariffItem["badge"]): string {
 
 export default function TedaviFiyatTab() {
   const router = useRouter();
-  const { showToast } = useModal();
+  const { showToast, confirm } = useModal();
   const [activeTariffId, setActiveTariffId] = useState(LIST_TARIFF_ID);
   const pricing = useTreatmentPricing(activeTariffId);
   const isListTariff = activeTariffId === LIST_TARIFF_ID;
@@ -187,6 +187,14 @@ export default function TedaviFiyatTab() {
 
   // In the list it deletes the treatment; in a tariff it removes the override (back to the list price).
   const handleDeleteTreatment = async (id: string) => {
+    if (isListTariff) {
+      const ok = await confirm({
+        title: "Tedavi Silinsin mi?",
+        description: "Tedavi katalogdan ve bütün tarifelerden kalkar. Hastalara işlenmiş tedaviler değişmez.",
+        confirmLabel: "Tedaviyi Sil",
+      });
+      if (!ok) return;
+    }
     try {
       if (isListTariff) {
         await deleteTreatment(id);

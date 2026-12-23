@@ -6,22 +6,11 @@ import { useModal } from "@/components/modals/ModalContext";
 import {
   Hand,
   Search,
-  Eye,
-  Volume2,
+    Volume2,
   Printer,
-  Sparkles,
-  HelpCircle,
-  ThumbsUp,
-  AlertCircle,
-  Maximize2,
+          Maximize2,
   X,
-  Play,
-  RotateCcw,
-  Check,
-  Heart,
-  Smile,
-  ShieldAlert,
-} from "lucide-react";
+            } from "lucide-react";
 
 export interface SignLanguageTerm {
   id: string;
@@ -29,9 +18,7 @@ export interface SignLanguageTerm {
   category: "Muayene Talimatı" | "Ağrı & Duygu" | "Anestezi & İşlem" | "Karşılama & Zaman";
   handGestureDesc: string;
   physicianTip: string;
-  illustrationType: "open_mouth" | "close_mouth" | "spit" | "pain" | "needle" | "dont_fear" | "rinse" | "bite" | "tongue" | "wait" | "done" | "welcome";
   patientDisplayPhrase: string;
-  isFavorite?: boolean;
 }
 
 const signTerms: SignLanguageTerm[] = [
@@ -41,7 +28,6 @@ const signTerms: SignLanguageTerm[] = [
     category: "Muayene Talimatı",
     handGestureDesc: "Başparmak ve işaret parmağını çene hizasında birleştirip ağzı temsil edecek şekilde yukarı-aşağı doğru aralayarak açın.",
     physicianTip: "İşareti yaparken gülümseyin ve başınızla hafifçe onay verin; hasta rahatlayacaktır.",
-    illustrationType: "open_mouth",
     patientDisplayPhrase: "LÜTFEN AĞZINIZI AÇINIZ",
   },
   {
@@ -50,7 +36,6 @@ const signTerms: SignLanguageTerm[] = [
     category: "Muayene Talimatı",
     handGestureDesc: "Açık olan el parmaklarını yatay düzlemde birleştirip yumruk yapmadan avuç içini hafifçe aşağı indirin.",
     physicianTip: "İşlem aralarında hastanın çene kaslarını dinlendirmesi için düzenli olarak bu jesti yapın.",
-    illustrationType: "close_mouth",
     patientDisplayPhrase: "AĞZINIZI KAPATIP DİNLENEBİLİRSİNİZ",
   },
   {
@@ -59,7 +44,6 @@ const signTerms: SignLanguageTerm[] = [
     category: "Muayene Talimatı",
     handGestureDesc: "İşaret parmağınızı ağız kenarından kreşuar (lavabo) yönüne doğru yay şeklinde iki kez hareket ettirin.",
     physicianTip: "Kreşuar bardağını işaret ederek hastaya yön gösterin.",
-    illustrationType: "spit",
     patientDisplayPhrase: "LÜTFEN KREŞUARA TÜKÜRÜNÜZ",
   },
   {
@@ -68,7 +52,6 @@ const signTerms: SignLanguageTerm[] = [
     category: "Ağrı & Duygu",
     handGestureDesc: "Elinizi yumruk yapıp işaret parmağınızı yanağınıza hafifçe dokundurun, ardından sorgular bir yüz ifadesiyle elinizi hafifçe sallayın.",
     physicianTip: "Kaşlarınızı hafifçe kaldırarak soru sorduğunuzu mimiklerinizle hissettirin.",
-    illustrationType: "pain",
     patientDisplayPhrase: "AĞRI VEYA ACINIZ VAR MI?",
   },
   {
@@ -77,7 +60,6 @@ const signTerms: SignLanguageTerm[] = [
     category: "Ağrı & Duygu",
     handGestureDesc: "Açık avucunuzu göğsünüzün üstüne koyun, ardından iki elinizi avuç içleri yere bakacak şekilde göğüs hizasından aşağı doğru sakinleştirici biçimde indirin.",
     physicianTip: "Endişeli ve gergin hastaların nabzını yatıştıran en temel güven jestidir.",
-    illustrationType: "dont_fear",
     patientDisplayPhrase: "KORKMAYIN, HER ŞEY YOLUNDA",
   },
   {
@@ -86,7 +68,6 @@ const signTerms: SignLanguageTerm[] = [
     category: "Anestezi & İşlem",
     handGestureDesc: "Baş ve işaret parmağınızın uçlarını birleştirip 'küçük bir nokta' yapar gibi yanağınıza bir saniye dokundurup çekin.",
     physicianTip: "İğneyi hastaya göstermeden önce bu jesti yaparak sinek ısırığı gibi çok küçük bir batma olacağını belirtin.",
-    illustrationType: "needle",
     patientDisplayPhrase: "KÜÇÜK BİR BATMA HİSSİ OLACAK, UYUŞACAK",
   },
   {
@@ -95,7 +76,6 @@ const signTerms: SignLanguageTerm[] = [
     category: "Muayene Talimatı",
     handGestureDesc: "Elinizle bardak tutma şekli yapıp ağzınıza götürün, ardından yanağınızı hafifçe şişirerek çalkalama mimiği yapın.",
     physicianTip: "Özellikle diş taşı temizliği veya dolgu cilasından sonra kullanışlıdır.",
-    illustrationType: "rinse",
     patientDisplayPhrase: "SU İLE AĞZINIZI ÇALKALAYINIZ",
   },
   {
@@ -104,7 +84,6 @@ const signTerms: SignLanguageTerm[] = [
     category: "Muayene Talimatı",
     handGestureDesc: "İki elinizin parmaklarını karşılıklı birbirine geçirerek çenelerin üst üste oturmasını sembolize edin.",
     physicianTip: "Artikülasyon kağıdı (mavi boyalı kağıt) ile temas kontrolü yaparken bu jesti kullanın.",
-    illustrationType: "bite",
     patientDisplayPhrase: "LÜTFEN DİŞLERİNİZİ ISIRINIZ",
   },
   {
@@ -113,7 +92,6 @@ const signTerms: SignLanguageTerm[] = [
     category: "Muayene Talimatı",
     handGestureDesc: "İşaret parmağınızı ağzınızın içine doğru kıvırarak geri çekilme hareketi yapın.",
     physicianTip: "Alt azı dişi tedavilerinde dilin aynaya veya freze temasını engellemek için hayati bir işarettir.",
-    illustrationType: "tongue",
     patientDisplayPhrase: "LÜTFEN DİLİNİZİ GERİYE DOĞRU ÇEKİNİZ",
   },
   {
@@ -122,7 +100,6 @@ const signTerms: SignLanguageTerm[] = [
     category: "Karşılama & Zaman",
     handGestureDesc: "5 parmağınızı açık tutarak elinizi öne uzatın, ardından diğer elinizin işaret parmağıyla bileğinizdeki saati işaret edin.",
     physicianTip: "Anestezi solüsyonunun tam uyuşmasını beklerken hastaya iletilir.",
-    illustrationType: "wait",
     patientDisplayPhrase: "UYUŞMASI İÇİN 5 DAKİKA BEKLEYECEĞİZ",
   },
   {
@@ -131,7 +108,6 @@ const signTerms: SignLanguageTerm[] = [
     category: "Karşılama & Zaman",
     handGestureDesc: "İki elinizi göğüs hizasında avuç içleri yukarı bakacak şekilde açıp dışarı doğru hafifçe yayın; ardından başparmağınızla 'tamam/harika' onayı verin.",
     physicianTip: "Hastanın tedavi stresini sonlandırır ve kliniğe olan güvenini pekiştirir.",
-    illustrationType: "done",
     patientDisplayPhrase: "TEBRİKLER, TEDAVİNİZ BAŞARIYLA BİTTİ!",
   },
   {
@@ -140,26 +116,21 @@ const signTerms: SignLanguageTerm[] = [
     category: "Karşılama & Zaman",
     handGestureDesc: "Sağ elinizi kalbinizin üzerine koyup hafifçe başınızı eğin, ardından iki elinizi avuçlar açık şekilde hastaya doğru davetkar açın.",
     physicianTip: "Kliniğe ilk adım atan işitme engelli bireye gösterilecek ilk saygı ve kapsayıcılık adımıdır.",
-    illustrationType: "welcome",
-    patientDisplayPhrase: "HOŞ GELDİNİZ, DENTASPHERE'E SEFA GELDİNİZ",
+    patientDisplayPhrase: "HOŞ GELDİNİZ",
   },
 ];
 
 export default function IsaretDiliPage() {
   const { showToast, openPrintPreview } = useModal();
-  const [terms, setTerms] = useState<SignLanguageTerm[]>(signTerms);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<string>("Tümü");
 
   // Patient Flashcard Fullscreen Modal
   const [activeFlashcard, setActiveFlashcard] = useState<SignLanguageTerm | null>(null);
 
-  // Detail Modal
-  const [detailTerm, setDetailTerm] = useState<SignLanguageTerm | null>(null);
-
   // Filtering
   const filteredTerms = useMemo(() => {
-    return terms.filter((item) => {
+    return signTerms.filter((item) => {
       const matchSearch =
         item.term.toLowerCase().includes(searchQuery.toLowerCase()) ||
         item.handGestureDesc.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -171,33 +142,34 @@ export default function IsaretDiliPage() {
 
       return matchSearch && matchCategory;
     });
-  }, [terms, searchQuery, selectedCategory]);
+  }, [searchQuery, selectedCategory]);
 
   const handlePrintDictionary = () => {
     openPrintPreview({
       type: "info",
       title: "Klinik İçi Hasta İşaret Dili Tablosu",
-      patientName: "Tüm Hekim & Asistan Personeli",
+      patientName: "",
       date: new Date().toLocaleDateString("tr-TR"),
-      doctorName: "DentaSphere Erişilebilir Sağlık İnisiyatifi",
       extraInfo: {
         "Kapsam": "İşitme Engelli Hasta İletişim Standartları",
-        "Terim Sayısı": `${terms.length} Temel Klinik Jesti`,
+        "Terim Sayısı": `${signTerms.length} Temel Klinik Jesti`,
       },
-      items: terms.map((t) => ({
+      items: signTerms.map((t) => ({
         name: t.term,
         detail: `Jest: ${t.handGestureDesc} | Hekim İpucu: ${t.physicianTip}`,
       })),
     });
   };
 
-  const handleSimulateVoice = (termText: string) => {
-    if (typeof window !== "undefined" && "speechSynthesis" in window) {
-      const utterance = new SpeechSynthesisUtterance(termText);
-      utterance.lang = "tr-TR";
-      window.speechSynthesis.speak(utterance);
+  const speak = (text: string) => {
+    if (!("speechSynthesis" in window)) {
+      showToast("Bu tarayıcı sesli okumayı desteklemiyor.", "error");
+      return;
     }
-    showToast(`"${termText}" sesli okundu.`, "info");
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = "tr-TR";
+    window.speechSynthesis.speak(utterance);
   };
 
   return (
@@ -218,14 +190,14 @@ export default function IsaretDiliPage() {
                 className="flex items-center gap-2 rounded-xl bg-neutral-soft hover:bg-neutral-border px-4 py-2.5 text-sm font-medium text-text-primary transition-colors"
               >
                 <Printer className="h-4 w-4 text-text-secondary" />
-                Rehber Tablosu Yazdır (PDF)
+                Tabloyu Yazdır
               </button>
               <button
-                onClick={() => setActiveFlashcard(terms[0])}
+                onClick={() => setActiveFlashcard(signTerms[0])}
                 className="flex items-center gap-2 rounded-xl bg-green-800 hover:bg-green-700 px-5 py-2.5 text-sm font-medium text-white shadow-xs transition-colors"
               >
                 <Maximize2 className="h-4 w-4" />
-                Hızlı İletişim Kartı Modu (Hastaya Göster)
+                Hastaya Göster
               </button>
             </div>
           }
@@ -245,11 +217,6 @@ export default function IsaretDiliPage() {
                 Hastanın yüzüne bakarak konuşun, maskenizi jesti yaparken hafifçe indirip mimiklerinizi gösterin veya tableti hastaya çevirerek büyük kartı açın.
               </p>
             </div>
-          </div>
-          <div className="flex items-center gap-2 shrink-0">
-            <span className="rounded-full bg-status-success-bg text-status-success-text px-3 py-1 text-xs font-bold">
-              12 Temel Terim Aktif
-            </span>
           </div>
         </div>
 
@@ -316,9 +283,10 @@ export default function IsaretDiliPage() {
                       {item.category}
                     </span>
                     <button
-                      onClick={() => handleSimulateVoice(item.term)}
+                      onClick={() => speak(item.term)}
                       className="p-1.5 rounded-lg text-text-secondary hover:bg-neutral-soft transition-colors"
-                      title="Sesli Telaffuz Et"
+                      title="Sesli oku"
+                      aria-label={`${item.term}, sesli oku`}
                     >
                       <Volume2 className="h-4 w-4" />
                     </button>
@@ -355,23 +323,13 @@ export default function IsaretDiliPage() {
 
                 {/* Card Actions */}
                 <div className="mt-6 border-t border-neutral-border pt-4">
-                  <div className="grid grid-cols-2 gap-2">
-                    <button
-                      onClick={() => setDetailTerm(item)}
-                      className="flex items-center justify-center gap-1.5 rounded-xl bg-neutral-soft hover:bg-neutral-border px-3 py-2 text-xs font-semibold text-text-primary transition-colors"
-                    >
-                      <Eye className="h-3.5 w-3.5" />
-                      Detay & İpuçları
-                    </button>
-
                     <button
                       onClick={() => setActiveFlashcard(item)}
-                      className="flex items-center justify-center gap-1.5 rounded-xl bg-green-800 hover:bg-green-700 px-3 py-2 text-xs font-semibold text-white shadow-xs transition-colors"
+                      className="w-full flex items-center justify-center gap-1.5 rounded-xl bg-green-800 hover:bg-green-700 px-3 py-2 text-xs font-semibold text-white shadow-xs transition-colors"
                     >
                       <Maximize2 className="h-3.5 w-3.5" />
                       Hastaya Göster
                     </button>
-                  </div>
                 </div>
               </div>
             ))
@@ -385,6 +343,7 @@ export default function IsaretDiliPage() {
               {/* Close Button */}
               <button
                 onClick={() => setActiveFlashcard(null)}
+                aria-label="Kapat"
                 className="absolute top-4 right-4 rounded-full bg-neutral-soft p-2 text-text-body dark:text-green-50 hover:scale-105 transition-transform"
               >
                 <X className="h-6 w-6" />
@@ -421,9 +380,9 @@ export default function IsaretDiliPage() {
               <div className="mt-6 flex items-center justify-between border-t border-neutral-border pt-4">
                 <button
                   onClick={() => {
-                    const currentIndex = terms.findIndex((t) => t.id === activeFlashcard.id);
-                    const prevIndex = (currentIndex - 1 + terms.length) % terms.length;
-                    setActiveFlashcard(terms[prevIndex]);
+                    const currentIndex = signTerms.findIndex((t) => t.id === activeFlashcard.id);
+                    const prevIndex = (currentIndex - 1 + signTerms.length) % signTerms.length;
+                    setActiveFlashcard(signTerms[prevIndex]);
                   }}
                   className="rounded-xl bg-neutral-soft px-4 py-2 text-xs font-bold text-text-primary"
                 >
@@ -431,7 +390,7 @@ export default function IsaretDiliPage() {
                 </button>
 
                 <button
-                  onClick={() => handleSimulateVoice(activeFlashcard.patientDisplayPhrase)}
+                  onClick={() => speak(activeFlashcard.patientDisplayPhrase)}
                   className="flex items-center gap-1.5 rounded-xl bg-green-800 hover:bg-green-700 px-5 py-2 text-xs font-bold text-white shadow-xs"
                 >
                   <Volume2 className="h-4 w-4" />
@@ -440,9 +399,9 @@ export default function IsaretDiliPage() {
 
                 <button
                   onClick={() => {
-                    const currentIndex = terms.findIndex((t) => t.id === activeFlashcard.id);
-                    const nextIndex = (currentIndex + 1) % terms.length;
-                    setActiveFlashcard(terms[nextIndex]);
+                    const currentIndex = signTerms.findIndex((t) => t.id === activeFlashcard.id);
+                    const nextIndex = (currentIndex + 1) % signTerms.length;
+                    setActiveFlashcard(signTerms[nextIndex]);
                   }}
                   className="rounded-xl bg-neutral-soft px-4 py-2 text-xs font-bold text-text-primary"
                 >
@@ -453,72 +412,6 @@ export default function IsaretDiliPage() {
           </div>
         )}
 
-        {/* Modal 2: Terim Detay Modalı */}
-        {detailTerm && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4">
-            <div className="relative w-full max-w-lg rounded-2xl bg-neutral-surface border border-neutral-border p-6 shadow-2xl">
-              <div className="flex items-start justify-between border-b border-neutral-border pb-4">
-                <div>
-                  <span className="rounded-md bg-status-success-bg px-2.5 py-1 text-xs font-semibold text-status-success-text">
-                    {detailTerm.category}
-                  </span>
-                  <h3 className="mt-2 font-serif text-xl font-bold text-text-primary">
-                    {detailTerm.term}
-                  </h3>
-                </div>
-                <button
-                  onClick={() => setDetailTerm(null)}
-                  className="rounded-lg p-1 text-text-icon-muted hover:text-status-neutral-text"
-                >
-                  <X className="h-5 w-5" />
-                </button>
-              </div>
-
-              <div className="mt-5 space-y-4 text-sm">
-                <div>
-                  <h4 className="font-semibold text-text-primary mb-1">Nasıl Uygulanır?</h4>
-                  <p className="rounded-xl border border-neutral-border bg-neutral-white p-3 text-xs leading-relaxed text-text-body">
-                    {detailTerm.handGestureDesc}
-                  </p>
-                </div>
-
-                <div>
-                  <h4 className="font-semibold text-text-primary mb-1">Hastaya Gösterilecek Cümle</h4>
-                  <div className="rounded-xl bg-status-success-bg/50 dark:bg-status-success-bg/40 p-3 text-xs font-bold text-status-success-text">
-                    &quot;{detailTerm.patientDisplayPhrase}&quot;
-                  </div>
-                </div>
-
-                <div>
-                  <h4 className="font-semibold text-text-primary mb-1">Hekim & Asistan Klinik Tavsiyesi</h4>
-                  <p className="rounded-xl bg-neutral-track/60 dark:bg-neutral-track p-3 text-xs text-text-secondary leading-relaxed">
-                    {detailTerm.physicianTip}
-                  </p>
-                </div>
-              </div>
-
-              <div className="mt-6 flex items-center justify-end gap-2 border-t border-neutral-border pt-4">
-                <button
-                  onClick={() => {
-                    const t = detailTerm;
-                    setDetailTerm(null);
-                    setActiveFlashcard(t);
-                  }}
-                  className="flex items-center gap-1.5 rounded-xl bg-green-800 hover:bg-green-700 px-4 py-2 text-xs font-semibold text-white shadow-xs"
-                >
-                  <Maximize2 className="h-3.5 w-3.5" />
-                  Hastaya Göster
-                </button>
-                <button
-                  onClick={() => setDetailTerm(null)}
-                  className="rounded-xl border border-neutral-border px-4 py-2 text-xs font-semibold text-text-primary"
-                >
-                  Kapat
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
       </div>
     </div>
   );

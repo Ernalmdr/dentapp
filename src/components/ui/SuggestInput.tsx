@@ -5,7 +5,7 @@ import { useId } from "react";
 interface Props extends Omit<React.InputHTMLAttributes<HTMLInputElement>, "list" | "onChange"> {
   value: string;
   onChange: (value: string) => void;
-  suggestions: string[];
+  suggestions: readonly string[];
 }
 
 /** A text box that offers known values while still taking a new one. */

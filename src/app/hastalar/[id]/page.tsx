@@ -11,7 +11,7 @@ import SuggestInput from "@/components/ui/SuggestInput";
 import { toTrDateWithWeekday, toDayAndTime, toTrDate } from "@/lib/calendar-week";
 import { PatientGate, useCurrentPatient } from "@/lib/current-patient";
 import { PATIENT_STATUSES, updatePatient, usePatients } from "@/lib/patients-client";
-import { PROVINCES } from "@/lib/provinces";
+import { PROVINCES, districtsOf } from "@/lib/provinces";
 import { useTariffPrices } from "@/lib/treatments-client";
 import type { Patient, PatientStatus, PatientSummary } from "@/lib/types";
 import { useClinicToday } from "@/lib/use-clinic-today";
@@ -83,7 +83,7 @@ function PatientInfoForm() {
     className: field,
   });
   /** A box that suggests `known` values and what the clinic already wrote on other cards. */
-  const suggest = (key: TextField, known: string[] = []) => ({
+  const suggest = (key: TextField, known: readonly string[] = []) => ({
     value: form[key],
     onChange: (value: string) => set(key, value),
     suggestions: [...new Set([...known, ...patients.map((p) => p[key] ?? "")])].filter(Boolean),
@@ -239,7 +239,7 @@ function PatientInfoForm() {
             <SuggestInput {...suggest("city", PROVINCES)} />
           </Row>
           <Row label="İlçe">
-            <SuggestInput {...suggest("district")} />
+            <SuggestInput {...suggest("district", districtsOf(form.city))} />
           </Row>
           <Row label="Posta Kodu">
             <input type="text" inputMode="numeric" {...text("postalCode")} />

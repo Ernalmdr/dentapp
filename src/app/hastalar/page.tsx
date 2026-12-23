@@ -32,6 +32,8 @@ import { PageSkeleton } from "@/components/ui/Skeleton";
 import EmptyState from "@/components/ui/EmptyState";
 import BannerHeader from "@/components/layout/BannerHeader";
 import { useModal } from "@/components/modals/ModalContext";
+import { maskPhone, maskTcNo } from "@/lib/mask";
+import { usePatientMask } from "@/lib/use-patient-mask";
 
 type TabKey = "all" | PatientStatus;
 type ViewMode = "list" | "grid";
@@ -89,6 +91,7 @@ function PatientList() {
   const isAddModalOpen = useSearchParams().get("yeni") !== null;
   const openAddModal = () => router.push("/hastalar?yeni=1", { scroll: false });
   const { openAppointmentModal, confirm, showToast } = useModal();
+  const [masked] = usePatientMask();
   const { patients: patientList, loading } = usePatients();
   const [changingStatus, setChangingStatus] = useState(false);
   const [activeTab, setActiveTab] = useState<TabKey>("all");
@@ -515,12 +518,12 @@ function PatientList() {
 
                       {/* TC Kimlik No */}
                       <td className="px-4 py-3.5 tabular-nums text-xs text-text-body tracking-wide">
-                        {patient.tcNo}
+                        {masked ? maskTcNo(patient.tcNo) : patient.tcNo}
                       </td>
 
                       {/* Telefon */}
                       <td className="px-4 py-3.5 text-text-body whitespace-nowrap text-sm">
-                        {formatPhone(patient.phone)}
+                        {masked ? maskPhone(patient.phone) : formatPhone(patient.phone)}
                       </td>
 
                       {/* Son Tedavi */}
@@ -614,11 +617,11 @@ function PatientList() {
                     <div className="mt-4 space-y-2 border-t border-neutral-border pt-3 text-xs text-text-body">
                       <div className="flex justify-between">
                         <span className="text-text-secondary">TC Kimlik:</span>
-                        <span className="tabular-nums">{patient.tcNo}</span>
+                        <span className="tabular-nums">{masked ? maskTcNo(patient.tcNo) : patient.tcNo}</span>
                       </div>
                       <div className="flex justify-between">
                         <span className="text-text-secondary">Telefon:</span>
-                        <span>{formatPhone(patient.phone)}</span>
+                        <span>{masked ? maskPhone(patient.phone) : formatPhone(patient.phone)}</span>
                       </div>
                       <div className="flex justify-between">
                         <span className="text-text-secondary">Son Tedavi:</span>

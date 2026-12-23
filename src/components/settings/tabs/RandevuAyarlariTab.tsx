@@ -193,37 +193,15 @@ export default function RandevuAyarlariTab({
               <option value="Ay">Ay</option>
             </select>
           </SettingsField>
-
-          <SettingsField label="Varsayılan Ünit">
-            <select
-              value={value.defaultUnit}
-              onChange={(e) =>
-                onChange({ ...value, defaultUnit: e.target.value })
-              }
-              className={settingsSelectClass}
-            >
-              <option value="Ünit 1">Ünit 1</option>
-              <option value="Ünit 2">Ünit 2</option>
-              <option value="Ünit 3">Ünit 3</option>
-            </select>
-          </SettingsField>
         </div>
 
         <div className="mt-5 pt-2 border-t border-neutral-grid">
           <SettingsToggleRow
             title="Çakışan randevulara izin verme"
-            description="Aynı hekim ve ünit için aynı saate ikinci randevu eklenemez."
+            description="Aynı hekime, saatleri çakışan ikinci bir randevu verilemez."
             checked={value.preventOverlapping}
             onChange={(checked) =>
               onChange({ ...value, preventOverlapping: checked })
-            }
-          />
-          <SettingsToggleRow
-            title="Online randevu talebi"
-            description="Hastalar web sitesinden randevu talebi oluşturabilir."
-            checked={value.onlineBooking}
-            onChange={(checked) =>
-              onChange({ ...value, onlineBooking: checked })
             }
           />
         </div>
@@ -232,15 +210,8 @@ export default function RandevuAyarlariTab({
       <SettingsCard
         icon={BellRing}
         title="Hatırlatmalar"
-        description="Randevudan önce hastaya otomatik mesaj gönderin."
+        description="Randevudan bir gün önce hastaya e-posta gönderin."
       >
-        <SettingsToggleRow
-          title="SMS ile randevu hatırlatma"
-          checked={value.smsReminderEnabled}
-          onChange={(checked) =>
-            onChange({ ...value, smsReminderEnabled: checked })
-          }
-        />
         <SettingsToggleRow
           title="E-posta ile randevu hatırlatma"
           description="Her sabah 09:00'da ertesi gün randevusu olan, e-posta adresi kayıtlı ve hasta kartında hatırlatma rızası işaretli hastalara gönderilir."
@@ -253,25 +224,9 @@ export default function RandevuAyarlariTab({
         <div
           className={cn(
             "space-y-4 pt-4 transition-opacity",
-            !value.smsReminderEnabled && !value.emailReminderEnabled && "opacity-55"
+            !value.emailReminderEnabled && "opacity-55"
           )}
         >
-          <SettingsField label="Gönderim Zamanı">
-            <select
-              value={value.reminderTiming}
-              onChange={(e) =>
-                onChange({ ...value, reminderTiming: e.target.value })
-              }
-              className={cn(settingsSelectClass, "sm:max-w-xs")}
-            >
-              <option value="1 saat önce">1 saat önce</option>
-              <option value="3 saat önce">3 saat önce</option>
-              <option value="12 saat önce">12 saat önce</option>
-              <option value="24 saat önce">24 saat önce</option>
-              <option value="48 saat önce">48 saat önce</option>
-            </select>
-          </SettingsField>
-
           <SettingsField label="Mesaj Şablonu">
             <textarea
               rows={3}

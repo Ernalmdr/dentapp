@@ -6,7 +6,7 @@ import { toTrDate } from "@/lib/account-client";
 import { CONTRACT_STATUSES, type ContractRecord } from "@/lib/documents";
 import { maskPhone, maskTcNo } from "@/lib/mask";
 import { formatCurrency } from "@/lib/utils";
-import { DetailDialog, Facts } from "./DetailDialog";
+import { DetailDialog, Facts } from "@/components/ui/DetailDialog";
 
 interface Props {
   contract: ContractRecord;

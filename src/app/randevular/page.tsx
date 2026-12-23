@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { CalendarDays, ChevronLeft, ChevronRight, Filter, List, Plus } from "lucide-react";
 import AppointmentDetailModal from "@/components/calendar/AppointmentDetailModal";
 import DayView from "@/components/calendar/DayView";
@@ -30,7 +31,6 @@ import {
 import { addDays } from "@/lib/calendar-week";
 import { useAppointmentSettings } from "@/lib/use-appointment-settings";
 import { type ClinicToday, useClinicToday } from "@/lib/use-clinic-today";
-import { useDepsChanged } from "@/lib/use-deps-changed";
 import { cn } from "@/lib/utils";
 
 type View = "month" | "week" | "day";
@@ -45,31 +45,47 @@ const filterSelect =
   "h-9 rounded-xl border border-neutral-border bg-neutral-white px-3 text-xs font-semibold text-text-primary outline-none focus:border-green-800";
 
 export default function RandevularPage() {
-  const today = useClinicToday();
-  // The calendar depends on today's date, which is only known in the browser.
-  if (!today) return <PageSkeleton />;
-  return <RandevularCalendar today={today} />;
+  return (
+    <Suspense fallback={<PageSkeleton />}>
+      <CalendarLoader />
+    </Suspense>
+  );
 }
 
-function RandevularCalendar({ today }: { today: ClinicToday }) {
+function CalendarLoader() {
+  const today = useClinicToday();
+  const settings = useAppointmentSettings();
+  // "?tarih=2026-12-24" opens that date (links from the search).
+  const linked = useSearchParams().get("tarih");
+  const date = linked && /^\d{4}-\d{2}-\d{2}$/.test(linked) ? linked : null;
+  // Today's date is only known in the browser; drawing before the settings arrive would make the grid jump.
+  if (!today || !settings.loaded) return <PageSkeleton />;
+  return <RandevularCalendar key={date} today={today} settings={settings} initialDate={date ?? today.iso} />;
+}
+
+interface CalendarProps {
+  today: ClinicToday;
+  settings: ReturnType<typeof useAppointmentSettings>;
+  initialDate: string;
+}
+
+function RandevularCalendar({ today, settings, initialDate }: CalendarProps) {
   const { showToast, openAppointmentModal } = useModal();
-  const { loaded, timeSlots, calendarView } = useAppointmentSettings();
+  const { timeSlots, calendarView, workingHours, sundayOpen } = settings;
   const [appointments, setAppointments] = useState<CalendarAppointment[]>([]);
   const [dentist, setDentist] = useState(ALL_DENTISTS);
   const [status, setStatus] = useState(ALL_STATUSES);
   /** The one date every view is built around: its day, its week and its month. */
-  const [date, setDate] = useState(() => toWorkingDay(today.iso));
-  const [view, setView] = useState<View>("week");
+  const [date, setDate] = useState(() => toWorkingDay(initialDate, sundayOpen));
+  const [view, setView] = useState<View>(() => VIEWS.find((v) => v.label === calendarView)?.id ?? "week");
   // Phones have no room for the month; they switch between the day list and the week table.
   const [phoneView, setPhoneView] = useState<"day" | "week">("day");
   const [openAppointment, setOpenAppointment] = useState<CalendarAppointment | null>(null);
 
-  // Open on the clinic's default view (Ayarlar > Randevu Ayarları) once the settings arrive.
-  if (useDepsChanged([loaded]) && loaded) {
-    setView(VIEWS.find((v) => v.label === calendarView)?.id ?? "week");
-  }
-
-  const days = useMemo(() => buildWeekDays(calendarWeekStartFor(date), today.iso), [date, today.iso]);
+  const days = useMemo(
+    () => buildWeekDays(calendarWeekStartFor(date, sundayOpen), today.iso, sundayOpen),
+    [date, today.iso, sundayOpen]
+  );
   const monthCells = useMemo(() => buildMonthGrid(date, today.iso), [date, today.iso]);
 
   // The month grid always contains the picked day's week, so the month view loads all of it.
@@ -99,8 +115,8 @@ function RandevularCalendar({ today }: { today: ClinicToday }) {
   const create = (day: string, time?: string) => openAppointmentModal({ date: day, time });
   const shared = { appointments: filtered, onOpen: setOpenAppointment, onCreate: create };
 
-  const dayView = <DayView days={days} date={date} timeSlots={timeSlots} onSelectDate={setDate} {...shared} />;
-  const weekView = <WeekGrid days={days} timeSlots={timeSlots} {...shared} />;
+  const dayView = <DayView days={days} date={date} timeSlots={timeSlots} onSelectDate={setDate} workingHours={workingHours} {...shared} />;
+  const weekView = <WeekGrid days={days} timeSlots={timeSlots} workingHours={workingHours} {...shared} />;
 
   const move = { day: shiftWorkingDay, week: shiftWeek, month: shiftMonth };
   const selectedDay = days.find((d) => d.iso === date);
@@ -114,7 +130,7 @@ function RandevularCalendar({ today }: { today: ClinicToday }) {
       <button
         type="button"
         aria-label="Önceki"
-        onClick={() => setDate(move[period](date, -1))}
+        onClick={() => setDate(move[period](date, -1, sundayOpen))}
         className="p-2 text-text-primary transition-colors hover:bg-neutral-soft cursor-pointer"
       >
         <ChevronLeft className="h-4 w-4" />
@@ -123,7 +139,7 @@ function RandevularCalendar({ today }: { today: ClinicToday }) {
       <button
         type="button"
         aria-label="Sonraki"
-        onClick={() => setDate(move[period](date, 1))}
+        onClick={() => setDate(move[period](date, 1, sundayOpen))}
         className="p-2 text-text-primary transition-colors hover:bg-neutral-soft cursor-pointer"
       >
         <ChevronRight className="h-4 w-4" />
@@ -151,7 +167,7 @@ function RandevularCalendar({ today }: { today: ClinicToday }) {
           {periodNav(view, "hidden md:flex")}
           <button
             type="button"
-            onClick={() => setDate(toWorkingDay(today.iso))}
+            onClick={() => setDate(toWorkingDay(today.iso, sundayOpen))}
             className="rounded-xl border border-green-200 bg-green-100 px-3 py-1.5 text-xs font-bold text-green-800 transition-colors hover:bg-green-200/70 dark:border-neutral-border-strong dark:bg-neutral-soft dark:text-text-secondary cursor-pointer"
           >
             Bugün
@@ -200,6 +216,7 @@ function RandevularCalendar({ today }: { today: ClinicToday }) {
         {view === "month" && (
           <MonthGrid
             cells={monthCells}
+            sundayOpen={sundayOpen}
             {...shared}
             onOpenDay={(day) => {
               setDate(day);

@@ -1,6 +1,7 @@
 import { Plus, User } from "lucide-react";
 import type { CalendarAppointment } from "@/lib/appointments-data";
-import { type WeekDay, getDayAppointments, getSlotAppointments } from "@/lib/calendar";
+import { type WeekDay, getDayAppointments, getSlotAppointments, isOpen } from "@/lib/calendar";
+import type { WorkingDayHours } from "@/lib/settings-types";
 import { cn } from "@/lib/utils";
 import { AppointmentStatusPill, appointmentCard } from "./appointment-status";
 
@@ -9,6 +10,7 @@ interface Props {
   /** YYYY-MM-DD of the day shown; one of `days`. */
   date: string;
   timeSlots: string[];
+  workingHours: WorkingDayHours[];
   appointments: CalendarAppointment[];
   onSelectDate: (date: string) => void;
   onOpen: (appointment: CalendarAppointment) => void;
@@ -16,12 +18,12 @@ interface Props {
 }
 
 /** A strip with the week's days, and the picked day hour by hour. */
-export default function DayView({ days, date, timeSlots, appointments, onSelectDate, onOpen, onCreate }: Props) {
+export default function DayView({ days, date, timeSlots, workingHours, appointments, onSelectDate, onOpen, onCreate }: Props) {
   const selected = days.find((d) => d.iso === date) ?? days[0];
 
   return (
     <div className="flex flex-col gap-3 md:gap-4">
-      <div className="grid grid-cols-6 gap-1.5 md:gap-2.5">
+      <div className={cn("grid gap-1.5 md:gap-2.5", days.length === 7 ? "grid-cols-7" : "grid-cols-6")}>
         {days.map((day) => {
           const isSelected = day.iso === selected.iso;
           const count = getDayAppointments(appointments, day.iso).length;
@@ -115,7 +117,7 @@ export default function DayView({ days, date, timeSlots, appointments, onSelectD
                       onClick={() => onCreate(selected.iso, time)}
                       className="flex w-full items-center justify-between rounded-xl border border-dashed border-neutral-border bg-neutral-white/50 px-3 py-2.5 text-xs text-text-placeholder transition-colors hover:bg-neutral-track dark:bg-neutral-white/30 cursor-pointer"
                     >
-                      <span className="font-medium">Boş</span>
+                      <span className="font-medium">{isOpen(workingHours, selected.iso, time) ? "Boş" : "Kapalı"}</span>
                       <span className="flex items-center gap-1 font-bold text-green-800 dark:text-status-success-dot">
                         <Plus className="h-3.5 w-3.5" /> Randevu Ekle
                       </span>

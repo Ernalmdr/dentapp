@@ -1,25 +1,31 @@
 import { Plus } from "lucide-react";
 import type { CalendarAppointment } from "@/lib/appointments-data";
-import { type WeekDay, getSlotAppointments } from "@/lib/calendar";
+import { type WeekDay, getSlotAppointments, isOpen } from "@/lib/calendar";
+import type { WorkingDayHours } from "@/lib/settings-types";
 import { cn } from "@/lib/utils";
 import { AppointmentStatusPill, appointmentCard } from "./appointment-status";
 
 interface Props {
   days: WeekDay[];
   timeSlots: string[];
+  workingHours: WorkingDayHours[];
   appointments: CalendarAppointment[];
   onOpen: (appointment: CalendarAppointment) => void;
   onCreate: (date: string, time: string) => void;
 }
 
-const COLUMNS = "grid grid-cols-[56px_repeat(6,minmax(0,1fr))]";
+const COLUMNS = {
+  6: "grid grid-cols-[56px_repeat(6,minmax(0,1fr))]",
+  7: "grid grid-cols-[56px_repeat(7,minmax(0,1fr))]",
+};
 
-/** Monday to Saturday side by side; on phones the table scrolls sideways. */
-export default function WeekGrid({ days, timeSlots, appointments, onOpen, onCreate }: Props) {
+/** The week's days side by side; hours the clinic is closed are shaded. On phones the table scrolls sideways. */
+export default function WeekGrid({ days, timeSlots, workingHours, appointments, onOpen, onCreate }: Props) {
+  const columns = COLUMNS[days.length === 7 ? 7 : 6];
   return (
     <div className="overflow-x-auto rounded-2xl border border-neutral-border bg-neutral-surface shadow-xs">
       <div className="min-w-[760px] md:min-w-[600px]">
-        <div className={cn(COLUMNS, "border-b border-neutral-grid")}>
+        <div className={cn(columns, "border-b border-neutral-grid")}>
           <div className="flex items-center justify-center border-r border-neutral-grid p-3 text-xs font-bold text-text-placeholder">Saat</div>
           {days.map((day) => (
             <div
@@ -34,13 +40,14 @@ export default function WeekGrid({ days, timeSlots, appointments, onOpen, onCrea
               </p>
               <p className={cn("mt-0.5 text-[11px] font-medium", day.isToday ? "text-green-500 dark:text-text-secondary" : "text-text-placeholder")}>
                 {day.date}
+                {!isOpen(workingHours, day.iso) && " · Kapalı"}
               </p>
             </div>
           ))}
         </div>
 
         {timeSlots.map((time) => (
-          <div key={time} className={cn(COLUMNS, "min-h-[72px] border-b border-neutral-grid last:border-b-0")}>
+          <div key={time} className={cn(columns, "min-h-[72px] border-b border-neutral-grid last:border-b-0")}>
             <div className="flex select-none items-center justify-center border-r border-neutral-grid p-3 text-xs font-semibold tabular-nums text-text-placeholder">
               {time}
             </div>
@@ -51,7 +58,8 @@ export default function WeekGrid({ days, timeSlots, appointments, onOpen, onCrea
                   key={day.key}
                   className={cn(
                     "border-r border-neutral-grid p-1.5",
-                    day.isToday && "bg-[rgba(221,235,216,0.15)] dark:bg-[rgba(31,51,39,0.2)]"
+                    day.isToday && "bg-[rgba(221,235,216,0.15)] dark:bg-[rgba(31,51,39,0.2)]",
+                    !isOpen(workingHours, day.iso, time) && "bg-neutral-track"
                   )}
                 >
                   {slotAppointments.length > 0 ? (

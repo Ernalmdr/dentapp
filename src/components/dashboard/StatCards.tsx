@@ -77,7 +77,7 @@ export default function StatCards({ data }: { data: DashboardData | null }) {
         dark
         title="Bugünkü Randevular"
         value={show(data?.todayAppointments)}
-        caption="Son 7 gün"
+        caption="Çizgi: son 7 günün randevuları"
         icon={Calendar}
         trend={data?.appointmentsLast7}
       />
