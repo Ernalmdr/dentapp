@@ -25,6 +25,7 @@ import { deletePatient, toAppointmentPatient, usePatient } from "@/lib/patients-
 import { PatientRiskBadge } from "@/components/anamnesis/RiskBadge";
 import { AnamnesisProvider, useAnamnesis } from "@/lib/anamnesis-client";
 import { CurrentPatientContext } from "@/lib/current-patient";
+import { useScrollToActive } from "@/lib/use-scroll-to-active";
 import { cn, formatPhone } from "@/lib/utils";
 import { useModal } from "@/components/modals/ModalContext";
 import { PatientCardDocument } from "@/components/documents/PatientCardDocument";
@@ -105,6 +106,7 @@ function PatientLayoutLoaded({
   const pathname = usePathname();
   const router = useRouter();
   const { openAppointmentModal, openPrintDocument, openReportModal, openSmsModal, confirm, showToast } = useModal();
+  const tabsRef = useScrollToActive<HTMLDivElement>(pathname);
   const name = `${patient.firstName} ${patient.lastName}`;
 
   const copyNumber = () =>
@@ -276,7 +278,7 @@ function PatientLayoutLoaded({
       {/* ============================================================ */}
       {/* Alt Sekmeler (Tabs) */}
       {/* ============================================================ */}
-      <div className="flex overflow-x-auto pb-1 scrollbar-none">
+      <div ref={tabsRef} className="flex overflow-x-auto pb-1 scrollbar-none">
         <div className="flex gap-2">
           {tabs.map((tab) => {
             const isActive = tab.exact
@@ -288,6 +290,7 @@ function PatientLayoutLoaded({
               <Link
                 key={tab.name}
                 href={tab.href}
+                aria-current={isActive ? "page" : undefined}
                 className={cn(
                   "flex h-[48px] items-center gap-2.5 rounded-[14px] px-5 text-sm font-medium transition-all duration-200 whitespace-nowrap",
                   isActive

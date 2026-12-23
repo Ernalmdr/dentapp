@@ -219,7 +219,7 @@ function Habits({ value, onChange }: SectionProps<"habits">) {
           </YesNoQuestion>
         );
       })}
-      <YesNoQuestion label="Başka bir alışkanlığı var mı?" value={value.other.answer} onChange={(answer) => onChange({ ...value, other: { ...value.other, answer } })}>
+      <YesNoQuestion label="Başka bir alışkanlığı var mı? (isteğe bağlı)" value={value.other.answer} onChange={(answer) => onChange({ ...value, other: { ...value.other, answer } })}>
         <input
           aria-label="Diğer alışkanlık"
           placeholder="Örneğin diş sıkma, tırnak yeme"

@@ -22,6 +22,7 @@ describe("mergeHealthForm", () => {
     expect(answers.diseases.diabetes.answer).toBe("yes");
     expect(isSectionComplete(answers, "diseases")).toBe(true);
     expect(answers.habits.smoking).toMatchObject({ answer: "yes", frequency: "daily" });
+    expect(isSectionComplete(answers, "habits")).toBe(true);
     expect([conflicts, unsure]).toEqual([[], []]);
   });
 

@@ -157,6 +157,10 @@ Etiket: `text-xs font-semibold text-text-secondary`, alanın üstünde, `mb-1`. 
 
 **Form penceresi**: başlık, alanlar ve Vazgeç / Kaydet düğmeli küçük formlar `FormDialog` + `LabelledField` (`src/components/ui/FormDialog.tsx`), yalnızca okunan ayrıntılar `DetailDialog` ile yapılır.
 
+**Kaydedilmemiş değişiklik**: kaydetme düğmesi olan sayfada `useLeaveWarning(isDirty)` (`src/lib/use-leave-warning.ts`) kullanılır; başka sayfaya geçmeden önce sorar.
+
+**Yatay kayan sekmeler**: seçili sekme `aria-current` alır ve satır `useScrollToActive` (`src/lib/use-scroll-to-active.ts`) ile onu görünür tutar. Dar ekranda sekme yazısı kesilmez, satır kayar.
+
 **Çalışmayan düğme konmaz**: bir düğme yalnızca bildirim gösteriyorsa ya da karşılığı henüz yoksa ekrana eklenmez, `docs/ertelenen-kararlar.md`'ye yazılır.
 
 **Yazdırılan belgeler** (`src/components/documents/`):

@@ -1,13 +1,13 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useParams } from "next/navigation";
 import { useModal } from "@/components/modals/ModalContext";
 import AnatomicOdontogram, { ToothLegend } from "@/components/oral/AnatomicOdontogram";
 import OralTreatmentTable from "@/components/oral/OralTreatmentTable";
 import SegmentedTabs from "@/components/oral/SegmentedTabs";
 import ToothPanel from "@/components/oral/ToothPanel";
-import { usePatientAccount } from "@/lib/account-client";
+import { usePatientAccount, type PatientTreatmentDto } from "@/lib/account-client";
 import { toothViews } from "@/lib/odontogram";
 import { useToothFindings } from "@/lib/tooth-findings-client";
 import LoadState, { LoadError } from "@/components/ui/LoadState";
@@ -21,29 +21,43 @@ type Dentition = (typeof DENTITIONS)[number]["value"];
 export default function OralOdontogramPage() {
   const params = useParams();
   const patientId = params?.id as string | undefined;
-  const { showToast } = useModal();
+  const { confirm, showToast } = useModal();
   const account = usePatientAccount(patientId);
   const toothFindings = useToothFindings(patientId);
   const [selectedTooth, setSelectedTooth] = useState<number | null>(null);
   const [dentition, setDentition] = useState<Dentition>("daimi");
   const [editingId, setEditingId] = useState<string>();
+  const panelRef = useRef<HTMLDivElement>(null);
 
   // The patient's treatment plan and history (cancelled ones hidden).
   const treatments = useMemo(() => account.treatments.filter((t) => t.status !== "İptal"), [account.treatments]);
   const views = useMemo(() => toothViews(treatments, toothFindings.findings), [treatments, toothFindings.findings]);
 
+  /** Below lg the panel is under the chart, usually off screen: without this a tap seems to do nothing. */
+  const showPanel = () => {
+    if (window.matchMedia("(min-width: 1024px)").matches) return;
+    panelRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
   const selectTooth = (tooth: number | null) => {
     setSelectedTooth(tooth);
     setEditingId(undefined);
+    if (tooth) showPanel();
   };
   const changeDentition = (next: Dentition) => {
     setDentition(next);
     selectTooth(null);
   };
 
-  const handleDelete = async (id: string) => {
+  const handleDelete = async ({ id, name, toothNo }: PatientTreatmentDto) => {
+    const ok = await confirm({
+      title: "Tedavi Silinsin mi?",
+      description: `${toothNo ? `Diş ${toothNo}, ` : ""}${name} kaydı silinir. Bu işlem geri alınamaz.`,
+      confirmLabel: "Tedaviyi Sil",
+    });
+    if (!ok) return;
     try {
       await account.deleteTreatment(id);
+      showToast("Tedavi kaydı silindi.", "info");
     } catch (e) {
       showToast((e as Error).message, "error");
     }
@@ -72,7 +86,7 @@ export default function OralOdontogramPage() {
         </div>
       </section>
 
-      <div className="min-w-0 lg:col-span-4 lg:row-span-2">
+      <div ref={panelRef} className="min-w-0 scroll-mt-20 lg:col-span-4 lg:row-span-2">
         <ToothPanel
           tooth={selectedTooth}
           onClearTooth={() => selectTooth(null)}
@@ -94,6 +108,7 @@ export default function OralOdontogramPage() {
               setSelectedTooth(t.toothNo);
             }
             setEditingId(t.id);
+            showPanel();
           }}
           onDelete={handleDelete}
         />
