@@ -52,6 +52,7 @@ const RESOURCE_LABELS: Record<string, string> = {
   "/api/patients/:id": "Hasta kartı",
   "/api/patients/:id/account": "Hasta hesabı",
   "/api/patients/:id/anamnesis": "Anamnez",
+  "/api/patients/:id/anamnesis/form": "Hasta tableti formu",
   "/api/patients/:id/consents": "KVKK ve rızalar",
   "/api/patients/:id/export": "Hasta verisi dışa aktarma",
   "/api/patients/:id/invoices": "Faturalar",

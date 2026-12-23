@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api-client";
 import { useAuth } from "@/lib/auth-context";
+import type { AuthUser } from "@/lib/auth-data";
 import type { Anamnesis } from "@/lib/anamnesis";
 import { allergyText } from "@/lib/print/anamnesis-lines";
 import type { Patient } from "@/lib/types";
@@ -40,8 +41,8 @@ export function usePrintPatient(patientId: string | null) {
   };
 }
 
-/** Title ("Diş Hekimi", "Uzm. Dt." …) of a staff member by id or name. */
-export function useStaffTitle(idOrName: string | undefined): string {
+/** Staff member by id or name; undefined for someone who left the clinic. */
+export function useStaffMember(idOrName: string | undefined): AuthUser | undefined {
   const { registeredUsers } = useAuth();
-  return registeredUsers.find((u) => u.id === idOrName || u.name === idOrName)?.title || "Diş Hekimi";
+  return registeredUsers.find((u) => u.id === idOrName || u.name === idOrName);
 }

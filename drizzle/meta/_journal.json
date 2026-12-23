@@ -169,6 +169,27 @@
       "when": 1797910160925,
       "tag": "0023_anamnesis_answers",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1797996983043,
+      "tag": "0024_receipt_numbers_staff_numbers_lot",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1797997020899,
+      "tag": "0025_patient_health_forms",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1797998017171,
+      "tag": "0026_treatment_surfaces",
+      "breakpoints": true
     }
   ]
 }

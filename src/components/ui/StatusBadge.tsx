@@ -36,6 +36,24 @@ const statusConfig: Record<string, { bg: string; text: string; dot: string; bord
     dot: "bg-status-warning-dot",
     border: "border-status-warning-dot/40",
   },
+  "Hekim Onayı Bekliyor": {
+    bg: "bg-status-warning-bg",
+    text: "text-status-warning-text",
+    dot: "bg-status-warning-dot",
+    border: "border-status-warning-dot/40",
+  },
+  "Güven: Orta": {
+    bg: "bg-status-warning-bg",
+    text: "text-status-warning-text",
+    dot: "bg-status-warning-dot",
+    border: "border-status-warning-dot/40",
+  },
+  "Güven: Yüksek": {
+    bg: "bg-status-success-bg",
+    text: "text-status-success-text",
+    dot: "bg-green-400",
+    border: "border-green-400/40",
+  },
   "Aktif Tedavi": {
     bg: "bg-status-success-bg",
     text: "text-status-success-text",

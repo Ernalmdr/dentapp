@@ -38,12 +38,12 @@ import FaturaOdemeTab from "@/components/settings/tabs/FaturaOdemeTab";
 import TedaviFiyatTab from "@/components/settings/tabs/TedaviFiyatTab";
 import AiDestekTab from "@/components/settings/tabs/AiDestekTab";
 import GorunumTab from "@/components/settings/tabs/GorunumTab";
-import { SETTINGS_STORAGE_KEY } from "@/lib/idle-logout";
+import { IDLE_MINUTES_KEY } from "@/lib/idle-logout";
 import GuvenlikTab from "@/components/settings/tabs/GuvenlikTab";
 import YedeklemeVeriTab from "@/components/settings/tabs/YedeklemeVeriTab";
 import EntegrasyonlarTab from "@/components/settings/tabs/EntegrasyonlarTab";
 
-const STORAGE_KEY = SETTINGS_STORAGE_KEY;
+const STORAGE_KEY = "dentapp_clinic_settings_v2";
 
 interface NavTabItem {
   id: SettingsTabId;
@@ -79,6 +79,7 @@ function parseStoredSettings(raw: string): AllClinicSettings {
     ai: { ...DEFAULT_SETTINGS.ai, ...parsed.ai },
     appearance: { ...DEFAULT_SETTINGS.appearance, ...parsed.appearance },
     security: { ...DEFAULT_SETTINGS.security, ...parsed.security },
+    idleLogout: { ...DEFAULT_SETTINGS.idleLogout, ...parsed.idleLogout },
     backup: { ...DEFAULT_SETTINGS.backup, ...parsed.backup },
     integrations: parsed.integrations ?? DEFAULT_SETTINGS.integrations,
   };
@@ -146,6 +147,8 @@ function AyarlarContent() {
       showToast(err instanceof Error ? err.message : "Ayarlar kaydedilirken bir hata oluştu.", "error");
       return;
     }
+    // This browser applies the new period at once; the others read it when they next load the app.
+    localStorage.setItem(IDLE_MINUTES_KEY, String(settings.idleLogout.minutes));
     if (setLocalSnapshot(settings)) {
       setDraft(null);
       showToast("✓ Ayarlar başarıyla kaydedildi.", "success");
@@ -284,6 +287,8 @@ function AyarlarContent() {
             <GuvenlikTab
               value={settings.security}
               onChange={(val) => updateSettings("security", val)}
+              idleLogout={settings.idleLogout}
+              onIdleLogoutChange={(val) => updateSettings("idleLogout", val)}
               onNotify={showToast}
             />
           )}

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { api, json } from "./api-client";
 import type { PatientTreatmentStatus } from "./patient-treatment-status";
+import type { ToothSurface } from "./teeth";
 
 // Shapes returned by /api/patients/[id]/... (see src/lib/server/*).
 export interface PatientTreatmentDto {
@@ -10,6 +11,7 @@ export interface PatientTreatmentDto {
   treatmentId?: string;
   name: string;
   toothNo?: number;
+  surfaces?: ToothSurface[];
   price: number;
   vatPercent: number;
   status: PatientTreatmentStatus;
@@ -22,6 +24,7 @@ export interface PatientTreatmentDto {
 
 export interface PaymentDto {
   id: string;
+  number?: string;
   amount: number;
   method: "Nakit" | "Kredi Kartı" | "Havale/EFT";
   dentistId?: string;

@@ -46,6 +46,8 @@ const ID_SOURCES: Record<string, string> = {
   "consent-forms": "consent_forms",
   contracts: "contracts",
   "team/members": "member",
+  // Public route opened by a random token; a patient's id must not work in its place.
+  "health-forms": "patients",
 };
 
 let db: Db["db"];

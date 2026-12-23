@@ -127,7 +127,7 @@ Etiket: `text-xs font-semibold text-text-secondary`, alanın üstünde, `mb-1`. 
 - Hücre: `py-3 px-4 text-xs`; satır ayracı `border-b border-neutral-border`; hover `hover:bg-neutral-bg`.
 - Boş liste: tablonun yerine `EmptyState`.
 
-- **Anatomik diş şeması** (`AnatomicOdontogram`): diş ve metal renkleri `figma-tokens.ts` içindeki `toothColors`'tan gelir ve iki temada aynıdır. İşaretler renge ek olarak biçimle de ayrılır: kanal kırmızı kök, dolgu metal leke, kron metal taç, implant vida, çürük koyu leke, eksik diş kesikli çizgi.
+- **Anatomik diş şeması** (`AnatomicOdontogram`): diş ve metal renkleri `figma-tokens.ts` içindeki `toothColors`'tan gelir ve iki temada aynıdır. Diş, işleme göre çizilir (`ToothDrawing`); hangi işlemin nasıl görüneceğine yalnızca `src/lib/odontogram.ts` karar verir, yazdırılan hasta kartı da aynı kuralı kullanır. Tamamlanan iş dolu çizilir: dolgu yüzeyinde mavi, kanal kırmızı çizgi, kron parlak kaplama, lamine ön yüzde ince kaplama, implant vida, kök ucu cerrahisi kesik kök. Tamamlanmamış iş mavi kesik çizgi, planlanan çekim kırmızı çarpıdır. Çürük koyu leke, eksik diş gri kesik çizgi, çizilemeyen işlem diş numarasının yanında mavi noktadır. Yüzey seçimi her yerde `SurfacePicker` ile yapılır.
 **Boş durum**: her zaman `EmptyState` (`src/components/ui/EmptyState.tsx`).
 - `variant="start"` (varsayılan): henüz hiç kayıt yok. Kesikli çerçeve, yeşil simge, varsa kaydı oluşturan birincil düğme.
 - `variant="filter"`: kayıt var ama arama ya da filtre sonucu boş. Düz çerçeve, gri simge, "Filtreleri Temizle" düğmesi.
@@ -164,7 +164,7 @@ Etiket: `text-xs font-semibold text-text-secondary`, alanın üstünde, `mb-1`. 
 - Tablet (768px) genişliğinde sol menü yer kapladığı için başlık + aksiyon gibi yan yana düzenler `lg:` ile başlar; `md:flex-row` ile içerik taşar.
 - Dokunmatik cihazlarda içerik alanındaki butonlar `globals.css` kuralıyla en az 40×40px olur; butonlara bunun için ayrıca boyut yazılmaz.
 - Buton yazısının başına "+" konmaz; artı işareti `Plus` ikonuyla verilir.
-- Ekrandan geniş, küçültülebilir içerik (odontogram) `FitToWidth` (`src/components/ui/FitToWidth.tsx`) ile alana sığdırılır; tablolar `relative overflow-x-auto` kapsayıcıda yatay kayar.
+- Ekrandan geniş, küçültülebilir içerik (belge önizlemesi) `FitToWidth` (`src/components/ui/FitToWidth.tsx`) ile alana sığdırılır; tablolar `relative overflow-x-auto` kapsayıcıda yatay kayar.
 
 ## 7. İkonlar
 

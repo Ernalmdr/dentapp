@@ -7,6 +7,8 @@ export interface AuthUser {
   specialty?: string;
   email: string;
   phone?: string;
+  diplomaNo?: string;
+  registrationNo?: string;
   avatarInitials: string;
   clinicName: string;
   /** Listed in dentist pickers ("Hekim" in Ayarlar > Kullanıcılar). */
@@ -29,6 +31,8 @@ export interface UserRecord {
   clinicRole?: string | null;
   specialty?: string | null;
   phone?: string | null;
+  diplomaNo?: string | null;
+  registrationNo?: string | null;
   clinicName?: string | null;
   isDentist?: boolean;
 }
@@ -42,6 +46,8 @@ export function toAuthUser(u: UserRecord): AuthUser {
     role: u.clinicRole ?? "Hekim",
     specialty: u.specialty ?? undefined,
     phone: u.phone ?? undefined,
+    diplomaNo: u.diplomaNo ?? undefined,
+    registrationNo: u.registrationNo ?? undefined,
     clinicName: u.clinicName ?? "DentaSphere Ağız ve Diş Sağlığı Polikliniği",
     avatarInitials: getInitials(u.name),
     isDentist: u.isDentist,

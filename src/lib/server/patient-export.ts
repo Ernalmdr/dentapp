@@ -18,6 +18,7 @@ export const PATIENT_TABLES = {
   receteler: schema.prescriptions,
   anamnez: schema.patientAnamnesis,
   anamnezGecmisi: schema.anamnesisHistory,
+  hastaFormu: schema.patientHealthForms,
   raporlar: schema.medicalReports,
   onamFormlari: schema.consentForms,
   sozlesmeler: schema.contracts,
@@ -25,7 +26,7 @@ export const PATIENT_TABLES = {
 } as const;
 
 /** Internal columns left out of the export. */
-const INTERNAL = new Set(["clinicId", "pathname"]);
+const INTERNAL = new Set(["clinicId", "pathname", "tokenHash"]);
 export const omit = (row: Record<string, unknown>) => Object.fromEntries(Object.entries(row).filter(([key]) => !INTERNAL.has(key)));
 
 /**

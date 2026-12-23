@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { chartOfFindings, diffFindings, type ToothFindingDto } from "../tooth-findings";
+import { diffFindings, type FindingKey, type ToothFindingDto } from "../tooth-findings";
 
 const finding = (over: Partial<ToothFindingDto>): ToothFindingDto => ({
   id: "f1",
@@ -10,36 +10,28 @@ const finding = (over: Partial<ToothFindingDto>): ToothFindingDto => ({
   ...over,
 });
 
-describe("chartOfFindings", () => {
-  it("draws current findings and leaves removed ones out", () => {
-    const chart = chartOfFindings([
-      finding({}),
-      finding({ id: "f2", toothNo: 36, surface: null, finding: "İmplant" }),
-      finding({ id: "f3", toothNo: 11, surface: null, finding: "Eksik", removedAt: "2026-12-02T10:00:00Z" }),
-    ]);
-    expect(chart[16].surfaces.O).toBe("decay_planned");
-    expect(chart[36].condition).toBe("implant");
-    expect(chart[11]).toBeUndefined();
-  });
-});
-
 describe("diffFindings", () => {
-  it("adds new findings and removes the ones no longer drawn", () => {
-    const current = [finding({})];
-    const next = chartOfFindings(current);
-    next[16].surfaces.O = "existing_filling"; // decay filled
-    next[46] = { id: 46, surfaces: { M: "healthy", D: "healthy", O: "healthy", B: "healthy", L: "healthy" }, condition: "missing" };
+  const current = [
+    finding({}),
+    finding({ id: "f2", surface: "M", removedAt: "2026-12-02T10:00:00Z" }),
+    finding({ id: "f3", toothNo: 46, surface: null, finding: "Eksik" }),
+  ];
 
-    const { add, remove } = diffFindings(current, next);
-    expect(add).toEqual([
-      { toothNo: 16, surface: "O", finding: "Mevcut Dolgu" },
-      { toothNo: 46, surface: null, finding: "Eksik" },
-    ]);
-    expect(remove.map((f) => f.id)).toEqual(["f1"]);
+  it("adds new findings and removes the ones no longer wanted, on that tooth only", () => {
+    const wanted: FindingKey[] = [
+      { surface: "O", finding: "Mevcut Dolgu" },
+      { surface: "M", finding: "Çürük" }, // was removed before: found again
+    ];
+    expect(diffFindings(current, 16, wanted)).toEqual({
+      add: [
+        { toothNo: 16, surface: "O", finding: "Mevcut Dolgu" },
+        { toothNo: 16, surface: "M", finding: "Çürük" },
+      ],
+      remove: ["f1"],
+    });
   });
 
-  it("changes nothing when the chart is unchanged", () => {
-    const current = [finding({})];
-    expect(diffFindings(current, chartOfFindings(current))).toEqual({ add: [], remove: [] });
+  it("changes nothing when the findings are the same", () => {
+    expect(diffFindings(current, 16, [{ surface: "O", finding: "Çürük" }])).toEqual({ add: [], remove: [] });
   });
 });

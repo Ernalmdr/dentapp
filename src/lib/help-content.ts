@@ -21,13 +21,18 @@ export const UPDATES: UpdateGroup[] = [
     items: [
       {
         type: "Yeni",
+        title: "Hasta Tabletinde Anamnez",
+        description: "Hasta, bekleme salonunda karekodu okutup sağlık formunu kendisi doldurabilir. Cevaplar siz gözden geçirip kaydedince anamneze eklenir.",
+      },
+      {
+        type: "Yeni",
         title: "Anamnez Sekmesi ve Risk Rozeti",
         description: "Hasta kartındaki Anamnez sekmesinde yedi bölümlük form ve güncelleme geçmişi var. Alerji ve kan sulandırıcı gibi kritik bilgiler hastanın adının altında ve hasta listesinde görünür.",
       },
       {
         type: "İyileştirme",
         title: "Yeni Diş Çizimleri",
-        description: "Oral sekmesinde dişler gerçeğe yakın çizildi. Kanal, dolgu, kron, implant ve çürük dişin üzerinde görünür; tedavinin durumunu listeden düzenleyebilirsiniz.",
+        description: "Oral sekmesinde her diş, yapılan ve planlanan işleme göre çizilir. Mavi kesik çizgi planlanan işi gösterir; muayene bulguları seçili dişin panelinden eklenir.",
       },
       {
         type: "İyileştirme",

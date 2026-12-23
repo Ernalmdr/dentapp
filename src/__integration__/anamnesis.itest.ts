@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { eq, inArray } from "drizzle-orm";
 import { EMPTY_ANSWERS, type AnamnesisAnswers } from "@/lib/anamnesis";
+import { EMPTY_HEALTH_FORM } from "@/lib/health-form";
 
 // Saving a patient's anamnesis keeps one current record and a history entry per save.
 // Needs a migrated database (see clinic-isolation.itest.ts).
@@ -35,7 +36,7 @@ describe("anamnesis", () => {
 
   it("is empty until something is saved", async () => {
     const { getAnamnesis } = await import("@/lib/server/anamnesis");
-    expect(await getAnamnesis(clinicId, patientId)).toEqual({ answers: EMPTY_ANSWERS, updatedAt: null, history: [] });
+    expect(await getAnamnesis(clinicId, patientId)).toEqual({ answers: EMPTY_ANSWERS, updatedAt: null, history: [], patientForm: null });
   });
 
   it("records which sections changed and keeps every version", async () => {
@@ -69,5 +70,46 @@ describe("anamnesis", () => {
     expect(await criticalInfoByPatient(clinicId)).toEqual(new Map([[patientId, ["Penisilin Alerjisi"]]]));
     expect((await criticalInfoByPatient(otherClinicId)).size).toBe(0);
     expect((await getAnamnesis(otherClinicId, patientId)).history).toEqual([]);
+  });
+
+  it("takes one submission per link and asks for a review before the next link", async () => {
+    const { createHealthForm, getHealthForm, submitHealthForm } = await import("@/lib/server/health-form");
+    const { getAnamnesis, saveAnamnesis } = await import("@/lib/server/anamnesis");
+    const replaced = await createHealthForm(clinicId, patientId, userId);
+    const token = await createHealthForm(clinicId, patientId, userId);
+    expect(await getHealthForm(replaced)).toBeNull();
+    expect(await getHealthForm(token)).toEqual({ clinicName: "Anamnez Testi", patientName: "Test Hastası", asksWomenQuestions: true });
+
+    const answers = { ...EMPTY_HEALTH_FORM, allergy: "no" as const };
+    expect(await submitHealthForm(token, answers)).toBe(true);
+    expect(await submitHealthForm(token, answers)).toBe(false);
+    expect(await getHealthForm(token)).toBeNull();
+    await expect(createHealthForm(clinicId, patientId, userId)).rejects.toThrow("gözden geçirilmeyi bekliyor");
+
+    // The answers wait for the dentist; the record itself has not changed.
+    const pending = await getAnamnesis(clinicId, patientId);
+    expect(pending.patientForm?.answers).toEqual(answers);
+    expect(pending.answers.allergies.answer).toBe("yes");
+
+    const saved = await saveAnamnesis(clinicId, patientId, pending.answers, userId, true);
+    expect(saved.patientForm).toBeNull();
+    expect(saved.history.map((h) => h.fromPatientForm)).toEqual([true, false, false, false]);
+  });
+
+  it("closes expired links and discards only the clinic's own forms", async () => {
+    const { db, schema } = await import("@/db");
+    const { createHealthForm, discardHealthForm, getHealthForm, submitHealthForm } = await import("@/lib/server/health-form");
+    const { getAnamnesis } = await import("@/lib/server/anamnesis");
+    const expired = await createHealthForm(clinicId, patientId, userId);
+    await db.update(schema.patientHealthForms).set({ expiresAt: new Date(Date.now() - 1000) }).where(eq(schema.patientHealthForms.patientId, patientId));
+    expect(await getHealthForm(expired)).toBeNull();
+    expect(await submitHealthForm(expired, EMPTY_HEALTH_FORM)).toBe(false);
+
+    const token = await createHealthForm(clinicId, patientId, userId);
+    await submitHealthForm(token, EMPTY_HEALTH_FORM);
+    await discardHealthForm(otherClinicId, patientId);
+    expect((await getAnamnesis(clinicId, patientId)).patientForm).not.toBeNull();
+    await discardHealthForm(clinicId, patientId);
+    expect((await getAnamnesis(clinicId, patientId)).patientForm).toBeNull();
   });
 });

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { IDLE_MINUTES } from "./settings-types";
 import type {
   AccessSettings,
   AiSupportSettings,
@@ -7,6 +8,7 @@ import type {
   BackupSettings,
   BillingSettings,
   ClinicInfoSettings,
+  IdleLogoutSettings,
   IntegrationItem,
   NotificationSettings,
 } from "./settings-types";
@@ -115,7 +117,9 @@ const integrations = z
   .array(z.object({ id: str(50), name: str(), description: str(500), connected: z.boolean(), configSummary: str(500).optional() }))
   .max(50) satisfies z.ZodType<IntegrationItem[]>;
 
-export const CLINIC_SETTINGS_SCHEMAS = { access, clinic, notifications, appointments, billing, ai, backup, integrations };
+const idleLogout = z.object({ minutes: z.literal(IDLE_MINUTES) }) satisfies z.ZodType<IdleLogoutSettings>;
+
+export const CLINIC_SETTINGS_SCHEMAS = { access, clinic, notifications, appointments, billing, ai, idleLogout, backup, integrations };
 
 export type ClinicSettingsKey = keyof typeof CLINIC_SETTINGS_SCHEMAS;
 export type ClinicSettings = Pick<AllClinicSettings, ClinicSettingsKey>;

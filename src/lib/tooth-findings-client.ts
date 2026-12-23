@@ -1,46 +1,34 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
-import type { ToothState } from "@/components/oral/GeometricOdontogram";
+import { useCallback, useEffect, useState } from "react";
 import { api, json } from "./api-client";
-import { diffFindings, type ToothFindingDto } from "./tooth-findings";
+import { diffFindings, type FindingKey, type ToothFindingDto } from "./tooth-findings";
 
-/**
- * A patient's tooth findings (current and removed). `saveChart` records what changed on the
- * odontogram; saves run one after another so each is compared with the latest findings.
- */
+/** A patient's tooth findings (current and removed). */
 export function useToothFindings(patientId: string | undefined) {
   const [findings, setFindings] = useState<ToothFindingDto[]>([]);
-  const [loaded, setLoaded] = useState(false);
-  const latest = useRef<ToothFindingDto[]>([]);
-  const queue = useRef<Promise<unknown>>(Promise.resolve());
+  const [status, setStatus] = useState<"loading" | "ready" | "failed">("loading");
   const base = `/api/patients/${patientId}/tooth-findings`;
-
-  const apply = useCallback((rows: ToothFindingDto[]) => {
-    latest.current = rows;
-    setFindings(rows);
-  }, []);
 
   useEffect(() => {
     if (!patientId) return;
     api<ToothFindingDto[]>(base)
-      .then(apply)
-      .catch(() => {})
-      .finally(() => setLoaded(true));
-  }, [base, patientId, apply]);
+      .then((rows) => {
+        setFindings(rows);
+        setStatus("ready");
+      })
+      .catch(() => setStatus("failed"));
+  }, [base, patientId]);
 
-  const saveChart = useCallback(
-    (chart: Record<number, ToothState>, dentistId: string) => {
-      const run = queue.current.then(async () => {
-        const { add, remove } = diffFindings(latest.current, chart);
-        if (!add.length && !remove.length) return;
-        apply(await api<ToothFindingDto[]>(base, json("POST", { add, remove: remove.map((f) => f.id), dentistId })));
-      });
-      queue.current = run.catch(() => {});
-      return run;
+  /** Records what changed on one tooth, dated today. */
+  const saveTooth = useCallback(
+    async (tooth: number, wanted: FindingKey[], dentistId: string) => {
+      const { add, remove } = diffFindings(findings, tooth, wanted);
+      if (!add.length && !remove.length) return;
+      setFindings(await api<ToothFindingDto[]>(base, json("POST", { add, remove, dentistId })));
     },
-    [apply, base],
+    [base, findings],
   );
 
-  return { findings, loaded, saveChart };
+  return { findings, status, saveTooth };
 }

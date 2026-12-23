@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ChevronRight, ClipboardList, Clock, ShieldCheck, TriangleAlert, type LucideIcon } from "lucide-react";
+import { ChevronRight, ClipboardCheck, ClipboardList, Clock, ShieldCheck, TriangleAlert, type LucideIcon } from "lucide-react";
 import { primaryButtonSmall } from "@/components/ui/button-styles";
 import { anamnesisRisk, type RiskLevel } from "@/lib/anamnesis";
 import { useAnamnesis } from "@/lib/anamnesis-client";
@@ -41,6 +41,12 @@ export function PatientRiskBadge({ patientId, gender }: { patientId: string; gen
           </Link>
         )}
       </div>
+      {anamnesis.patientForm && (
+        <Link href={href} className="inline-flex items-center gap-1.5 rounded-full bg-status-info-bg px-3 py-1.5 text-xs font-medium text-status-info-text hover:underline">
+          <ClipboardCheck className="h-3.5 w-3.5" />
+          Hasta Formu Bekliyor
+        </Link>
+      )}
       {isStale && (
         <span className="inline-flex items-center gap-1.5 rounded-full bg-status-warning-bg px-3 py-1.5 text-xs font-medium text-status-warning-text">
           <Clock className="h-3.5 w-3.5" />

@@ -16,7 +16,9 @@ import {
   bigint,
 } from "drizzle-orm/pg-core";
 import type { AnamnesisAnswers, SectionKey } from "../lib/anamnesis";
+import type { HealthFormAnswers } from "../lib/health-form";
 import type { UnitConversion } from "../lib/stock";
+import type { ToothSurface } from "../lib/teeth";
 import type { PrescriptionLine } from "../lib/prescription";
 import { CONSENT_STATUSES, CONTRACT_STATUSES } from "../lib/documents";
 
@@ -35,6 +37,9 @@ export const user = pgTable("user", {
   title: text("title").notNull().default("Diş Hekimi"),
   specialty: text("specialty"),
   phone: text("phone"),
+  // Printed under the dentist's signature (reçete, istirahat raporu, klinik kartı).
+  diplomaNo: text("diploma_no"),
+  registrationNo: text("registration_no"),
   // Clinic name typed at sign-up; the clinic is opened once the e-mail is verified, then this is cleared.
   pendingClinicName: text("pending_clinic_name"),
   // Better Auth twoFactor plugin; required for every account except the shared demo.
@@ -345,6 +350,8 @@ export const patientTreatments = pgTable(
     tariffId: uuid("tariff_id").references(() => tariffs.id, { onDelete: "set null" }),
     name: text("name").notNull(),
     toothNo: integer("tooth_no"),
+    // Tooth surfaces of a filling (M, D, O, B, L); null when not recorded.
+    surfaces: text("surfaces").array().$type<ToothSurface[]>(),
     priceKurus: integer("price_kurus").notNull(),
     vatPercent: integer("vat_percent").notNull().default(10),
     status: patientTreatmentStatusEnum("status").notNull().default("Planlandı"),
@@ -368,6 +375,8 @@ export const payments = pgTable(
     patientId: uuid("patient_id")
       .notNull()
       .references(() => patients.id, { onDelete: "cascade" }),
+    // Receipt number (TM-2026-0001). Nullable: the previous app version may still insert rows while a deploy runs.
+    number: text("number"),
     amountKurus: integer("amount_kurus").notNull(),
     method: paymentMethodEnum("method").notNull(),
     dentistId: text("dentist_id").references(() => user.id, { onDelete: "set null" }),
@@ -376,7 +385,10 @@ export const payments = pgTable(
     createdBy: text("created_by").references(() => user.id, { onDelete: "set null" }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [index("payments_patient_idx").on(t.clinicId, t.patientId)],
+  (t) => [
+    index("payments_patient_idx").on(t.clinicId, t.patientId),
+    uniqueIndex("payments_clinic_number_idx").on(t.clinicId, t.number),
+  ],
 );
 
 // Payment plan (taksit planı) of a patient, made by hand or from a contract. One active plan per
@@ -588,6 +600,7 @@ export const stockItems = pgTable(
     shelfLocation: text("shelf_location"),
     expiryDate: date("expiry_date"),
     altBarcode: text("alt_barcode"),
+    lotNo: text("lot_no"),
     notes: text("notes"),
     unitConversions: jsonb("unit_conversions").$type<UnitConversion[]>(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
@@ -747,11 +760,29 @@ export const anamnesisHistory = pgTable(
       .references(() => patients.id, { onDelete: "cascade" }),
     sections: text("sections").array().$type<SectionKey[]>().notNull(),
     answers: jsonb("answers").$type<Partial<AnamnesisAnswers>>().notNull(),
+    /** Saved while reviewing the form the patient filled in. */
+    fromPatientForm: boolean("from_patient_form").notNull().default(false),
     createdBy: text("created_by").references(() => user.id, { onDelete: "set null" }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("anamnesis_history_patient_idx").on(t.clinicId, t.patientId, t.createdAt)],
 );
+
+// The health form a patient fills in on the waiting-room tablet, opened by a time-limited link without signing in.
+// One per patient; the row is deleted once the dentist has reviewed the answers.
+export const patientHealthForms = pgTable("patient_health_forms", {
+  patientId: uuid("patient_id")
+    .primaryKey()
+    .references(() => patients.id, { onDelete: "cascade" }),
+  clinicId: clinicId(),
+  /** SHA-256 of the link's token; the token itself is never stored. */
+  tokenHash: text("token_hash").notNull().unique(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  answers: jsonb("answers").$type<HealthFormAnswers>(),
+  submittedAt: timestamp("submitted_at", { withTimezone: true }),
+  createdBy: text("created_by").references(() => user.id, { onDelete: "set null" }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
 
 // İstirahat raporları, numbered RAP-<year>-<0001> per clinic. Kept like prescriptions.
 export const medicalReports = pgTable(
