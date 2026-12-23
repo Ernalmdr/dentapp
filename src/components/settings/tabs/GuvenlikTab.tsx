@@ -15,6 +15,7 @@ import {
 } from "@/components/settings/SettingsUI";
 import { AccessLogCard } from "@/components/settings/AccessLogCard";
 import { TwoFactorRow } from "@/components/settings/TwoFactorRow";
+import LoadState from "@/components/ui/LoadState";
 
 interface GuvenlikTabProps {
   value: SecuritySettings;
@@ -36,7 +37,7 @@ export default function GuvenlikTab({
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPasswords, setShowPasswords] = useState(false);
   const [passwordError, setPasswordError] = useState<string | null>(null);
-  const { sessions, revokeSession, revokeOtherSessions, changePassword } = useSessions();
+  const { sessions, status, revokeSession, revokeOtherSessions, changePassword } = useSessions();
 
   const handlePasswordSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -231,6 +232,7 @@ export default function GuvenlikTab({
         }
       >
         <div className="divide-y divide-neutral-grid">
+          {!status.ready && <LoadState {...status} title="Oturumlar Yüklenemedi" size="row" />}
           {sessions.map((session) => {
             const DeviceIcon = session.device === "Bilgisayar" ? Monitor : Smartphone;
             const lastActive = session.lastActive.toISOString();

@@ -20,10 +20,11 @@ import { useClinicToday } from "@/lib/use-clinic-today";
 import EmptyState from "@/components/ui/EmptyState";
 import AppointmentDetailModal from "@/components/calendar/AppointmentDetailModal";
 import { APPOINTMENT_STATUSES, AppointmentStatusPill } from "@/components/calendar/appointment-status";
+import { LoadError } from "@/components/ui/LoadState";
 
 export default function AppointmentsList() {
   const { showToast, openAppointmentModal } = useModal();
-  const { appointments, loaded } = useWeekAppointments();
+  const { appointments, loaded, error, reload } = useWeekAppointments();
   const [activeMenuId, setActiveMenuId] = useState<string | null>(null);
 
   const [openAppointment, setOpenAppointment] = useState<CalendarAppointment | null>(null);
@@ -84,7 +85,8 @@ export default function AppointmentsList() {
 
       {/* Appointment Rows List */}
       <div className="flex-1 flex flex-col justify-between gap-2.5">
-        {loaded && today && todayList.length === 0 && (
+        {error && <LoadError error={error} onRetry={reload} title="Randevular Yüklenemedi" size="row" />}
+        {!error && loaded && today && todayList.length === 0 && (
           <EmptyState
             icon={CalendarPlus}
             message="Bugün Randevu Bulunmuyor"

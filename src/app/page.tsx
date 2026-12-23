@@ -9,9 +9,10 @@ import RecentImages from "@/components/dashboard/RecentImages";
 import MonthlyClinicChart from "@/components/dashboard/MonthlyClinicChart";
 import TreatmentDistributionChart from "@/components/dashboard/TreatmentDistributionChart";
 import { useDashboard } from "@/lib/reports-client";
+import { LoadError } from "@/components/ui/LoadState";
 
 export default function DashboardPage() {
-  const dashboard = useDashboard();
+  const { data: dashboard, status } = useDashboard();
 
   return (
     <div className="flex flex-col gap-5 pb-8">
@@ -22,6 +23,7 @@ export default function DashboardPage() {
       <ClinicAlertTicker data={dashboard} />
 
       {/* 3. Stat Cards Row */}
+      {status.error && <LoadError {...status} error={status.error} size="row" title="Özet Bilgiler Yüklenemedi" />}
       <StatCards data={dashboard} />
 
       {/* 3. Middle Section: Appointments (Left) + Quick Actions & Recent Images (Right) */}

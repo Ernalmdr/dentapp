@@ -33,6 +33,7 @@ import StatusBadge from "@/components/ui/StatusBadge";
 import StatusPage from "@/components/ui/StatusPage";
 import { PageSkeleton } from "@/components/ui/Skeleton";
 import { primaryButton } from "@/components/ui/button-styles";
+import LoadState from "@/components/ui/LoadState";
 
 // Simple custom tooth icon for the Oral tab
 function ToothIcon({ className = "w-4 h-4" }: { className?: string }) {
@@ -58,15 +59,15 @@ function PatientLayoutContent({
 }) {
   const params = useParams();
   const patientId = params?.id as string;
-  const { patient, loading, notFound } = usePatient(patientId);
+  const { patient, status, notFound } = usePatient(patientId);
 
   if (!patient) {
     // Children still render (pages show their own loading state via PatientGate),
     // so the segment is never dropped from the tree.
     return (
       <CurrentPatientContext.Provider value={null}>
-        {loading && !notFound ? (
-          <PageSkeleton />
+        {!notFound ? (
+          <LoadState {...status} title="Hasta Kaydı Yüklenemedi" size="page" skeleton={<PageSkeleton />} />
         ) : (
           <StatusPage
             icon={UserX}

@@ -59,14 +59,16 @@ export async function listSuppliers(clinicId: string): Promise<Supplier[]> {
   return rows.map(toSupplier);
 }
 
-
-/** Finds the firm by name in this clinic (creating it if new) and saves the details given. */
+/**
+ * Finds the firm by name in this clinic (creating it if new) and saves the details given.
+ * Blank fields keep what is stored, so a quick expense entry never wipes the firm's card.
+ */
 export async function upsertSupplier(tx: Tx, clinicId: string, input: z.infer<typeof supplierInput>): Promise<SupplierRow> {
   const { name, ...details } = input;
   const [row] = await tx
     .insert(s)
     .values({ ...details, name, clinicId })
-    .onConflictDoUpdate({ target: [s.clinicId, s.name], set: { ...details, updatedAt: new Date() } })
+    .onConflictDoUpdate({ target: [s.clinicId, s.name], set: { ...clean(details), updatedAt: new Date() } })
     .returning();
   return row;
 }

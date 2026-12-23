@@ -1,8 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
 import { api, json } from "./api-client";
 import type { OverduePatient, PaymentPlanDto } from "./payment-plan";
+import { useResource } from "./use-resource";
 
 export interface PlanDraft {
   total: number;
@@ -14,25 +14,14 @@ export interface PlanDraft {
 
 /** The patient's active payment plan; `version` reloads it (e.g. after a payment). */
 export function usePaymentPlan(patientId: string | undefined, version: unknown) {
-  const [plan, setPlan] = useState<PaymentPlanDto | null>(null);
   const base = `/api/patients/${patientId}/payment-plan`;
-
-  const reload = useCallback(
-    () => (patientId ? api<PaymentPlanDto | null>(base).then(setPlan) : Promise.resolve()),
-    [base, patientId],
-  );
-
-  useEffect(() => {
-    reload().catch(() => {});
-  }, [reload, version]);
+  const { data, status, run } = useResource<[PaymentPlanDto | null]>(patientId ? [base] : null, version);
 
   return {
-    plan,
-    create: async (draft: PlanDraft) => setPlan(await api<PaymentPlanDto>(base, json("POST", draft))),
-    cancel: async () => {
-      await api<void>(base, json("DELETE"));
-      setPlan(null);
-    },
+    plan: data?.[0] ?? null,
+    status,
+    create: (draft: PlanDraft) => run(api<PaymentPlanDto>(base, json("POST", draft))),
+    cancel: () => run(api<void>(base, json("DELETE"))),
   };
 }
 
@@ -40,12 +29,8 @@ export function usePaymentPlan(patientId: string | undefined, version: unknown) 
 export const createPlanFromContract = (contractId: string) =>
   api<PaymentPlanDto>(`/api/contracts/${contractId}/payment-plan`, json("POST", {}));
 
-
-/** Patients with an overdue installment (Finans page). */
+/** Patients with an overdue installment (Finans and Raporlar). */
 export function useOverduePayments() {
-  const [rows, setRows] = useState<OverduePatient[]>([]);
-  useEffect(() => {
-    api<OverduePatient[]>("/api/payment-plans/overdue").then(setRows).catch(() => {});
-  }, []);
-  return rows;
+  const { data, status } = useResource<[OverduePatient[]]>(["/api/payment-plans/overdue"]);
+  return { rows: data?.[0] ?? [], status };
 }

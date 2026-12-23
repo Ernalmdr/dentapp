@@ -1,34 +1,26 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
 import { api, json } from "./api-client";
 import { diffFindings, type FindingKey, type ToothFindingDto } from "./tooth-findings";
+import { useResource } from "./use-resource";
+
+const NO_FINDINGS: ToothFindingDto[] = [];
 
 /** A patient's tooth findings (current and removed). */
 export function useToothFindings(patientId: string | undefined) {
-  const [findings, setFindings] = useState<ToothFindingDto[]>([]);
-  const [status, setStatus] = useState<"loading" | "ready" | "failed">("loading");
   const base = `/api/patients/${patientId}/tooth-findings`;
+  const { data, status, setData } = useResource<[ToothFindingDto[]]>(patientId ? [base] : null);
+  const findings = data?.[0] ?? NO_FINDINGS;
 
-  useEffect(() => {
-    if (!patientId) return;
-    api<ToothFindingDto[]>(base)
-      .then((rows) => {
-        setFindings(rows);
-        setStatus("ready");
-      })
-      .catch(() => setStatus("failed"));
-  }, [base, patientId]);
-
-  /** Records what changed on one tooth, dated today. */
-  const saveTooth = useCallback(
-    async (tooth: number, wanted: FindingKey[], dentistId: string) => {
+  return {
+    findings,
+    status,
+    /** Records what changed on one tooth, dated today. */
+    saveTooth: async (tooth: number, wanted: FindingKey[], dentistId: string) => {
       const { add, remove } = diffFindings(findings, tooth, wanted);
       if (!add.length && !remove.length) return;
-      setFindings(await api<ToothFindingDto[]>(base, json("POST", { add, remove, dentistId })));
+      const saved = await api<ToothFindingDto[]>(base, json("POST", { add, remove, dentistId }));
+      setData(() => [saved]);
     },
-    [base, findings],
-  );
-
-  return { findings, status, saveTooth };
+  };
 }

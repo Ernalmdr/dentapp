@@ -34,13 +34,16 @@ import { ImageUploadModal } from "@/components/modals/ImageUploadModal";
 import { useImages } from "@/lib/images-client";
 import type { PatientImage } from "@/lib/images";
 import { usePatient } from "@/lib/patients-client";
+import LoadState from "@/components/ui/LoadState";
+import { Skeleton } from "@/components/ui/Skeleton";
+import { whenLoaded } from "@/lib/use-resource";
 
 export default function NotGoruntuPage() {
   const { openLightbox, showToast, confirm } = useModal();
   const params = useParams();
   const patientId = params?.id as string | undefined;
 
-  const { notes, addNote, updateNote, deleteNote } = usePatientNotes(patientId);
+  const { notes, status: notesStatus, addNote, updateNote, deleteNote } = usePatientNotes(patientId);
   const [pickedNoteId, setSelectedNoteId] = useState<string | null>(null);
   // The first note is selected until the user picks another one.
   const selectedNoteId = notes.some((n) => n.id === pickedNoteId) ? pickedNoteId : (notes[0]?.id ?? null);
@@ -53,7 +56,7 @@ export default function NotGoruntuPage() {
   // Images of this patient, newest first
   const { patient } = usePatient(patientId);
   const patientName = patient ? `${patient.firstName} ${patient.lastName}` : "";
-  const { images, upload } = useImages({ patientId });
+  const { images, status: imagesStatus, upload } = useImages({ patientId });
   const [uploadMode, setUploadMode] = useState<"file" | "camera" | null>(null);
   const [pickedIndex, setImageIndex] = useState(0);
   const imageIndex = Math.max(0, Math.min(pickedIndex, images.length - 1));
@@ -205,7 +208,7 @@ export default function NotGoruntuPage() {
                   Notlar
                 </h3>
                 <span className="rounded-full bg-neutral-track px-2.5 py-0.5 text-xs font-semibold text-text-body">
-                  {notes.length}
+                  {whenLoaded(notesStatus, notes.length)}
                 </span>
               </div>
 
@@ -335,7 +338,9 @@ export default function NotGoruntuPage() {
             )}
 
             {/* Notes Table */}
-            {filteredNotes.length === 0 ? (
+            {!notesStatus.ready ? (
+              <LoadState {...notesStatus} title="Notlar Yüklenemedi" />
+            ) : filteredNotes.length === 0 ? (
               notes.length === 0 ? (
                 <EmptyState
                   icon={PencilLine}
@@ -390,7 +395,7 @@ export default function NotGoruntuPage() {
           </div>
 
           <div className="pt-3 border-t border-neutral-border text-xs text-text-secondary">
-            Toplam {notes.length} klinik not kayıtlıdır.
+            Toplam {whenLoaded(notesStatus, notes.length)} klinik not kayıtlıdır.
           </div>
         </div>
 
@@ -499,7 +504,7 @@ export default function NotGoruntuPage() {
                   </button>
 
                   <span className="text-xs tabular-nums font-bold text-text-primary px-1">
-                    {images.length > 0 ? `${imageIndex + 1} / ${images.length}` : "0 / 0"}
+                    {images.length > 0 ? `${imageIndex + 1} / ${images.length}` : whenLoaded(imagesStatus, "0 / 0")}
                   </span>
 
                   <button
@@ -516,7 +521,14 @@ export default function NotGoruntuPage() {
             </div>
 
             {/* Main Image Viewer Canvas */}
-            {!current ? (
+            {!imagesStatus.ready ? (
+              <LoadState
+                {...imagesStatus}
+                title="Görüntüler Yüklenemedi"
+                skeleton={<Skeleton className="mt-4 min-h-[360px]" />}
+                className="mt-4 min-h-[360px]"
+              />
+            ) : !current ? (
               <EmptyState
                 icon={ImageIcon}
                 message="Henüz Görüntü Yüklenmemiş"

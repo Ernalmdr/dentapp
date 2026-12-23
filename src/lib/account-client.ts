@@ -1,9 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
 import { api, json } from "./api-client";
 import type { PatientTreatmentStatus } from "./patient-treatment-status";
 import type { ToothSurface } from "./teeth";
+import { useResource } from "./use-resource";
 
 // Shapes returned by /api/patients/[id]/... (see src/lib/server/*).
 export interface PatientTreatmentDto {
@@ -42,53 +42,24 @@ export interface AccountSummaryDto {
   balance: number;
 }
 
-const EMPTY_SUMMARY: AccountSummaryDto = { charged: 0, discount: 0, paid: 0, balance: 0 };
-
+const EMPTY_ACCOUNT: [PatientTreatmentDto[], PaymentDto[], AccountSummaryDto] = [[], [], { charged: 0, discount: 0, paid: 0, balance: 0 }];
 
 export { toTrDate } from "./calendar-week";
 
 /** Treatments, payments and balance of one patient, with the actions that change them. */
 export function usePatientAccount(patientId: string | undefined) {
   const base = `/api/patients/${patientId}`;
-  const [treatments, setTreatments] = useState<PatientTreatmentDto[]>([]);
-  const [payments, setPayments] = useState<PaymentDto[]>([]);
-  const [summary, setSummary] = useState<AccountSummaryDto>(EMPTY_SUMMARY);
-  const [loading, setLoading] = useState(true);
-
-  const reload = useCallback(() => {
-    if (!patientId) return Promise.resolve();
-    return Promise.all([
-      api<PatientTreatmentDto[]>(`${base}/treatments`),
-      api<PaymentDto[]>(`${base}/payments`),
-      api<AccountSummaryDto>(`${base}/account`),
-    ])
-      .then(([t, p, s]) => {
-        setTreatments(t);
-        setPayments(p);
-        setSummary(s);
-      })
-      .finally(() => setLoading(false));
-  }, [patientId, base]);
-
-  useEffect(() => {
-    reload().catch(() => {});
-  }, [reload]);
-
-  // Every change reloads, so the balance always comes from the server.
-  const run = useCallback(
-    async <T,>(request: Promise<T>) => {
-      const result = await request;
-      await reload();
-      return result;
-    },
-    [reload],
+  // Every change reloads all three, so the balance always comes from the server.
+  const { data, status, reload, run } = useResource<[PatientTreatmentDto[], PaymentDto[], AccountSummaryDto]>(
+    patientId ? [`${base}/treatments`, `${base}/payments`, `${base}/account`] : null,
   );
+  const [treatments, payments, summary] = data ?? EMPTY_ACCOUNT;
 
   return {
     treatments,
     payments,
     summary,
-    loading,
+    status,
     reload,
     addTreatment: (body: Record<string, unknown>) =>
       run(api<PatientTreatmentDto>(`${base}/treatments`, json("POST", body))),

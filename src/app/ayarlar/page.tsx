@@ -42,6 +42,7 @@ import { IDLE_MINUTES_KEY } from "@/lib/idle-logout";
 import GuvenlikTab from "@/components/settings/tabs/GuvenlikTab";
 import YedeklemeVeriTab from "@/components/settings/tabs/YedeklemeVeriTab";
 import EntegrasyonlarTab from "@/components/settings/tabs/EntegrasyonlarTab";
+import LoadState from "@/components/ui/LoadState";
 
 const STORAGE_KEY = "dentapp_clinic_settings_v2";
 
@@ -189,7 +190,8 @@ function AyarlarContent() {
             <button
               type="button"
               onClick={handleSave}
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-green-800 hover:bg-green-700 dark:bg-green-400 dark:hover:bg-green-500 text-xs font-semibold text-white shadow-xs transition-colors cursor-pointer"
+              disabled={!clinicSettings.status.ready}
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-green-800 hover:bg-green-700 dark:bg-green-400 dark:hover:bg-green-500 text-xs font-semibold text-white shadow-xs transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
             >
               <Save className="h-3.5 w-3.5" />
               Değişiklikleri Kaydet
@@ -237,75 +239,78 @@ function AyarlarContent() {
 
         {/* Right Active Tab Content */}
         <div className="flex-1 min-w-0 w-full space-y-6">
-          {activeTab === "klinik" && (
-            <KlinikBilgileriTab
-              value={settings.clinic}
-              onChange={(val) => updateSettings("clinic", val)}
-            />
-          )}
-          {activeTab === "kullanicilar" && (
-            <KullanicilarTab
-              access={settings.access}
-              onAccessChange={(val) => updateSettings("access", val)}
-            />
-          )}
-          {activeTab === "bildirimler" && (
-            <BildirimlerTab
-              value={settings.notifications}
-              saved={savedSnapshot.notifications}
-              onChange={(val) => updateSettings("notifications", val)}
-            />
-          )}
-          {activeTab === "randevu" && (
-            <RandevuAyarlariTab
-              value={settings.appointments}
-              onChange={(val) => updateSettings("appointments", val)}
-            />
-          )}
-          {activeTab === "fatura" && (
-            <FaturaOdemeTab
-              value={settings.billing}
-              onChange={(val) => updateSettings("billing", val)}
-            />
-          )}
-          {activeTab === "tedavi" && (
-            <TedaviFiyatTab />
-          )}
-          {activeTab === "ai" && (
-            <AiDestekTab
-              value={settings.ai}
-              onChange={(val) => updateSettings("ai", val)}
-            />
-          )}
-          {activeTab === "gorunum" && (
-            <GorunumTab
-              value={settings.appearance}
-              onChange={(val) => updateSettings("appearance", val)}
-            />
-          )}
-          {activeTab === "guvenlik" && (
-            <GuvenlikTab
-              value={settings.security}
-              onChange={(val) => updateSettings("security", val)}
-              idleLogout={settings.idleLogout}
-              onIdleLogoutChange={(val) => updateSettings("idleLogout", val)}
-              onNotify={showToast}
-            />
-          )}
-          {activeTab === "yedekleme" && (
-            <YedeklemeVeriTab
-              value={settings.backup}
-              onChange={(val) => updateSettings("backup", val)}
-              onNotify={showToast}
-            />
-          )}
-          {activeTab === "entegrasyonlar" && (
-            <EntegrasyonlarTab
-              value={settings.integrations}
-              onChange={(val) => updateSettings("integrations", val)}
-              onNotify={showToast}
-            />
-          )}
+          {/* Defaults must not be shown, or saved, as if they were the clinic's own settings. */}
+          <LoadState {...clinicSettings.status} title="Ayarlar Yüklenemedi">
+            {activeTab === "klinik" && (
+              <KlinikBilgileriTab
+                value={settings.clinic}
+                onChange={(val) => updateSettings("clinic", val)}
+              />
+            )}
+            {activeTab === "kullanicilar" && (
+              <KullanicilarTab
+                access={settings.access}
+                onAccessChange={(val) => updateSettings("access", val)}
+              />
+            )}
+            {activeTab === "bildirimler" && (
+              <BildirimlerTab
+                value={settings.notifications}
+                saved={savedSnapshot.notifications}
+                onChange={(val) => updateSettings("notifications", val)}
+              />
+            )}
+            {activeTab === "randevu" && (
+              <RandevuAyarlariTab
+                value={settings.appointments}
+                onChange={(val) => updateSettings("appointments", val)}
+              />
+            )}
+            {activeTab === "fatura" && (
+              <FaturaOdemeTab
+                value={settings.billing}
+                onChange={(val) => updateSettings("billing", val)}
+              />
+            )}
+            {activeTab === "tedavi" && (
+              <TedaviFiyatTab />
+            )}
+            {activeTab === "ai" && (
+              <AiDestekTab
+                value={settings.ai}
+                onChange={(val) => updateSettings("ai", val)}
+              />
+            )}
+            {activeTab === "gorunum" && (
+              <GorunumTab
+                value={settings.appearance}
+                onChange={(val) => updateSettings("appearance", val)}
+              />
+            )}
+            {activeTab === "guvenlik" && (
+              <GuvenlikTab
+                value={settings.security}
+                onChange={(val) => updateSettings("security", val)}
+                idleLogout={settings.idleLogout}
+                onIdleLogoutChange={(val) => updateSettings("idleLogout", val)}
+                onNotify={showToast}
+              />
+            )}
+            {activeTab === "yedekleme" && (
+              <YedeklemeVeriTab
+                value={settings.backup}
+                onChange={(val) => updateSettings("backup", val)}
+                onNotify={showToast}
+              />
+            )}
+            {activeTab === "entegrasyonlar" && (
+              <EntegrasyonlarTab
+                value={settings.integrations}
+                onChange={(val) => updateSettings("integrations", val)}
+                onNotify={showToast}
+              />
+            )}
+          </LoadState>
         </div>
       </div>
     </div>

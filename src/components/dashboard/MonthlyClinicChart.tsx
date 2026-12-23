@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { SERIES_RANGES, type SeriesPoint, type SeriesRange } from "@/lib/reports";
 import { useSeries } from "@/lib/reports-client";
+import LoadState from "@/components/ui/LoadState";
 
 type TimeRangeFilter = SeriesRange;
 type Metric = "appointments" | "treatments" | "newPatients";
@@ -25,7 +26,8 @@ export default function MonthlyClinicChart() {
   const [hoveredMonth, setHoveredMonth] = useState<string | null>(null);
   const [activeFilter, setActiveFilter] = useState<TimeRangeFilter>("Aylık");
 
-  const series = useSeries(activeFilter) ?? [];
+  const { data, status } = useSeries(activeFilter);
+  const series = data ?? [];
   const current = series.find((p) => p.current);
   const maxVal = Math.max(...series.map((p) => p.appointments), 1);
 
@@ -91,6 +93,9 @@ export default function MonthlyClinicChart() {
       </div>
 
       {/* 3. Figma 12-Month Capsule Bar Chart (Node 7:2665) */}
+      {!status.ready ? (
+        <LoadState {...status} title="Klinik Özeti Yüklenemedi" className="my-auto" />
+      ) : (
       <div className="relative pt-4 pb-1 overflow-x-auto">
         <div
           className="min-w-[460px] sm:min-w-0 grid gap-1.5 sm:gap-2.5 items-end h-44 sm:h-48"
@@ -158,6 +163,7 @@ export default function MonthlyClinicChart() {
           })}
         </div>
       </div>
+      )}
     </div>
   );
 }

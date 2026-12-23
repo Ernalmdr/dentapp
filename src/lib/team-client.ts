@@ -1,10 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
 import { api, json } from "./api-client";
 import { authClient, unwrap } from "./auth-client";
 import type { ClinicRole } from "./permissions";
 import type { Team } from "./team";
+import { useResource } from "./use-resource";
 
 const EMPTY: Team = { members: [], invitations: [] };
 
@@ -13,25 +13,11 @@ const EMPTY: Team = { members: [], invitations: [] };
  * Changes go through Better Auth's organization API, which checks the caller's role.
  */
 export function useTeam() {
-  const [team, setTeam] = useState<Team>(EMPTY);
-
-  const reload = useCallback(() => api<Team>("/api/team").then(setTeam), []);
-
-  useEffect(() => {
-    reload().catch(() => {});
-  }, [reload]);
-
-  const run = useCallback(
-    async <T,>(request: Promise<T>) => {
-      const result = await request;
-      await reload();
-      return result;
-    },
-    [reload],
-  );
+  const { data, status, run } = useResource<[Team]>(["/api/team"]);
 
   return {
-    team,
+    team: data?.[0] ?? EMPTY,
+    status,
     invite: (email: string, role: Exclude<ClinicRole, "owner">) =>
       run(unwrap(authClient.organization.inviteMember({ email: email.trim().toLowerCase(), role }))),
     changeRole: (memberId: string, role: ClinicRole) => run(unwrap(authClient.organization.updateMemberRole({ memberId, role }))),

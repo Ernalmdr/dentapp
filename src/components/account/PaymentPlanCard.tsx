@@ -9,6 +9,7 @@ import { addMonths, type InstallmentStatus } from "@/lib/payment-plan";
 import { usePaymentPlan } from "@/lib/payment-plan-client";
 import { useClinicToday } from "@/lib/use-clinic-today";
 import { cn, formatCurrency } from "@/lib/utils";
+import LoadState from "@/components/ui/LoadState";
 
 const STATUS_CLASSES: Record<InstallmentStatus, string> = {
   Ödendi: "bg-status-success-bg text-status-success-text",
@@ -32,7 +33,7 @@ interface PaymentPlanCardProps {
 export default function PaymentPlanCard({ patientId, balance, paymentsVersion }: PaymentPlanCardProps) {
   const { showToast } = useModal();
   const today = useClinicToday();
-  const { plan, create, cancel } = usePaymentPlan(patientId, paymentsVersion);
+  const { plan, status, create, cancel } = usePaymentPlan(patientId, paymentsVersion);
   const [isOpen, setIsOpen] = useState(false);
   const [total, setTotal] = useState("");
   const [downPayment, setDownPayment] = useState("");
@@ -95,7 +96,7 @@ export default function PaymentPlanCard({ patientId, balance, paymentsVersion }:
           >
             Planı İptal Et
           </button>
-        ) : (
+        ) : status.ready && (
           <button
             type="button"
             onClick={open}
@@ -107,7 +108,9 @@ export default function PaymentPlanCard({ patientId, balance, paymentsVersion }:
         )}
       </div>
 
-      {!plan ? (
+      {!status.ready ? (
+        <LoadState {...status} title="Ödeme Planı Yüklenemedi" size="row" className="mt-4" />
+      ) : !plan ? (
         <p className="pt-4 text-sm text-text-secondary">
           Taksitli ödeme için plan oluşturun. Alınan tahsilatlar en eski vadeli taksitten başlayarak düşülür; vadesi geçen
           taksitler burada ve Finans sayfasında görünür.
