@@ -6,6 +6,8 @@ import type { NotificationPreferenceRow, NotificationSettings } from "./settings
 export type NotificationKind = "appointment" | "appointment-moved" | "appointment-cancelled" | "payment" | "overdue" | "stock" | "image" | "summary";
 
 interface EventDefinition {
+  /** Name of the event in Ayarlar > Bildirimler and in the footer of its e-mails. */
+  title: string;
   /** Row id in Ayarlar > Bildirimler > Olay ve Kanal Tercihleri. */
   preferenceId: string;
   /** Only members whose role grants this area receive it. */
@@ -15,14 +17,14 @@ interface EventDefinition {
 }
 
 export const NOTIFICATION_EVENTS: Record<NotificationKind, EventDefinition> = {
-  appointment: { preferenceId: "n2", area: "appointment", skipActor: true },
-  "appointment-moved": { preferenceId: "n8", area: "appointment", skipActor: true },
-  "appointment-cancelled": { preferenceId: "n9", area: "appointment", skipActor: true },
-  payment: { preferenceId: "n3", area: "billing", skipActor: true },
-  overdue: { preferenceId: "n4", area: "billing", skipActor: false },
-  stock: { preferenceId: "n5", area: "stock", skipActor: false },
-  image: { preferenceId: "n6", area: "clinical", skipActor: true },
-  summary: { preferenceId: "n7", area: "appointment", skipActor: false },
+  appointment: { title: "Yeni Randevu", preferenceId: "n2", area: "appointment", skipActor: true },
+  "appointment-moved": { title: "Randevu Saati Değişikliği", preferenceId: "n8", area: "appointment", skipActor: true },
+  "appointment-cancelled": { title: "Randevu İptali", preferenceId: "n9", area: "appointment", skipActor: true },
+  payment: { title: "Ödeme Alındı", preferenceId: "n3", area: "billing", skipActor: true },
+  overdue: { title: "Vadesi Geçen Ödeme", preferenceId: "n4", area: "billing", skipActor: false },
+  stock: { title: "Kritik Stok", preferenceId: "n5", area: "stock", skipActor: false },
+  image: { title: "Yeni Görüntü", preferenceId: "n6", area: "clinical", skipActor: true },
+  summary: { title: "Günlük Randevu Özeti", preferenceId: "n7", area: "appointment", skipActor: false },
 };
 
 // Added later: clinics that saved their preferences before have one row (n2) for all appointment events.
