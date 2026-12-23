@@ -39,6 +39,11 @@ export default function OralTreatmentForm({ selectedTooth, dentistId, onDentistC
   const hasSurfaces = Boolean(selectedTooth && treatment && toothWorkOf(treatment.name) === "dolgu");
 
   const add = async () => {
+    if (!treatment) return;
+    if (hasSurfaces && surfaces.length === 0) {
+      showToast("Dolgu için en az bir diş yüzeyi seçin.", "error");
+      return;
+    }
     setSaving(true);
     try {
       await onAdd({
@@ -50,6 +55,9 @@ export default function OralTreatmentForm({ selectedTooth, dentistId, onDentistC
         notes: note || undefined,
         status: "Planlandı",
       });
+      showToast(`${selectedTooth ? `Diş ${selectedTooth}: ` : ""}${treatment.name} eklendi.`, "success");
+      // Cleared so that a second press cannot add the same treatment again.
+      setTreatmentId("");
       setNote("");
       setSurfaces([]);
     } catch (e) {

@@ -69,7 +69,7 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
         )}
       >
         {/* Figma Arka Plan Diş / Klinik İllüstrasyonu: dar ekranlarda sayfa başlığının üstüne bindiği için yalnızca xl ve üstünde */}
-        <div className="hidden xl:block absolute right-[120px] 2xl:right-[300px] top-[10px] w-[400px] h-[300px] pointer-events-none select-none z-0 opacity-90 overflow-hidden">
+        <div className="hidden xl:block absolute right-[120px] 2xl:right-[300px] top-[10px] w-[400px] h-[300px] pointer-events-none select-none z-0 opacity-90 overflow-hidden dark:opacity-25 dark:mask-radial-closest-side dark:mask-radial-from-30%">
           <img
             src="/images/figma/banner-illustration.png"
             alt="Diş İllüstrasyonu"

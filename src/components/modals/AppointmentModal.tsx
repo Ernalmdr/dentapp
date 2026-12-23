@@ -7,6 +7,7 @@ import { type AppointmentPreset, useModal } from "./ModalContext";
 import { usePatients } from "@/lib/patients-client";
 import { createAppointment } from "@/lib/appointments-data";
 import { toTrDate } from "@/lib/calendar-week";
+import { matchesPatient } from "@/lib/search-text";
 import { useClinicToday } from "@/lib/use-clinic-today";
 import { useAppointmentSettings } from "@/lib/use-appointment-settings";
 import StaffSelect from "@/components/ui/StaffSelect";
@@ -47,11 +48,8 @@ export function AppointmentModal() {
 
   if (!isAppointmentModalOpen) return null;
 
-  const query = patientQuery.trim().toLocaleLowerCase("tr-TR");
-  const suggestions =
-    query && !patient
-      ? patients.filter((p) => `${p.firstName} ${p.lastName}`.toLocaleLowerCase("tr-TR").includes(query) || p.phone.includes(query))
-      : [];
+  const query = patientQuery.trim();
+  const suggestions = query && !patient ? patients.filter((p) => matchesPatient(p, query)) : [];
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

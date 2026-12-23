@@ -13,7 +13,7 @@ import { isManagerLabel } from "@/lib/permissions";
 import { SkeletonLines } from "@/components/ui/Skeleton";
 import EmptyState from "@/components/ui/EmptyState";
 import { useClinicSettings } from "@/lib/settings-client";
-import { CLINIC_SETTINGS_KEYS } from "@/lib/settings-schema";
+import { CLINIC_SETTINGS_KEYS, isClinicEmail } from "@/lib/settings-schema";
 import {
   Building2,
   Users,
@@ -116,6 +116,11 @@ function AyarlarContent() {
   const handleSave = async () => {
     if (!draft || !saved) return;
     const changed = CLINIC_SETTINGS_KEYS.filter((key) => JSON.stringify(draft[key]) !== JSON.stringify(saved[key]));
+    if (changed.includes("clinic") && !isClinicEmail(draft.clinic.email)) {
+      handleTabChange("klinik");
+      showToast("Klinik e-postası geçerli değil. Düzeltip yeniden kaydedin.", "error");
+      return;
+    }
     setSaving(true);
     try {
       await Promise.all(changed.map((key) => clinicSettings.save(key, draft[key])));

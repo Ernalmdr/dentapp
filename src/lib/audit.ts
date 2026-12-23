@@ -46,6 +46,30 @@ export function describeRequest(method: string, url: string): AuditEntry | null 
   return { action, resource, recordId, patientId };
 }
 
+/** Opening a patient page reads several records at once; reads this close together are one visit. */
+const VISIT_MS = 10_000;
+
+type LoggedEntry = Pick<AuditEntry, "action" | "patientId"> & { userName: string; createdAt: string };
+
+/**
+ * Puts a user's reads of one patient within VISIT_MS together, so the list shows a visit as one line.
+ * Only for display: every read stays in the log. Entries come newest first and keep that order.
+ */
+export function groupVisits<T extends LoggedEntry>(entries: T[]): [T, ...T[]][] {
+  const groups: [T, ...T[]][] = [];
+  for (const entry of entries) {
+    const isVisit = ([first]: [T, ...T[]]) =>
+      first.action === "view" &&
+      first.patientId === entry.patientId &&
+      first.userName === entry.userName &&
+      Date.parse(first.createdAt) - Date.parse(entry.createdAt) <= VISIT_MS;
+    const last = groups.at(-1);
+    if (last && entry.action === "view" && entry.patientId && isVisit(last)) last.push(entry);
+    else groups.push([entry]);
+  }
+  return groups;
+}
+
 /** Turkish names for the logged resources; unknown ones show their route. */
 const RESOURCE_LABELS: Record<string, string> = {
   "/api/patients": "Hasta listesi",
