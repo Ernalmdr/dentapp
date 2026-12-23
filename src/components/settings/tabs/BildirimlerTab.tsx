@@ -15,15 +15,15 @@ const CHANNELS: { id: Channel; label: string; title: string; description: string
   { id: "sms", label: "SMS", title: "SMS", description: "SMS sağlayıcısı bağlandığında kullanılabilecek.", icon: MessageSquare, soon: true },
 ];
 
-const EVENTS: { kind: NotificationKind; title: string; description: string }[] = [
-  { kind: "appointment", title: "Yeni Randevu", description: "Takvime yeni randevu eklendiğinde." },
-  { kind: "appointment-cancelled", title: "Randevu İptali", description: "Bir randevu iptal edildiğinde." },
-  { kind: "appointment-moved", title: "Randevu Saati Değişikliği", description: "Randevunun tarihi veya saati değiştiğinde." },
-  { kind: "payment", title: "Ödeme Alındı", description: "Hastadan tahsilat kaydedildiğinde." },
-  { kind: "overdue", title: "Vadesi Geçen Ödeme", description: "Taksit veya ödeme vadesi geçtiğinde." },
-  { kind: "stock", title: "Kritik Stok", description: "Bir ürün kritik seviyenin altına indiğinde." },
-  { kind: "image", title: "Yeni Görüntü", description: "Hasta kartına görüntü yüklendiğinde." },
-  { kind: "summary", title: "Günlük Randevu Özeti", description: "Her sabah 09:00'da günün randevu listesi." },
+const EVENTS: { kind: NotificationKind; description: string }[] = [
+  { kind: "appointment", description: "Takvime yeni randevu eklendiğinde." },
+  { kind: "appointment-cancelled", description: "Bir randevu iptal edildiğinde." },
+  { kind: "appointment-moved", description: "Randevunun tarihi veya saati değiştiğinde." },
+  { kind: "payment", description: "Hastadan tahsilat kaydedildiğinde." },
+  { kind: "overdue", description: "Taksit veya ödeme vadesi geçtiğinde." },
+  { kind: "stock", description: "Bir ürün kritik seviyenin altına indiğinde." },
+  { kind: "image", description: "Hasta kartına görüntü yüklendiğinde." },
+  { kind: "summary", description: "Her sabah 09:00'da günün randevu listesi." },
 ];
 
 const REMINDERS: { id: keyof ReminderSettings; title: string; description: string }[] = [
@@ -150,8 +150,8 @@ export default function BildirimlerTab({ value, saved, onChange }: BildirimlerTa
   );
 }
 
-function EventRow({ kind, title, description, value, saved, onChange }: (typeof EVENTS)[number] & BildirimlerTabProps) {
-  const id = NOTIFICATION_EVENTS[kind].preferenceId;
+function EventRow({ kind, description, value, saved, onChange }: (typeof EVENTS)[number] & BildirimlerTabProps) {
+  const { preferenceId: id, title } = NOTIFICATION_EVENTS[kind];
   const row = preferenceRow(value, id) ?? { id, event: title, inApp: false, email: false, sms: false };
   const savedRow = preferenceRow(saved, id);
   const changed = row.inApp !== (savedRow?.inApp ?? false) || row.email !== (savedRow?.email ?? false);

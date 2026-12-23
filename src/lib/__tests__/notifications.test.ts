@@ -135,6 +135,7 @@ describe("notification e-mails", () => {
     expect(mail.subject).toBe("Kritik stok uyarısı · Klinik");
     expect(mail.html).toContain("&lt;b&gt;Eldiven&lt;/b&gt;");
     expect(mail.html).toContain("https://x.test/stok");
+    expect(mail.text).toContain('"Kritik Stok" için e-posta açık');
   });
   it("lists today's appointments in the daily summary", () => {
     const day = { clinicName: "Klinik", date: "07.12.2026", day: "07.12.2026, Pazartesi", link: "https://x.test/randevular", settingsLink: "https://x.test/ayarlar" };
