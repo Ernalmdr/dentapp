@@ -1,6 +1,6 @@
 "use client";
 
-import React, { createContext, useContext, useState, useEffect } from "react";
+import React, { createContext, useContext, useState, useEffect, useRef } from "react";
 
 export interface LightboxData {
   isOpen: boolean;
@@ -50,23 +50,48 @@ export interface ReportData {
   tcNo?: string;
 }
 
-export interface StockOrderData {
-  isOpen: boolean;
-  itemName: string;
-  currentQuantity: number;
-  unit: string;
+/** What the new appointment form opens filled in with. */
+export interface AppointmentPreset {
+  patient?: { id: string; name: string; phone?: string };
+  /** YYYY-MM-DD, clinic time. */
+  date?: string;
+  /** HH:MM */
+  time?: string;
+}
+
+/** Search opened to choose a patient, who is then shown on one page of their card. */
+export interface PatientPick {
+  title: string;
+  /** Page under /hastalar/<id>/, e.g. "recete". */
+  page: string;
+}
+
+export interface ConfirmRequest {
+  title: string;
+  description: string;
+  /** Names the step itself, e.g. "Hastayı Sil". */
+  confirmLabel: string;
+  /** "primary" for a step that creates something rather than losing it. */
+  tone?: "danger" | "primary";
 }
 
 interface ModalContextType {
+  // Confirmation
+  confirmRequest: ConfirmRequest | null;
+  /** Asks before a step that cannot be undone; resolves to the person's answer. */
+  confirm: (request: ConfirmRequest) => Promise<boolean>;
+  answerConfirm: (ok: boolean) => void;
+
   // Appointment Modal
   isAppointmentModalOpen: boolean;
-  appointmentPatientName: string | null;
-  openAppointmentModal: (patientName?: string) => void;
+  appointmentPreset: AppointmentPreset;
+  openAppointmentModal: (preset?: AppointmentPreset) => void;
   closeAppointmentModal: () => void;
 
   // Command Palette
   isCommandPaletteOpen: boolean;
-  openCommandPalette: () => void;
+  patientPick: PatientPick | null;
+  openCommandPalette: (pick?: PatientPick) => void;
   closeCommandPalette: () => void;
 
   // Notifications
@@ -102,10 +127,6 @@ interface ModalContextType {
   openPrintDocument: (document: PrintDocument) => void;
   closePrintPreview: () => void;
 
-  // Stock Order Modal
-  stockOrderData: StockOrderData;
-  openStockOrderModal: (itemName: string, currentQuantity: number, unit: string) => void;
-  closeStockOrderModal: () => void;
 
   // Toast
   toasts: ToastData[];
@@ -117,9 +138,24 @@ const ModalContext = createContext<ModalContextType | undefined>(undefined);
 
 export function ModalProvider({ children }: { children: React.ReactNode }) {
   const [isAppointmentModalOpen, setIsAppointmentModalOpen] = useState(false);
-  const [appointmentPatientName, setAppointmentPatientName] = useState<string | null>(null);
+  const [appointmentPreset, setAppointmentPreset] = useState<AppointmentPreset>({});
+
+  const [confirmRequest, setConfirmRequest] = useState<ConfirmRequest | null>(null);
+  const confirmResolver = useRef<((ok: boolean) => void) | null>(null);
+  const answerConfirm = (ok: boolean) => {
+    confirmResolver.current?.(ok);
+    confirmResolver.current = null;
+    setConfirmRequest(null);
+  };
+  const confirm = (request: ConfirmRequest) =>
+    new Promise<boolean>((resolve) => {
+      confirmResolver.current?.(false);
+      confirmResolver.current = resolve;
+      setConfirmRequest(request);
+    });
 
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
+  const [patientPick, setPatientPick] = useState<PatientPick | null>(null);
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
   const [isShortcutsOpen, setIsShortcutsOpen] = useState(false);
 
@@ -154,12 +190,6 @@ export function ModalProvider({ children }: { children: React.ReactNode }) {
     date: "",
   });
 
-  const [stockOrderData, setStockOrderData] = useState<StockOrderData>({
-    isOpen: false,
-    itemName: "",
-    currentQuantity: 0,
-    unit: "",
-  });
 
   const [toasts, setToasts] = useState<ToastData[]>([]);
 
@@ -168,9 +198,17 @@ export function ModalProvider({ children }: { children: React.ReactNode }) {
     const handleKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key === "k") {
         e.preventDefault();
+        setPatientPick(null);
         setIsCommandPaletteOpen((prev) => !prev);
       }
       if (e.key === "Escape") {
+        // The confirmation is on top of whatever asked for it, so it closes alone.
+        if (confirmResolver.current) {
+          confirmResolver.current(false);
+          confirmResolver.current = null;
+          setConfirmRequest(null);
+          return;
+        }
         setIsCommandPaletteOpen(false);
         setIsAppointmentModalOpen(false);
         setIsNotificationsOpen(false);
@@ -180,25 +218,24 @@ export function ModalProvider({ children }: { children: React.ReactNode }) {
         setReportData((prev) => ({ ...prev, isOpen: false }));
         setPrintData((prev) => ({ ...prev, isOpen: false }));
         setPrintDocument(null);
-        setStockOrderData((prev) => ({ ...prev, isOpen: false }));
       }
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, []);
 
-  const openAppointmentModal = (patientName?: string) => {
-    setAppointmentPatientName(patientName || null);
+  const openAppointmentModal = (preset: AppointmentPreset = {}) => {
+    setAppointmentPreset(preset);
     setIsAppointmentModalOpen(true);
     setIsNotificationsOpen(false);
     setIsShortcutsOpen(false);
   };
-  const closeAppointmentModal = () => {
-    setIsAppointmentModalOpen(false);
-    setAppointmentPatientName(null);
-  };
+  const closeAppointmentModal = () => setIsAppointmentModalOpen(false);
 
-  const openCommandPalette = () => setIsCommandPaletteOpen(true);
+  const openCommandPalette = (pick?: PatientPick) => {
+    setPatientPick(pick ?? null);
+    setIsCommandPaletteOpen(true);
+  };
   const closeCommandPalette = () => setIsCommandPaletteOpen(false);
 
   const toggleNotifications = () => {
@@ -244,12 +281,6 @@ export function ModalProvider({ children }: { children: React.ReactNode }) {
     setPrintData((prev) => ({ ...prev, isOpen: false }));
   };
 
-  const openStockOrderModal = (itemName: string, currentQuantity: number, unit: string) => {
-    setStockOrderData({ isOpen: true, itemName, currentQuantity, unit });
-  };
-  const closeStockOrderModal = () => {
-    setStockOrderData((prev) => ({ ...prev, isOpen: false }));
-  };
 
   const showToast = (message: string, type: "success" | "info" | "error" = "success") => {
     const id = Math.random().toString(36).substring(2, 9);
@@ -266,11 +297,15 @@ export function ModalProvider({ children }: { children: React.ReactNode }) {
   return (
     <ModalContext.Provider
       value={{
+        confirmRequest,
+        confirm,
+        answerConfirm,
         isAppointmentModalOpen,
-        appointmentPatientName,
+        appointmentPreset,
         openAppointmentModal,
         closeAppointmentModal,
         isCommandPaletteOpen,
+        patientPick,
         openCommandPalette,
         closeCommandPalette,
         isNotificationsOpen,
@@ -293,9 +328,6 @@ export function ModalProvider({ children }: { children: React.ReactNode }) {
         printDocument,
         openPrintDocument,
         closePrintPreview,
-        stockOrderData,
-        openStockOrderModal,
-        closeStockOrderModal,
         toasts,
         showToast,
         removeToast,

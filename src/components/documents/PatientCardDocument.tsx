@@ -29,6 +29,7 @@ export function PatientCardDocument({ patient }: { patient: Patient }) {
 
   const name = `${patient.firstName} ${patient.lastName}`;
   const address = [patient.address, patient.district, patient.city].filter(Boolean).join(", ");
+  const relative = [patient.relativeName, patient.relativePhone && maskPhone(patient.relativePhone)].filter(Boolean).join(", ");
   const dateOf = (t: PatientTreatmentDto) => t.completedAt ?? t.createdAt;
   const history = (treatments ?? []).filter((t) => t.status !== "İptal").sort((a, b) => dateOf(b).localeCompare(dateOf(a)));
   const lastNote = notes?.[0];
@@ -48,6 +49,8 @@ export function PatientCardDocument({ patient }: { patient: Patient }) {
             <Field label="Kayıt Tarihi">{toTrDate(patient.registrationDate)}</Field>
             <Field label="Sorumlu Hekim">{patient.dentist || "-"}</Field>
             <Field label="Durum">{patient.status}</Field>
+            {patient.nationality && <Field label="Uyruk">{patient.nationality}</Field>}
+            {patient.institution && <Field label="Kurum">{patient.institution}</Field>}
           </div>
         </div>
       ),
@@ -57,11 +60,14 @@ export function PatientCardDocument({ patient }: { patient: Patient }) {
       node: (
         <div className="pb-4">
           <SectionTitle>İletişim Bilgileri</SectionTitle>
-          <div className="grid grid-cols-4 gap-x-4 pt-2">
+          <div className="grid grid-cols-4 gap-x-4 gap-y-2.5 pt-2">
             <Field label="Telefon" strong>{maskPhone(patient.phone) || "-"}</Field>
             <Field label="E-posta">{patient.email || "-"}</Field>
             <Field label="Adres">{address || "-"}</Field>
             <Field label="Kan Grubu">{patient.bloodGroup || "-"}</Field>
+            {patient.secondPhone && <Field label="İkinci Telefon">{maskPhone(patient.secondPhone)}</Field>}
+            {patient.landline && <Field label="Sabit Telefon">{maskPhone(patient.landline)}</Field>}
+            {relative && <Field label="Yakını">{relative}</Field>}
           </div>
         </div>
       ),

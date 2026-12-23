@@ -36,7 +36,7 @@ import type { PatientImage } from "@/lib/images";
 import { usePatient } from "@/lib/patients-client";
 
 export default function NotGoruntuPage() {
-  const { openLightbox, showToast } = useModal();
+  const { openLightbox, showToast, confirm } = useModal();
   const params = useParams();
   const patientId = params?.id as string | undefined;
 
@@ -54,10 +54,13 @@ export default function NotGoruntuPage() {
   const { patient } = usePatient(patientId);
   const patientName = patient ? `${patient.firstName} ${patient.lastName}` : "";
   const { images, upload } = useImages({ patientId });
-  const [isUploadOpen, setIsUploadOpen] = useState(false);
+  const [uploadMode, setUploadMode] = useState<"file" | "camera" | null>(null);
   const [pickedIndex, setImageIndex] = useState(0);
   const imageIndex = Math.max(0, Math.min(pickedIndex, images.length - 1));
   const current: PatientImage | undefined = images[imageIndex];
+  // Compares the picked film with the one taken before it (the newest two by default).
+  const older = images[imageIndex + 1] ?? images[imageIndex];
+  const newer = images[imageIndex + 1] ? images[imageIndex] : images[imageIndex - 1];
   const [viewMode, setViewMode] = useState<"single" | "compare" | "grid">("single");
   const [showAiBoxes, setShowAiBoxes] = useState(SHOW_SIMULATIONS);
   const [zoomLevel, setZoomLevel] = useState(1);
@@ -92,7 +95,14 @@ export default function NotGoruntuPage() {
   };
 
   const handleDeleteNote = async (id: string | null) => {
-    if (!id) return;
+    const note = notes.find((n) => n.id === id);
+    if (!id || !note) return;
+    const ok = await confirm({
+      title: "Not Silinsin mi?",
+      description: `${toTrDate(note.date)} tarihli klinik notu kalıcı olarak silinecek.`,
+      confirmLabel: "Notu Sil",
+    });
+    if (!ok) return;
     try {
       await deleteNote(id);
       setSelectedNoteId(null);
@@ -138,7 +148,7 @@ export default function NotGoruntuPage() {
   };
 
   const filteredNotes = notes.filter((n) =>
-    n.content.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    n.content.toLocaleLowerCase("tr-TR").includes(searchQuery.toLocaleLowerCase("tr-TR")) ||
     toTrDate(n.date).includes(searchQuery)
   );
 
@@ -165,11 +175,12 @@ export default function NotGoruntuPage() {
 
         <button
           type="button"
+          disabled={!current}
           onClick={() => {
             setShowAiBoxes(true);
             openViewer(current && `${current.patientName} - ${current.type} AI Teşhis Dökümü`);
           }}
-          className="flex items-center gap-2 rounded-xl bg-green-800 px-5 py-2.5 text-xs sm:text-sm font-semibold text-white shadow-xs transition-colors hover:bg-green-700 cursor-pointer shrink-0"
+          className="flex items-center gap-2 rounded-xl bg-green-800 px-5 py-2.5 text-xs sm:text-sm font-semibold text-white shadow-xs transition-colors hover:bg-green-700 cursor-pointer shrink-0 disabled:cursor-not-allowed disabled:opacity-50"
         >
           <Sparkles className="h-4 w-4" />
           <span>AI Analizini Başlat</span>
@@ -249,6 +260,7 @@ export default function NotGoruntuPage() {
                   <span>Yeni Klinik Not Ekle</span>
                   <button
                     onClick={() => setIsAddingNote(false)}
+                    aria-label="Kapat"
                     className="text-text-secondary hover:text-text-primary cursor-pointer"
                   >
                     <X className="h-4 w-4" />
@@ -289,6 +301,7 @@ export default function NotGoruntuPage() {
                   <span>Notu Düzenle</span>
                   <button
                     onClick={() => setIsEditingNote(false)}
+                    aria-label="Kapat"
                     className="text-text-secondary hover:text-text-primary cursor-pointer"
                   >
                     <X className="h-4 w-4" />
@@ -392,7 +405,7 @@ export default function NotGoruntuPage() {
               <div className="flex flex-wrap items-center gap-1.5">
                 <button
                   type="button"
-                  onClick={() => showToast("Klinik kamera bağlantısı başlatılıyor...", "info")}
+                  onClick={() => setUploadMode("camera")}
                   title="Fotoğraf Çek"
                   className="flex items-center gap-1.5 rounded-lg border border-neutral-border bg-neutral-white px-2.5 py-1.5 text-xs font-medium text-text-body shadow-2xs hover:bg-neutral-bg transition-colors cursor-pointer"
                 >
@@ -402,7 +415,7 @@ export default function NotGoruntuPage() {
 
                 <button
                   type="button"
-                  onClick={() => setIsUploadOpen(true)}
+                  onClick={() => setUploadMode("file")}
                   title="Görüntü Yükle"
                   className="flex items-center gap-1.5 rounded-lg border border-neutral-border bg-neutral-white px-2.5 py-1.5 text-xs font-medium text-text-body shadow-2xs hover:bg-neutral-bg transition-colors cursor-pointer"
                 >
@@ -413,8 +426,9 @@ export default function NotGoruntuPage() {
                 <button
                   type="button"
                   onClick={handleDownloadImage}
+                  disabled={!current}
                   title="İndir"
-                  className="rounded-lg border border-neutral-border bg-neutral-white p-2 text-text-body shadow-2xs hover:bg-neutral-bg transition-colors cursor-pointer"
+                  className="disabled:cursor-not-allowed disabled:opacity-40 rounded-lg border border-neutral-border bg-neutral-white p-2 text-text-body shadow-2xs hover:bg-neutral-bg transition-colors cursor-pointer"
                 >
                   <Download className="h-3.5 w-3.5 text-text-secondary" />
                 </button>
@@ -422,9 +436,10 @@ export default function NotGoruntuPage() {
                 <button
                   type="button"
                   onClick={() => setViewMode(viewMode === "compare" ? "single" : "compare")}
+                  disabled={images.length < 2}
                   title="Karşılaştır"
                   className={cn(
-                    "flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium shadow-2xs transition-colors cursor-pointer",
+                    "flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium shadow-2xs transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-40",
                     viewMode === "compare"
                       ? "border-green-800 bg-green-800 text-white"
                       : "border-neutral-border bg-neutral-white text-text-body hover:bg-neutral-bg"
@@ -437,9 +452,10 @@ export default function NotGoruntuPage() {
                 <button
                   type="button"
                   onClick={() => setViewMode(viewMode === "grid" ? "single" : "grid")}
+                  disabled={images.length < 2}
                   title="Izgara Görünümü"
                   className={cn(
-                    "flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium shadow-2xs transition-colors cursor-pointer",
+                    "flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium shadow-2xs transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-40",
                     viewMode === "grid"
                       ? "border-green-800 bg-green-800 text-white"
                       : "border-neutral-border bg-neutral-white text-text-body hover:bg-neutral-bg"
@@ -456,7 +472,8 @@ export default function NotGoruntuPage() {
                   type="button"
                   onClick={() => setZoomLevel((z) => Math.max(0.75, z - 0.25))}
                   title="Küçült"
-                  className="rounded-lg border border-neutral-border bg-neutral-white p-1.5 text-text-secondary hover:bg-neutral-bg cursor-pointer"
+                  disabled={!current || viewMode !== "single"}
+                  className="disabled:cursor-not-allowed disabled:opacity-40 rounded-lg border border-neutral-border bg-neutral-white p-1.5 text-text-secondary hover:bg-neutral-bg cursor-pointer"
                 >
                   <ZoomOut className="h-3.5 w-3.5" />
                 </button>
@@ -464,7 +481,8 @@ export default function NotGoruntuPage() {
                   type="button"
                   onClick={() => setZoomLevel((z) => Math.min(2, z + 0.25))}
                   title="Büyüt"
-                  className="rounded-lg border border-neutral-border bg-neutral-white p-1.5 text-text-secondary hover:bg-neutral-bg cursor-pointer"
+                  disabled={!current || viewMode !== "single"}
+                  className="disabled:cursor-not-allowed disabled:opacity-40 rounded-lg border border-neutral-border bg-neutral-white p-1.5 text-text-secondary hover:bg-neutral-bg cursor-pointer"
                 >
                   <ZoomIn className="h-3.5 w-3.5" />
                 </button>
@@ -474,6 +492,7 @@ export default function NotGoruntuPage() {
                     type="button"
                     onClick={() => setImageIndex(Math.max(0, imageIndex - 1))}
                     disabled={imageIndex === 0}
+                    aria-label="Önceki Görüntü"
                     className="flex h-7 w-7 items-center justify-center rounded-lg border border-neutral-border bg-neutral-white text-text-secondary hover:bg-neutral-bg disabled:opacity-30 cursor-pointer"
                   >
                     <ChevronLeft className="h-3.5 w-3.5" />
@@ -487,6 +506,7 @@ export default function NotGoruntuPage() {
                     type="button"
                     onClick={() => setImageIndex(Math.min(images.length - 1, imageIndex + 1))}
                     disabled={imageIndex >= images.length - 1}
+                    aria-label="Sonraki Görüntü"
                     className="flex h-7 w-7 items-center justify-center rounded-lg border border-neutral-border bg-neutral-white text-text-secondary hover:bg-neutral-bg disabled:opacity-30 cursor-pointer"
                   >
                     <ChevronRight className="h-3.5 w-3.5" />
@@ -501,7 +521,7 @@ export default function NotGoruntuPage() {
                 icon={ImageIcon}
                 message="Henüz Görüntü Yüklenmemiş"
                 subMessage="Röntgen ve ağız içi fotoğrafları yükleyerek hasta kaydında saklayın."
-                action={{ label: "Görüntü Yükle", onClick: () => setIsUploadOpen(true) }}
+                action={{ label: "Görüntü Yükle", onClick: () => setUploadMode("file") }}
                 className="mt-4 min-h-[360px]"
               />
             ) : (
@@ -538,23 +558,23 @@ export default function NotGoruntuPage() {
                   </div>
                 )}
 
-                {viewMode === "compare" && (
+                {viewMode === "compare" && older && newer && (
                   <div className="grid grid-cols-2 gap-3 w-full">
                     <div className="flex flex-col items-center">
                       <span className="text-[11px] font-semibold text-text-placeholder mb-1">
-                        Önceki Film ({toTrDate((images[1] ?? images[0]).takenAt)})
+                        Önceki Film ({toTrDate(older.takenAt)})
                       </span>
                       <img
-                        src={(images[1] ?? images[0]).src}
+                        src={older.src}
                         alt="Önceki Film"
                         className="max-h-[280px] rounded-lg object-contain border border-green-600"
                       />
                     </div>
                     <div className="flex flex-col items-center">
-                      <span className="text-[11px] font-semibold text-text-placeholder mb-1">Mevcut Film ({toTrDate(images[0].takenAt)})</span>
+                      <span className="text-[11px] font-semibold text-text-placeholder mb-1">Sonraki Film ({toTrDate(newer.takenAt)})</span>
                       <img
-                        src={images[0].src}
-                        alt="Mevcut Film"
+                        src={newer.src}
+                        alt="Sonraki Film"
                         className="max-h-[280px] rounded-lg object-contain border border-green-600"
                       />
                     </div>
@@ -615,32 +635,20 @@ export default function NotGoruntuPage() {
               <button
                 type="button"
                 onClick={() => openViewer()}
-                className="flex items-center gap-1.5 rounded-xl border border-neutral-border bg-neutral-white px-3.5 py-2 text-xs font-medium text-text-primary shadow-2xs hover:bg-neutral-bg transition-colors cursor-pointer"
+                disabled={!current}
+                className="disabled:cursor-not-allowed disabled:opacity-40 flex items-center gap-1.5 rounded-xl border border-neutral-border bg-neutral-white px-3.5 py-2 text-xs font-medium text-text-primary shadow-2xs hover:bg-neutral-bg transition-colors cursor-pointer"
               >
                 <Maximize2 className="h-3.5 w-3.5 text-text-secondary" />
                 <span>Tam Ekran İncele</span>
               </button>
-
-              {SHOW_SIMULATIONS && (
-              <button
-                type="button"
-                onClick={() => {
-                  setShowAiBoxes(true);
-                  showToast("✓ Yapay zeka ile panoramik film analizi tamamlandı. 2 bulgu tespit edildi.", "success");
-                }}
-                className="flex items-center gap-1.5 rounded-xl bg-green-800 px-4 py-2 text-xs font-semibold text-white shadow-xs hover:bg-green-700 transition-colors cursor-pointer"
-              >
-                <Sparkles className="h-3.5 w-3.5" />
-                <span>Yapay Zeka ile Analiz Et</span>
-              </button>
-              )}
             </div>
           </div>
         </div>
       </div>
       <ImageUploadModal
-        isOpen={isUploadOpen}
-        onClose={() => setIsUploadOpen(false)}
+        isOpen={uploadMode !== null}
+        camera={uploadMode === "camera"}
+        onClose={() => setUploadMode(null)}
         onSave={handleUpload}
         patientId={patientId}
         patientName={patientName}

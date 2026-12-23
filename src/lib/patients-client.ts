@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { api } from "./api-client";
-import type { Patient } from "./types";
+import type { AppointmentPreset } from "@/components/modals/ModalContext";
+import type { Patient, PatientStatus } from "./types";
 
 const UPDATED_EVENT = "dentapp_patients_updated";
 const notify = () => window.dispatchEvent(new Event(UPDATED_EVENT));
@@ -33,6 +34,24 @@ export async function deletePatient(id: string) {
   await api<void>(`/api/patients/${id}`, { method: "DELETE" });
   notify();
 }
+
+/** Changes the status of several patients; returns how many could not be changed. */
+export async function updatePatientStatuses(ids: string[], status: PatientStatus): Promise<number> {
+  const results = await Promise.allSettled(
+    ids.map((id) => api<Patient>(`/api/patients/${id}`, { method: "PATCH", body: JSON.stringify({ status }) })),
+  );
+  notify();
+  return results.filter((r) => r.status === "rejected").length;
+}
+
+/** The patient as the new appointment form takes it. */
+export const toAppointmentPatient = (p: Patient): AppointmentPreset["patient"] => ({
+  id: p.id,
+  name: `${p.firstName} ${p.lastName}`,
+  phone: p.phone,
+});
+
+export const PATIENT_STATUSES: PatientStatus[] = ["Aktif Tedavi", "Takip", "Tamamlandı", "Arşiv"];
 
 /**
  * All patients, refreshed whenever any component on the page changes one.

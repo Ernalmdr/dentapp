@@ -1,9 +1,9 @@
 import "server-only";
-import { and, asc, desc, eq } from "drizzle-orm";
+import { and, asc, desc, eq, getTableColumns, gte, max, min, ne, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db, schema } from "@/db";
 import type { PatientRow } from "@/db/schema";
-import type { Patient } from "@/lib/types";
+import type { Patient, PatientSummary } from "@/lib/types";
 import { ConflictError } from "./errors";
 import { deleteFiles } from "./image-storage";
 import { patientImagePathnames } from "./images";
@@ -28,6 +28,20 @@ export const patientInput = z.object({
   district: optionalText,
   country: optionalText,
   postalCode: optionalText,
+  nationality: optionalText,
+  secondPhone: optionalText,
+  landline: optionalText,
+  institution: optionalText,
+  family: optionalText,
+  patientGroup: optionalText,
+  relativeName: optionalText,
+  relativePhone: optionalText,
+  referredBy: optionalText,
+  controlPeriod: optionalText,
+  tariff: optionalText,
+  currency: optionalText,
+  specialCode1: optionalText,
+  specialCode2: optionalText,
 });
 export const patientUpdate = patientInput.partial();
 
@@ -64,15 +78,41 @@ export function toPatient(row: PatientRow): Patient {
     district: row.district ?? undefined,
     country: row.country ?? undefined,
     postalCode: row.postalCode ?? undefined,
+    nationality: row.nationality ?? undefined,
+    secondPhone: row.secondPhone ?? undefined,
+    landline: row.landline ?? undefined,
+    institution: row.institution ?? undefined,
+    family: row.family ?? undefined,
+    patientGroup: row.patientGroup ?? undefined,
+    relativeName: row.relativeName ?? undefined,
+    relativePhone: row.relativePhone ?? undefined,
+    referredBy: row.referredBy ?? undefined,
+    controlPeriod: row.controlPeriod ?? undefined,
+    tariff: row.tariff ?? undefined,
+    currency: row.currency ?? undefined,
+    specialCode1: row.specialCode1 ?? undefined,
+    specialCode2: row.specialCode2 ?? undefined,
   };
 }
+
+const { patients, patientTreatments } = schema;
+
+/** The patient's columns; `lastTreatment` is the newest completed treatment, or what was written on the card before. */
+const patientColumns = {
+  ...getTableColumns(patients),
+  lastTreatment: sql<string | null>`coalesce((
+    select t.name from ${patientTreatments} t
+    where t.clinic_id = ${patients}.clinic_id and t.patient_id = ${patients}.id and t.status = 'Tamamlandı'
+    order by t.completed_at desc nulls last limit 1
+  ), ${patients}.last_treatment)`,
+};
 
 const inClinic = (clinicId: string, id: string) =>
   and(eq(schema.patients.clinicId, clinicId), eq(schema.patients.id, id));
 
 export async function listPatients(clinicId: string): Promise<Patient[]> {
   const rows = await db
-    .select()
+    .select(patientColumns)
     .from(schema.patients)
     .where(eq(schema.patients.clinicId, clinicId))
     .orderBy(desc(schema.patients.createdAt), asc(schema.patients.lastName));
@@ -81,8 +121,31 @@ export async function listPatients(clinicId: string): Promise<Patient[]> {
 
 export async function getPatient(clinicId: string, id: string): Promise<Patient | null> {
   if (!z.uuid().safeParse(id).success) return null;
-  const [row] = await db.select().from(schema.patients).where(inClinic(clinicId, id));
+  const [row] = await db.select(patientColumns).from(schema.patients).where(inClinic(clinicId, id));
   return row ? toPatient(row) : null;
+}
+
+/** Next appointment, last completed treatment and (if `withPayments`) last payment of a patient in the clinic. */
+export async function getPatientSummary(clinicId: string, patientId: string, withPayments: boolean): Promise<PatientSummary> {
+  const { appointments: a, patientTreatments: t, payments: p } = schema;
+  const [[appointment], [treatment], payment] = await Promise.all([
+    db
+      .select({ at: min(a.startsAt) })
+      .from(a)
+      .where(and(eq(a.clinicId, clinicId), eq(a.patientId, patientId), gte(a.startsAt, new Date()), ne(a.status, "İptal"))),
+    db
+      .select({ at: max(t.completedAt) })
+      .from(t)
+      .where(and(eq(t.clinicId, clinicId), eq(t.patientId, patientId), eq(t.status, "Tamamlandı"))),
+    withPayments
+      ? db.select({ on: max(p.paidAt) }).from(p).where(and(eq(p.clinicId, clinicId), eq(p.patientId, patientId)))
+      : null,
+  ]);
+  return {
+    nextAppointment: appointment.at?.toISOString() ?? null,
+    lastTreatment: treatment.at?.toISOString() ?? null,
+    ...(payment ? { lastPayment: payment[0].on } : {}),
+  };
 }
 
 async function nextHsNo(clinicId: string): Promise<string> {

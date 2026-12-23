@@ -190,6 +190,13 @@
       "when": 1797998017171,
       "tag": "0026_treatment_surfaces",
       "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1797999510402,
+      "tag": "0027_patient_card_fields",
+      "breakpoints": true
     }
   ]
 }

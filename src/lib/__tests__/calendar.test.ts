@@ -10,13 +10,13 @@ import {
   buildWeekDays,
   filterAppointments,
   getDayAppointments,
-  getMonthCellAppointments,
-  getMonthDate,
-  getMonthLabel,
   getSlotAppointments,
-  getWeekDay,
-  shiftDay,
+  monthLabel,
+  shiftMonth,
+  shiftWeek,
+  shiftWorkingDay,
   shortDateLabel,
+  toWorkingDay,
   weekRangeLabel,
 } from "@/lib/calendar";
 
@@ -27,6 +27,7 @@ const apt = (overrides: Partial<CalendarAppointment>): CalendarAppointment => ({
   treatment: "Kontrol & Muayene",
   time: "09:00",
   day: "Per",
+  date: "2026-11-26",
   status: "Bekliyor",
   ...overrides,
 });
@@ -34,7 +35,7 @@ const apt = (overrides: Partial<CalendarAppointment>): CalendarAppointment => ({
 const sample: CalendarAppointment[] = [
   apt({ id: "a", day: "Per", time: "10:30", dentistId: "selin", dentist: "Dr. Selin Yılmaz", status: "Bekliyor" }),
   apt({ id: "b", day: "Per", time: "09:00", dentistId: "can", dentist: "Dr. Can Öz", status: "Tamamlandı" }),
-  apt({ id: "c", day: "Pzt", time: "09:00", dentistId: "selin", dentist: "Dr. Selin Yılmaz", status: "İptal" }),
+  apt({ id: "c", day: "Pzt", date: "2026-11-23", time: "09:00", dentistId: "selin", dentist: "Dr. Selin Yılmaz", status: "İptal" }),
   apt({ id: "d", day: "Per", time: "10:30", dentistId: "can", dentist: "Dr. Can Öz", status: "Bekliyor" }),
 ];
 
@@ -44,8 +45,7 @@ const weekOf = (iso: string, offset = 0) => buildWeekDays(addDays(startOfClinicW
 const thisWeek = weekOf(TODAY);
 const thisWeekIsos = thisWeek.map((d) => d.iso);
 
-const inMonthDays = (todayIso: string, offset: number) =>
-  buildMonthGrid(todayIso, offset, []).filter((c) => c.inMonth).map((c) => c.dayNum);
+const inMonthDays = (iso: string) => buildMonthGrid(iso, TODAY).filter((c) => c.inMonth).map((c) => c.dayNum);
 const range = (n: number) => Array.from({ length: n }, (_, i) => i + 1);
 
 describe("filterAppointments", () => {
@@ -97,8 +97,8 @@ describe("week view", () => {
 
   it("lists every appointment that falls in a slot", () => {
     const slots = ["09:00", "10:00", "11:00", "12:00"];
-    expect(getSlotAppointments(sample, "Per", "10:00", slots).map((a) => a.id)).toEqual(["a", "d"]);
-    expect(getSlotAppointments(sample, "Per", "12:00", slots)).toEqual([]);
+    expect(getSlotAppointments(sample, TODAY, "10:00", slots).map((a) => a.id)).toEqual(["a", "d"]);
+    expect(getSlotAppointments(sample, TODAY, "12:00", slots)).toEqual([]);
   });
 
   it("places every seeded appointment on a working day and a time slot", () => {
@@ -110,64 +110,57 @@ describe("week view", () => {
 });
 
 describe("day view", () => {
-  it("lists a day's appointments", () => {
-    expect(getDayAppointments(sample, "Per").map((a) => a.id)).toEqual(["a", "b", "d"]);
-    expect(getDayAppointments(sample, "Cmt")).toEqual([]);
+  it("lists a day's appointments by time, without reordering the source list", () => {
+    const before = sample.map((a) => a.id);
+    expect(getDayAppointments(sample, TODAY).map((a) => a.id)).toEqual(["b", "a", "d"]);
+    expect(sample.map((a) => a.id)).toEqual(before);
   });
 
-  it("steps through the week and wraps at both ends", () => {
-    expect(shiftDay(thisWeek, "Per", 1)).toBe("Cum");
-    expect(shiftDay(thisWeek, "Per", -1)).toBe("Çar");
-    expect(shiftDay(thisWeek, "Cmt", 1)).toBe("Pzt");
-    expect(shiftDay(thisWeek, "Pzt", -1)).toBe("Cmt");
-    expect(shiftDay(thisWeek, "Per", -13)).toBe("Çar");
+  it("does not show a day's appointments on the same weekday of another week", () => {
+    expect(getDayAppointments(sample, "2026-11-19")).toEqual([]);
+    expect(getSlotAppointments(sample, "2026-12-03", "10:00", ["10:00"])).toEqual([]);
   });
 
-  it("looks up a day, falling back to Perşembe for unknown keys", () => {
-    expect(getWeekDay(thisWeek, "Sal").iso).toBe("2026-11-24");
-    expect(getWeekDay(thisWeek, "Paz").key).toBe("Per");
+  it("steps across weeks and skips Sundays", () => {
+    expect(shiftWorkingDay(TODAY, 1)).toBe("2026-11-27");
+    expect(shiftWorkingDay("2026-11-28", 1)).toBe("2026-11-30"); // Saturday to Monday
+    expect(shiftWorkingDay("2026-11-30", -1)).toBe("2026-11-28");
+    expect(shiftWorkingDay("2026-12-31", 1)).toBe("2027-01-01");
+  });
+
+  it("opens on Monday on a Sunday", () => {
+    expect(toWorkingDay("2026-11-29")).toBe("2026-11-30");
+    expect(toWorkingDay(TODAY)).toBe(TODAY);
   });
 });
 
 describe("month view", () => {
-  it("labels months relative to today's month, across year boundaries", () => {
-    expect(getMonthLabel(TODAY, 0)).toBe("Kasım 2026");
-    expect(getMonthLabel(TODAY, 1)).toBe("Aralık 2026");
-    expect(getMonthLabel(TODAY, 2)).toBe("Ocak 2027");
-    expect(getMonthLabel(TODAY, -11)).toBe("Aralık 2025");
-    expect(getMonthLabel("2026-01-31", 1)).toBe("Şubat 2026"); // no day-31 overflow
+  it("steps by week and by month, across year boundaries", () => {
+    expect(shiftWeek("2026-12-28", 1)).toBe("2027-01-04");
+    expect(shiftMonth("2026-12-31", 1)).toBe("2027-01-01");
+    expect(shiftMonth("2027-01-31", 1)).toBe("2027-02-01"); // no day-31 overflow
+    expect(shiftMonth("2026-12-15", -1)).toBe("2026-11-02"); // 1 Kasım is a Sunday
   });
 
-  it("builds whole Monday-first weeks", () => {
-    for (let offset = -3; offset <= 3; offset++) {
-      const grid = buildMonthGrid(TODAY, offset, []);
-      expect([35, 42]).toContain(grid.length);
-      grid.forEach((cell, i) => expect(cell.dayKey).toBe(DAY_KEYS[i % 7]));
-    }
+  it("labels months", () => {
+    expect(monthLabel(TODAY)).toBe("Kasım 2026");
+    expect(monthLabel("2027-01-01")).toBe("Ocak 2027");
   });
 
-  it("marks today and the loaded week", () => {
-    const grid = buildMonthGrid(TODAY, 0, thisWeekIsos);
-    expect(grid.filter((c) => c.isToday)).toEqual([
-      expect.objectContaining({ dayNum: 26, dayKey: "Per", inMonth: true }),
-    ]);
-    expect(grid.filter((c) => c.hasActiveWeekApts).map((c) => c.dayNum)).toEqual([23, 24, 25, 26, 27, 28]);
+  it("gives every cell its own date, so a new appointment lands on the day that was clicked", () => {
+    const grid = buildMonthGrid(TODAY, TODAY);
+    expect(new Set(grid.map((c) => c.iso)).size).toBe(grid.length);
+    expect(grid[0].iso).toBe("2026-10-26");
+    expect(grid.at(-1)!.iso).toBe("2026-12-06");
   });
 
-  it("does not mark today in other months", () => {
-    expect(buildMonthGrid(TODAY, 1, thisWeekIsos).some((c) => c.isToday)).toBe(false);
-  });
-
-  it("marks only the in-month part of a loaded week that spans two months", () => {
-    const nextWeekIsos = weekOf(TODAY, 1).map((d) => d.iso); // 30 Kasım – 5 Aralık
-    const nov = buildMonthGrid(TODAY, 0, nextWeekIsos).filter((c) => c.hasActiveWeekApts);
-    const dec = buildMonthGrid(TODAY, 1, nextWeekIsos).filter((c) => c.hasActiveWeekApts);
-    expect(nov.map((c) => c.dayNum)).toEqual([30]);
-    expect(dec.map((c) => c.dayNum)).toEqual([1, 2, 3, 4, 5]);
+  it("marks today, also when it shows up in a neighbouring month's grid", () => {
+    expect(buildMonthGrid(TODAY, TODAY).filter((c) => c.isToday).map((c) => c.iso)).toEqual([TODAY]);
+    expect(buildMonthGrid("2027-03-01", TODAY).some((c) => c.isToday)).toBe(false);
   });
 
   it("fills leading and trailing cells from the neighbouring months", () => {
-    const grid = buildMonthGrid("2026-09-15", 0, []); // Eylül 2026 starts on a Tuesday
+    const grid = buildMonthGrid("2026-09-15", TODAY); // Eylül 2026 starts on a Tuesday
     expect(grid[0]).toMatchObject({ dayNum: 31, inMonth: false, dayKey: "Pzt" });
     expect(grid[1]).toMatchObject({ dayNum: 1, inMonth: true, dayKey: "Sal" });
     expect(grid).toHaveLength(35);
@@ -176,50 +169,19 @@ describe("month view", () => {
 
   // Regression: the grid used to be fixed at 35 cells, cutting off the last days of
   // months that need a 6th row.
-  it("shows every day of Kasım 2026, which starts on a Sunday and needs 6 rows", () => {
-    const grid = buildMonthGrid(TODAY, 0, []);
-    expect(grid).toHaveLength(42);
-    expect(grid[6]).toMatchObject({ dayNum: 1, inMonth: true, dayKey: "Paz" });
-    expect(inMonthDays(TODAY, 0)).toEqual(range(30));
+  it("uses 6 rows for months that need them", () => {
+    expect(buildMonthGrid(TODAY, TODAY)).toHaveLength(42);
+    expect(buildMonthGrid("2026-08-01", TODAY)).toHaveLength(42);
   });
 
-  it("shows every day of Ağustos 2026, which starts on a Saturday and needs 6 rows", () => {
-    expect(buildMonthGrid("2026-08-01", 0, [])).toHaveLength(42);
-    expect(inMonthDays("2026-08-01", 0)).toEqual(range(31));
-  });
-
-  it("handles leap years", () => {
-    expect(inMonthDays("2028-02-10", 0)).toEqual(range(29));
-    expect(inMonthDays("2027-02-10", 0)).toEqual(range(28));
-  });
-
-  it("shows every day of every month across four years", () => {
-    for (let offset = -24; offset <= 24; offset++) {
-      const d = getMonthDate(TODAY, offset);
-      const daysInMonth = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
-      expect(inMonthDays(TODAY, offset)).toEqual(range(daysInMonth));
+  it("shows every day of every month across four years, Monday first", () => {
+    for (let i = 0; i < 48; i++) {
+      const year = 2025 + Math.floor(i / 12);
+      const month = (i % 12) + 1;
+      const iso = `${year}-${String(month).padStart(2, "0")}-10`;
+      expect(inMonthDays(iso)).toEqual(range(new Date(year, month, 0).getDate()));
+      buildMonthGrid(iso, TODAY).forEach((cell, n) => expect(cell.dayKey).toBe(DAY_KEYS[n % 7]));
     }
-  });
-
-  describe("getMonthCellAppointments", () => {
-    const grid = buildMonthGrid(TODAY, 0, thisWeekIsos);
-
-    it("returns the day's appointments sorted by time for loaded-week cells", () => {
-      const thursday26 = grid.find((c) => c.isToday)!;
-      expect(getMonthCellAppointments(thursday26, sample).map((a) => a.id)).toEqual(["b", "a", "d"]);
-    });
-
-    it("returns nothing for other weeks, even on a matching weekday", () => {
-      const thursday19 = grid.find((c) => c.dayNum === 19 && c.inMonth)!;
-      expect(thursday19.dayKey).toBe("Per");
-      expect(getMonthCellAppointments(thursday19, sample)).toEqual([]);
-    });
-
-    it("does not reorder the source list", () => {
-      const before = sample.map((a) => a.id);
-      getMonthCellAppointments(grid.find((c) => c.isToday)!, sample);
-      expect(sample.map((a) => a.id)).toEqual(before);
-    });
   });
 });
 

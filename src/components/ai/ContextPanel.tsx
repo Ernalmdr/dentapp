@@ -5,6 +5,7 @@ import { CalendarDays, FileText, ImageIcon, UserRound } from "lucide-react";
 import { useModal } from "@/components/modals/ModalContext";
 import StatusBadge from "@/components/ui/StatusBadge";
 import { XRAY_PATH } from "@/lib/ai-demo";
+import { toAppointmentPatient } from "@/lib/patients-client";
 import type { Patient } from "@/lib/types";
 import { formatPhone } from "@/lib/utils";
 
@@ -73,7 +74,7 @@ export default function ContextPanel({ patient, sources, onOpen }: Props) {
           <ImageIcon className="h-4 w-4" />
           Röntgen Analizi Başlat
         </Link>
-        <button type="button" onClick={() => openAppointmentModal(name)} className={action}>
+        <button type="button" onClick={() => openAppointmentModal(patient && { patient: toAppointmentPatient(patient) })} className={action}>
           <CalendarDays className="h-4 w-4" />
           Randevu Oluştur
         </button>

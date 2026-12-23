@@ -7,21 +7,19 @@ import {
   X,
   ZoomIn,
   ZoomOut,
-  RotateCw,
   Sparkles,
-  Sun,
-  Sliders,
   CheckCircle2,
-  AlertCircle,
   Activity,
-  FileText,
-  ShieldCheck,
-  ChevronRight,
-  Info,
 } from "lucide-react";
 import { useModal } from "./ModalContext";
 
 export function ImageLightboxModal() {
+  const { lightboxData } = useModal();
+  // Mounted only while open, so zoom and contrast start fresh for each image.
+  return lightboxData.isOpen ? <Lightbox /> : null;
+}
+
+function Lightbox() {
   const { lightboxData, closeLightbox, showToast } = useModal();
   const [zoom, setZoom] = useState(1);
   const [contrast, setContrast] = useState(100);
@@ -29,9 +27,6 @@ export function ImageLightboxModal() {
   const [isInverted, setIsInverted] = useState(false);
   const [isAiAnalyzing, setIsAiAnalyzing] = useState(false);
   const [aiDetected, setAiDetected] = useState(false);
-  const [activeTab, setActiveTab] = useState<"findings" | "teeth" | "bone">("findings");
-
-  if (!lightboxData.isOpen) return null;
 
   const handleAiAnalysis = () => {
     setIsAiAnalyzing(true);
@@ -48,10 +43,6 @@ export function ImageLightboxModal() {
     setBrightness(100);
     setIsInverted(false);
     setAiDetected(false);
-  };
-
-  const handleAddToPatientCard = () => {
-    showToast(`✓ AI radyoloji raporu ${lightboxData.patientName} hasta kartına ve klinik notlara eklendi.`, "success");
   };
 
   return (
@@ -72,12 +63,9 @@ export function ImageLightboxModal() {
             <div className="min-w-0">
               <h3 className="text-xs sm:text-sm font-bold text-white tracking-tight flex items-center gap-2 truncate">
                 {lightboxData.patientName} — {lightboxData.type}
-                <span className="hidden sm:inline-block text-[10px] tabular-nums px-2 py-0.5 rounded bg-green-800 text-sidebar-text">
-                  DICOM 3.0
-                </span>
               </h3>
               <p className="text-[10px] sm:text-[11px] text-text-icon-muted truncate">
-                Çekim Tarihi: {lightboxData.date || "Bugün"} • Radyoloji Teşhis Ekranı
+                Çekim Tarihi: {lightboxData.date}
               </p>
             </div>
           </div>
@@ -110,6 +98,7 @@ export function ImageLightboxModal() {
 
             <button
               onClick={closeLightbox}
+              aria-label="Kapat"
               className="p-2 rounded-xl text-text-icon-muted hover:text-white hover:bg-green-800 transition-colors cursor-pointer"
             >
               <X className="h-5 w-5" />
@@ -213,17 +202,6 @@ export function ImageLightboxModal() {
                 </div>
               </div>
 
-              {/* Action */}
-              <div className="p-4 border-t border-green-800 bg-sidebar-bg">
-                <button
-                  type="button"
-                  onClick={handleAddToPatientCard}
-                  className="w-full flex items-center justify-center gap-2 py-2 px-3 rounded-xl bg-green-600 hover:bg-sidebar-img-wave text-white text-xs font-bold transition-colors shadow-sm cursor-pointer"
-                >
-                  <FileText className="h-3.5 w-3.5" />
-                  Bulguları Hasta Kartına İşle
-                </button>
-              </div>
             </div>
           )}
         </div>
@@ -248,7 +226,7 @@ export function ImageLightboxModal() {
 
         {/* Controls Toolbar */}
         <div className="flex flex-wrap items-center justify-between px-6 py-2.5 border-t border-green-800 bg-sidebar-bg/90 text-xs">
-          <div className="flex items-center gap-4">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             {/* Zoom */}
             <div className="flex items-center gap-1.5">
               <button
@@ -284,6 +262,7 @@ export function ImageLightboxModal() {
             <div className="flex items-center gap-1.5 text-text-icon-muted">
               <span>Kontrast:</span>
               <input
+                aria-label="Kontrast"
                 type="range"
                 min="50"
                 max="200"
@@ -297,6 +276,7 @@ export function ImageLightboxModal() {
             <div className="flex items-center gap-1.5 text-text-icon-muted">
               <span>Parlaklık:</span>
               <input
+                aria-label="Parlaklık"
                 type="range"
                 min="50"
                 max="180"

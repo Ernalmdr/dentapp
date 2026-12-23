@@ -1,38 +1,39 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { Suspense, useState, useMemo } from "react";
 import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   Search,
   Plus,
   Calendar,
   List,
   LayoutGrid,
-  MoreHorizontal,
   X,
-  Phone,
-  User,
-  Check,
   Trash2,
-  Edit,
   Eye,
   CalendarPlus,
-  Filter,
-  FileText,
-  AlertCircle,
   UserPlus,
 } from "lucide-react";
-import { usePatients, createPatient, deletePatient } from "@/lib/patients-client";
+import {
+  PATIENT_STATUSES,
+  deletePatient,
+  toAppointmentPatient,
+  updatePatientStatuses,
+  usePatients,
+} from "@/lib/patients-client";
 import { Patient, PatientStatus } from "@/lib/types";
 import { cn, formatDate, formatPhone } from "@/lib/utils";
 import StatusBadge from "@/components/ui/StatusBadge";
 import { CriticalBadge } from "@/components/anamnesis/RiskBadge";
+import NewPatientModal from "@/components/patients/NewPatientModal";
+import ActionMenu from "@/components/ui/ActionMenu";
+import { PageSkeleton } from "@/components/ui/Skeleton";
 import EmptyState from "@/components/ui/EmptyState";
 import BannerHeader from "@/components/layout/BannerHeader";
 import { useModal } from "@/components/modals/ModalContext";
-import { useAuth } from "@/lib/auth-context";
 
-type TabKey = "all" | "Aktif Tedavi" | "Takip" | "Arşiv";
+type TabKey = "all" | PatientStatus;
 type ViewMode = "list" | "grid";
 
 interface TabItem {
@@ -44,6 +45,7 @@ const TABS: TabItem[] = [
   { key: "all", label: "Tüm Hastalar" },
   { key: "Aktif Tedavi", label: "Aktif Tedavi" },
   { key: "Takip", label: "Takip" },
+  { key: "Tamamlandı", label: "Tamamlandı" },
   { key: "Arşiv", label: "Arşiv" },
 ];
 
@@ -74,39 +76,27 @@ function getInitials(firstName: string, lastName: string): string {
 }
 
 export default function HastalarPage() {
-  const { user } = useAuth();
-  const { openAppointmentModal } = useModal();
-  const { patients: patientList } = usePatients();
+  return (
+    <Suspense fallback={<PageSkeleton />}>
+      <PatientList />
+    </Suspense>
+  );
+}
+
+function PatientList() {
+  const router = useRouter();
+  // "?yeni=1" opens the new patient form, for the "Yeni Hasta" shortcuts on other pages.
+  const isAddModalOpen = useSearchParams().get("yeni") !== null;
+  const openAddModal = () => router.push("/hastalar?yeni=1", { scroll: false });
+  const { openAppointmentModal, confirm, showToast } = useModal();
+  const { patients: patientList, loading } = usePatients();
+  const [changingStatus, setChangingStatus] = useState(false);
   const [activeTab, setActiveTab] = useState<TabKey>("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [treatmentFilter, setTreatmentFilter] = useState("");
-  const [statusFilter, setStatusFilter] = useState("");
   const [dateFilter, setDateFilter] = useState("");
   const [viewMode, setViewMode] = useState<ViewMode>("list");
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
-  const [activeMenuId, setActiveMenuId] = useState<string | null>(null);
-  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
-  const [previewPatient, setPreviewPatient] = useState<Patient | null>(null);
-  const [feedbackMessage, setFeedbackMessage] = useState<string | null>(null);
-
-  // New Patient Form State
-  const [newPatient, setNewPatient] = useState({
-    firstName: "",
-    lastName: "",
-    tcNo: "",
-    phone: "+90",
-    gender: "Erkek" as "Erkek" | "Kadın",
-    age: 30,
-    status: "Aktif Tedavi" as PatientStatus,
-    lastTreatment: "İmplant",
-  });
-
-  const showNotification = (msg: string) => {
-    setFeedbackMessage(msg);
-    setTimeout(() => {
-      setFeedbackMessage(null);
-    }, 3500);
-  };
 
   const tabCounts = useMemo(() => {
     const counts: Record<string, number> = { all: patientList.length };
@@ -117,6 +107,11 @@ export default function HastalarPage() {
   // Registration months present in the list, newest first (YYYY-MM).
   const registrationMonths = useMemo(
     () => [...new Set(patientList.map((p) => p.registrationDate.slice(0, 7)))].sort().reverse(),
+    [patientList],
+  );
+
+  const lastTreatments = useMemo(
+    () => [...new Set(patientList.flatMap((p) => p.lastTreatment || []))].sort((a, b) => a.localeCompare(b, "tr")),
     [patientList],
   );
 
@@ -150,11 +145,6 @@ export default function HastalarPage() {
         return false;
       }
 
-      // Status Dropdown filter
-      if (statusFilter && patient.status !== statusFilter) {
-        return false;
-      }
-
       // Registration Date filter
       if (dateFilter && !patient.registrationDate.startsWith(dateFilter)) {
         return false;
@@ -162,7 +152,7 @@ export default function HastalarPage() {
 
       return true;
     });
-  }, [patientList, activeTab, searchQuery, treatmentFilter, statusFilter, dateFilter]);
+  }, [patientList, activeTab, searchQuery, treatmentFilter, dateFilter]);
 
   // Selection handlers
   const isAllSelected =
@@ -187,7 +177,6 @@ export default function HastalarPage() {
   const resetFilters = () => {
     setSearchQuery("");
     setTreatmentFilter("");
-    setStatusFilter("");
     setDateFilter("");
     setActiveTab("all");
   };
@@ -195,77 +184,39 @@ export default function HastalarPage() {
   const hasActiveFilters =
     searchQuery !== "" ||
     treatmentFilter !== "" ||
-    statusFilter !== "" ||
     dateFilter !== "" ||
     activeTab !== "all";
 
-  // Create Patient Handler
-  const handleCreatePatient = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newPatient.firstName.trim() || !newPatient.lastName.trim() || !newPatient.tcNo.trim()) {
-      alert("Lütfen gerekli alanları doldurunuz.");
-      return;
-    }
-
-    // The form asks for age only; store an approximate birth date (1 January).
-    const birthYear = new Date().getFullYear() - (Number(newPatient.age) || 30);
-    let created: Patient;
-    try {
-      created = await createPatient({
-        firstName: newPatient.firstName.trim(),
-        lastName: newPatient.lastName.trim(),
-        gender: newPatient.gender,
-        birthDate: `${birthYear}-01-01`,
-        tcNo: newPatient.tcNo.trim(),
-        phone: newPatient.phone.trim(),
-        status: newPatient.status,
-        lastTreatment: newPatient.lastTreatment,
-        dentist: user.name,
-        country: "Türkiye",
-      });
-    } catch (err) {
-      showNotification(`Hasta eklenemedi: ${(err as Error).message}`);
-      return;
-    }
-
-    setIsAddModalOpen(false);
-    setNewPatient({
-      firstName: "",
-      lastName: "",
-      tcNo: "",
-      phone: "+90",
-      gender: "Erkek",
-      age: 30,
-      status: "Aktif Tedavi",
-      lastTreatment: "İmplant",
+  const handleDeletePatient = async (p: Patient) => {
+    const ok = await confirm({
+      title: "Hasta Silinsin mi?",
+      description: `${p.firstName} ${p.lastName} kaydı; randevuları, tedavileri, ödemeleri, notları ve görüntüleriyle birlikte silinir. Bu işlem geri alınamaz.`,
+      confirmLabel: "Hastayı Sil",
     });
-    showNotification(`${created.firstName} ${created.lastName} başarıyla hasta listesine eklendi.`);
+    if (!ok) return;
+    try {
+      await deletePatient(p.id);
+      setSelectedIds((prev) => prev.filter((id) => id !== p.id));
+      showToast("Hasta kaydı silindi.", "info");
+    } catch (err) {
+      showToast(`Hasta silinemedi: ${(err as Error).message}`, "error");
+    }
   };
 
-  // Delete Patient Handler
-  const handleDeletePatient = (id: string) => {
-    const p = patientList.find((item) => item.id === id);
-    if (confirm(`${p?.firstName} ${p?.lastName} kaydını silmek istediğinize emin misiniz?`)) {
-      deletePatient(id)
-        .then(() => {
-          setSelectedIds((prev) => prev.filter((item) => item !== id));
-          setActiveMenuId(null);
-          showNotification("Hasta kaydı silindi.");
-        })
-        .catch((err: Error) => showNotification(`Hasta silinemedi: ${err.message}`));
+  const changeSelectedStatus = async (status: PatientStatus) => {
+    setChangingStatus(true);
+    const failed = await updatePatientStatuses(selectedIds, status);
+    setChangingStatus(false);
+    if (failed > 0) {
+      showToast(`${failed} hastanın durumu değiştirilemedi. Lütfen yeniden deneyin.`, "error");
+      return;
     }
+    showToast(`${selectedIds.length} hastanın durumu "${status}" oldu.`, "success");
+    setSelectedIds([]);
   };
 
   return (
     <div className="space-y-6">
-      {/* Toast Notification */}
-      {feedbackMessage && (
-        <div className="fixed bottom-6 right-6 z-50 flex items-center gap-2 rounded-xl bg-green-800 px-4 py-3 text-sm font-medium text-white shadow-lg animate-in fade-in slide-in-from-bottom-3">
-          <Check className="h-4 w-4 text-green-400" />
-          <span>{feedbackMessage}</span>
-        </div>
-      )}
-
       {/* 1. Banner Header */}
       <BannerHeader
         title="Hasta Listesi"
@@ -313,7 +264,7 @@ export default function HastalarPage() {
         {/* Far Right: "+ Yeni Hasta Ekle" Button (Figma #7:2858) */}
         <button
           type="button"
-          onClick={() => setIsAddModalOpen(true)}
+          onClick={() => openAddModal()}
           className="inline-flex items-center justify-center gap-2 h-[46px] rounded-[12px] bg-green-800 border border-green-800 px-5 text-[14px] font-medium text-white shadow-xs transition-all hover:bg-green-700 cursor-pointer"
         >
           <Plus className="h-4 w-4" strokeWidth={2.5} />
@@ -344,34 +295,19 @@ export default function HastalarPage() {
           )}
         </div>
 
-        {/* Tedavi Türü Dropdown */}
+        {/* Son Tedavi Dropdown */}
         <div className="w-full sm:w-44">
           <select
             value={treatmentFilter}
             onChange={(e) => setTreatmentFilter(e.target.value)}
             className="h-10 w-full rounded-lg border border-neutral-border bg-neutral-white px-3 text-sm text-text-body outline-none transition-colors hover:border-highlight-price-border focus:border-green-800 focus:ring-1 focus:ring-green-800"
           >
-            <option value="">Tedavi Türü</option>
-            <option value="İmplant">İmplant</option>
-            <option value="Ortodonti">Ortodonti</option>
-            <option value="Kanal Tedavisi">Kanal Tedavisi</option>
-            <option value="Dolgu">Dolgu</option>
-            <option value="Diş Çekimi">Diş Çekimi</option>
-          </select>
-        </div>
-
-        {/* Durum Dropdown */}
-        <div className="w-full sm:w-36">
-          <select
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            className="h-10 w-full rounded-lg border border-neutral-border bg-neutral-white px-3 text-sm text-text-body outline-none transition-colors hover:border-highlight-price-border focus:border-green-800 focus:ring-1 focus:ring-green-800"
-          >
-            <option value="">Durum</option>
-            <option value="Aktif Tedavi">Aktif Tedavi</option>
-            <option value="Takip">Takip</option>
-            <option value="Tamamlandı">Tamamlandı</option>
-            <option value="Arşiv">Arşiv</option>
+            <option value="">Son Tedavi</option>
+            {lastTreatments.map((t) => (
+              <option key={t} value={t}>
+                {t}
+              </option>
+            ))}
           </select>
         </div>
 
@@ -451,26 +387,22 @@ export default function HastalarPage() {
             <span className="font-medium">hasta seçildi</span>
           </div>
           <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                showNotification(`${selectedIds.length} hastaya toplu SMS gönderildi.`);
-                setSelectedIds([]);
-              }}
-              className="rounded-lg bg-white/10 px-3 py-1.5 text-xs font-medium text-white hover:bg-white/20 transition-colors cursor-pointer"
+            <select
+              value=""
+              disabled={changingStatus}
+              aria-label="Seçilen hastaların durumunu değiştir"
+              onChange={(e) => changeSelectedStatus(e.target.value as PatientStatus)}
+              className="h-8 rounded-lg bg-white/10 px-2 text-xs font-medium text-white outline-none transition-colors hover:bg-white/20 cursor-pointer"
             >
-              Toplu Mesaj
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                showNotification(`${selectedIds.length} hastanın durumu güncellendi.`);
-                setSelectedIds([]);
-              }}
-              className="rounded-lg bg-white/10 px-3 py-1.5 text-xs font-medium text-white hover:bg-white/20 transition-colors cursor-pointer"
-            >
-              Durum Güncelle
-            </button>
+              <option value="" disabled className="text-text-primary">
+                {changingStatus ? "Değiştiriliyor..." : "Durumu Değiştir"}
+              </option>
+              {PATIENT_STATUSES.map((status) => (
+                <option key={status} value={status} className="bg-neutral-surface text-text-primary">
+                  {status}
+                </option>
+              ))}
+            </select>
             <button
               type="button"
               onClick={() => setSelectedIds([])}
@@ -484,14 +416,16 @@ export default function HastalarPage() {
       )}
 
       {/* 4. Patient Table / Grid View */}
-      {filteredPatients.length === 0 ? (
+      {loading ? (
+        <PageSkeleton />
+      ) : filteredPatients.length === 0 ? (
         patientList.length === 0 ? (
           <EmptyState
             icon={UserPlus}
             size="page"
             message="Henüz Hasta Bulunmuyor"
             subMessage="Kliniğinizde henüz hasta kaydı oluşturulmamış. İlk hastanızı ekleyerek başlayabilirsiniz."
-            action={{ label: "İlk Hastayı Ekle", onClick: () => setIsAddModalOpen(true) }}
+            action={{ label: "İlk Hastayı Ekle", onClick: () => openAddModal() }}
           />
         ) : (
           <EmptyState
@@ -533,7 +467,6 @@ export default function HastalarPage() {
                   const isChecked = selectedIds.includes(patient.id);
                   const avatar = getAvatarStyle(patient.id);
                   const initials = getInitials(patient.firstName, patient.lastName);
-                  const isMenuOpen = activeMenuId === patient.id;
 
                   return (
                     <tr
@@ -606,69 +539,19 @@ export default function HastalarPage() {
                       </td>
 
                       {/* Three Dots Menu Button */}
-                      <td className="px-4 py-3.5 text-right relative">
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setActiveMenuId(isMenuOpen ? null : patient.id)
-                          }
-                          className="rounded-lg p-1.5 text-text-secondary hover:bg-neutral-track hover:text-text-primary transition-colors cursor-pointer"
-                          title="İşlemler"
-                          aria-label="İşlemler"
-                        >
-                          <MoreHorizontal className="h-5 w-5" />
-                        </button>
-
-                        {/* Dropdown Menu */}
-                        {isMenuOpen && (
-                          <>
-                            <div
-                              className="fixed inset-0 z-20"
-                              onClick={() => setActiveMenuId(null)}
-                            />
-                            <div className="absolute right-3 top-11 z-30 w-44 rounded-xl border border-neutral-border bg-neutral-surface py-1.5 shadow-lg text-left text-xs animate-in fade-in">
-                              <Link
-                                href={`/hastalar/${patient.id}`}
-                                onClick={() => setActiveMenuId(null)}
-                                className="flex w-full items-center gap-2 px-3 py-2 text-text-body hover:bg-neutral-track hover:text-text-primary transition-colors"
-                              >
-                                <Eye className="h-3.5 w-3.5 text-text-secondary" />
-                                <span>Hasta Kartını Aç</span>
-                              </Link>
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setActiveMenuId(null);
-                                  openAppointmentModal(`${patient.firstName} ${patient.lastName}`);
-                                }}
-                                className="flex w-full items-center gap-2 px-3 py-2 text-text-body hover:bg-neutral-track hover:text-text-primary transition-colors cursor-pointer"
-                              >
-                                <CalendarPlus className="h-3.5 w-3.5 text-text-secondary" />
-                                <span>Yeni Randevu Ver</span>
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setActiveMenuId(null);
-                                  setPreviewPatient(patient);
-                                }}
-                                className="flex w-full items-center gap-2 px-3 py-2 text-text-body hover:bg-neutral-track hover:text-text-primary transition-colors cursor-pointer"
-                              >
-                                <Edit className="h-3.5 w-3.5 text-text-secondary" />
-                                <span>Düzenle</span>
-                              </button>
-                              <div className="my-1 border-t border-neutral-border" />
-                              <button
-                                type="button"
-                                onClick={() => handleDeletePatient(patient.id)}
-                                className="flex w-full items-center gap-2 px-3 py-2 text-status-danger-text hover:bg-status-danger-bg transition-colors cursor-pointer"
-                              >
-                                <Trash2 className="h-3.5 w-3.5" />
-                                <span>Kaydı Sil</span>
-                              </button>
-                            </div>
-                          </>
-                        )}
+                      <td className="px-4 py-3.5 text-right">
+                        <ActionMenu
+                          label="İşlemler"
+                          actions={[
+                            { label: "Hasta Kartını Aç", icon: Eye, href: `/hastalar/${patient.id}` },
+                            {
+                              label: "Yeni Randevu",
+                              icon: CalendarPlus,
+                              onSelect: () => openAppointmentModal({ patient: toAppointmentPatient(patient) }),
+                            },
+                            { label: "Hastayı Sil", icon: Trash2, onSelect: () => handleDeletePatient(patient), danger: true },
+                          ]}
+                        />
                       </td>
                     </tr>
                   );
@@ -780,305 +663,11 @@ export default function HastalarPage() {
         </div>
       )}
 
-      {/* MODAL: Yeni Hasta Ekle */}
       {isAddModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs animate-in fade-in">
-          <div className="relative w-full max-w-lg rounded-2xl border border-neutral-border bg-neutral-surface p-6 shadow-2xl animate-in zoom-in-95 dark:text-text-primary">
-            <div className="flex items-center justify-between border-b border-neutral-border pb-4">
-              <div>
-                <h2 className="text-lg font-serif font-bold text-text-primary">
-                  Yeni Hasta Kaydı
-                </h2>
-                <p className="text-xs text-text-secondary mt-0.5">
-                  Klinik sistemine yeni hasta bilgilerini ekleyin.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setIsAddModalOpen(false)}
-                className="rounded-lg p-1.5 text-text-secondary hover:bg-neutral-track hover:text-text-primary transition-colors cursor-pointer"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-
-            <form onSubmit={handleCreatePatient} className="mt-4 space-y-4">
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-medium text-text-secondary">
-                    Ad *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={newPatient.firstName}
-                    onChange={(e) =>
-                      setNewPatient({ ...newPatient, firstName: e.target.value })
-                    }
-                    placeholder="Örn: Ahmet"
-                    className="mt-1 h-9 w-full rounded-lg border border-neutral-border bg-neutral-white px-3 text-sm text-text-body outline-none focus:border-green-800 focus:ring-1 focus:ring-green-800"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-medium text-text-secondary">
-                    Soyad *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={newPatient.lastName}
-                    onChange={(e) =>
-                      setNewPatient({ ...newPatient, lastName: e.target.value })
-                    }
-                    placeholder="Örn: Yılmaz"
-                    className="mt-1 h-9 w-full rounded-lg border border-neutral-border bg-neutral-white px-3 text-sm text-text-body outline-none focus:border-green-800 focus:ring-1 focus:ring-green-800"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-medium text-text-secondary">
-                    TC Kimlik No *
-                  </label>
-                  <input
-                    type="text"
-                    maxLength={11}
-                    required
-                    value={newPatient.tcNo}
-                    onChange={(e) =>
-                      setNewPatient({ ...newPatient, tcNo: e.target.value })
-                    }
-                    placeholder="11 haneli TC no"
-                    className="mt-1 h-9 w-full rounded-lg border border-neutral-border bg-neutral-white px-3 tabular-nums text-sm text-text-body outline-none focus:border-green-800 focus:ring-1 focus:ring-green-800"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-medium text-text-secondary">
-                    Telefon *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={newPatient.phone}
-                    onChange={(e) =>
-                      setNewPatient({ ...newPatient, phone: e.target.value })
-                    }
-                    placeholder="+905321234567"
-                    className="mt-1 h-9 w-full rounded-lg border border-neutral-border bg-neutral-white px-3 text-sm text-text-body outline-none focus:border-green-800 focus:ring-1 focus:ring-green-800"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-medium text-text-secondary">
-                    Cinsiyet
-                  </label>
-                  <select
-                    value={newPatient.gender}
-                    onChange={(e) =>
-                      setNewPatient({
-                        ...newPatient,
-                        gender: e.target.value as "Erkek" | "Kadın",
-                      })
-                    }
-                    className="mt-1 h-9 w-full rounded-lg border border-neutral-border bg-neutral-white px-3 text-sm text-text-body outline-none focus:border-green-800 focus:ring-1 focus:ring-green-800"
-                  >
-                    <option value="Erkek">Erkek</option>
-                    <option value="Kadın">Kadın</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-xs font-medium text-text-secondary">
-                    Yaş
-                  </label>
-                  <input
-                    type="number"
-                    min={1}
-                    max={120}
-                    value={newPatient.age}
-                    onChange={(e) =>
-                      setNewPatient({
-                        ...newPatient,
-                        age: parseInt(e.target.value, 10) || 0,
-                      })
-                    }
-                    className="mt-1 h-9 w-full rounded-lg border border-neutral-border bg-neutral-white px-3 text-sm text-text-body outline-none focus:border-green-800 focus:ring-1 focus:ring-green-800"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-medium text-text-secondary">
-                    Tedavi Türü
-                  </label>
-                  <select
-                    value={newPatient.lastTreatment}
-                    onChange={(e) =>
-                      setNewPatient({
-                        ...newPatient,
-                        lastTreatment: e.target.value,
-                      })
-                    }
-                    className="mt-1 h-9 w-full rounded-lg border border-neutral-border bg-neutral-white px-3 text-sm text-text-body outline-none focus:border-green-800 focus:ring-1 focus:ring-green-800"
-                  >
-                    <option value="İmplant">İmplant</option>
-                    <option value="Ortodonti">Ortodonti</option>
-                    <option value="Kanal Tedavisi">Kanal Tedavisi</option>
-                    <option value="Dolgu">Dolgu</option>
-                    <option value="Diş Çekimi">Diş Çekimi</option>
-                    <option value="Protez">Protez</option>
-                    <option value="Kontrol">Kontrol</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-xs font-medium text-text-secondary">
-                    Durum
-                  </label>
-                  <select
-                    value={newPatient.status}
-                    onChange={(e) =>
-                      setNewPatient({
-                        ...newPatient,
-                        status: e.target.value as PatientStatus,
-                      })
-                    }
-                    className="mt-1 h-9 w-full rounded-lg border border-neutral-border bg-neutral-white px-3 text-sm text-text-body outline-none focus:border-green-800 focus:ring-1 focus:ring-green-800"
-                  >
-                    <option value="Aktif Tedavi">Aktif Tedavi</option>
-                    <option value="Takip">Takip</option>
-                    <option value="Tamamlandı">Tamamlandı</option>
-                    <option value="Arşiv">Arşiv</option>
-                  </select>
-                </div>
-              </div>
-
-              <div className="mt-6 flex items-center justify-end gap-3 border-t border-neutral-border pt-4">
-                <button
-                  type="button"
-                  onClick={() => setIsAddModalOpen(false)}
-                  className="rounded-lg border border-neutral-border bg-neutral-track px-4 py-2 text-sm font-medium text-text-body hover:bg-highlight-price-border transition-colors cursor-pointer"
-                >
-                  İptal
-                </button>
-                <button
-                  type="submit"
-                  className="rounded-lg bg-green-800 px-4 py-2 text-sm font-semibold text-white hover:bg-green-700 transition-colors shadow-sm cursor-pointer"
-                >
-                  Hastayı Kaydet
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* MODAL: Hasta Önizleme Kartı */}
-      {previewPatient && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs animate-in fade-in">
-          <div className="relative w-full max-w-md rounded-2xl border border-neutral-border bg-neutral-surface p-6 shadow-2xl animate-in zoom-in-95 dark:text-text-primary">
-            <button
-              type="button"
-              onClick={() => setPreviewPatient(null)}
-              className="absolute right-4 top-4 rounded-lg p-1 text-text-secondary hover:bg-neutral-track hover:text-text-primary transition-colors cursor-pointer"
-            >
-              <X className="h-5 w-5" />
-            </button>
-
-            {/* Profile Info */}
-            <div className="flex items-center gap-4 border-b border-neutral-border pb-4">
-              <div
-                className={cn(
-                  "flex h-14 w-14 shrink-0 items-center justify-center rounded-full font-serif font-bold text-base shadow-2xs",
-                  getAvatarStyle(previewPatient.id).bg,
-                  getAvatarStyle(previewPatient.id).text
-                )}
-              >
-                {getInitials(previewPatient.firstName, previewPatient.lastName)}
-              </div>
-              <div>
-                <h3 className="text-lg font-serif font-bold text-text-primary">
-                  {previewPatient.firstName} {previewPatient.lastName}
-                </h3>
-                <p className="text-xs text-text-secondary">
-                  {previewPatient.gender} · {previewPatient.age} Yaş · {previewPatient.hsNo}
-                </p>
-                <div className="mt-1">
-                  <StatusBadge status={previewPatient.status} />
-                </div>
-              </div>
-            </div>
-
-            {/* Detail Rows */}
-            <div className="mt-4 space-y-3 text-sm">
-              <div className="flex justify-between py-1 border-b border-neutral-border/60">
-                <span className="text-text-secondary text-xs font-medium">TC Kimlik:</span>
-                <span className="tabular-nums text-xs font-semibold text-text-primary">
-                  {previewPatient.tcNo}
-                </span>
-              </div>
-              <div className="flex justify-between py-1 border-b border-neutral-border/60">
-                <span className="text-text-secondary text-xs font-medium">Telefon:</span>
-                <span className="text-xs text-text-body">
-                  {formatPhone(previewPatient.phone)}
-                </span>
-              </div>
-              <div className="flex justify-between py-1 border-b border-neutral-border/60">
-                <span className="text-text-secondary text-xs font-medium">E-Posta:</span>
-                <span className="text-xs text-text-body">
-                  {previewPatient.email || "—"}
-                </span>
-              </div>
-              <div className="flex justify-between py-1 border-b border-neutral-border/60">
-                <span className="text-text-secondary text-xs font-medium">Son Tedavi:</span>
-                <span className="text-xs font-semibold text-text-primary">
-                  {previewPatient.lastTreatment || "—"}
-                </span>
-              </div>
-              <div className="flex justify-between py-1 border-b border-neutral-border/60">
-                <span className="text-text-secondary text-xs font-medium">Sorumlu Hekim:</span>
-                <span className="text-xs text-text-body">
-                  {previewPatient.dentist || "—"}
-                </span>
-              </div>
-              <div className="flex justify-between py-1 border-b border-neutral-border/60">
-                <span className="text-text-secondary text-xs font-medium">Kayıt Tarihi:</span>
-                <span className="text-xs text-text-body">
-                  {formatDate(previewPatient.registrationDate)}
-                </span>
-              </div>
-              <div className="flex justify-between py-1">
-                <span className="text-text-secondary text-xs font-medium">Şehir / İlçe:</span>
-                <span className="text-xs text-text-body">
-                  {previewPatient.city} / {previewPatient.district || "—"}
-                </span>
-              </div>
-            </div>
-
-            {/* Actions */}
-            <div className="mt-6 flex items-center justify-end gap-2 border-t border-neutral-border pt-4">
-              <button
-                type="button"
-                onClick={() => setPreviewPatient(null)}
-                className="rounded-lg border border-neutral-border bg-neutral-track px-4 py-2 text-xs font-medium text-text-body hover:bg-highlight-price-border cursor-pointer"
-              >
-                Kapat
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setPreviewPatient(null);
-                  showNotification(`${previewPatient.firstName} için yeni randevu planlanıyor.`);
-                }}
-                className="rounded-lg bg-green-800 px-4 py-2 text-xs font-semibold text-white hover:bg-green-700 transition-colors shadow-sm cursor-pointer"
-              >
-                Yeni Randevu Planla
-              </button>
-            </div>
-          </div>
-        </div>
+        <NewPatientModal
+          onClose={() => router.replace("/hastalar", { scroll: false })}
+          onCreated={(created) => router.replace(`/hastalar/${created.id}`)}
+        />
       )}
     </div>
   );

@@ -17,13 +17,12 @@ interface InvoiceDocumentProps {
   date: string;
   /** Who the invoice is issued to; the full number is printed (invoices are not masked). */
   buyer: { name: string; taxNo: string; address: string };
-  issuedBy?: string;
   items: InvoiceItem[];
 }
 
 const money = (value: number) => `${formatCurrency(value)} ₺`;
 
-export function InvoiceDocument({ patient, number, cancelled, date, buyer, issuedBy, items }: InvoiceDocumentProps) {
+export function InvoiceDocument({ patient, number, cancelled, date, buyer, items }: InvoiceDocumentProps) {
   const { user } = useAuth();
   const payments = useRecord<PaymentDto[]>(`/api/patients/${patient.id}/payments`);
   const account = useRecord<AccountSummaryDto>(`/api/patients/${patient.id}/account`);
@@ -106,7 +105,7 @@ export function InvoiceDocument({ patient, number, cancelled, date, buyer, issue
       date={date}
       patientName={patientName}
       blocks={blocks}
-      closing={<StampClosing role="Düzenleyen" name={issuedBy || user.name} lines={issuedBy ? [] : [user.role]} />}
+      closing={<StampClosing role="Düzenleyen" name={user.name} lines={[user.role]} />}
     />
   );
 }

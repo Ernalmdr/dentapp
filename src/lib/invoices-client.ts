@@ -102,5 +102,11 @@ export function usePatientInvoices(patientId: string | undefined) {
     return created;
   };
 
-  return { invoices, billable, reload, create };
+  /** Marks the invoice as cancelled; its treatments can be invoiced again. */
+  const cancel = async (id: string) => {
+    await api<void>(`${base}/${id}`, json("DELETE"));
+    await reload();
+  };
+
+  return { invoices, billable, reload, create, cancel };
 }

@@ -3,25 +3,33 @@
 import React from "react";
 import Link from "next/link";
 import Breadcrumbs from "@/components/layout/Breadcrumbs";
-import { usePathname, useParams } from "next/navigation";
+import { usePathname, useParams, useRouter } from "next/navigation";
 import {
   Users,
   FileText,
   Wallet,
   Receipt,
   Pill,
-  MoreHorizontal,
   Pencil,
   Calendar,
   ClipboardList,
   UserX,
+  ClipboardPlus,
+  Copy,
+  Printer,
+  Send,
+  Trash2,
 } from "lucide-react";
-import { usePatient } from "@/lib/patients-client";
+import { SHOW_SIMULATIONS } from "@/lib/app-mode";
+import { deletePatient, toAppointmentPatient, usePatient } from "@/lib/patients-client";
 import { PatientRiskBadge } from "@/components/anamnesis/RiskBadge";
 import { AnamnesisProvider, useAnamnesis } from "@/lib/anamnesis-client";
 import { CurrentPatientContext } from "@/lib/current-patient";
 import { cn, formatPhone } from "@/lib/utils";
 import { useModal } from "@/components/modals/ModalContext";
+import { PatientCardDocument } from "@/components/documents/PatientCardDocument";
+import ActionMenu, { type MenuAction } from "@/components/ui/ActionMenu";
+import StatusBadge from "@/components/ui/StatusBadge";
 import StatusPage from "@/components/ui/StatusPage";
 import { PageSkeleton } from "@/components/ui/Skeleton";
 import { primaryButton } from "@/components/ui/button-styles";
@@ -39,15 +47,6 @@ function ToothIcon({ className = "w-4 h-4" }: { className?: string }) {
       strokeLinejoin="round"
     >
       <path d="M7 3C4.5 3 3 5 3 8c0 3.5 1.5 6.5 2.5 10.5.5 2 1.5 3.5 3 3.5 1.2 0 1.8-.8 2.5-2.5.5-1.2 1-1.5 2-1.5s1.5.3 2 1.5c.7 1.7 1.3 2.5 2.5 2.5 1.5 0 2.5-1.5 3-3.5 1-4 2.5-7 2.5-10.5 0-3-1.5-5-4-5-2 0-3.5 1.2-4.5 1.2C10.5 4.2 9 3 7 3z" />
-    </svg>
-  );
-}
-
-// Figma neutral female silhouette icon
-function FemaleAvatarIcon({ className = "w-10 h-10 text-text-placeholder" }: { className?: string }) {
-  return (
-    <svg className={className} viewBox="0 0 40 40" fill="currentColor">
-      <path d="M20 5C14.75 5 10.5 9.25 10.5 14.5c0 3.15 1.55 5.95 3.92 7.68C9.8 24.3 6.5 28.52 6.5 33.5a1 1 0 0 0 1 1h25a1 1 0 0 0 1-1c0-4.98-3.3-9.2-7.92-11.32 2.37-1.73 3.92-4.53 3.92-7.68C29.5 9.25 25.25 5 20 5zm0 2.5c4 0 7.25 3.25 7.25 7s-3.25 7-7.25 7-7.25-3.25-7.25-7 3.25-7 7.25-7zm-10.9 25c.66-4.52 4.39-8 9.07-8.52 1.21.45 2.52.69 3.83.69s2.62-.24 3.83-.69c4.68.52 8.41 4 9.07 8.52H9.1z" />
     </svg>
   );
 }
@@ -103,7 +102,41 @@ function PatientLayoutLoaded({
   patient: NonNullable<ReturnType<typeof usePatient>["patient"]>;
 }) {
   const pathname = usePathname();
-  const { openAppointmentModal, showToast } = useModal();
+  const router = useRouter();
+  const { openAppointmentModal, openPrintDocument, openReportModal, openSmsModal, confirm, showToast } = useModal();
+  const name = `${patient.firstName} ${patient.lastName}`;
+
+  const copyNumber = () =>
+    navigator.clipboard.writeText(patient.hsNo).then(
+      () => showToast(`Hasta numarası kopyalandı: ${patient.hsNo}`, "success"),
+      () => showToast("Hasta numarası kopyalanamadı.", "error"),
+    );
+  const remove = async () => {
+    const ok = await confirm({
+      title: "Hasta Silinsin mi?",
+      description: `${name} kaydı; randevuları, tedavileri, ödemeleri, notları ve görüntüleriyle birlikte silinir. Bu işlem geri alınamaz.`,
+      confirmLabel: "Hastayı Sil",
+    });
+    if (!ok) return;
+    try {
+      await deletePatient(patient.id);
+      showToast("Hasta kaydı silindi.", "info");
+      router.push("/hastalar");
+    } catch (err) {
+      showToast(`Silinemedi: ${(err as Error).message}`, "error");
+    }
+  };
+  const actions: MenuAction[] = [
+    { label: "Hasta No Kopyala", icon: Copy, onSelect: copyNumber },
+    {
+      label: "Hasta Kartını Yazdır",
+      icon: Printer,
+      onSelect: () => openPrintDocument({ title: "Hasta Klinik Kartı", content: <PatientCardDocument patient={patient} /> }),
+    },
+    { label: "İstirahat Raporu", icon: ClipboardPlus, onSelect: () => openReportModal(patient.id, name, patient.tcNo) },
+    ...(SHOW_SIMULATIONS ? [{ label: "SMS Gönder", icon: Send, onSelect: () => openSmsModal(name, patient.phone) }] : []),
+    { label: "Hastayı Sil", icon: Trash2, onSelect: remove, danger: true },
+  ];
   const canSeeAnamnesis = useAnamnesis().status !== "forbidden";
 
   const tabs = [
@@ -177,9 +210,11 @@ function PatientLayoutLoaded({
         <div className="relative z-10 flex flex-col justify-between gap-5 lg:flex-row lg:items-center">
           {/* Left: Avatar + Name + Info Bar */}
           <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 sm:gap-5">
-            {/* 76x76px Neutral Circle Avatar with Female Silhouette */}
-            <div className="flex h-[76px] w-[76px] shrink-0 items-center justify-center rounded-full bg-neutral-border border border-neutral-border-strong shadow-2xs dark:border-neutral-border">
-              <FemaleAvatarIcon className="h-10 w-10 text-text-placeholder" />
+            <div
+              aria-hidden
+              className="flex h-[76px] w-[76px] shrink-0 items-center justify-center rounded-full border border-neutral-border-strong bg-neutral-border font-serif text-2xl text-text-secondary dark:border-neutral-border"
+            >
+              {(patient.firstName.charAt(0) + patient.lastName.charAt(0)).toLocaleUpperCase("tr-TR")}
             </div>
 
             {/* Patient Name & Details */}
@@ -188,59 +223,47 @@ function PatientLayoutLoaded({
                 <h1 className="text-2xl sm:text-3xl lg:text-[40px] font-serif leading-tight sm:leading-[44px] text-text-primary tracking-tight">
                   {patient.firstName} {patient.lastName}
                 </h1>
-                <span className="inline-flex items-center rounded-full bg-status-success-bg border border-event-green-border px-3 py-1 text-[13px] font-medium text-status-success-text">
-                  {patient.status || "Aktif Tedavi"}
-                </span>
+                <StatusBadge status={patient.status} size="md" />
               </div>
 
-              {/* Info Bar: HS-10248 | 28 Yaş | Kadın | +90 505 321 45 67 */}
               <div className="flex flex-wrap items-center gap-2.5 text-sm font-medium text-text-secondary">
-                <span className="text-text-body">
-                  {patient.hsNo || "HS-10248"}
-                </span>
+                <span className="text-text-body">{patient.hsNo}</span>
                 <span className="text-neutral-border-strong">|</span>
-                <span>{patient.age || 28} Yaş</span>
+                <span>{patient.age} Yaş</span>
                 <span className="text-neutral-border-strong">|</span>
-                <span>{patient.gender || "Kadın"}</span>
+                <span>{patient.gender}</span>
                 <span className="text-neutral-border-strong">|</span>
-                <span className="whitespace-nowrap">
-                  {patient.phone ? formatPhone(patient.phone) : "—"}
-                </span>
+                <span className="whitespace-nowrap">{formatPhone(patient.phone)}</span>
               </div>
             </div>
           </div>
 
           {/* Right Action Buttons */}
           <div className="flex w-full sm:w-auto items-center gap-2.5">
-            {/* Düzenle (Beyaz zemin, #E6E1D8 border, kurşun kalem ikonu) */}
-            <button
-              type="button"
-              onClick={() => showToast(`✓ ${patient.firstName} ${patient.lastName} bilgileri düzenleme moduna alındı.`, "info")}
-              className="flex w-full sm:w-auto justify-center items-center gap-2 whitespace-nowrap rounded-xl border border-neutral-border bg-neutral-white px-4 py-2.5 text-sm font-medium text-text-primary shadow-2xs transition-colors hover:bg-neutral-bg cursor-pointer"
-            >
-              <Pencil className="h-4 w-4 text-text-secondary" />
-              <span>Düzenle</span>
-            </button>
+            {/* The form is the Hasta Bilgileri tab itself, so the link shows on the other tabs only. */}
+            {pathname !== `/hastalar/${patientId}` && (
+              <Link
+                href={`/hastalar/${patientId}`}
+                className="flex w-full sm:w-auto justify-center items-center gap-2 whitespace-nowrap rounded-xl border border-neutral-border bg-neutral-white px-4 py-2.5 text-sm font-medium text-text-primary shadow-2xs transition-colors hover:bg-neutral-bg"
+              >
+                <Pencil className="h-4 w-4 text-text-secondary" />
+                <span>Düzenle</span>
+              </Link>
+            )}
 
-            {/* + Yeni Randevu (#1F3327 zemin, beyaz yazı, takvim ikonu) */}
             <button
               type="button"
-              onClick={() => openAppointmentModal(`${patient.firstName} ${patient.lastName}`)}
+              onClick={() => openAppointmentModal({ patient: toAppointmentPatient(patient) })}
               className="flex w-full sm:w-auto justify-center items-center gap-2 whitespace-nowrap rounded-xl bg-green-800 px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-green-700 cursor-pointer"
             >
               <Calendar className="h-4 w-4 text-white" />
               <span>Yeni Randevu</span>
             </button>
 
-            {/* ... (Üç nokta menü butonu) */}
-            <button
-              type="button"
-              onClick={() => showToast(`Hasta No: ${patient.hsNo || "HS-10248"} panoya kopyalandı.`, "info")}
-              aria-label="Diğer İşlemler"
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-neutral-border bg-neutral-white text-text-secondary shadow-2xs transition-colors hover:bg-neutral-bg hover:text-text-primary cursor-pointer"
-            >
-              <MoreHorizontal className="h-5 w-5" />
-            </button>
+            <ActionMenu
+              actions={actions}
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-neutral-border bg-neutral-white shadow-2xs hover:bg-neutral-bg"
+            />
           </div>
         </div>
 

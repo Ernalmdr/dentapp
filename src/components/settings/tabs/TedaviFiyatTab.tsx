@@ -139,7 +139,7 @@ export default function TedaviFiyatTab() {
   }, [value.treatments, value.activeTariffId, selectedCategory, searchQuery]);
 
   // New treatments need the full catalog form (code, duration, description).
-  const openNewTreatmentForm = () => router.push("/tedaviler/yeni");
+  const openNewTreatmentForm = () => router.push("/tedaviler?yeni=1");
 
   const openEditTreatmentForm = (item: TreatmentPriceItem) => {
     setEditingTreatmentId(item.id);

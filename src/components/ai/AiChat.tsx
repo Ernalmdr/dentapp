@@ -99,7 +99,7 @@ export default function AiChat() {
             <>
               <h2 className="border-b border-neutral-border pb-4 font-serif text-xl text-text-primary">{active.title}</h2>
               <div className="py-5">
-                <MessageList messages={active.messages} patientName={patient && `${patient.firstName} ${patient.lastName}`} />
+                <MessageList messages={active.messages} patient={patient} />
               </div>
             </>
           ) : (

@@ -25,8 +25,32 @@ export interface Patient {
   district?: string;
   country?: string;
   postalCode?: string;
+  nationality?: string;
+  secondPhone?: string;
+  landline?: string;
+  institution?: string;
+  family?: string;
+  patientGroup?: string;
+  relativeName?: string;
+  relativePhone?: string;
+  referredBy?: string;
+  controlPeriod?: string;
+  tariff?: string;
+  currency?: string;
+  specialCode1?: string;
+  specialCode2?: string;
   /** Critical health information for lists, e.g. "Penisilin Alerjisi". Only sent to members with clinical access. */
   criticalInfo?: string[];
+}
+
+/** Dates worked out from the patient's other records, for the top of their card. */
+export interface PatientSummary {
+  /** ISO instant */
+  nextAppointment: string | null;
+  /** ISO instant */
+  lastTreatment: string | null;
+  /** YYYY-MM-DD; missing for members who may not see the account. */
+  lastPayment?: string | null;
 }
 
 export type PatientStatus = "Aktif Tedavi" | "Takip" | "Tamamlandı" | "Arşiv";

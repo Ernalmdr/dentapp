@@ -14,24 +14,19 @@ import {
   Trash2,
 } from "lucide-react";
 import { useModal } from "@/components/modals/ModalContext";
-import { CalendarAppointment, updateAppointment, deleteAppointment } from "@/lib/appointments-data";
+import { CalendarAppointment, updateAppointment } from "@/lib/appointments-data";
 import { useWeekAppointments } from "@/lib/use-appointments";
 import { useClinicToday } from "@/lib/use-clinic-today";
 import EmptyState from "@/components/ui/EmptyState";
-import StaffSelect from "@/components/ui/StaffSelect";
+import AppointmentDetailModal from "@/components/calendar/AppointmentDetailModal";
+import { APPOINTMENT_STATUSES, AppointmentStatusPill } from "@/components/calendar/appointment-status";
 
 export default function AppointmentsList() {
   const { showToast, openAppointmentModal } = useModal();
   const { appointments, loaded } = useWeekAppointments();
   const [activeMenuId, setActiveMenuId] = useState<string | null>(null);
 
-  // Detail / Edit modal on homepage
-  const [editingApt, setEditingApt] = useState<CalendarAppointment | null>(null);
-  const [editPatient, setEditPatient] = useState("");
-  const [editTreatment, setEditTreatment] = useState("");
-  const [editTime, setEditTime] = useState("");
-  const [editDentist, setEditDentist] = useState("");
-  const [editNotes, setEditNotes] = useState("");
+  const [openAppointment, setOpenAppointment] = useState<CalendarAppointment | null>(null);
 
   const popoverRef = useRef<HTMLDivElement>(null);
 
@@ -64,42 +59,8 @@ export default function AppointmentsList() {
       .catch((err: Error) => showToast(`Durum güncellenemedi: ${err.message}`, "error"));
   };
 
-  const handleOpenEdit = (apt: CalendarAppointment) => {
-    setEditingApt(apt);
-    setEditPatient(apt.patientName);
-    setEditTreatment(apt.treatment);
-    setEditTime(apt.time);
-    setEditDentist(apt.dentistId ?? "");
-    setEditNotes(apt.notes || "");
-  };
-
-  const handleSaveEdit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!editingApt) return;
-    updateAppointment(editingApt.id, {
-      patientName: editPatient.trim(),
-      treatment: editTreatment.trim(),
-      time: editTime.trim(),
-      // Unchanged when an older, unlinked appointment's dentist was not picked again.
-      dentistId: editDentist || undefined,
-      notes: editNotes.trim(),
-    })
-      .then(() => {
-        setEditingApt(null);
-        showToast(`✓ ${editPatient} randevusu başarıyla güncellendi.`, "success");
-      })
-      .catch((err: Error) => showToast(`Randevu güncellenemedi: ${err.message}`, "error"));
-  };
-
-  const handleDelete = (id: string) => {
-    const target = appointments.find((a) => a.id === id);
-    deleteAppointment(id)
-      .then(() => {
-        setEditingApt(null);
-        showToast(`✓ ${target?.patientName} randevusu silindi.`, "info");
-      })
-      .catch((err: Error) => showToast(`Randevu silinemedi: ${err.message}`, "error"));
-  };
+  // The appointment to look at now: the running one, otherwise the next one waiting.
+  const currentId = (todayList.find((a) => a.status === "Devam Ediyor") ?? todayList.find((a) => a.status === "Bekliyor"))?.id;
 
   return (
     <div
@@ -133,14 +94,13 @@ export default function AppointmentsList() {
           />
         )}
         {todayList.map((item) => {
-          // Highlight row #3 (10:30 Zeynep Arslan) or current active appointment like in Figma screenshot
-          const isHighlighted = item.id === "apt-3" || (item.time === "10:30" && item.status !== "Tamamlandı");
+          const isHighlighted = item.id === currentId;
           const isActiveMenu = activeMenuId === item.id;
 
           return (
             <div
               key={item.id}
-              onClick={() => handleOpenEdit(item)}
+              onClick={() => setOpenAppointment(item)}
               className={`relative flex items-center justify-between rounded-2xl px-4 py-3 transition-all cursor-pointer group ${
                 isActiveMenu ? "z-40 ring-2 ring-green-500/40 shadow-md" : "z-10"
               } ${
@@ -280,73 +240,17 @@ export default function AppointmentsList() {
                       Durumu Değiştir
                     </span>
 
-                    {/* Tamamlandı */}
-                    <button
-                      type="button"
-                      onClick={(e) => handleQuickStatusChange(e, item.id, "Tamamlandı")}
-                      className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-left text-xs font-semibold transition-colors ${
-                        item.status === "Tamamlandı"
-                          ? "bg-status-success-bg text-status-success-text"
-                          : "text-status-success-text hover:bg-neutral-track"
-                      }`}
-                    >
-                      <span className="flex items-center gap-2">
-                        <span className="h-2 w-2 rounded-full bg-green-400" />
-                        Tamamlandı
-                      </span>
-                      {item.status === "Tamamlandı" && <Check className="h-3.5 w-3.5 text-status-success-text" />}
-                    </button>
-
-                    {/* Devam Ediyor */}
-                    <button
-                      type="button"
-                      onClick={(e) => handleQuickStatusChange(e, item.id, "Devam Ediyor")}
-                      className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-left text-xs font-semibold transition-colors ${
-                        item.status === "Devam Ediyor"
-                          ? "bg-status-info-bg text-status-info-text"
-                          : "text-status-info-text hover:bg-neutral-track"
-                      }`}
-                    >
-                      <span className="flex items-center gap-2">
-                        <span className="h-2 w-2 rounded-full bg-status-info-dot animate-pulse" />
-                        Devam Ediyor
-                      </span>
-                      {item.status === "Devam Ediyor" && <Check className="h-3.5 w-3.5 text-status-info-text" />}
-                    </button>
-
-                    {/* Bekliyor */}
-                    <button
-                      type="button"
-                      onClick={(e) => handleQuickStatusChange(e, item.id, "Bekliyor")}
-                      className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-left text-xs font-semibold transition-colors ${
-                        item.status === "Bekliyor"
-                          ? "bg-status-warning-bg text-status-warning-text"
-                          : "text-status-warning-text hover:bg-neutral-track"
-                      }`}
-                    >
-                      <span className="flex items-center gap-2">
-                        <span className="h-2 w-2 rounded-full bg-status-warning-dot" />
-                        Bekliyor
-                      </span>
-                      {item.status === "Bekliyor" && <Check className="h-3.5 w-3.5 text-status-warning-text" />}
-                    </button>
-
-                    {/* İptal */}
-                    <button
-                      type="button"
-                      onClick={(e) => handleQuickStatusChange(e, item.id, "İptal")}
-                      className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-left text-xs font-semibold transition-colors ${
-                        item.status === "İptal"
-                          ? "bg-status-danger-bg text-status-danger-text"
-                          : "text-status-danger-text hover:bg-neutral-track"
-                      }`}
-                    >
-                      <span className="flex items-center gap-2">
-                        <span className="h-2 w-2 rounded-full bg-status-danger-text" />
-                        İptal
-                      </span>
-                      {item.status === "İptal" && <Check className="h-3.5 w-3.5 text-status-danger-text" />}
-                    </button>
+                    {APPOINTMENT_STATUSES.map((status) => (
+                      <button
+                        key={status}
+                        type="button"
+                        onClick={(e) => handleQuickStatusChange(e, item.id, status)}
+                        className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-xs font-semibold text-text-primary transition-colors hover:bg-neutral-track cursor-pointer"
+                      >
+                        <AppointmentStatusPill status={status} />
+                        {item.status === status && <Check className="h-3.5 w-3.5 text-text-secondary" />}
+                      </button>
+                    ))}
                   </div>
                 )}
               </div>
@@ -355,127 +259,8 @@ export default function AppointmentsList() {
         })}
       </div>
 
-      {/* Edit Appointment Modal on Homepage */}
-      {editingApt && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs animate-in fade-in duration-200"
-          onClick={() => setEditingApt(null)}
-        >
-          <div
-            className="w-full max-w-sm rounded-[20px] p-6 shadow-2xl space-y-4 bg-neutral-surface border border-neutral-border"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div
-              className="flex items-center justify-between pb-3 border-b border-neutral-border"
-            >
-              <h3
-                className="text-base font-normal tracking-tight font-serif text-text-primary"
-              >
-                Randevuyu Düzenle
-              </h3>
-              <button
-                type="button"
-                onClick={() => setEditingApt(null)}
-                className="p-1 rounded-lg text-text-icon-muted hover:text-text-primary transition-colors cursor-pointer"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-
-            <form onSubmit={handleSaveEdit} className="space-y-3.5 text-xs">
-              <div>
-                <label className="block font-semibold mb-1 text-text-body">
-                  Hasta Adı Soyadı
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={editPatient}
-                  onChange={(e) => setEditPatient(e.target.value)}
-                  className="w-full h-10 rounded-xl px-3 outline-none transition-all focus:ring-1 focus:ring-green-800 dark:focus:ring-green-400 bg-neutral-white border border-neutral-border text-text-primary"
-                />
-              </div>
-
-              <div>
-                <label className="block font-semibold mb-1 text-text-body">
-                  Tedavi / İşlem
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={editTreatment}
-                  onChange={(e) => setEditTreatment(e.target.value)}
-                  className="w-full h-10 rounded-xl px-3 outline-none transition-all focus:ring-1 focus:ring-green-800 dark:focus:ring-green-400 bg-neutral-white border border-neutral-border text-text-primary"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block font-semibold mb-1 text-text-body">
-                    Randevu Saati
-                  </label>
-                  <input
-                    type="text"
-                    value={editTime}
-                    onChange={(e) => setEditTime(e.target.value)}
-                    className="w-full h-10 rounded-xl px-3 outline-none tabular-nums transition-all focus:ring-1 focus:ring-green-800 dark:focus:ring-green-400 bg-neutral-white border border-neutral-border text-text-primary"
-                  />
-                </div>
-
-                <div>
-                  <label className="block font-semibold mb-1 text-text-body">
-                    Diş Hekimi
-                  </label>
-                  <StaffSelect
-                    value={editDentist}
-                    onChange={setEditDentist}
-                    className="w-full h-10 rounded-xl px-2.5 outline-none transition-all focus:ring-1 focus:ring-green-800 dark:focus:ring-green-400 bg-neutral-white border border-neutral-border text-text-primary"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block font-semibold mb-1 text-text-body">
-                  Klinik Notu
-                </label>
-                <input
-                  type="text"
-                  value={editNotes}
-                  onChange={(e) => setEditNotes(e.target.value)}
-                  placeholder="Seans notu..."
-                  className="w-full h-10 rounded-xl px-3 outline-none transition-all focus:ring-1 focus:ring-green-800 dark:focus:ring-green-400 bg-neutral-white border border-neutral-border text-text-primary"
-                />
-              </div>
-
-              <div
-                className="flex items-center justify-between pt-3.5 border-t border-neutral-border"
-              >
-                <button
-                  type="button"
-                  onClick={() => handleDelete(editingApt.id)}
-                  className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer text-status-danger-text hover:bg-status-danger-bg"
-                >
-                  <Trash2 className="h-3.5 w-3.5" /> Sil
-                </button>
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setEditingApt(null)}
-                    className="px-4 py-2 rounded-xl text-xs font-medium transition-colors cursor-pointer bg-neutral-track border border-neutral-border text-text-primary hover:bg-neutral-border"
-                  >
-                    İptal
-                  </button>
-                  <button
-                    type="submit"
-                    className="px-5 py-2 rounded-xl text-xs font-bold text-white transition-colors cursor-pointer shadow-xs bg-green-800 hover:bg-green-700 dark:bg-neutral-border-strong dark:hover:bg-green-500"
-                  >
-                    Kaydet
-                  </button>
-                </div>
-              </div>
-            </form>
-          </div>
-        </div>
+      {openAppointment && (
+        <AppointmentDetailModal key={openAppointment.id} appointment={openAppointment} onClose={() => setOpenAppointment(null)} />
       )}
     </div>
   );

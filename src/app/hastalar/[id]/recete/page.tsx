@@ -27,6 +27,8 @@ import { useClinicToday } from "@/lib/use-clinic-today";
 import { PrescriptionDocument } from "@/components/documents/PrescriptionDocument";
 import { useModal } from "@/components/modals/ModalContext";
 
+const newItemId = () => crypto.randomUUID();
+
 export default function PatientRecetePage() {
   return (
     <PatientGate>
@@ -36,7 +38,7 @@ export default function PatientRecetePage() {
 }
 
 function PatientRecetePageContent() {
-  const { showToast, openPrintDocument } = useModal();
+  const { showToast, openPrintDocument, confirm } = useModal();
   const params = useParams();
   const patientId = params?.id as string;
 
@@ -99,10 +101,6 @@ function PatientRecetePageContent() {
   });
 
   const addMedicineToPrescription = (medicineName: string) => {
-    if (readOnly) {
-      showToast("Kayıtlı reçete değiştirilemez. Yeni reçete için Temizle'ye basın.", "info");
-      return;
-    }
     if (prescriptionItems.length >= MAX_PRESCRIPTION_ITEMS) {
       showToast(`Reçeteye en fazla ${MAX_PRESCRIPTION_ITEMS} ilaç ekleyebilirsiniz.`, "info");
       return;
@@ -113,7 +111,7 @@ function PatientRecetePageContent() {
     const isAnti = lower.includes("augmentin") || lower.includes("amoklavin") || lower.includes("largopen");
 
     const newItem: PrescriptionItem = {
-      id: String(Date.now() + Math.random()),
+      id: newItemId(),
       medicine: medicineName,
       dosage: isGargara ? "1 Şişe" : "1 Kutu",
       usage: isAnti ? "2x1 Tok" : isGargara ? "3x1" : "3x1 Tok",
@@ -174,6 +172,12 @@ function PatientRecetePageContent() {
 
   const handleDelete = async () => {
     if (!viewed) return;
+    const ok = await confirm({
+      title: "Reçete Silinsin mi?",
+      description: `${viewed.number} numaralı reçete kalıcı olarak silinecek.`,
+      confirmLabel: "Reçeteyi Sil",
+    });
+    if (!ok) return;
     try {
       await deletePrescription(viewed.id);
       setViewIndex(null);
@@ -216,26 +220,19 @@ function PatientRecetePageContent() {
             <button
               type="button"
               title={readOnly ? "Yeni Reçete" : "Temizle"}
+              disabled={!readOnly && draftItems.length === 0 && !endikasyon}
               onClick={() => {
                 if (readOnly) {
                   setViewIndex(null);
                   return;
                 }
                 setPrescriptionItems([]);
+                setEndikasyon("");
                 showToast("Reçete temizlendi.", "info");
               }}
               className="rounded-lg border border-neutral-border bg-neutral-white p-2 text-text-body shadow-2xs hover:bg-neutral-bg transition-colors cursor-pointer dark:text-text-primary dark:hover:bg-neutral-soft disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <RotateCcw className="h-4 w-4 text-text-secondary" />
-            </button>
-            <button
-              type="button"
-              onClick={() => addMedicineToPrescription("Parol 500 mg 20 tablet")}
-              title="Hızlı Parol Ekle"
-              disabled={readOnly}
-              className="rounded-lg bg-green-800 p-2 text-white shadow-2xs hover:bg-green-700 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              <Plus className="h-4 w-4" />
             </button>
             <button
               type="button"
@@ -254,14 +251,6 @@ function PatientRecetePageContent() {
               className="rounded-lg border border-neutral-border bg-neutral-white p-2 text-text-body shadow-2xs hover:bg-neutral-bg transition-colors cursor-pointer dark:text-text-primary dark:hover:bg-neutral-soft disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <ArrowRight className="h-4 w-4 text-text-secondary" />
-            </button>
-            <button
-              type="button"
-              title="Yazdır"
-              onClick={handlePrint}
-              className="rounded-lg border border-neutral-border bg-neutral-white p-2 text-text-body shadow-2xs hover:bg-neutral-bg transition-colors cursor-pointer dark:text-text-primary dark:hover:bg-neutral-soft disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              <Printer className="h-4 w-4 text-text-secondary" />
             </button>
           </div>
         </div>
@@ -376,6 +365,7 @@ function PatientRecetePageContent() {
                         <button
                           type="button"
                           onClick={() => removePrescriptionItem(item.id)}
+                          aria-label={`${item.medicine} ilacını çıkar`}
                           className="text-text-placeholder hover:text-status-danger-text transition-colors cursor-pointer"
                         >
                           <Trash2 className="h-4 w-4 inline" />
@@ -393,7 +383,7 @@ function PatientRecetePageContent() {
               <EmptyState
                 icon={Pill}
                 message="Reçetede Henüz İlaç Yok"
-                subMessage="Sağdaki listeden ilaç seçebilirsiniz."
+                subMessage="İlaç Listesi'nden seçtiğiniz ilaçlar burada görünür."
               />
             </div>
           )}
@@ -403,22 +393,23 @@ function PatientRecetePageContent() {
         <div className="flex items-center gap-2.5 rounded-xl bg-highlight-price-bg border border-highlight-price-border p-3.5 text-xs text-status-warning-text font-medium">
           <Info className="h-4 w-4 text-status-warning-text shrink-0" />
           <span>
-            En fazla 7 ilaç ekleyiniz. Günde kaç defa ve nasıl kullanılacağını (aç/tok) reçete tablosu üzerinde düzenleyebilirsiniz.
+            {`En fazla ${MAX_PRESCRIPTION_ITEMS} ilaç ekleyiniz.`} Günde kaç defa ve nasıl kullanılacağını (aç/tok) reçete tablosu üzerinde düzenleyebilirsiniz.
           </span>
         </div>
 
         {/* Alt Butonlar: Reçete Yazdır ve Kaydet */}
-        <div className="flex items-center justify-end gap-3 pt-3 border-t border-neutral-border">
+        <div className="flex flex-wrap items-center justify-end gap-3 pt-3 border-t border-neutral-border">
           <button
             type="button"
             onClick={handlePrint}
-            className="flex items-center gap-2 rounded-xl border border-neutral-border bg-neutral-white px-5 py-2.5 text-sm font-medium text-text-primary shadow-2xs transition-colors hover:bg-neutral-bg cursor-pointer"
+            disabled={prescriptionItems.length === 0}
+            className="flex items-center gap-2 rounded-xl border border-neutral-border bg-neutral-white px-5 py-2.5 text-sm font-medium text-text-primary shadow-2xs transition-colors hover:bg-neutral-bg cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Printer className="h-4 w-4 text-text-secondary" />
             <span>Reçete Yazdır</span>
           </button>
 
-{readOnly ? (
+          {readOnly ? (
             <>
               <button
                 type="button"
@@ -501,28 +492,29 @@ function PatientRecetePageContent() {
             const isAdded = prescriptionItems.some((item) => item.medicine === med);
 
             return (
-              <div
+              <button
                 key={index}
-                onClick={() => !isAdded && addMedicineToPrescription(med)}
-                className={`group flex items-center justify-between gap-2 rounded-xl border p-2.5 transition-all cursor-pointer ${
+                type="button"
+                title={isAdded ? "Reçetede Mevcut" : "Reçeteye Ekle"}
+                disabled={isAdded || readOnly}
+                onClick={() => addMedicineToPrescription(med)}
+                className={`group flex w-full items-center justify-between gap-2 rounded-xl border p-2.5 text-left transition-all cursor-pointer disabled:cursor-not-allowed ${
                   isAdded
                     ? "border-event-green-border bg-status-success-bg/50 text-status-success-text"
                     : "border-neutral-border bg-neutral-white hover:border-green-800/30 hover:bg-neutral-bg/60 dark:hover:bg-neutral-bg"
                 }`}
               >
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-xs sm:text-sm font-medium text-text-primary group-hover:text-green-800 dark:group-hover:text-status-success-text">
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-xs sm:text-sm font-medium text-text-primary group-hover:text-green-800 dark:group-hover:text-status-success-text">
                     {med}
-                  </p>
+                  </span>
                   <span className="inline-block mt-0.5 text-[10px] font-semibold uppercase tracking-wider text-text-placeholder">
                     {cat}
                   </span>
-                </div>
+                </span>
 
-                <button
-                  type="button"
-                  title={isAdded ? "Reçetede Mevcut" : "Reçeteye Ekle"}
-                  className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg transition-colors cursor-pointer ${
+                <span
+                  className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg transition-colors ${
                     isAdded
                       ? "bg-status-success-text text-white dark:text-neutral-bg"
                       : "bg-neutral-track text-text-body group-hover:bg-green-800 group-hover:text-white"
@@ -533,8 +525,8 @@ function PatientRecetePageContent() {
                   ) : (
                     <Plus className="h-3.5 w-3.5" />
                   )}
-                </button>
-              </div>
+                </span>
+              </button>
             );
           })}
 

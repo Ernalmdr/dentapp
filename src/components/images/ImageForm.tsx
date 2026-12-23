@@ -15,6 +15,8 @@ interface ImageFormProps {
   /** Fixes the patient (e.g. on the patient's own page). */
   patientId?: string;
   patientName?: string;
+  /** Opens the device camera (phone or tablet) instead of the file picker. */
+  camera?: boolean;
   /** Called with the chosen file (null when editing) and the fields. Throws to show an error. */
   onSubmit: (file: File | null, draft: ImageDraft) => Promise<void>;
   onCancel: () => void;
@@ -24,11 +26,11 @@ const field =
   "w-full rounded-xl border border-neutral-border bg-neutral-surface dark:bg-neutral-white text-text-primary placeholder-text-secondary/60 dark:placeholder-text-placeholder px-3 py-2 text-xs outline-none focus:border-green-800 focus:ring-1 focus:ring-green-800";
 const label = "block text-xs font-semibold text-text-primary mb-1.5";
 
-/** Fields of a radiology image, shared by the upload modal and the /goruntuler/yeni page. */
-export default function ImageForm({ initial, patientId: fixedPatientId, patientName, onSubmit, onCancel }: ImageFormProps) {
+/** Fields of a radiology image, in the upload modal. */
+export default function ImageForm({ initial, patientId: fixedPatientId, patientName, camera, onSubmit, onCancel }: ImageFormProps) {
   const isEditing = Boolean(initial);
   const [patientId, setPatientId] = useState(initial?.patientId ?? fixedPatientId ?? "");
-  const [type, setType] = useState<ImageType>(initial?.type ?? "Panoramik");
+  const [type, setType] = useState<ImageType>(initial?.type ?? (camera ? "Ağız İçi Fotoğraf" : "Panoramik"));
   const [pickedDate, setTakenAt] = useState(initial?.takenAt ?? "");
   // Today (clinic time) is only known in the browser, so the date fills in after hydration.
   const hydrated = useHydrated();
@@ -129,6 +131,7 @@ export default function ImageForm({ initial, patientId: fixedPatientId, patientN
             <input
               type="file"
               accept={IMAGE_CONTENT_TYPES.join(",")}
+              capture={camera ? "environment" : undefined}
               onChange={handleFile}
               aria-label="Görüntü dosyası"
               className="absolute inset-0 opacity-0 cursor-pointer"
@@ -136,7 +139,7 @@ export default function ImageForm({ initial, patientId: fixedPatientId, patientN
             <div className="flex flex-col items-center justify-center">
               <UploadCloud className="h-6 w-6 text-green-800 dark:text-status-success-text mb-1" />
               <span className="text-xs font-semibold text-text-primary">
-                {file ? file.name : "Cihazdan görüntü dosyası seçin"}
+                {file ? file.name : camera ? "Kamerayı açmak için dokunun" : "Cihazdan görüntü dosyası seçin"}
               </span>
               <span className="text-[10px] text-text-secondary">JPEG, PNG veya WebP (en fazla 4 MB)</span>
             </div>

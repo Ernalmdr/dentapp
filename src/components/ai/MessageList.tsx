@@ -1,6 +1,8 @@
 "use client";
 
 import { CalendarDays, Copy, Sparkles } from "lucide-react";
+import { toAppointmentPatient } from "@/lib/patients-client";
+import type { Patient } from "@/lib/types";
 import { useModal } from "@/components/modals/ModalContext";
 import type { AnswerBlock, ChatMessage } from "@/lib/ai-demo";
 import { cn } from "@/lib/utils";
@@ -17,10 +19,10 @@ const asText = (blocks: AnswerBlock[]) =>
 interface Props {
   messages: ChatMessage[];
   /** Fills in the appointment form when a suggested time is picked. */
-  patientName?: string;
+  patient?: Patient;
 }
 
-export default function MessageList({ messages, patientName }: Props) {
+export default function MessageList({ messages, patient }: Props) {
   return (
     <ol className="space-y-5">
       {messages.map((message, i) =>
@@ -35,7 +37,7 @@ export default function MessageList({ messages, patientName }: Props) {
             <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-green-800 text-white max-sm:hidden">
               <Sparkles className="h-4 w-4" />
             </span>
-            <Answer blocks={message.blocks} patientName={patientName} />
+            <Answer blocks={message.blocks} patient={patient} />
           </li>
         )
       )}
@@ -43,7 +45,7 @@ export default function MessageList({ messages, patientName }: Props) {
   );
 }
 
-function Answer({ blocks, patientName }: { blocks: AnswerBlock[]; patientName?: string }) {
+function Answer({ blocks, patient }: { blocks: AnswerBlock[]; patient?: Patient }) {
   const { openAppointmentModal, showToast } = useModal();
 
   const copy = () =>
@@ -64,7 +66,7 @@ function Answer({ blocks, patientName }: { blocks: AnswerBlock[]; patientName?: 
                   <button
                     key={slot}
                     type="button"
-                    onClick={() => openAppointmentModal(patientName)}
+                    onClick={() => openAppointmentModal(patient && { patient: toAppointmentPatient(patient) })}
                     className="inline-flex items-center gap-2 rounded-xl bg-neutral-soft px-3 py-2 text-xs font-medium text-text-primary transition-colors hover:bg-neutral-border cursor-pointer"
                   >
                     <CalendarDays className="h-3.5 w-3.5" />

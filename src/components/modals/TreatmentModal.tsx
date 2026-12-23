@@ -2,86 +2,72 @@
 
 import { useBillingSettings } from "@/lib/use-billing-settings";
 import React, { useState } from "react";
-import { X, Stethoscope, CheckCircle2, AlertCircle, DollarSign, Clock, Hash, FileText } from "lucide-react";
-
-export type { TreatmentItem } from "@/lib/treatment-catalog";
-import type { TreatmentItem } from "@/lib/treatment-catalog";
+import { X, Stethoscope, CheckCircle2, AlertCircle, Hash, Loader2 } from "lucide-react";
+import { amountInputProps, formatAmountInput, parseAmount } from "@/lib/amount";
+import { nextCode } from "@/lib/codes";
+import { TREATMENT_CATEGORIES, type TreatmentItem } from "@/lib/treatment-catalog";
+import type { TreatmentDraft } from "@/lib/treatments-client";
 
 interface TreatmentModalProps {
-  isOpen: boolean;
   onClose: () => void;
-  onSave: (treatment: TreatmentItem) => void;
+  /** Throws to keep the form open with the error. */
+  onSave: (draft: TreatmentDraft) => Promise<void>;
+  /** The treatment being edited; a new one when missing. */
   initialData?: TreatmentItem | null;
+  /** Codes already in the list, so a new treatment without a code gets the next free one. */
+  codes: string[];
 }
 
-export function TreatmentModal(props: TreatmentModalProps) {
-  if (!props.isOpen) return null;
-  // Mounting the form fresh on each open (and per edited item) resets its fields.
-  return <TreatmentModalForm key={props.initialData?.id ?? "new"} {...props} />;
-}
-
-function TreatmentModalForm({
-  onClose,
-  onSave,
-  initialData,
-}: TreatmentModalProps) {
+export function TreatmentModal({ onClose, onSave, initialData, codes }: TreatmentModalProps) {
   const isEditing = !!initialData;
 
   const [name, setName] = useState(initialData?.name ?? "");
   const [category, setCategory] = useState<TreatmentItem["category"]>(
     initialData?.category ?? "Restoratif"
   );
-  const [tdbCode, setTdbCode] = useState(
-    () => initialData?.tdbCode ?? `TDB-${Math.floor(1000 + Math.random() * 8999)}`
-  );
-  const [price, setPrice] = useState<number | string>(initialData?.price ?? "");
+  const [tdbCode, setTdbCode] = useState(initialData?.tdbCode ?? "");
+  const [price, setPrice] = useState(initialData ? formatAmountInput(initialData.price) : "");
   const [currency, setCurrency] = useState(initialData?.currency || "TRY");
-  const [durationMinutes, setDurationMinutes] = useState<number>(
-    initialData?.durationMinutes || 30
-  );
+  const [durationMinutes, setDurationMinutes] = useState(String(initialData?.durationMinutes ?? 30));
   const { defaultVat } = useBillingSettings();
   // null: the clinic's default VAT (Ayarlar > Fatura ve Ödeme), which may still be loading.
   const [pickedVat, setVatPercent] = useState<number | null>(initialData?.vatPercent ?? null);
   const vatPercent = pickedVat ?? defaultVat;
   const [description, setDescription] = useState(initialData?.description || "");
   const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) {
       setError("Lütfen tedavi adını giriniz.");
       return;
     }
-    const numPrice = Number(price);
-    if (isNaN(numPrice) || numPrice <= 0) {
-      setError("Lütfen geçerli bir fiyat giriniz (0'dan büyük olmalı).");
+    const amount = parseAmount(price);
+    if (!amount || amount <= 0) {
+      setError("Lütfen 0'dan büyük bir fiyat giriniz.");
       return;
     }
-
-    const item: TreatmentItem = {
-      id: initialData?.id || String(Date.now()),
-      name: name.trim(),
-      category,
-      tdbCode: tdbCode.trim() || `TDB-${Math.floor(1000 + Math.random() * 8999)}`,
-      price: numPrice,
-      currency,
-      durationMinutes: Number(durationMinutes) || 30,
-      vatPercent,
-      description: description.trim(),
-    };
-
-    onSave(item);
-    onClose();
+    setSaving(true);
+    setError(null);
+    try {
+      await onSave({
+        name: name.trim(),
+        category,
+        // Treatments outside the TDB list get a code of the clinic's own.
+        tdbCode: tdbCode.trim() || nextCode("KLN", codes),
+        price: amount,
+        currency,
+        durationMinutes: Number(durationMinutes) || 30,
+        vatPercent,
+        description: description.trim(),
+      });
+      onClose();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Tedavi kaydedilemedi.");
+      setSaving(false);
+    }
   };
-
-  const categories: TreatmentItem["category"][] = [
-    "Cerrahi",
-    "Endodonti",
-    "Restoratif",
-    "Protez",
-    "Periodontoloji",
-    "Estetik",
-  ];
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/50 backdrop-blur-xs animate-in fade-in duration-200">
@@ -94,17 +80,18 @@ function TreatmentModalForm({
             </div>
             <div>
               <h2 className="text-sm font-bold text-text-primary">
-                {isEditing ? "Tedavi Protokolünü Düzenle" : "Yeni Tedavi & Fiyat Tanımla"}
+                {isEditing ? "Tedaviyi Düzenle" : "Yeni Tedavi & Fiyat Tanımla"}
               </h2>
               <p className="text-xs text-text-secondary">
                 {isEditing
                   ? "Klinik liste fiyatı ve tedavi parametrelerini güncelleyin"
-                  : "TDB kataloğuna veya klinik listenize yeni işlem ekleyin"}
+                  : "Klinik listenize yeni işlem ekleyin"}
               </p>
             </div>
           </div>
           <button
             onClick={onClose}
+            aria-label="Kapat"
             className="flex h-8 w-8 items-center justify-center rounded-lg text-text-secondary hover:text-text-primary hover:bg-neutral-soft transition-colors cursor-pointer"
           >
             <X className="h-4 w-4" />
@@ -146,7 +133,7 @@ function TreatmentModalForm({
                 onChange={(e) => setCategory(e.target.value as TreatmentItem["category"])}
                 className="w-full rounded-xl border border-neutral-border bg-neutral-surface px-3 py-2 text-xs text-text-primary outline-none focus:border-green-800 focus:ring-1 focus:ring-green-800"
               >
-                {categories.map((c) => (
+                {TREATMENT_CATEGORIES.map((c) => (
                   <option key={c} value={c} className="dark:bg-neutral-white">
                     {c}
                   </option>
@@ -156,13 +143,13 @@ function TreatmentModalForm({
 
             <div>
               <label className="block text-xs font-semibold text-text-primary mb-1.5">
-                TDB Asgari Kodu
+                TDB Kodu
               </label>
               <div className="relative">
                 <Hash className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-text-secondary" />
                 <input
                   type="text"
-                  placeholder="TDB-1001"
+                  placeholder="Boşsa otomatik verilir"
                   value={tdbCode}
                   onChange={(e) => setTdbCode(e.target.value)}
                   className="w-full rounded-xl border border-neutral-border bg-neutral-surface pl-8 pr-3 py-2 text-xs text-text-primary tabular-nums outline-none focus:border-green-800 focus:ring-1 focus:ring-green-800"
@@ -179,16 +166,12 @@ function TreatmentModalForm({
               </label>
               <div className="flex items-center gap-2">
                 <div className="relative flex-1">
-                  <DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-text-secondary" />
                   <input
-                    type="number"
-                    min="1"
-                    step="50"
+                    {...amountInputProps}
                     required
-                    placeholder="0.00"
                     value={price}
                     onChange={(e) => setPrice(e.target.value)}
-                    className="w-full rounded-xl border border-neutral-border bg-neutral-surface pl-8 pr-3 py-2 text-xs tabular-nums font-bold text-text-primary outline-none focus:border-green-800 focus:ring-1 focus:ring-green-800"
+                    className="w-full rounded-xl border border-neutral-border bg-neutral-surface px-3 py-2 text-xs tabular-nums font-bold text-text-primary outline-none focus:border-green-800 focus:ring-1 focus:ring-green-800"
                   />
                 </div>
                 <select
@@ -224,22 +207,19 @@ function TreatmentModalForm({
             <label className="block text-xs font-semibold text-text-primary mb-1.5">
               Tahmini Randevu Süresi
             </label>
-            <div className="grid grid-cols-4 gap-2">
-              {[20, 30, 45, 60].map((mins) => (
-                <button
-                  key={mins}
-                  type="button"
-                  onClick={() => setDurationMinutes(mins)}
-                  className={`py-1.5 px-2 rounded-xl text-xs font-semibold border transition-all cursor-pointer ${
-                    durationMinutes === mins
-                      ? "bg-green-800 text-white border-green-800 shadow-2xs"
-                      : "bg-neutral-track hover:bg-neutral-border text-text-primary border-neutral-border"
-                  }`}
-                >
-                  <Clock className="h-3 w-3 inline mr-1 text-text-secondary" />
-                  {mins} dk
-                </button>
-              ))}
+            <div className="flex items-center gap-2">
+              <input
+                type="number"
+                min="5"
+                max="480"
+                step="5"
+                required
+                value={durationMinutes}
+                onChange={(e) => setDurationMinutes(e.target.value)}
+                aria-label="Tahmini randevu süresi (dakika)"
+                className="w-24 rounded-xl border border-neutral-border bg-neutral-surface px-3 py-2 text-xs tabular-nums text-text-primary outline-none focus:border-green-800 focus:ring-1 focus:ring-green-800"
+              />
+              <span className="text-xs text-text-secondary">dakika</span>
             </div>
           </div>
 
@@ -268,9 +248,10 @@ function TreatmentModalForm({
             </button>
             <button
               type="submit"
-              className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-green-800 hover:bg-green-700 text-white text-xs font-semibold transition-colors shadow-sm cursor-pointer"
+              disabled={saving}
+              className="disabled:opacity-60 flex items-center gap-1.5 px-4 py-2 rounded-xl bg-green-800 hover:bg-green-700 text-white text-xs font-semibold transition-colors shadow-sm cursor-pointer"
             >
-              <CheckCircle2 className="h-3.5 w-3.5" />
+              {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <CheckCircle2 className="h-3.5 w-3.5" />}
               {isEditing ? "Değişiklikleri Kaydet" : "Tedaviyi Ekle"}
             </button>
           </div>
