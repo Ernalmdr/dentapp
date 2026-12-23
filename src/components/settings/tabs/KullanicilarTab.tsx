@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { Check, Link2, Trash2, UserPlus } from "lucide-react";
+import { Check, Link2, Trash2, UserPlus, Users, KeyRound } from "lucide-react";
 import type { UserMember } from "@/lib/settings-types";
 import { useModal } from "@/components/modals/ModalContext";
 import { useAuth } from "@/lib/auth-context";
@@ -163,6 +163,7 @@ export default function KullanicilarTab() {
   return (
     <div className="space-y-6">
       <SettingsCard
+        icon={Users}
         title="Kullanıcılar"
         description="Klinik ekibini yönetin ve yeni kullanıcı davet edin."
         action={
@@ -347,6 +348,7 @@ export default function KullanicilarTab() {
       </SettingsCard>
 
       <SettingsCard
+        icon={KeyRound}
         title="Roller ve Yetkiler"
         description="Her rolün erişebildiği bölümler. Roller şimdilik sabittir, kullanıcının rolünü yukarıdan değiştirebilirsiniz."
       >

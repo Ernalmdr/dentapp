@@ -2,7 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
-import { RefreshCw } from "lucide-react";
+import { RefreshCw, FileClock } from "lucide-react";
 import { AUDIT_ACTION_LABELS, resourceLabel } from "@/lib/audit";
 import { useAuditLog } from "@/lib/audit-client";
 import { toDayAndTime } from "@/lib/calendar-week";
@@ -17,6 +17,7 @@ export function AccessLogCard() {
 
   return (
     <SettingsCard
+      icon={FileClock}
       title="Erişim Kayıtları"
       description="Hasta kayıtlarını kimin, ne zaman görüntülediği ve klinik verisinde yapılan tüm değişiklikler. Kayıtlar düzenlenemez ve silinemez; 2 yıl saklanır, sonra otomatik silinir."
       action={

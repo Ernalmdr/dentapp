@@ -2,7 +2,7 @@
 
 import React from "react";
 import { useTheme } from "@/components/theme/ThemeProvider";
-import { Check, Sun, Moon, Monitor } from "lucide-react";
+import { Check, Sun, Moon, Monitor, Palette, Type, Languages } from "lucide-react";
 import { AppearanceSettings } from "@/lib/settings-types";
 import { useSidebar } from "@/lib/sidebar-context";
 import {
@@ -57,7 +57,7 @@ export default function GorunumTab({ value, onChange }: GorunumTabProps) {
 
   return (
     <div className="space-y-5">
-      <SettingsCard title="Tema" description="Uygulamanın genel görünümü.">
+      <SettingsCard icon={Palette} title="Tema" description="Uygulamanın genel görünümü.">
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
           {THEME_OPTIONS.map((option) => {
             const selected = currentTheme === option.id;
@@ -127,6 +127,7 @@ export default function GorunumTab({ value, onChange }: GorunumTabProps) {
       </SettingsCard>
 
       <SettingsCard
+        icon={Type}
         title="Yazı ve Yerleşim"
         description="Okunabilirlik ve ekran düzeni."
       >
@@ -186,6 +187,7 @@ export default function GorunumTab({ value, onChange }: GorunumTabProps) {
       </SettingsCard>
 
       <SettingsCard
+        icon={Languages}
         title="Dil ve Bölge"
         description="Tarih, saat ve para birimi biçimleri."
       >

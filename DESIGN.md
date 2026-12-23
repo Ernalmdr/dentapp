@@ -71,7 +71,7 @@ Yeni bir renk gerekirse önce tasarımcıyla netleştirilir, sonra `globals.css`
 
 - Gövde fontu **Inter** (`--font-inter`), başlık fontu **DM Serif Display** (`font-serif`). Başka font eklenmez.
 - Sayfa başlığı (h1): `BannerHeader` kullanılır → `font-serif font-normal tracking-tight text-3xl md:text-[44px] lg:text-[48px] leading-[1.1]`.
-- Kart / bölüm başlığı: `font-serif text-lg` (büyük bölümde `text-xl`). DM Serif Display'in tek ağırlığı vardır; tarayıcının yapay kalınlaştırması `globals.css`'te kapalıdır. `text-lg`'den küçük başlık, etiket ve sayılar Inter ile yazılır. Ayarlar kartlarında `text-[15px] font-semibold` (Inter).
+- Kart / bölüm başlığı: `font-serif text-lg` (büyük bölümde `text-xl`). DM Serif Display'in tek ağırlığı vardır; tarayıcının yapay kalınlaştırması `globals.css`'te kapalıdır. `text-lg`'den küçük başlık, etiket ve sayılar Inter ile yazılır. Ayarlar kartlarının (`SettingsCard`) solunda yeşil ikon kutusu bulunur.
 - Gövde metni `text-sm`; yoğun arayüzde (tablo, kart içi, form) varsayılan `text-xs`.
 - Etiket ve küçük başlıklar: `text-xs font-semibold` veya `text-[11px] font-semibold uppercase tracking-wider`. En küçük boyut `text-[10px]`; daha küçüğü kullanılmaz.
 - Ağırlıklar: `font-medium`, `font-semibold`, `font-bold`. `font-black` ve `font-light` kullanılmaz.
@@ -121,6 +121,7 @@ Etiket: `text-xs font-semibold text-text-secondary`, alanın üstünde, `mb-1`. 
 - Hücre: `py-3 px-4 text-xs`; satır ayracı `border-b border-neutral-border`; hover `hover:bg-neutral-bg`.
 - Boş liste: tablonun yerine `EmptyState`.
 
+- **Anatomik diş şeması** (`AnatomicOdontogram`): diş ve metal renkleri `figma-tokens.ts` içindeki `toothColors`'tan gelir ve iki temada aynıdır. İşaretler renge ek olarak biçimle de ayrılır: kanal kırmızı kök, dolgu metal leke, kron metal taç, implant vida, çürük koyu leke, eksik diş kesikli çizgi.
 **Boş durum**: her zaman `EmptyState` (`src/components/ui/EmptyState.tsx`).
 - `variant="start"` (varsayılan): henüz hiç kayıt yok. Kesikli çerçeve, yeşil simge, varsa kaydı oluşturan birincil düğme.
 - `variant="filter"`: kayıt var ama arama ya da filtre sonucu boş. Düz çerçeve, gri simge, "Filtreleri Temizle" düğmesi.

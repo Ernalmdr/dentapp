@@ -177,6 +177,20 @@ export const otherColors = {
   canvas: "#D9D5CD",
 } as const;
 
+/** Anatomik odontogram çizimi: doğal diş ve metal tonları, iki temada aynı. */
+export const toothColors = {
+  rootEdge: "#D9BE92",
+  rootMid: "#F5E7CC",
+  crownEdge: "#DAD4C9",
+  crownMid: "#FFFFFF",
+  outline: "#A8977C",
+  fissure: "#BDB4A5",
+  metalEdge: "#6B706E",
+  metalMid: "#D5D9D7",
+  canal: "#D9705F",
+  caries: "#5B3D25",
+} as const;
+
 // ═══════════════════════════════════════
 // TYPOGRAPHY FONTS
 // ═══════════════════════════════════════
@@ -194,5 +208,6 @@ export default {
   eventColors,
   treatmentColors,
   otherColors,
+  toothColors,
   fonts,
 };

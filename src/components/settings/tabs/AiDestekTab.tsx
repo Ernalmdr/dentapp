@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { Info, Check } from "lucide-react";
+import { Info, Check, Sparkles, ScanSearch, ShieldCheck } from "lucide-react";
 import { AiSupportSettings } from "@/lib/settings-types";
 import {
   SettingsCard,
@@ -40,6 +40,7 @@ export default function AiDestekTab({ value, onChange }: AiDestekTabProps) {
   return (
     <div className="space-y-5">
       <SettingsCard
+        icon={Sparkles}
         title="AI Destek"
         description="Yapay zeka özelliklerini kliniğinize göre açıp kapatın."
       >
@@ -79,6 +80,7 @@ export default function AiDestekTab({ value, onChange }: AiDestekTabProps) {
       </SettingsCard>
 
       <SettingsCard
+        icon={ScanSearch}
         title="Analiz Edilecek Görüntüler"
         description="Yapay zeka analizine açık görüntü türleri."
       >
@@ -122,6 +124,7 @@ export default function AiDestekTab({ value, onChange }: AiDestekTabProps) {
       </SettingsCard>
 
       <SettingsCard
+        icon={ShieldCheck}
         title="Veri ve Gizlilik"
         description="Analiz için gönderilen verilerin işlenme şekli."
       >

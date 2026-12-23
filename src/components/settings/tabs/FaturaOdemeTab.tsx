@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { Check } from "lucide-react";
+import { Check, Receipt, CreditCard, Coins } from "lucide-react";
 import type { BillingSettings } from "@/lib/settings-types";
 import {
   SettingsCard,
@@ -80,6 +80,7 @@ export default function FaturaOdemeTab({ value, onChange }: FaturaOdemeTabProps)
   return (
     <div className="space-y-5">
       <SettingsCard
+        icon={Receipt}
         title="Fatura Ayarları"
         description="Yeni faturalar için varsayılan değerler."
       >
@@ -179,6 +180,7 @@ export default function FaturaOdemeTab({ value, onChange }: FaturaOdemeTabProps)
       </SettingsCard>
 
       <SettingsCard
+        icon={CreditCard}
         title="Ödeme Yöntemleri"
         description="Alınan Paralar ekranında seçilebilecek ödeme tipleri."
       >
@@ -196,6 +198,7 @@ export default function FaturaOdemeTab({ value, onChange }: FaturaOdemeTabProps)
       </SettingsCard>
 
       <SettingsCard
+        icon={Coins}
         title="Para Birimleri"
         description="Hasta hesaplarında kullanılabilecek para birimleri."
       >
