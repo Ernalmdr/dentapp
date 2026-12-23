@@ -239,12 +239,12 @@ function PatientLayoutLoaded({
           </div>
 
           {/* Right Action Buttons */}
-          <div className="flex w-full sm:w-auto items-center gap-2.5">
+          <div className="flex w-full sm:w-auto items-center gap-2 sm:gap-2.5">
             {/* The form is the Hasta Bilgileri tab itself, so the link shows on the other tabs only. */}
             {pathname !== `/hastalar/${patientId}` && (
               <Link
                 href={`/hastalar/${patientId}`}
-                className="flex w-full sm:w-auto justify-center items-center gap-2 whitespace-nowrap rounded-xl border border-neutral-border bg-neutral-white px-4 py-2.5 text-sm font-medium text-text-primary shadow-2xs transition-colors hover:bg-neutral-bg"
+                className="flex w-full sm:w-auto justify-center items-center gap-2 whitespace-nowrap rounded-xl border border-neutral-border bg-neutral-white px-3 py-2.5 sm:px-4 text-sm font-medium text-text-primary shadow-2xs transition-colors hover:bg-neutral-bg"
               >
                 <Pencil className="h-4 w-4 text-text-secondary" />
                 <span>Düzenle</span>
@@ -254,7 +254,7 @@ function PatientLayoutLoaded({
             <button
               type="button"
               onClick={() => openAppointmentModal({ patient: toAppointmentPatient(patient) })}
-              className="flex w-full sm:w-auto justify-center items-center gap-2 whitespace-nowrap rounded-xl bg-green-800 px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-green-700 cursor-pointer"
+              className="flex w-full sm:w-auto justify-center items-center gap-2 whitespace-nowrap rounded-xl bg-green-800 px-3 py-2.5 sm:px-4 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-green-700 cursor-pointer"
             >
               <Calendar className="h-4 w-4 text-white" />
               <span>Yeni Randevu</span>

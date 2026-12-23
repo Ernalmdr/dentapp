@@ -472,7 +472,7 @@ export default function PatientHesapPage() {
 
           {/* Table Footer */}
           {treatments.length > 0 && (
-            <div className="mt-4 pt-3 border-t border-neutral-border flex items-center justify-between text-xs text-text-secondary">
+            <div className="mt-4 pt-3 border-t border-neutral-border flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs text-text-secondary">
               <span>
                 {selectedTreatments.length > 0
                   ? `${selectedTreatments.length} tedavi seçili`

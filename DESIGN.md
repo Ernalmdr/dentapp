@@ -147,7 +147,11 @@ Etiket: `text-xs font-semibold text-text-secondary`, alanın üstünde, `mb-1`. 
 
 **E-postalar**: `src/lib/email-layout.ts` blokları; renkler satır içi hex (posta programları token bilmez), başlık Georgia, en fazla 600px.
 
-**Bildirim**: geri bildirim için yalnızca `showToast(mesaj, "success" | "info" | "error")` (`ModalContext`). `alert()` / `confirm()` kullanılmaz.
+**Bildirim**: geri bildirim için yalnızca `showToast(mesaj, "success" | "info" | "error")` (`ModalContext`). Tarayıcının `alert()` / `confirm()` pencereleri kullanılmaz; silme gibi geri alınamayan işlemlerden önce `await confirm({ title, description, confirmLabel })` (`useModal`) sorulur.
+
+**Form penceresi**: başlık, alanlar ve Vazgeç / Kaydet düğmeli küçük formlar `FormDialog` + `LabelledField` (`src/components/ui/FormDialog.tsx`), yalnızca okunan ayrıntılar `DetailDialog` ile yapılır.
+
+**Çalışmayan düğme konmaz**: bir düğme yalnızca bildirim gösteriyorsa ya da karşılığı henüz yoksa ekrana eklenmez, `docs/ertelenen-kararlar.md`'ye yazılır.
 
 **Yazdırılan belgeler** (`src/components/documents/`):
 

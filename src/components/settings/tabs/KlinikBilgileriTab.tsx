@@ -9,7 +9,11 @@ import {
   SettingsToggle,
   settingsInputClass,
 } from "@/components/settings/SettingsUI";
+import { useModal } from "@/components/modals/ModalContext";
 import { cn } from "@/lib/utils";
+
+/** The logo is saved as text with the settings, which takes a third more than the file. */
+const MAX_LOGO_BYTES = 350 * 1024;
 
 interface KlinikBilgileriTabProps {
   value: ClinicInfoSettings;
@@ -20,6 +24,7 @@ export default function KlinikBilgileriTab({
   value,
   onChange,
 }: KlinikBilgileriTabProps) {
+  const { showToast } = useModal();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const updateField = <K extends keyof ClinicInfoSettings>(
@@ -31,7 +36,12 @@ export default function KlinikBilgileriTab({
 
   const handleLogoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = "";
     if (!file) return;
+    if (file.size > MAX_LOGO_BYTES) {
+      showToast("Logo en fazla 350 KB olabilir. Daha küçük bir dosya seçin.", "error");
+      return;
+    }
 
     const reader = new FileReader();
     reader.onload = () => {
@@ -40,7 +50,6 @@ export default function KlinikBilgileriTab({
       }
     };
     reader.readAsDataURL(file);
-    e.target.value = "";
   };
 
   const updateWorkingDay = (

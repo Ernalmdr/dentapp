@@ -83,7 +83,8 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
           <OfflineBanner />
           <TopBar />
         </div>
-        <main className="flex-1 p-3.5 sm:p-5 md:p-8 max-w-[1600px] w-full mx-auto relative z-10">
+        {/* No z-index here: it would trap the dialogs that pages open under the top bar and the side menu */}
+        <main className="flex-1 p-3.5 sm:p-5 md:p-8 max-w-[1600px] w-full mx-auto relative">
           {children}
         </main>
       </div>

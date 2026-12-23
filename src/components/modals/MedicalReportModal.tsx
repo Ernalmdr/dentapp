@@ -22,7 +22,7 @@ function MedicalReportForm({ patientId }: { patientId: string }) {
   const { reports, createReport } = useMedicalReports(patientId);
   const [saving, setSaving] = useState(false);
   const [days, setDays] = useState<number>(3);
-  const [diagnosis, setDiagnosis] = useState<string>("K04.0 - Pulpitis Akut (Cerrahi Girişim Sonrası)");
+  const [diagnosis, setDiagnosis] = useState<string>("");
   const [customDiagnosis, setCustomDiagnosis] = useState<string>("");
   const [note, setNote] = useState<string>(
     "Hastanın cerrahi müdahale sonrası fiziksel dinlenmesi ve medikal tedavisine devamı uygundur."
@@ -50,7 +50,7 @@ function MedicalReportForm({ patientId }: { patientId: string }) {
   const handleSave = async (print: boolean) => {
     const activeDiagnosis = diagnosis === "Diğer (Özel Belirtin)" ? customDiagnosis.trim() : diagnosis;
     if (!activeDiagnosis) {
-      showToast("Lütfen teşhisi yazın.", "error");
+      showToast("Lütfen tanıyı seçin ya da yazın.", "error");
       return;
     }
     setSaving(true);
@@ -85,6 +85,8 @@ function MedicalReportForm({ patientId }: { patientId: string }) {
             </div>
           </div>
           <button
+            type="button"
+            aria-label="Kapat"
             onClick={closeReportModal}
             className="flex h-8 w-8 items-center justify-center rounded-lg text-text-icon-muted hover:text-text-body dark:hover:text-text-primary hover:bg-neutral-soft transition-colors"
           >
@@ -157,6 +159,9 @@ function MedicalReportForm({ patientId }: { patientId: string }) {
               onChange={(e) => setDiagnosis(e.target.value)}
               className="w-full rounded-xl border border-neutral-border bg-neutral-white px-3 py-2 text-xs text-text-primary outline-none focus:border-green-600 focus:ring-1 focus:ring-green-600"
             >
+              <option value="" disabled>
+                Tanı seçin
+              </option>
               {diagnosisOptions.map((opt) => (
                 <option key={opt} value={opt} className="dark:bg-neutral-white">
                   {opt}

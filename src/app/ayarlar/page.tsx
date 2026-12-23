@@ -144,7 +144,7 @@ function AyarlarContent() {
         breadcrumbs={[
           { label: "Ana Sayfa", href: "/" },
           { label: "Ayarlar", href: "/ayarlar" },
-          { label: activeTabMeta.label },
+          ...(registeredUsers.length > 0 ? [{ label: activeTabMeta.label }] : []),
         ]}
         actions={
           isManager && <div className="flex items-center gap-2.5">
@@ -177,7 +177,8 @@ function AyarlarContent() {
             aria-label="Ayarlar menüsü"
             className="flex lg:flex-col gap-1 overflow-x-auto lg:overflow-visible rounded-2xl border border-neutral-border bg-neutral-surface p-2 shadow-xs"
           >
-            {tabs.map((tab) => {
+            {registeredUsers.length === 0 && <SkeletonLines rows={6} className="w-full px-3" />}
+            {registeredUsers.length > 0 && tabs.map((tab) => {
               const Icon = tab.icon;
               const isActive = tab.id === shownTab;
               return (
