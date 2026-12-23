@@ -71,6 +71,7 @@ export function RecordDocument({ record }: { record: DocumentRecord }) {
             address: [inv.buyerAddress, inv.buyerDistrict, inv.buyerCity].filter(Boolean).join(", "),
           }}
           items={savedLines(inv)}
+          issuedBy={inv.createdByName}
         />
       );
     }

@@ -184,7 +184,7 @@ export default function BelgelerPage() {
               </div>
             </div>
             {error ? (
-              <EmptyState variant="filter" message="Belgeler Yüklenemedi" subMessage={error} action={{ label: "Tekrar Dene", onClick: retry }} />
+              <EmptyState variant="error" message="Belgeler Yüklenemedi" subMessage={error} action={{ label: "Tekrar Dene", onClick: retry }} />
             ) : !data ? (
               <SkeletonLines rows={6} />
             ) : data.records.length === 0 ? (

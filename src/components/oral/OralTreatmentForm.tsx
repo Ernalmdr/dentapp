@@ -14,6 +14,7 @@ import { nextStatuses } from "@/lib/patient-treatment-status";
 import { surfaceCode, type ToothSurface } from "@/lib/teeth";
 import { useTariffPrices, useTreatments } from "@/lib/treatments-client";
 import { cn, formatCurrency } from "@/lib/utils";
+import LoadState from "@/components/ui/LoadState";
 
 type Account = ReturnType<typeof usePatientAccount>;
 
@@ -27,9 +28,9 @@ interface OralTreatmentFormProps {
 /** Adds a catalog treatment to the patient's plan, for the selected tooth. */
 export default function OralTreatmentForm({ selectedTooth, dentistId, onDentistChange, onAdd }: OralTreatmentFormProps) {
   const { showToast } = useModal();
-  const { treatments: catalog } = useTreatments();
+  const { treatments: catalog, status: catalogStatus } = useTreatments();
   const [tariffId, setTariffId] = useState("");
-  const { tariffs, prices } = useTariffPrices(tariffId);
+  const { tariffs, prices, status: tariffStatus } = useTariffPrices(tariffId);
   const [treatmentId, setTreatmentId] = useState("");
   const [surfaces, setSurfaces] = useState<ToothSurface[]>([]);
   const [note, setNote] = useState("");
@@ -60,11 +61,13 @@ export default function OralTreatmentForm({ selectedTooth, dentistId, onDentistC
 
   return (
     <div className="space-y-4">
-      <TreatmentPicker
-        items={catalog.map((t) => ({ id: t.id, name: t.name, price: prices[t.id] ?? t.price }))}
-        selectedId={treatmentId}
-        onSelect={setTreatmentId}
-      />
+      <LoadState {...(catalogStatus.ready ? tariffStatus : catalogStatus)} title="Fiyat Listesi Yüklenemedi" size="row">
+        <TreatmentPicker
+          items={catalog.map((t) => ({ id: t.id, name: t.name, price: prices[t.id] ?? t.price }))}
+          selectedId={treatmentId}
+          onSelect={setTreatmentId}
+        />
+      </LoadState>
       {hasSurfaces && <FillingSurfaces tooth={selectedTooth!} surfaces={surfaces} onChange={setSurfaces} />}
       <div className="space-y-3">
         <DentistRow value={dentistId} onChange={onDentistChange} />

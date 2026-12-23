@@ -34,6 +34,8 @@ import BannerHeader from "@/components/layout/BannerHeader";
 import { useModal } from "@/components/modals/ModalContext";
 import { maskPhone, maskTcNo } from "@/lib/mask";
 import { usePatientMask } from "@/lib/use-patient-mask";
+import LoadState from "@/components/ui/LoadState";
+import { whenLoaded } from "@/lib/use-resource";
 
 type TabKey = "all" | PatientStatus;
 type ViewMode = "list" | "grid";
@@ -92,7 +94,7 @@ function PatientList() {
   const openAddModal = () => router.push("/hastalar?yeni=1", { scroll: false });
   const { openAppointmentModal, confirm, showToast } = useModal();
   const [masked] = usePatientMask();
-  const { patients: patientList, loading } = usePatients();
+  const { patients: patientList, status } = usePatients();
   const [changingStatus, setChangingStatus] = useState(false);
   const [activeTab, setActiveTab] = useState<TabKey>("all");
   const [searchQuery, setSearchQuery] = useState("");
@@ -257,7 +259,7 @@ function PatientList() {
                       : "bg-neutral-track text-text-secondary"
                   )}
                 >
-                  {(tabCounts[tab.key] ?? 0).toLocaleString("tr-TR")}
+                  {whenLoaded(status, (tabCounts[tab.key] ?? 0).toLocaleString("tr-TR"))}
                 </span>
               </button>
             );
@@ -419,8 +421,8 @@ function PatientList() {
       )}
 
       {/* 4. Patient Table / Grid View */}
-      {loading ? (
-        <PageSkeleton />
+      {!status.ready ? (
+        <LoadState {...status} title="Hastalar Yüklenemedi" size="page" skeleton={<PageSkeleton />} />
       ) : filteredPatients.length === 0 ? (
         patientList.length === 0 ? (
           <EmptyState
@@ -647,7 +649,7 @@ function PatientList() {
                     </button>
                     <Link
                       href={`/hastalar/${patient.id}`}
-                      className="rounded-lg bg-green-800/10 px-3 py-1.5 text-xs font-semibold text-green-800 hover:bg-green-800 hover:text-neutral-white transition-colors dark:bg-green-800 dark:text-status-success-text"
+                      className="rounded-lg bg-green-800/10 px-3 py-1.5 text-xs font-semibold text-green-800 hover:bg-green-800 hover:text-white transition-colors dark:bg-green-800 dark:text-status-success-text"
                     >
                       Profili Görüntüle
                     </Link>

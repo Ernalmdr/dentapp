@@ -39,6 +39,7 @@ import GorunumTab from "@/components/settings/tabs/GorunumTab";
 import { IDLE_MINUTES_KEY } from "@/lib/idle-logout";
 import GuvenlikTab from "@/components/settings/tabs/GuvenlikTab";
 import YedeklemeVeriTab from "@/components/settings/tabs/YedeklemeVeriTab";
+import LoadState from "@/components/ui/LoadState";
 
 interface NavTabItem {
   id: SettingsTabId;
@@ -134,7 +135,7 @@ function AyarlarContent() {
   const activeTabMeta = tabs.find((t) => t.id === activeTab) ?? tabs[0];
   const shownTab = activeTabMeta.id;
   // The role comes with the staff list; until then a manager would briefly look like a member.
-  const ready = settings && registeredUsers.length > 0;
+  const settingsReady = settings !== null && registeredUsers.length > 0;
 
   return (
     <div className="flex flex-col gap-6 pb-10">
@@ -210,13 +211,9 @@ function AyarlarContent() {
 
         {/* Right Active Tab Content */}
         <div className="flex-1 min-w-0 w-full space-y-6">
-          {!ready ? (
-            clinicSettings.error ? (
-              <EmptyState variant="filter" message="Ayarlar Yüklenemedi" subMessage={clinicSettings.error} />
-            ) : (
-              <SkeletonLines rows={8} />
-            )
-          ) : (<>
+          {/* Defaults must not be shown, or saved, as if they were the clinic's own settings. */}
+          <LoadState {...clinicSettings.status} loading={!clinicSettings.status.error && !settingsReady} title="Ayarlar Yüklenemedi" skeleton={<SkeletonLines rows={8} />}>
+          {settings && (<>
           {shownTab === "klinik" && (
             <KlinikBilgileriTab
               value={settings.clinic}
@@ -274,6 +271,7 @@ function AyarlarContent() {
             />
           )}
           </>)}
+          </LoadState>
         </div>
       </div>
     </div>

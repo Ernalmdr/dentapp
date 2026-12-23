@@ -21,6 +21,8 @@ import { ImageUploadModal } from "@/components/modals/ImageUploadModal";
 import { toTrDate } from "@/lib/account-client";
 import { IMAGE_TYPES, type PatientImage } from "@/lib/images";
 import { useImages, type ImageDraft } from "@/lib/images-client";
+import LoadState from "@/components/ui/LoadState";
+import { whenLoaded } from "@/lib/use-resource";
 
 export default function GoruntulerPage() {
   return (
@@ -35,7 +37,7 @@ function ImageArchive() {
   // "?yeni=1" opens the upload form, for the shortcuts on other pages.
   const isUploading = useSearchParams().get("yeni") !== null;
   const { openLightbox, showToast, confirm } = useModal();
-  const { images, loading, upload, update, remove } = useImages();
+  const { images, status, upload, update, remove } = useImages();
 
   const [filterType, setFilterType] = useState("Tümü");
   const [searchQuery, setSearchQuery] = useState("");
@@ -140,7 +142,7 @@ function ImageArchive() {
                       : "bg-neutral-soft hover:bg-neutral-border text-text-primary"
                   }`}
                 >
-                  {t} <span className="text-[10px] opacity-75 tabular-nums">({count})</span>
+                  {t} <span className="text-[10px] opacity-75 tabular-nums">({whenLoaded(status, count)})</span>
                 </button>
               );
             })}
@@ -180,7 +182,9 @@ function ImageArchive() {
 
       {/* Grid of Images */}
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-3 gap-5">
-        {filtered.length > 0 ? (
+        {!status.ready ? (
+          <LoadState {...status} title="Görüntüler Yüklenemedi" size="page" className="col-span-full" />
+        ) : filtered.length > 0 ? (
           filtered.map((img) => (
             <div
               key={img.id}
@@ -267,22 +271,18 @@ function ImageArchive() {
         ) : (
           <EmptyState
             icon={images.length === 0 ? ImageIcon : undefined}
-            variant={images.length === 0 && !loading ? "start" : "filter"}
+            variant={images.length === 0 ? "start" : "filter"}
             size="page"
-            message={loading ? "Görüntüler Yükleniyor" : images.length === 0 ? "Henüz Görüntü Yüklenmemiş" : "Eşleşen Kayıt Bulunamadı"}
+            message={images.length === 0 ? "Henüz Görüntü Yüklenmemiş" : "Eşleşen Kayıt Bulunamadı"}
             subMessage={
-              loading
-                ? "Arşiv kayıtları getiriliyor."
-                : images.length === 0
-                  ? "Röntgen ve ağız içi fotoğrafları yükleyerek hasta kaydında saklayın."
-                  : "Aramanızla eşleşen bir kayıt bulunamadı. Filtrelerinizi değiştirebilir veya temizleyebilirsiniz."
+              images.length === 0
+                ? "Röntgen ve ağız içi fotoğrafları yükleyerek hasta kaydında saklayın."
+                : "Aramanızla eşleşen bir kayıt bulunamadı. Filtrelerinizi değiştirebilir veya temizleyebilirsiniz."
             }
             action={
-              loading
-                ? undefined
-                : images.length === 0
-                  ? { label: "Görüntü Yükle", onClick: openUpload }
-                  : { label: "Filtreleri Temizle", onClick: () => { setSearchQuery(""); setFilterType("Tümü"); } }
+              images.length === 0
+                ? { label: "Görüntü Yükle", onClick: openUpload }
+                : { label: "Filtreleri Temizle", onClick: () => { setSearchQuery(""); setFilterType("Tümü"); } }
             }
             className="col-span-full"
           />

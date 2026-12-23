@@ -18,6 +18,7 @@ import { PROVINCES, districtsOf } from "@/lib/provinces";
 import type { InvoiceItem, Patient } from "@/lib/types";
 import { useBillingSettings } from "@/lib/use-billing-settings";
 import { cn, formatCurrency } from "@/lib/utils";
+import LoadState from "@/components/ui/LoadState";
 
 const INVOICE_TYPES = ["Eski Tip / Basılı", "E-Fatura", "E-Arşiv Fatura"];
 
@@ -76,7 +77,7 @@ export default function PatientFaturaPage() {
 function PatientInvoice() {
   const { showToast, openPrintDocument, confirm } = useModal();
   const patient = useCurrentPatient();
-  const { invoices, billable, create, cancel } = usePatientInvoices(patient.id);
+  const { invoices, billable, status, create, cancel } = usePatientInvoices(patient.id);
   const { invoiceType: defaultType } = useBillingSettings();
   // "?tedaviler=id,id": the treatments ticked on the Hesap tab; without it every one is on the draft.
   const requested = useSearchParams().get("tedaviler")?.split(",");
@@ -167,9 +168,12 @@ function PatientInvoice() {
             address: [buyer.buyerAddress, buyer.buyerDistrict, buyer.buyerCity].filter(Boolean).join(", "),
           }}
           items={items}
+          issuedBy={viewing?.createdByName}
         />
       ),
     });
+
+  if (!status.ready) return <LoadState {...status} title="Faturalar Yüklenemedi" />;
 
   return (
     <div className="space-y-8 rounded-xl border border-neutral-border bg-neutral-surface p-4 shadow-xs sm:p-6">
@@ -217,6 +221,13 @@ function PatientInvoice() {
           )}
         </div>
       </div>
+
+      {viewing && (
+        <p className="text-xs text-text-secondary">
+          Faturayı Kesen: <span className="font-semibold text-text-primary">{viewing.createdByName ?? "Bilinmiyor"}</span>,{" "}
+          {toTrDate(viewing.createdAt)} {toDayAndTime(new Date(viewing.createdAt)).time}
+        </p>
+      )}
 
       <div className="grid grid-cols-1 gap-x-8 gap-y-4 lg:grid-cols-2">
         <Labelled label="Tarih">

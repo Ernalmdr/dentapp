@@ -10,6 +10,7 @@ import ToothPanel from "@/components/oral/ToothPanel";
 import { usePatientAccount } from "@/lib/account-client";
 import { toothViews } from "@/lib/odontogram";
 import { useToothFindings } from "@/lib/tooth-findings-client";
+import LoadState, { LoadError } from "@/components/ui/LoadState";
 
 const DENTITIONS = [
   { value: "daimi", label: "Daimi Dişler" },
@@ -48,12 +49,19 @@ export default function OralOdontogramPage() {
     }
   };
 
+  // Without the records the chart would show a healthy mouth.
+  if (!account.status.ready) return <LoadState {...account.status} title="Tedaviler Yüklenemedi" />;
+  const findingsError = toothFindings.status.error;
+
   return (
     // The panel follows the chart on phones and stands beside chart and table on wide screens.
     <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12 lg:grid-rows-[auto_1fr]">
       <section className="min-w-0 rounded-2xl border border-neutral-border bg-neutral-surface p-4 shadow-xs sm:p-5 lg:col-span-8">
         <SegmentedTabs options={DENTITIONS} value={dentition} onChange={changeDentition} />
         <div className="mt-4 space-y-3">
+          {findingsError && (
+            <LoadError {...toothFindings.status} error={findingsError} size="row" title="Diş Bulguları Yüklenemedi, Şemada Eksik" />
+          )}
           <AnatomicOdontogram
             dentition={dentition}
             views={views}
@@ -79,7 +87,6 @@ export default function OralOdontogramPage() {
       <div className="min-w-0 lg:col-span-8">
         <OralTreatmentTable
           treatments={treatments}
-          loading={account.loading}
           editingId={editingId}
           onEdit={(t) => {
             if (t.toothNo) {

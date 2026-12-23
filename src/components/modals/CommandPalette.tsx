@@ -14,6 +14,7 @@ import { maskPhone } from "@/lib/mask";
 import { usePatientMask } from "@/lib/use-patient-mask";
 import { cn, formatCurrency, formatPhone } from "@/lib/utils";
 import { useModal, type PatientPick } from "./ModalContext";
+import { LoadError } from "@/components/ui/LoadState";
 
 const PAGES = [
   { name: "Ana Sayfa", href: "/" },
@@ -63,7 +64,7 @@ function Palette({ pick }: { pick: PatientPick | null }) {
   const { closeCommandPalette } = useModal();
   const router = useRouter();
   const [masked] = usePatientMask();
-  const { patients, loading } = usePatients();
+  const { patients, status } = usePatients();
   const { treatments } = useTreatments();
   const appointments = useUpcomingAppointments();
   const [query, setQuery] = useState("");
@@ -193,8 +194,9 @@ function Palette({ pick }: { pick: PatientPick | null }) {
               </button>
             </div>
           ))}
-          {results.length === 0 && (
-            <p className="px-3 py-6 text-center text-sm text-text-secondary">{loading ? "Hastalar yükleniyor." : "Eşleşen kayıt bulunamadı."}</p>
+          {status.error && (pick || text) && <LoadError {...status} error={status.error} size="row" title="Hastalar Yüklenemedi" />}
+          {!status.error && results.length === 0 && (
+            <p className="px-3 py-6 text-center text-sm text-text-secondary">{status.loading ? "Hastalar yükleniyor." : "Eşleşen kayıt bulunamadı."}</p>
           )}
           {(pick || text) && matches.length > MAX_PATIENTS && (
             <p className="px-3 py-2 text-xs text-text-secondary">{matches.length - MAX_PATIENTS} hasta daha var. Aramayı daraltın.</p>

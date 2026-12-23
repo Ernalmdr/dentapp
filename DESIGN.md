@@ -131,6 +131,7 @@ Etiket: `text-xs font-semibold text-text-secondary`, alanın üstünde, `mb-1`. 
 **Boş durum**: her zaman `EmptyState` (`src/components/ui/EmptyState.tsx`).
 - `variant="start"` (varsayılan): henüz hiç kayıt yok. Kesikli çerçeve, yeşil simge, varsa kaydı oluşturan birincil düğme.
 - `variant="filter"`: kayıt var ama arama ya da filtre sonucu boş. Düz çerçeve, gri simge, "Filtreleri Temizle" düğmesi.
+- `variant="error"`: veri okunamadı. Kırmızı simge, "Tekrar Dene" düğmesi. Doğrudan değil, `LoadState` / `LoadError` ile kullanılır.
 - `size`: sayfanın ana içeriği `page`, kart ve sekme içi `card`, dar panel ve liste `row`. Siyah ya da boş kutu gösterilmez.
 
 **Modal**
@@ -140,6 +141,11 @@ Etiket: `text-xs font-semibold text-text-secondary`, alanın üstünde, `mb-1`. 
 - Global modallar `ModalContext` üzerinden açılır ve `layout.tsx`'e eklenir; sayfa içinde kopya modal state'i kurulmaz.
 
 **Yükleme**: veri gelene kadar `Skeleton` / `SkeletonLines` / `PageSkeleton` (`src/components/ui/Skeleton.tsx`) gösterilir; düz "Yükleniyor..." yazısı ya da boş liste/0 gösterilmez. Düğme içinde bekleme metni ("Kaydediliyor...") kullanılabilir.
+
+**Yükleniyor / yüklenemedi / boş**: bu üç durum her listede ayrı gösterilir; okunamayan veri boş liste ya da 0 gibi görünmez.
+- Veri `useResource` (`src/lib/use-resource.ts`) ile okunur, kanca `status` döndürür. Hata yutulmaz (`.catch(() => {})` yazılmaz).
+- İçerik `<LoadState {...status} title="Hastalar Yüklenemedi">` (`src/components/ui/LoadState.tsx`) içine alınır: yüklenirken iskelet, hata olursa "Tekrar Dene", yetki yoksa "Bu Bölüme Yetkiniz Yok". Yalnızca bir parçası eksik kalan sayfada `LoadError size="row"` kullanılır.
+- Sayaçlar `whenLoaded(status, sayı)` ile yazılır; veri gelene kadar "–" görünür.
 
 **Tam sayfa durumları** (404, beklenmeyen hata, yetki yok): `StatusPage` (`src/components/ui/StatusPage.tsx`). Hata için `tone="danger"`. Link olarak verilen butonlar `button-styles.ts` içindeki `primaryButton` / `softButton` sınıflarını kullanır.
 

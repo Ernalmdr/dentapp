@@ -13,6 +13,7 @@ import { SettingsCard } from "@/components/settings/SettingsUI";
 import EmptyState from "@/components/ui/EmptyState";
 import { SkeletonLines } from "@/components/ui/Skeleton";
 import { cn } from "@/lib/utils";
+import { LoadError } from "@/components/ui/LoadState";
 
 /** Who opened or changed which records. Shown only to members with the settings area (owner, admin). */
 export function AccessLogCard() {
@@ -50,7 +51,7 @@ export function AccessLogCard() {
         loading ? (
           <SkeletonLines rows={5} />
         ) : error ? (
-          <EmptyState variant="filter" message="Kayıtlar Yüklenemedi" subMessage={error.message} action={{ label: "Tekrar Dene", onClick: reload }} />
+          <LoadError error={error} onRetry={reload} title="Kayıtlar Yüklenemedi" />
         ) : filtered ? (
           <EmptyState variant="filter" message="Eşleşen Kayıt Bulunmadı" subMessage="Seçilen filtrelere uyan erişim kaydı yok." />
         ) : (

@@ -16,10 +16,11 @@ import { useClinicToday } from "@/lib/use-clinic-today";
 import EmptyState from "@/components/ui/EmptyState";
 import AppointmentDetailModal from "@/components/calendar/AppointmentDetailModal";
 import { APPOINTMENT_STATUSES, AppointmentStatusPill } from "@/components/calendar/appointment-status";
+import { LoadError } from "@/components/ui/LoadState";
 
 export default function AppointmentsList() {
   const { showToast, openAppointmentModal } = useModal();
-  const { appointments, loaded } = useWeekAppointments();
+  const { appointments, loaded, error, reload } = useWeekAppointments();
   const [activeMenuId, setActiveMenuId] = useState<string | null>(null);
 
   const [openAppointment, setOpenAppointment] = useState<CalendarAppointment | null>(null);
@@ -80,7 +81,8 @@ export default function AppointmentsList() {
 
       {/* Appointment Rows List */}
       <div className="flex-1 flex flex-col justify-between gap-2.5">
-        {loaded && today && todayList.length === 0 && (
+        {error && <LoadError error={error} onRetry={reload} title="Randevular Yüklenemedi" size="row" />}
+        {!error && loaded && today && todayList.length === 0 && (
           <EmptyState
             icon={CalendarPlus}
             message="Bugün Randevu Bulunmuyor"
@@ -101,7 +103,7 @@ export default function AppointmentsList() {
                 isActiveMenu ? "z-40 ring-2 ring-green-500/40 shadow-md" : "z-10"
               } ${
                 isHighlighted
-                  ? "bg-green-800 text-neutral-white border border-green-800 dark:border-neutral-border-strong"
+                  ? "bg-green-800 text-white border border-green-800 dark:border-neutral-border-strong"
                   : "bg-transparent hover:bg-neutral-track/40 dark:hover:bg-neutral-track/50 border border-transparent text-text-primary"
               }`}
               title="Randevu detaylarını düzenlemek için tıklayın"
@@ -125,7 +127,7 @@ export default function AppointmentsList() {
                 {/* Time */}
                 <span
                   className={`text-xs font-semibold w-12 shrink-0 tabular-nums ${
-                    isHighlighted ? "text-neutral-white" : "text-text-primary"
+                    isHighlighted ? "text-white" : "text-text-primary"
                   }`}
                 >
                   {item.time}
@@ -146,14 +148,14 @@ export default function AppointmentsList() {
                 <div className="min-w-0 flex items-center gap-2 sm:gap-6">
                   <p
                     className={`text-sm font-bold tracking-tight truncate sm:min-w-[120px] ${
-                      isHighlighted ? "text-neutral-white" : "text-text-primary"
+                      isHighlighted ? "text-white" : "text-text-primary"
                     }`}
                   >
                     {item.patientName}
                   </p>
                   <p
                     className={`text-xs font-medium truncate hidden sm:block ${
-                      isHighlighted ? "text-sidebar-text dark:text-text-secondary" : "text-text-secondary"
+                      isHighlighted ? "text-sidebar-text" : "text-text-secondary"
                     }`}
                   >
                     {item.treatment}

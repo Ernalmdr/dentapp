@@ -24,10 +24,14 @@ import { useModal } from "@/components/modals/ModalContext";
 import { amountInputProps, formatAmountInput, parseAmount } from "@/lib/amount";
 import { toTrDate } from "@/lib/account-client";
 import { toDayAndTime } from "@/lib/calendar-week";
-import type { Expense, ExpenseStatus, FinanceMovement, PaymentMethod } from "@/lib/finance";
+import type { Expense, ExpenseStatus, FinanceMovement, PaymentMethod, Supplier } from "@/lib/finance";
 import { useFinance } from "@/lib/finance-client";
 import { useHydrated } from "@/lib/use-local-storage";
 import { useAuth } from "@/lib/auth-context";
+import EmptyState from "@/components/ui/EmptyState";
+import LoadState from "@/components/ui/LoadState";
+import { PageSkeleton } from "@/components/ui/Skeleton";
+import { whenLoaded } from "@/lib/use-resource";
 
 /** A Hareketler table row: a movement from the API in the page's display format. */
 interface Transaction {
@@ -60,7 +64,7 @@ export default function FinansPage() {
   const { user } = useAuth();
   const { showToast, openPrintPreview, openPrintDocument, confirm } = useModal();
   const [activeTab, setActiveTab] = useState<"gider-karti" | "hareketler">("gider-karti");
-  const { expenses, overview, suppliers, saveExpense, deleteExpense } = useFinance();
+  const { expenses, overview, suppliers, status: loadStatus, saveExpense, deleteExpense } = useFinance();
   const transactions = overview.movements.map(toRow);
 
   // Tab 2 Filters
@@ -91,14 +95,14 @@ export default function FinansPage() {
   const [phone, setPhone] = useState("");
   const [landlinePhone, setLandlinePhone] = useState("");
   const [email, setEmail] = useState("");
-  const [country, setCountry] = useState("TÜRKİYE");
-  const [city, setCity] = useState("İstanbul");
+  const [country, setCountry] = useState("");
+  const [city, setCity] = useState("");
   const [district, setDistrict] = useState("");
   const [postalCode, setPostalCode] = useState("");
   const [address, setAddress] = useState("");
 
   // 3. Diğer Bilgiler Form States
-  const [workingConditions, setWorkingConditions] = useState("Peşin");
+  const [workingConditions, setWorkingConditions] = useState("");
   const [paymentMethod, setPaymentMethod] = useState<"Kredi Kartı" | "Nakit" | "Havale/EFT">("Havale/EFT");
   const [status, setStatus] = useState<ExpenseStatus>("Ödendi");
   const [salesRep, setSalesRep] = useState("");
@@ -129,12 +133,12 @@ export default function FinansPage() {
     setPhone("");
     setLandlinePhone("");
     setEmail("");
-    setCountry("TÜRKİYE");
-    setCity("İstanbul");
+    setCountry("");
+    setCity("");
     setDistrict("");
     setPostalCode("");
     setAddress("");
-    setWorkingConditions("Peşin");
+    setWorkingConditions("");
     setPaymentMethod("Havale/EFT");
     setStatus("Ödendi");
     setSalesRep("");
@@ -147,21 +151,19 @@ export default function FinansPage() {
   };
 
   /** Fills the firm fields from a known firm, so picking one from the list completes the card. */
-  const fillSupplier = (name: string) => {
-    const f = suppliers.find((x) => x.name === name);
-    if (!f) return;
+  const fillSupplier = (f: Partial<Supplier>) => {
     setTaxOffice(f.taxOffice ?? "");
     setTaxNumber(f.taxNumber ?? "");
     setContactPerson(f.contactPerson ?? "");
     setPhone(f.phone ?? "");
     setLandlinePhone(f.landlinePhone ?? "");
     setEmail(f.email ?? "");
-    setCountry(f.country ?? "TÜRKİYE");
+    setCountry(f.country ?? "");
     setCity(f.city ?? "");
     setDistrict(f.district ?? "");
     setPostalCode(f.postalCode ?? "");
     setAddress(f.address ?? "");
-    setWorkingConditions(f.workingConditions ?? "Peşin");
+    setWorkingConditions(f.workingConditions ?? "");
     setSalesRep(f.salesRep ?? "");
     setSalesRepPhone(f.salesRepPhone ?? "");
     setSalesRepEmail(f.salesRepEmail ?? "");
@@ -176,7 +178,7 @@ export default function FinansPage() {
     if (!x) return;
     setEditingId(x.id);
     setCompanyName(x.supplier.name);
-    fillSupplier(x.supplier.name);
+    fillSupplier(x.supplier);
     setInvoiceNo(x.invoiceNo ?? "");
     setExpenseType(x.category);
     setExpenseDate(x.expenseDate);
@@ -246,6 +248,8 @@ export default function FinansPage() {
         "success",
       );
       setEditingId(saved.id);
+      // Fields left blank kept the firm's stored details; show them.
+      fillSupplier(saved.supplier);
     } catch (err) {
       showToast(err instanceof Error ? err.message : "Gider kaydedilemedi.", "error");
     }
@@ -280,7 +284,7 @@ export default function FinansPage() {
         "E-posta": email || "-",
         "Ödeme Şekli": paymentMethod,
         "İşlem Durumu": status,
-        "Vade / Koşul": workingConditions,
+        "Vade / Koşul": workingConditions || "-",
         "Açık Adres": address || "-",
         "Açıklama": notes || "-",
       },
@@ -402,7 +406,7 @@ export default function FinansPage() {
             <Receipt className="h-4 w-4" />
             <span>Gider Hareketleri & Rapor</span>
             <span className="rounded-full bg-neutral-track text-text-primary text-[10px] px-2 py-0.5 font-bold">
-              {transactions.length}
+              {whenLoaded(loadStatus, transactions.length)}
             </span>
           </button>
         </div>
@@ -446,8 +450,11 @@ export default function FinansPage() {
                   list="finans-firmalar"
                   value={companyName}
                   onChange={(e) => {
+                    const byName = (name: string) => suppliers.find((f) => f.name === name);
+                    const picked = byName(e.target.value);
+                    // Leaving a known firm clears its details, so they are not saved under another name.
+                    if (picked || byName(companyName)) fillSupplier(picked ?? {});
                     setCompanyName(e.target.value);
-                    fillSupplier(e.target.value);
                   }}
                   placeholder="Örn: DentLab Protez Ltd."
                   className="h-10 w-full rounded-xl border border-neutral-border bg-neutral-white px-3.5 text-sm text-text-primary outline-none transition-colors hover:border-neutral-border-strong focus:border-green-800 focus:ring-1 focus:ring-green-800 dark:placeholder-text-placeholder"
@@ -705,6 +712,7 @@ export default function FinansPage() {
                   onChange={(e) => setCity(e.target.value)}
                   className="h-10 w-full rounded-xl border border-neutral-border bg-neutral-white px-3.5 text-sm text-text-primary outline-none transition-colors hover:border-neutral-border-strong focus:border-green-800"
                 >
+                  <option value="">Belirtilmedi</option>
                   <option value="İstanbul">İstanbul</option>
                   <option value="Ankara">Ankara</option>
                   <option value="İzmir">İzmir</option>
@@ -791,6 +799,7 @@ export default function FinansPage() {
                   onChange={(e) => setWorkingConditions(e.target.value)}
                   className="h-10 w-full rounded-xl border border-neutral-border bg-neutral-white px-3.5 text-sm text-text-primary outline-none transition-colors hover:border-neutral-border-strong focus:border-green-800 focus:ring-1 focus:ring-green-800"
                 >
+                  <option value="">Belirtilmedi</option>
                   <option value="Peşin">Peşin Ödeme</option>
                   <option value="15 Gün Vade">15 Gün Vade</option>
                   <option value="30 Gün Vade">30 Gün Vade</option>
@@ -984,7 +993,7 @@ export default function FinansPage() {
           TAB 2: GİDER HAREKETLERİ & RAPOR (Mevcut Finansal Akış)
       ───────────────────────────────────────────────────────────── */}
       {activeTab === "hareketler" && (
-        <>
+        <LoadState {...loadStatus} title="Hareketler Yüklenemedi" size="page" skeleton={<PageSkeleton />}>
           {/* 4 Stat Cards */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {/* Net Kasa */}
@@ -1111,8 +1120,29 @@ export default function FinansPage() {
                 <tbody className="divide-y divide-neutral-border">
                   {filtered.length === 0 ? (
                     <tr>
-                      <td colSpan={8} className="py-12 text-center text-text-secondary">
-                        Filtrelere uygun kayıt bulunamadı.
+                      <td colSpan={8} className="p-6">
+                        {transactions.length === 0 ? (
+                          <EmptyState
+                            icon={Wallet}
+                            message="Henüz Kasa Hareketi Yok"
+                            subMessage="Alınan tahsilatlar ve kaydedilen giderler burada listelenir."
+                            action={{ label: "Yeni Gider Kartı", onClick: () => setActiveTab("gider-karti") }}
+                          />
+                        ) : (
+                          <EmptyState
+                            variant="filter"
+                            message="Eşleşen Kayıt Bulunamadı"
+                            subMessage="Aramanızla veya filtrelerle eşleşen hareket yok."
+                            action={{
+                              label: "Filtreleri Temizle",
+                              onClick: () => {
+                                setSearch("");
+                                setFilterMethod("Tümü");
+                                setFilterType("Tümü");
+                              },
+                            }}
+                          />
+                        )}
                       </td>
                     </tr>
                   ) : (
@@ -1195,7 +1225,7 @@ export default function FinansPage() {
               </table>
             </div>
           </div>
-        </>
+        </LoadState>
       )}
     </div>
   );

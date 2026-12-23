@@ -28,13 +28,16 @@ import { amountInputProps, formatAmountInput, parseAmount } from "@/lib/amount";
 import { STOCK_CATEGORIES, stockStatus, type StockItem } from "@/lib/stock";
 import { nextCode } from "@/lib/codes";
 import { useStock } from "@/lib/stock-client";
+import LoadState from "@/components/ui/LoadState";
+import { PageSkeleton } from "@/components/ui/Skeleton";
+import { whenLoaded } from "@/lib/use-resource";
 
 const CURRENCY_SIGNS: Record<string, string> = { TRY: "₺", USD: "$", EUR: "€" };
 
 export default function StokPage() {
   const { showToast, openPrintDocument, confirm } = useModal();
   const [activeTab, setActiveTab] = useState<"stok-karti" | "liste">("stok-karti");
-  const { items, suppliers, saveItem, adjustQuantity, deleteItem } = useStock();
+  const { items, suppliers, status, saveItem, adjustQuantity, deleteItem } = useStock();
 
   // Tab 2 Filters
   const [search, setSearch] = useState("");
@@ -265,7 +268,7 @@ export default function StokPage() {
                   className="flex items-center gap-1.5 rounded-xl border border-neutral-border bg-neutral-track hover:bg-neutral-border px-3.5 py-2.5 text-xs font-semibold text-text-primary transition-colors shadow-2xs cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   <Barcode className="h-4 w-4 text-text-secondary" />
-                  Etiketleri Yazdır ({filtered.length})
+                  Etiketleri Yazdır ({whenLoaded(status, filtered.length)})
                 </button>
                 <button
                   type="button"
@@ -275,7 +278,7 @@ export default function StokPage() {
                   className="flex items-center gap-1.5 rounded-xl border border-neutral-border bg-neutral-track hover:bg-neutral-border px-3.5 py-2.5 text-xs font-semibold text-text-primary transition-colors shadow-2xs cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   <ShoppingCart className="h-4 w-4 text-text-secondary" />
-                  Sipariş Hazırla ({criticalItems.length})
+                  Sipariş Hazırla ({whenLoaded(status, criticalItems.length)})
                 </button>
                 <button
                   type="button"
@@ -328,7 +331,7 @@ export default function StokPage() {
             <Boxes className="h-4 w-4" />
             <span>Stok Listesi & Hareketler</span>
             <span className="rounded-full bg-neutral-track text-text-primary text-[10px] px-2 py-0.5 font-bold">
-              {items.length}
+              {whenLoaded(status, items.length)}
             </span>
           </button>
         </div>
@@ -815,7 +818,7 @@ export default function StokPage() {
           TAB 2: STOK LİSTESİ & HAREKETLER (Mevcut Envanter Tablosu)
       ───────────────────────────────────────────────────────────── */}
       {activeTab === "liste" && (
-        <>
+        <LoadState {...status} title="Stok Listesi Yüklenemedi" size="page" skeleton={<PageSkeleton />}>
           {/* 4 Stat Cards */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {/* Toplam Çeşit */}
@@ -1080,7 +1083,7 @@ export default function StokPage() {
               </table>
             </div>
           </div>
-        </>
+        </LoadState>
       )}
 
       {orderItems && <StockOrderModal items={orderItems} suppliers={suppliers} onClose={() => setOrderItems(null)} />}
