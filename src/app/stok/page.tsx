@@ -28,6 +28,7 @@ import {
   Coins,
   ArrowUpDown,
 } from "lucide-react";
+import { StockLabelsDocument, type LabelItem } from "@/components/documents/StockLabelsDocument";
 import { useModal } from "@/components/modals/ModalContext";
 import { formatCurrency, cn } from "@/lib/utils";
 import { amountInputProps, formatAmountInput, parseAmount } from "@/lib/amount";
@@ -35,7 +36,7 @@ import { stockStatus, type StockItem, type UnitConversion } from "@/lib/stock";
 import { useStock } from "@/lib/stock-client";
 
 export default function StokPage() {
-  const { showToast, openStockOrderModal, openPrintPreview } = useModal();
+  const { showToast, openStockOrderModal, openPrintDocument } = useModal();
   const [activeTab, setActiveTab] = useState<"stok-karti" | "liste">("stok-karti");
   const { items, suppliers, saveItem, adjustQuantity, deleteItem } = useStock();
 
@@ -199,34 +200,14 @@ export default function StokPage() {
     }
   };
 
-  // Print Barcode / Label
+  const printLabels = (labels: LabelItem[]) => openPrintDocument({ title: "Stok Barkod Etiketi", content: <StockLabelsDocument items={labels} /> });
+
   const handlePrintBarcode = () => {
-    openPrintPreview({
-      type: "patient_card",
-      title: `Stok & Barkod Etiketi — ${barcode || "DNTS-001"}`,
-      patientName: name || "Malzeme Adı",
-      date: new Date().toLocaleDateString("tr-TR"),
-      doctorName: supplier || "Klinik Deposu",
-      total: `${quantity} ${unit}`,
-      items: [
-        {
-          name: name,
-          detail: `Barkod: ${barcode} • Kategori: ${category} • Konum: ${shelfLocation}`,
-          price: `${purchasePrice} ₺`,
-        },
-      ],
-      extraInfo: {
-        "Stok Kodu / Barkod": barcode || "-",
-        "Kategori": category || "-",
-        "Marka": brand || "-",
-        "Depo Konumu": shelfLocation || "-",
-        "Mevcut Stok": `${quantity} ${unit}`,
-        "Kritik Eşik": `${minThreshold} ${unit}`,
-        "Birim Fiyat": `${purchasePrice} ₺ (KDV %${taxRate})`,
-        "Son Kullanma": expiryDate || "Belirtilmedi",
-        "Tedarikçi Firma": supplier || "-",
-      },
-    });
+    if (!name.trim()) {
+      showToast("Lütfen malzeme adını giriniz.", "error");
+      return;
+    }
+    printLabels([{ name: name.trim(), barcode, altBarcode, brand, unit, expiryDate }]);
   };
 
   const confirmDelete = async () => {
@@ -306,6 +287,16 @@ export default function StokPage() {
               </>
             ) : (
               <>
+                <button
+                  type="button"
+                  onClick={() => printLabels(filtered)}
+                  disabled={filtered.length === 0}
+                  title="Listede görünen malzemelerin etiketleri"
+                  className="flex items-center gap-1.5 rounded-xl border border-neutral-border bg-neutral-track hover:bg-neutral-border px-3.5 py-2.5 text-xs font-semibold text-text-primary transition-colors shadow-2xs cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  <Barcode className="h-4 w-4 text-text-secondary" />
+                  Etiketleri Yazdır ({filtered.length})
+                </button>
                 <button
                   type="button"
                   onClick={() =>

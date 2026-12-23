@@ -28,6 +28,8 @@ export interface PaymentDto {
   dentistName?: string;
   paidAt: string;
   notes?: string;
+  createdAt: string;
+  createdByName?: string;
 }
 
 export interface AccountSummaryDto {

@@ -70,11 +70,11 @@ function formFromPatient(p: Patient) {
     specialCode2: "",
   };
 }
+import { PatientCardDocument } from "@/components/documents/PatientCardDocument";
 import { useModal } from "@/components/modals/ModalContext";
 import { useRouter, useParams } from "next/navigation";
 import StaffSelect from "@/components/ui/StaffSelect";
 import { useAuth } from "@/lib/auth-context";
-import { maskPhone, maskTcNo } from "@/lib/mask";
 
 export default function PatientInfoPage() {
   return (
@@ -97,7 +97,7 @@ function PatientInfoPageContent() {
     openSmsModal,
     openAnamnesisModal,
     openReportModal,
-    openPrintPreview,
+    openPrintDocument,
     showToast,
   } = useModal();
 
@@ -887,21 +887,7 @@ function PatientInfoPageContent() {
                       } else if (btn.action === "invoice") {
                         router.push(`/hastalar/${currentId}/fatura`);
                       } else if (btn.action === "print") {
-                        openPrintPreview({
-                          type: "patient_card",
-                          title: "Hasta Klinik Takip ve Bilgi Kartı",
-                          patientName: `${formData.firstName} ${formData.lastName}`,
-                          date: new Date().toLocaleDateString("tr-TR"),
-                          doctorName: formData.dentist,
-                          extraInfo: {
-                            "T.C. Kimlik No": maskTcNo(formData.tcNo),
-                            "Doğum Tarihi": formData.birthDate,
-                            "Telefon": maskPhone(formData.mobilePhone),
-                            "Kan Grubu": formData.bloodGroup,
-                            "Adres": formData.address,
-                            "Kontrol Periyodu": formData.controlPeriod,
-                          },
-                        });
+                        openPrintDocument({ title: "Hasta Klinik Kartı", content: <PatientCardDocument patient={patient} /> });
                       } else if (btn.action === "sms") {
                         openSmsModal(`${formData.firstName} ${formData.lastName}`, formData.mobilePhone);
                       } else if (btn.action === "anamnesis") {

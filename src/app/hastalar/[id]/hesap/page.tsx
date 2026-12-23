@@ -35,6 +35,7 @@ import {
 } from "lucide-react";
 import { formatCurrency } from "@/lib/utils";
 import { TreatmentRecord, Payment } from "@/lib/types";
+import { ReceiptDocument } from "@/components/documents/ReceiptDocument";
 import { useModal } from "@/components/modals/ModalContext";
 import { amountInputProps } from "@/lib/amount";
 import {
@@ -63,7 +64,7 @@ const STATUS_ACTIONS: Record<PatientTreatmentStatus, string> = {
 export default function PatientHesapPage() {
   const params = useParams();
   const patientId = params?.id as string | undefined;
-  const { showToast, openPrintPreview } = useModal();
+  const { showToast, openPrintPreview, openPrintDocument } = useModal();
 
   // Account data comes from the API; the page keeps its existing row shapes.
   const { user, dentists: staff, defaultDentist } = useAuth();
@@ -576,7 +577,7 @@ export default function PatientHesapPage() {
                   onClick={() => {
                     openPrintPreview({
                       type: "receipt",
-                      title: "Tahsilat Dekontu / Makbuz",
+                      title: "Tahsilat Dökümü",
                       patientName: patient ? `${patient.firstName} ${patient.lastName}` : "",
                       date: new Date().toLocaleDateString("tr-TR"),
                       doctorName: user.name,
@@ -637,20 +638,18 @@ export default function PatientHesapPage() {
                             type="button"
                             title="Makbuz Dök"
                             onClick={() => {
-                              openPrintPreview({
-                                type: "receipt",
+                              const payment = account.payments.find((x) => x.id === p.id);
+                              if (!patient || !payment) return;
+                              openPrintDocument({
                                 title: "Tahsilat Makbuzu",
-                                patientName: patient ? `${patient.firstName} ${patient.lastName}` : "",
-                                date: p.date,
-                                doctorName: p.dentist,
-                                total: p.amount,
-                                items: [
-                                  {
-                                    name: `${p.paymentType} Tahsilat Dekontu`,
-                                    price: p.amount,
-                                    detail: `Hekim: ${p.dentist}`,
-                                  },
-                                ],
+                                content: (
+                                  <ReceiptDocument
+                                    patient={patient}
+                                    payment={payment}
+                                    balance={remainingBalance}
+                                    isLatest={account.payments[0].id === payment.id}
+                                  />
+                                ),
                               });
                             }}
                             className="text-text-secondary hover:text-text-primary transition-colors cursor-pointer"

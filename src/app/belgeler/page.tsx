@@ -1,560 +1,246 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
-import Link from "next/link";
-import Image from "next/image";
-import { cn } from "@/lib/utils";
-import {
-  FileText,
-  Search,
-  LayoutGrid,
-  List as ListIcon,
-  ArrowRight,
-  Printer,
-  Download,
-  Eye,
-  CheckCircle2,
-  X,
-  FileCheck2,
-  GraduationCap,
-  Sparkles,
-  HandMetal,
-  ScrollText,
-  ChevronDown,
-  type LucideIcon,
-} from "lucide-react";
+import { useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { Plus, Search, X } from "lucide-react";
+import { NewDocumentModal } from "@/components/belgeler/NewDocumentModal";
+import { ReadyContent } from "@/components/belgeler/ReadyContent";
+import { RecordsTable } from "@/components/belgeler/RecordsTable";
+import { TemplateSections } from "@/components/belgeler/TemplateSections";
+import { CashDayDocument } from "@/components/documents/CashDayDocument";
+import { PatientCardDocument } from "@/components/documents/PatientCardDocument";
+import { RecordDocument } from "@/components/documents/RecordDocument";
 import BannerHeader from "@/components/layout/BannerHeader";
 import { useModal } from "@/components/modals/ModalContext";
+import EmptyState from "@/components/ui/EmptyState";
+import { SkeletonLines } from "@/components/ui/Skeleton";
+import { primaryButton } from "@/components/ui/button-styles";
+import { useAuth } from "@/lib/auth-context";
+import {
+  DOCUMENT_CATEGORIES,
+  DOCUMENT_PERIODS,
+  DOCUMENT_TYPES,
+  isRecordType,
+  matchesType,
+  type DocumentCategoryId,
+  type DocumentType,
+  type DocumentTypeId,
+} from "@/lib/document-library";
+import { useDocumentLibrary } from "@/lib/document-library-client";
+import type { Patient } from "@/lib/types";
 
-// Figma Section Definition
-interface DocItem {
-  id: string;
-  title: string;
-  subtitle?: string;
-  category: "onam" | "egitim" | "drdentes" | "isaret" | "sozlesme";
-  href: string;
+const RECENT = 6;
+const ALL = 200;
+
+const NO_FILTERS = { search: "", category: undefined, type: undefined, createdBy: "", days: 30, expanded: false };
+interface Filters {
+  search: string;
+  category?: DocumentCategoryId;
+  /** Set by a card's Kayıtlar button. */
+  type?: DocumentTypeId;
+  createdBy: string;
+  days: number;
+  expanded: boolean;
 }
-
-interface DocSection {
-  id: "onam" | "egitim" | "drdentes" | "isaret" | "sozlesme";
-  title: string;
-  count: number;
-  href: string;
-  icon: LucideIcon;
-  items: DocItem[];
-}
-
-const figmaSections: DocSection[] = [
-  {
-    id: "onam",
-    title: "Onam Formları",
-    count: 8,
-    href: "/onam-formlari",
-    icon: FileCheck2,
-    items: [
-      { id: "o1", title: "Adli Vaka Rapor Formu", category: "onam", href: "/onam-formlari" },
-      { id: "o2", title: "Genel Bilgilendirme ve Genel Onam Formu", category: "onam", href: "/onam-formlari" },
-      { id: "o3", title: "Botulinum Toksin (Tip A) Tedavisi Onam Formu", category: "onam", href: "/onam-formlari" },
-      { id: "o4", title: "Endodontik Tedavi Onam Formu", category: "onam", href: "/onam-formlari" },
-      { id: "o5", title: "Ortodontik Tedaviler İçin Hasta Bilgilendirme ve Onam Formu", category: "onam", href: "/onam-formlari" },
-      { id: "o6", title: "İmplant Uygulaması İçin Hasta Bilgilendirme ve Onam Formu", category: "onam", href: "/onam-formlari" },
-      { id: "o7", title: "COVID-19 Yönünden Anamnez Formu", category: "onam", href: "/onam-formlari" },
-      { id: "o8", title: "Diş Beyazlatma Onam Formu", category: "onam", href: "/onam-formlari" },
-    ],
-  },
-  {
-    id: "egitim",
-    title: "Hasta Eğitimi",
-    count: 6,
-    href: "/hasta-egitimi",
-    icon: GraduationCap,
-    items: [
-      { id: "e1", title: "Diş Fırçalama", category: "egitim", href: "/hasta-egitimi" },
-      { id: "e2", title: "Detertraj (Diş Taşı Temizliği)", category: "egitim", href: "/hasta-egitimi" },
-      { id: "e3", title: "Dolgu", category: "egitim", href: "/hasta-egitimi" },
-      { id: "e4", title: "Gömülü Dişler", category: "egitim", href: "/hasta-egitimi" },
-      { id: "e5", title: "Kanal Tedavi", category: "egitim", href: "/hasta-egitimi" },
-      { id: "e6", title: "İmplant", category: "egitim", href: "/hasta-egitimi" },
-      { id: "e7", title: "Ortodonti", category: "egitim", href: "/hasta-egitimi" },
-    ],
-  },
-  {
-    id: "drdentes",
-    title: "Dr.DENTES Eğitimi",
-    count: 6,
-    href: "/dr-dentes",
-    icon: Sparkles,
-    items: [
-      { id: "d1", title: "HASTA » Hasta Kartı", category: "drdentes", href: "/dr-dentes" },
-      { id: "d2", title: "HASTA » Oral", category: "drdentes", href: "/dr-dentes" },
-      { id: "d3", title: "HASTA » Not ve Görüntü", category: "drdentes", href: "/dr-dentes" },
-      { id: "d4", title: "HASTA » Hesap", category: "drdentes", href: "/dr-dentes" },
-      { id: "d5", title: "HASTA » Fatura", category: "drdentes", href: "/dr-dentes" },
-      { id: "d6", title: "HASTA » Reçete", category: "drdentes", href: "/dr-dentes" },
-    ],
-  },
-  {
-    id: "isaret",
-    title: "Hasta İşaret Dili",
-    count: 1,
-    href: "/isaret-dili",
-    icon: HandMetal,
-    items: [
-      { id: "i1", title: "Hasta İşaret Dili Rehberi", category: "isaret", href: "/isaret-dili" },
-    ],
-  },
-  {
-    id: "sozlesme",
-    title: "Sözleşme",
-    count: 1,
-    href: "/sozlesme",
-    icon: ScrollText,
-    items: [
-      { id: "s1", title: "Dr.DENTES Kullanım Lisans Sözleşmesi", category: "sozlesme", href: "/sozlesme" },
-    ],
-  },
-];
 
 export default function BelgelerPage() {
-  const { showToast, openPrintPreview } = useModal();
-  const [selectedCategory, setSelectedCategory] = useState<string>("all");
-  const [searchQuery, setSearchQuery] = useState("");
-  const [sortOrder, setSortOrder] = useState<"az" | "za">("az");
-  const [viewMode, setViewMode] = useState<"card" | "list">("card");
+  const router = useRouter();
+  const { registeredUsers } = useAuth();
+  const { openPrintDocument, openReportModal } = useModal();
+  const [filters, setFilters] = useState<Filters>(NO_FILTERS);
+  const [creating, setCreating] = useState<{ type?: DocumentType } | null>(null);
+  const recordsRef = useRef<HTMLElement>(null);
 
-  // Selected doc for preview modal
-  const [previewDoc, setPreviewDoc] = useState<DocItem | null>(null);
+  const search = filters.search.trim();
+  const { data, error, loading, retry } = useDocumentLibrary({
+    q: search,
+    category: filters.category,
+    type: filters.type,
+    createdBy: filters.createdBy || undefined,
+    days: filters.days,
+    limit: filters.expanded ? ALL : RECENT,
+  });
 
-  // Category filter tabs from Figma
-  const categories = [
-    { id: "all", label: "Tümü", count: 20 },
-    { id: "onam", label: "Onam Formları", count: 8 },
-    { id: "egitim", label: "Hasta Eğitimi", count: 6 },
-    { id: "drdentes", label: "Dr.DENTES Eğitimi", count: 6 },
-    { id: "isaret", label: "Hasta İşaret Dili", count: 1 },
-    { id: "sozlesme", label: "Sözleşme", count: 1 },
-  ];
+  const update = (patch: Partial<Filters>) => setFilters((prev) => ({ ...prev, ...patch }));
+  // The API returns a count for exactly the types this member may see.
+  const allowed = data ? DOCUMENT_TYPES.filter((t) => data.counts[t.id] !== undefined) : DOCUMENT_TYPES;
+  const templates = allowed.filter((t) => (!filters.category || t.category === filters.category) && (!search || matchesType(t, search)));
+  const patientTypes = allowed.filter((t) => t.id !== "cash" && t.id !== "label");
+  const filtered = Boolean(search || filters.category || filters.type || filters.createdBy);
+  const nothingFound = Boolean(search && data && !loading && templates.length === 0 && data.records.length === 0);
+  const shownType = DOCUMENT_TYPES.find((t) => t.id === filters.type);
 
-  // Filter sections and items
-  const filteredSections = useMemo(() => {
-    return figmaSections
-      .filter((sec) => selectedCategory === "all" || sec.id === selectedCategory)
-      .map((sec) => {
-        let items = sec.items.filter((item) =>
-          item.title.toLowerCase().includes(searchQuery.toLowerCase().trim())
-        );
-        if (sortOrder === "az") {
-          items = [...items].sort((a, b) => a.title.localeCompare(b.title, "tr"));
-        } else {
-          items = [...items].sort((a, b) => b.title.localeCompare(a.title, "tr"));
-        }
-        return { ...sec, items };
-      })
-      .filter((sec) => sec.items.length > 0);
-  }, [selectedCategory, searchQuery, sortOrder]);
+  const createDocument = (type: DocumentType) => {
+    if (type.id === "cash") openPrintDocument({ title: type.label, content: <CashDayDocument /> });
+    else if (type.id === "label") router.push("/stok");
+    else setCreating({ type });
+  };
 
-  const handlePrint = (item: DocItem) => {
-    openPrintPreview({
-      type: "consent",
-      title: item.title,
-      patientName: "Klinik Şablonu",
-      date: "22 Kasım 2026",
-      extraInfo: {
-        "Protokol": "Standart TDB Klinik Şablonu",
-        "Geçerlilik": "2026/2027",
-      },
-    });
+  const showRecords = (type: DocumentType) => {
+    if (type.id === "card") return router.push("/hastalar");
+    if (type.id === "cash") return router.push("/finans");
+    if (!isRecordType(type.id)) return router.push("/stok");
+    setFilters({ ...NO_FILTERS, type: type.id, days: 0, expanded: true });
+    recordsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
+  const continueWithPatient = (type: DocumentType, patient: Patient) => {
+    setCreating(null);
+    switch (type.id) {
+      case "prescription":
+        return router.push(`/hastalar/${patient.id}/recete`);
+      case "invoice":
+        return router.push(`/hastalar/${patient.id}/fatura`);
+      case "receipt":
+        return router.push(`/hastalar/${patient.id}/hesap`);
+      case "consent":
+        return router.push(`/onam-formlari?hasta=${patient.id}`);
+      case "contract":
+        return router.push(`/sozlesme?hasta=${patient.id}`);
+      case "report":
+        return openReportModal(patient.id, `${patient.firstName} ${patient.lastName}`, patient.tcNo);
+      case "card":
+        return openPrintDocument({ title: type.label, content: <PatientCardDocument patient={patient} /> });
+    }
   };
 
   return (
-    <div className="flex flex-col gap-6 max-w-[1500px] mx-auto w-full">
-      {/* ── Figma Header Section (node-id: 7:6202, 7:6203) ── */}
+    <div className="space-y-6">
       <BannerHeader
         title="Belgeler"
-        description="Klinik belgelerinizi, onam formlarını, eğitim materyallerini ve sözleşmeleri görüntüleyin ve yönetin."
+        description="Şablonlar, kayıtlı belgeler ve yazdırma."
         breadcrumbs={[{ label: "Ana Sayfa", href: "/" }, { label: "Belgeler" }]}
+        actions={
+          patientTypes.length > 0 && (
+            <button type="button" onClick={() => setCreating({})} className={primaryButton}>
+              <Plus className="h-4 w-4" />
+              Yeni Belge
+            </button>
+          )
+        }
       />
 
-      {/* Hızlı Alt Sayfa Bağlantıları */}
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="text-xs font-semibold text-text-secondary uppercase tracking-wider mr-1">
-          Bölümler:
-        </span>
-        {figmaSections.map((sec) => {
-          const Icon = sec.icon;
-          return (
-            <Link
-              key={sec.id}
-              href={sec.href}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-neutral-white border border-neutral-border text-xs font-medium text-text-primary hover:border-green-800 hover:text-green-800 dark:hover:text-status-success-text hover:bg-highlight-price-bg/40 transition-all shadow-2xs dark:hover:border-green-500 dark:hover:bg-highlight-price-bg"
-            >
-              <Icon className="size-3.5 text-green-800 dark:text-status-success-text" />
-              <span>{sec.title}</span>
-              <ArrowRight className="size-3 text-text-secondary" />
-            </Link>
-          );
-        })}
-      </div>
-
-      {/* ── Figma Nav - Belge Kategorileri (node-id: 7:6204) ── */}
-      <div className="flex flex-wrap items-center gap-2.5 overflow-x-auto pb-1">
-        {categories.map((cat) => {
-          const isSelected = selectedCategory === cat.id;
-
-          return (
-            <button
-              key={cat.id}
-              type="button"
-              onClick={() => setSelectedCategory(cat.id)}
-              className={cn(
-                "flex items-center gap-2 h-12 px-4 rounded-[14px] text-[14px] font-medium transition-all cursor-pointer whitespace-nowrap",
-                isSelected
-                  ? "bg-green-800 text-white shadow-xs"
-                  : "bg-neutral-white/80 hover:bg-neutral-white text-text-primary border border-neutral-border dark:bg-neutral-white"
-              )}
-            >
-              <span>{cat.label}</span>
-              <span
-                className={cn(
-                  "text-[12px] px-1.5 py-0.5 rounded-full font-semibold",
-                  isSelected
-                    ? "bg-green-600 text-sidebar-img-hl"
-                    : "bg-neutral-track text-text-secondary"
-                )}
-              >
-                ({cat.count})
-              </span>
-            </button>
-          );
-        })}
-      </div>
-
-      {/* ── Figma Controls Bar (Search, Sorting, View Switcher) ── */}
-      <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-        {/* Search Bar matching Figma Label node: 7:6000 */}
-        <div
-          className="flex items-center gap-3 h-[46px] px-4 rounded-[12px] bg-neutral-white border border-neutral-border flex-1 min-w-[280px] max-w-xl shadow-2xs"
-        >
-          <Search className="h-[18px] w-[18px] shrink-0 text-text-placeholder" />
+      <div className="flex flex-wrap items-center gap-2.5">
+        <div className="relative w-full sm:w-80 lg:w-96">
+          <Search className="pointer-events-none absolute top-3 left-3.5 h-4 w-4 text-text-secondary" />
           <input
             type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Belge ara..."
-            className="w-full bg-transparent text-[14px] text-text-primary placeholder:text-text-placeholder outline-none dark:placeholder-text-placeholder"
+            value={filters.search}
+            onChange={(e) => update({ search: e.target.value })}
+            aria-label="Belge ara"
+            placeholder="Belge adı, belge no veya hasta ara"
+            className="h-10 w-full rounded-xl border border-neutral-border bg-neutral-white px-10 text-sm text-text-primary placeholder:text-text-placeholder outline-none transition-colors hover:border-neutral-border-strong focus:border-green-800 focus:ring-1 focus:ring-green-800 dark:focus:border-green-400 dark:focus:ring-green-400"
           />
-          {searchQuery && (
-            <button
-              onClick={() => setSearchQuery("")}
-              className="text-text-placeholder hover:text-text-primary"
-            >
+          {filters.search && (
+            <button type="button" onClick={() => update({ search: "" })} aria-label="Aramayı temizle" className="absolute top-2 right-2 cursor-pointer rounded-lg p-1 text-text-secondary hover:bg-neutral-soft" data-touch-exempt>
               <X className="h-4 w-4" />
             </button>
           )}
         </div>
-
-        {/* Right Controls: Sort & View Switcher */}
-        <div className="flex items-center gap-3">
-          {/* Sort Button listbox matching Figma node: 7:5983 */}
-          <button
-            type="button"
-            onClick={() => setSortOrder(sortOrder === "az" ? "za" : "az")}
-            className="flex items-center gap-2 h-[46px] px-4 rounded-[12px] bg-neutral-white border border-neutral-border text-[14px] font-medium text-text-primary hover:bg-neutral-surface transition-colors shadow-2xs cursor-pointer"
-          >
-            <span>{sortOrder === "az" ? "A'dan Z'ye" : "Z'den A'ya"}</span>
-            <ChevronDown className="h-4 w-4 text-text-secondary" />
-          </button>
-
-          {/* View Switcher matching Figma node: 7:5987 */}
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => setViewMode("card")}
-              className={cn(
-                "size-[46px] rounded-[12px] flex items-center justify-center transition-all cursor-pointer shadow-2xs",
-                viewMode === "card"
-                  ? "bg-green-800 text-white border border-green-800"
-                  : "bg-neutral-white text-text-primary border border-neutral-border hover:bg-neutral-surface"
-              )}
-              title="Kart görünümü"
-            >
-              <LayoutGrid className="size-[19px]" />
-            </button>
-            <button
-              type="button"
-              onClick={() => setViewMode("list")}
-              className={cn(
-                "size-[46px] rounded-[12px] flex items-center justify-center transition-all cursor-pointer shadow-2xs",
-                viewMode === "list"
-                  ? "bg-green-800 text-white border border-green-800"
-                  : "bg-neutral-white text-text-primary border border-neutral-border hover:bg-neutral-surface"
-              )}
-              title="Liste görünümü"
-            >
-              <ListIcon className="size-[19px]" />
-            </button>
-          </div>
-        </div>
+        <FilterSelect
+          label="Kategori"
+          value={filters.category ?? ""}
+          onChange={(v) => update({ category: (v || undefined) as DocumentCategoryId | undefined, type: undefined })}
+          options={[{ value: "", label: "Tümü" }, ...DOCUMENT_CATEGORIES.map((c) => ({ value: c.id, label: c.label }))]}
+        />
+        <FilterSelect
+          label="Tarih"
+          value={String(filters.days)}
+          onChange={(v) => update({ days: Number(v) })}
+          options={DOCUMENT_PERIODS.map((p) => ({ value: String(p.days), label: p.label }))}
+        />
+        <FilterSelect
+          label="Oluşturan"
+          value={filters.createdBy}
+          onChange={(createdBy) => update({ createdBy })}
+          options={[{ value: "", label: "Herkes" }, ...registeredUsers.map((u) => ({ value: u.id, label: u.name }))]}
+        />
       </div>
 
-      {/* ── Figma Exact Sections Layout ── */}
-      {viewMode === "card" ? (
-        <div className="space-y-6">
-          {/* Top Row: 3 Primary Cards (Onam Formları, Hasta Eğitimi, Dr.DENTES Eğitimi) */}
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            {filteredSections
-              .filter((s) => ["onam", "egitim", "drdentes"].includes(s.id))
-              .map((section) => {
-                const Icon = section.icon;
-
-                return (
-                  <div
-                    key={section.id}
-                    className="flex flex-col rounded-[20px] p-5 shadow-xs transition-all hover:shadow-md bg-neutral-surface border border-neutral-border"
-                  >
-                    {/* Section Header with Direct Link Arrow */}
-                    <div className="flex items-center justify-between pb-4 border-b border-neutral-border/60 dark:border-neutral-border">
-                      <Link
-                        href={section.href}
-                        className="flex items-center gap-2.5 group"
-                      >
-                        <div
-                          className="flex size-[34px] items-center justify-center rounded-xl shrink-0 bg-neutral-track"
-                        >
-                          <Icon className="size-4 text-green-800 dark:text-status-success-text" />
-                        </div>
-                        <h2 className="text-[20px] font-serif text-text-primary group-hover:text-green-500 transition-colors dark:group-hover:text-status-success-text">
-                          {section.title} ({section.items.length})
-                        </h2>
-                      </Link>
-
-                      <Link
-                        href={section.href}
-                        className="flex size-8 items-center justify-center rounded-full hover:bg-neutral-soft transition-colors text-text-secondary hover:text-text-primary"
-                        title={`${section.title} sayfasına git`}
-                      >
-                        <ArrowRight className="size-4" />
-                      </Link>
-                    </div>
-
-                    {/* Section Items List */}
-                    <div className="mt-4 space-y-2 flex-1">
-                      {section.items.map((item) => (
-                        <div
-                          key={item.id}
-                          onClick={() => setPreviewDoc(item)}
-                          className="flex items-center justify-between h-[56px] px-3.5 rounded-[10px] bg-neutral-white border border-neutral-border hover:border-green-800 hover:bg-highlight-price-bg/40 transition-all cursor-pointer group shadow-2xs dark:hover:border-green-500 dark:hover:bg-highlight-price-bg"
-                        >
-                          <div className="flex items-center gap-3 min-w-0 pr-2">
-                            <FileText className="size-4 text-text-placeholder group-hover:text-green-800 shrink-0 transition-colors dark:group-hover:text-status-success-text" />
-                            <span className="text-[13.5px] font-normal text-text-primary group-hover:font-medium truncate leading-tight">
-                              {item.title}
-                            </span>
-                          </div>
-                          <div className="size-4 text-neutral-border-strong group-hover:text-green-800 shrink-0 transition-colors dark:group-hover:text-status-success-text">
-                            <ArrowRight className="size-4" />
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                );
-              })}
-          </div>
-
-          {/* Bottom Row: 2 Secondary Cards (Hasta İşaret Dili, Sözleşme) */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {filteredSections
-              .filter((s) => ["isaret", "sozlesme"].includes(s.id))
-              .map((section) => {
-                const Icon = section.icon;
-
-                return (
-                  <div
-                    key={section.id}
-                    className="flex flex-col rounded-[20px] p-5 shadow-xs transition-all hover:shadow-md bg-neutral-surface border border-neutral-border"
-                  >
-                    {/* Header */}
-                    <div className="flex items-center justify-between pb-3.5 border-b border-neutral-border/60 dark:border-neutral-border">
-                      <Link
-                        href={section.href}
-                        className="flex items-center gap-2.5 group"
-                      >
-                        <div
-                          className="flex size-[34px] items-center justify-center rounded-xl shrink-0 bg-neutral-track"
-                        >
-                          <Icon className="size-4 text-green-800 dark:text-status-success-text" />
-                        </div>
-                        <h2 className="text-[20px] font-serif text-text-primary group-hover:text-green-500 transition-colors dark:group-hover:text-status-success-text">
-                          {section.title} ({section.items.length})
-                        </h2>
-                      </Link>
-
-                      <Link
-                        href={section.href}
-                        className="flex size-8 items-center justify-center rounded-full hover:bg-neutral-soft transition-colors text-text-secondary hover:text-text-primary"
-                        title={`${section.title} sayfasına git`}
-                      >
-                        <ArrowRight className="size-4" />
-                      </Link>
-                    </div>
-
-                    {/* Items List */}
-                    <div className="mt-3.5 space-y-2">
-                      {section.items.map((item) => (
-                        <div
-                          key={item.id}
-                          onClick={() => setPreviewDoc(item)}
-                          className="flex items-center justify-between h-[56px] px-3.5 rounded-[10px] bg-neutral-white border border-neutral-border hover:border-green-800 hover:bg-highlight-price-bg/40 transition-all cursor-pointer group shadow-2xs dark:hover:border-green-500 dark:hover:bg-highlight-price-bg"
-                        >
-                          <div className="flex items-center gap-3 min-w-0 pr-2">
-                            <FileText className="size-4 text-text-placeholder group-hover:text-green-800 shrink-0 transition-colors dark:group-hover:text-status-success-text" />
-                            <span className="text-[13.5px] font-normal text-text-primary group-hover:font-medium truncate leading-tight">
-                              {item.title}
-                            </span>
-                          </div>
-                          <div className="size-4 text-neutral-border-strong group-hover:text-green-800 shrink-0 transition-colors dark:group-hover:text-status-success-text">
-                            <ArrowRight className="size-4" />
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                );
-              })}
-          </div>
-        </div>
+      {nothingFound ? (
+        <EmptyState
+          size="page"
+          variant="filter"
+          message={`“${search}” İçin Sonuç Yok`}
+          subMessage="Şablon adında, belge numarasında veya hasta adında eşleşme bulunamadı. Yazımı kontrol ediniz ya da filtreleri temizleyiniz."
+          action={{ label: "Filtreleri Temizle", onClick: () => setFilters(NO_FILTERS) }}
+        />
       ) : (
-        /* ── Full List View Mode ── */
-        <div
-          className="rounded-[20px] p-5 shadow-xs bg-neutral-surface border border-neutral-border"
-        >
-          <div className="space-y-3">
-            {filteredSections.map((section) => (
-              <div key={section.id} className="space-y-2">
-                <div className="flex items-center justify-between pt-2 pb-1 border-b border-neutral-border">
-                  <h3 className="text-sm font-bold text-text-primary uppercase tracking-wider">
-                    {section.title}
-                  </h3>
-                  <Link
-                    href={section.href}
-                    className="text-xs font-semibold text-green-500 hover:underline flex items-center gap-1 dark:text-status-success-text"
-                  >
-                    Bölüme Git <ArrowRight className="size-3" />
-                  </Link>
-                </div>
-                {section.items.map((item) => (
-                  <div
-                    key={item.id}
-                    onClick={() => setPreviewDoc(item)}
-                    className="flex items-center justify-between h-[52px] px-4 rounded-[10px] bg-neutral-white border border-neutral-border hover:bg-highlight-price-bg/40 transition-colors cursor-pointer dark:hover:bg-highlight-price-bg"
-                  >
-                    <div className="flex items-center gap-3">
-                      <FileText className="size-4 text-green-800 dark:text-status-success-text" />
-                      <span className="text-[14px] text-text-primary">{item.title}</span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handlePrint(item);
-                        }}
-                        className="p-1.5 rounded-lg text-text-secondary hover:bg-neutral-soft dark:hover:text-text-primary"
-                        title="Yazdır"
-                      >
-                        <Printer className="size-4" />
-                      </button>
-                      <ArrowRight className="size-4 text-neutral-border-strong" />
-                    </div>
-                  </div>
-                ))}
+        <>
+          <TemplateSections types={templates} counts={data?.counts} onCreate={createDocument} onShowRecords={showRecords} />
+
+          <section ref={recordsRef} className="scroll-mt-20 rounded-2xl border border-neutral-border bg-neutral-surface p-5 shadow-xs sm:p-6">
+            <div className="mb-4 flex flex-wrap items-start justify-between gap-2">
+              <div>
+                <h2 className="text-base font-semibold text-text-primary">
+                  {shownType ? `${shownType.label} Kayıtları` : filtered ? "Eşleşen Kayıtlar" : "Son Oluşturulan Belgeler"}
+                </h2>
+                <p className="mt-0.5 text-xs text-text-secondary">{DOCUMENT_PERIODS.find((p) => p.days === filters.days)?.label}</p>
               </div>
-            ))}
-          </div>
-        </div>
+              <div className="flex gap-4 text-xs font-semibold text-green-500 dark:text-status-success-text">
+                {filtered && (
+                  <button type="button" onClick={() => setFilters(NO_FILTERS)} className="cursor-pointer hover:underline">
+                    Filtreleri Temizle
+                  </button>
+                )}
+                {data?.hasMore && !filters.expanded && (
+                  <button type="button" onClick={() => update({ expanded: true })} className="cursor-pointer hover:underline">
+                    Tümünü Gör
+                  </button>
+                )}
+              </div>
+            </div>
+            {error ? (
+              <EmptyState variant="filter" message="Belgeler Yüklenemedi" subMessage={error} action={{ label: "Tekrar Dene", onClick: retry }} />
+            ) : !data ? (
+              <SkeletonLines rows={6} />
+            ) : data.records.length === 0 ? (
+              <EmptyState variant="filter" message="Kayıtlı Belge Yok" subMessage="Seçilen tarih ve filtrelerde oluşturulmuş belge bulunmuyor." />
+            ) : (
+              <div className={loading ? "opacity-60" : undefined}>
+                <RecordsTable
+                  records={data.records}
+                  onPrint={(record) =>
+                    openPrintDocument({
+                      title: [DOCUMENT_TYPES.find((t) => t.id === record.type)?.label, record.number ?? record.patientName].join(" - "),
+                      content: <RecordDocument record={record} />,
+                    })
+                  }
+                />
+                {data.hasMore && filters.expanded && (
+                  <p className="pt-3 text-xs text-text-secondary">En yeni {ALL} belge gösteriliyor. Daha eskisi için arama veya filtre kullanınız.</p>
+                )}
+              </div>
+            )}
+          </section>
+        </>
       )}
 
-      {/* ── Document Preview & Action Modal ── */}
-      {previewDoc && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200"
-          onClick={() => setPreviewDoc(null)}
-        >
-          <div
-            className="w-full max-w-lg rounded-[20px] p-6 shadow-2xl space-y-4 bg-neutral-surface border border-neutral-border"
-            onClick={(e) => e.stopPropagation()}
-          >
-            {/* Header */}
-            <div className="flex items-start justify-between pb-3 border-b border-neutral-border">
-              <div className="flex items-center gap-3">
-                <div
-                  className="flex size-10 items-center justify-center rounded-xl shrink-0 bg-green-800 text-white"
-                >
-                  <FileText className="size-5" />
-                </div>
-                <div>
-                  <h3 className="text-base font-bold text-text-primary font-serif leading-snug">
-                    {previewDoc.title}
-                  </h3>
-                  <p className="text-xs text-text-secondary mt-0.5">
-                    Sağlık Bakanlığı & TDB Onaylı Klinik Şablonu
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setPreviewDoc(null)}
-                className="text-text-placeholder hover:text-text-primary p-1 rounded-lg"
-              >
-                <X className="size-5" />
-              </button>
-            </div>
+      {!filtered && <ReadyContent />}
 
-            {/* Content Preview */}
-            <div
-              className="p-4 rounded-xl bg-neutral-white border border-neutral-border text-xs text-text-body space-y-2 leading-relaxed tabular-nums max-h-56 overflow-y-auto"
-            >
-              <p className="font-bold text-text-primary">T.C. SAĞLIK BAKANLIĞI STANDART PROTOKOLÜ</p>
-              <p>
-                Bu resmi doküman, kliniğimizde uygulanan tedavi öncesinde hastanın ve hekimin yasal haklarını,
-                tedavi süreçlerini, olası komplikasyonları ve aydınlatılmış rıza şartlarını kayıt altına alır.
-              </p>
-              <p className="text-[11px] text-text-secondary">
-                • Revizyon No: 2026/04 • Geçerlilik: 1 Yıl • Dijital ve Islak İmza Geçerlidir.
-              </p>
-            </div>
-
-            {/* Actions */}
-            <div className="flex items-center justify-between pt-3 border-t border-neutral-border">
-              <Link
-                href={previewDoc.href}
-                className="text-xs font-semibold text-green-500 hover:underline flex items-center gap-1 dark:text-status-success-text"
-              >
-                İlgili Modüle Git <ArrowRight className="size-3.5" />
-              </Link>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => handlePrint(previewDoc)}
-                  className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-neutral-border bg-neutral-white text-xs font-semibold text-text-primary hover:bg-neutral-soft transition-colors cursor-pointer"
-                >
-                  <Printer className="size-3.5" /> Yazdır / PDF
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setPreviewDoc(null);
-                    showToast(`✓ "${previewDoc.title}" başarıyla indirildi.`, "success");
-                  }}
-                  className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-green-800 text-white text-xs font-bold hover:bg-green-700 transition-colors cursor-pointer dark:hover:bg-green-500"
-                >
-                  <Download className="size-3.5" /> İndir
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
+      {creating && (
+        <NewDocumentModal types={patientTypes} initialType={creating.type} onClose={() => setCreating(null)} onContinue={continueWithPatient} />
       )}
     </div>
   );
 }
+
+interface FilterSelectProps {
+  label: string;
+  value: string;
+  options: { value: string; label: string }[];
+  onChange: (value: string) => void;
+}
+
+const FilterSelect = ({ label, value, options, onChange }: FilterSelectProps) => (
+  <label className="flex h-10 items-center gap-1.5 rounded-xl border border-neutral-border bg-neutral-white pl-3.5 text-xs text-text-secondary transition-colors focus-within:border-green-800 hover:border-neutral-border-strong dark:focus-within:border-green-400">
+    {label}:
+    <select value={value} onChange={(e) => onChange(e.target.value)} className="h-full max-w-44 cursor-pointer rounded-xl bg-transparent pr-2 text-xs font-semibold text-text-primary outline-none">
+      {options.map((o) => (
+        <option key={o.value} value={o.value} className="bg-neutral-white">
+          {o.label}
+        </option>
+      ))}
+    </select>
+  </label>
+);

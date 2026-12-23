@@ -6,7 +6,8 @@ export type ExpenseStatus = (typeof EXPENSE_STATUSES)[number];
 /** Statuses whose amount has left the till; Bekliyor and İptal are listed but not counted. */
 export const PAID_EXPENSE_STATUSES: readonly ExpenseStatus[] = ["Ödendi", "Taksitli"];
 
-export type PaymentMethod = "Nakit" | "Kredi Kartı" | "Havale/EFT";
+export const PAYMENT_METHODS = ["Nakit", "Kredi Kartı", "Havale/EFT"] as const;
+export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
 
 export interface Supplier {
   id: string;
@@ -58,6 +59,33 @@ export interface FinanceMovement {
   by: string; // dentist, or "Klinik Gideri"
   invoiceNo?: string;
   status?: ExpenseStatus;
+}
+
+/** One row of the day-end summary (Kasa / Gün Sonu Özeti). */
+export interface CashDayMovement {
+  type: "Gelir" | "Gider";
+  /** HH:MM when it was recorded on that day; missing when it was entered on another day. */
+  time?: string;
+  description: string;
+  party: string;
+  method: PaymentMethod;
+  amount: number;
+}
+
+export interface CashDay {
+  date: string; // yyyy-mm-dd
+  movements: CashDayMovement[];
+  /** Paid expenses in other currencies, which TRY totals leave out. */
+  foreignExpenses: number;
+}
+
+/** Count, income, expense and net of a set of movements (summed in kuruş). */
+export function cashTotals(movements: CashDayMovement[]) {
+  const total = (type: CashDayMovement["type"]) =>
+    movements.filter((m) => m.type === type).reduce((sum, m) => sum + Math.round(m.amount * 100), 0);
+  const income = total("Gelir");
+  const expense = total("Gider");
+  return { count: movements.length, income: income / 100, expense: expense / 100, net: (income - expense) / 100 };
 }
 
 export interface FinanceOverview {

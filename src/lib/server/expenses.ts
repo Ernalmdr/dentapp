@@ -3,17 +3,19 @@ import { and, desc, eq, inArray, sql, sum } from "drizzle-orm";
 import { z } from "zod";
 import { db, schema } from "@/db";
 import type { ExpenseRow, SupplierRow } from "@/db/schema";
+import { toDayAndTime } from "@/lib/calendar-week";
 import { fromKurus, toKurus } from "@/lib/money";
 import { CURRENCIES } from "@/lib/treatment-catalog";
 import {
   EXPENSE_STATUSES,
   PAID_EXPENSE_STATUSES,
+  PAYMENT_METHODS,
+  type CashDay,
   type Expense,
   type FinanceMovement,
   type FinanceOverview,
 } from "@/lib/finance";
 import { getReceivables } from "./account";
-import { PAYMENT_METHODS } from "./payments";
 import { optionalText as text, supplierInput, toSupplier, upsertSupplier } from "./suppliers";
 
 /** The Gider Kartı form: the firm's details travel with the expense and update the firm's record. */
@@ -172,4 +174,33 @@ export async function getFinanceOverview(clinicId: string): Promise<FinanceOverv
     receivables,
     movements,
   };
+}
+
+/** Payments and paid TRY expenses of one day, in the order they were recorded (Kasa / Gün Sonu Özeti). */
+export async function getCashDay(clinicId: string, date: string): Promise<CashDay> {
+  const p = schema.payments;
+  const [payments, expenses] = await Promise.all([
+    db
+      .select({ row: p, patient: sql<string>`${schema.patients.firstName} || ' ' || ${schema.patients.lastName}` })
+      .from(p)
+      .innerJoin(schema.patients, eq(schema.patients.id, p.patientId))
+      .where(and(eq(p.clinicId, clinicId), eq(p.paidAt, date))),
+    db
+      .select({ row: e, firm: s.name })
+      .from(e)
+      .innerJoin(s, eq(s.id, e.supplierId))
+      .where(and(eq(e.clinicId, clinicId), eq(e.expenseDate, date), inArray(e.status, [...PAID_EXPENSE_STATUSES]))),
+  ]);
+  const tryExpenses = expenses.filter(({ row }) => row.currency === "TRY");
+  const timeOn = (createdAt: Date) => {
+    const recorded = toDayAndTime(createdAt);
+    return recorded.date === date ? recorded.time : undefined;
+  };
+  const movements = [
+    ...payments.map(({ row, patient }) => ({ row, type: "Gelir" as const, description: row.notes || "Hasta Tahsilatı", party: patient })),
+    ...tryExpenses.map(({ row, firm }) => ({ row, type: "Gider" as const, description: row.category, party: firm })),
+  ]
+    .sort((a, b) => a.row.createdAt.getTime() - b.row.createdAt.getTime())
+    .map(({ row, ...m }) => ({ ...m, time: timeOn(row.createdAt), method: row.method, amount: fromKurus(row.amountKurus) }));
+  return { date, movements, foreignExpenses: expenses.length - tryExpenses.length };
 }

@@ -143,6 +143,13 @@ Etiket: `text-xs font-semibold text-text-secondary`, alanın üstünde, `mb-1`. 
 
 **Bildirim**: geri bildirim için yalnızca `showToast(mesaj, "success" | "info" | "error")` (`ModalContext`). `alert()` / `confirm()` kullanılmaz.
 
+**Yazdırılan belgeler** (`src/components/documents/`):
+
+- Sayfa `openPrintDocument({ title, content })` ile açılır; belge `DocumentSheet` kalıbını (klinik logosu ve bilgileri, belge başlığı, imza alanı, sayfa numarası) kullanır. Kendi tasarımı olmayan dökümler `openPrintPreview` ile ortak kalıpta basılır.
+- Kâğıt her zaman açık temadır: `.print-sheet` içindeki token'lar koyu modda da açık değerlerini korur, `dark:` yazılmaz.
+- Ölçüler kâğıda göredir: yazı 9-14px, başlık 20-26px olabilir ve yazı boyutu ayarından etkilenmez. Bu istisna yalnızca `src/components/documents/` için geçerlidir. Renk, ikon ve font kuralları aynıdır; anlam yalnızca renkle verilmez, siyah beyaz çıktıda da okunur.
+- Kayıtta olmayan bilgi uydurulmaz: alan boş çizgiyle (elle doldurulmak üzere) basılır ya da hiç basılmaz. T.C. kimlik no ve telefon `src/lib/mask.ts` ile maskelenir; yalnızca fatura ve istirahat raporunda açık yazılır.
+
 ## 6. Yerleşim
 
 - Uygulama iskeleti `AppShell`: koyu `Sidebar` (`bg-sidebar-bg`, `text-sidebar-text`, seçili öğe `bg-green-700`) + `TopBar` + içerik. Sayfalar bu iskeleti değiştirmez.

@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { api, json } from "./api-client";
+import { toTrDate } from "./calendar-week";
+import type { InvoiceItem } from "./types";
 
 // Shapes returned by /api/patients/[id]/invoices (see src/lib/server/invoices.ts).
 export interface BillableTreatmentDto {
@@ -55,6 +57,26 @@ export type NewInvoice = InvoiceBuyerDto & {
   issuedAt?: string;
   items: { patientTreatmentId: string; discountPercent?: number; withholdingPercent?: number }[];
 };
+
+/** The lines of a saved invoice, as the invoice page and the printed invoice show them. */
+export function savedLines(inv: InvoiceDto): InvoiceItem[] {
+  return inv.items.map((l) => ({
+    id: l.id,
+    date: toTrDate(inv.issuedAt),
+    toothNo: l.toothNo ?? 0,
+    treatment: l.description,
+    dentist: "-",
+    amount: l.gross,
+    discountPercent: l.discountPercent,
+    discount: l.discount,
+    withholdingPercent: l.withholdingPercent,
+    withholding: l.withholding,
+    vatPercent: l.vatPercent,
+    vat: l.vat,
+    total: l.total,
+    currency: "TRY",
+  }));
+}
 
 /** A patient's invoices (newest first) and the treatments still waiting to be invoiced. */
 export function usePatientInvoices(patientId: string | undefined) {

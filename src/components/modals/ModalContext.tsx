@@ -19,7 +19,7 @@ export interface ToastData {
 
 export interface PrintDocumentData {
   isOpen: boolean;
-  type: "prescription" | "invoice" | "receipt" | "patient_card" | "consent" | "report" | "kvkk";
+  type: "prescription" | "invoice" | "receipt" | "patient_card" | "consent" | "report" | "kvkk" | "info";
   title: string;
   patientName: string;
   date: string;
@@ -29,6 +29,12 @@ export interface PrintDocumentData {
   extraInfo?: Record<string, string>;
   /** Free text printed under the info grid, one paragraph each. */
   paragraphs?: string[];
+}
+
+/** A document with its own layout (src/components/documents), shown in the print preview. */
+export interface PrintDocument {
+  title: string;
+  content: React.ReactNode;
 }
 
 export interface SmsData {
@@ -102,6 +108,9 @@ interface ModalContextType {
   // Print Preview Modal
   printData: PrintDocumentData;
   openPrintPreview: (data: Omit<PrintDocumentData, "isOpen">) => void;
+  /** The designed document in the preview; null when it shows `printData`. */
+  printDocument: PrintDocument | null;
+  openPrintDocument: (document: PrintDocument) => void;
   closePrintPreview: () => void;
 
   // Stock Order Modal
@@ -133,6 +142,8 @@ export function ModalProvider({ children }: { children: React.ReactNode }) {
     date: "",
     type: "",
   });
+
+  const [printDocument, setPrintDocument] = useState<PrintDocument | null>(null);
 
   const [smsData, setSmsData] = useState<SmsData>({
     isOpen: false,
@@ -186,6 +197,7 @@ export function ModalProvider({ children }: { children: React.ReactNode }) {
         setAnamnesisData((prev) => ({ ...prev, isOpen: false }));
         setReportData((prev) => ({ ...prev, isOpen: false }));
         setPrintData((prev) => ({ ...prev, isOpen: false }));
+        setPrintDocument(null);
         setStockOrderData((prev) => ({ ...prev, isOpen: false }));
       }
     };
@@ -248,9 +260,12 @@ export function ModalProvider({ children }: { children: React.ReactNode }) {
   };
 
   const openPrintPreview = (data: Omit<PrintDocumentData, "isOpen">) => {
+    setPrintDocument(null);
     setPrintData({ ...data, isOpen: true });
   };
+  const openPrintDocument = (document: PrintDocument) => setPrintDocument(document);
   const closePrintPreview = () => {
+    setPrintDocument(null);
     setPrintData((prev) => ({ ...prev, isOpen: false }));
   };
 
@@ -303,6 +318,8 @@ export function ModalProvider({ children }: { children: React.ReactNode }) {
         closeReportModal,
         printData,
         openPrintPreview,
+        printDocument,
+        openPrintDocument,
         closePrintPreview,
         stockOrderData,
         openStockOrderModal,

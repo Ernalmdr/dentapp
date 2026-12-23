@@ -4,7 +4,8 @@
 
 /* ── Figma Exact Design System Tokens ── */
 :root,
-html.light {
+html.light,
+.print-sheet {
   color-scheme: light !important;
 
   /* Ana yeşiller */
@@ -326,5 +327,34 @@ html.dark ::-webkit-scrollbar-thumb {
   main :is(button, [role="button"]):not([role="switch"]):not([data-touch-exempt] *) {
     min-height: 40px;
     min-width: 40px;
+  }
+}
+
+/* ── Yazdırılan belgeler (src/components/documents) ──
+   .print-sheet kâğıttır: koyu modda da açık renk değişkenlerini kullanır (en üstteki blok).
+   .print-root yalnızca yazdırırken görünür; o sırada uygulamanın geri kalanı gizlenir. */
+.print-sheet {
+  color: var(--text-primary);
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+.print-root {
+  display: none;
+}
+@media print {
+  body:has(> .print-root) {
+    display: block;
+    height: auto;
+    min-height: 0;
+    background: none;
+  }
+  body:has(> .print-root) > *:not(.print-root) {
+    display: none !important;
+  }
+  .print-root {
+    display: block;
+  }
+  .print-root > .print-sheet:not(:last-child) {
+    break-after: page;
   }
 }

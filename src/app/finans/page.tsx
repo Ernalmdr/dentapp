@@ -31,6 +31,7 @@ import {
   Info,
 } from "lucide-react";
 import { formatCurrency, cn } from "@/lib/utils";
+import { CashDayDocument } from "@/components/documents/CashDayDocument";
 import { useModal } from "@/components/modals/ModalContext";
 import { amountInputProps, formatAmountInput, parseAmount } from "@/lib/amount";
 import { toTrDate } from "@/lib/account-client";
@@ -69,7 +70,7 @@ const clinicToday = () => toDayAndTime(new Date()).date;
 
 export default function FinansPage() {
   const { user } = useAuth();
-  const { showToast, openPrintPreview } = useModal();
+  const { showToast, openPrintPreview, openPrintDocument } = useModal();
   const [activeTab, setActiveTab] = useState<"gider-karti" | "hareketler">("gider-karti");
   const { expenses, overview, suppliers, saveExpense, deleteExpense } = useFinance();
   const transactions = overview.movements.map(toRow);
@@ -298,28 +299,7 @@ export default function FinansPage() {
     });
   };
 
-  // Print Kasa Özeti (Tab 2)
-  const handlePrintSummary = () => {
-    openPrintPreview({
-      type: "invoice",
-      title: "Kasa ve Gün Sonu Hesap Özeti",
-      patientName: user.clinicName,
-      date: new Date().toLocaleDateString("tr-TR"),
-      doctorName: user.name,
-      total: netKasa,
-      items: filtered.slice(0, 10).map((t) => ({
-        name: `${t.patientName} (${t.category})`,
-        detail: `${t.method} • ${t.date}`,
-        price: `${t.type === "Gelir" ? "+" : "-"}${formatCurrency(t.amount)} ₺`,
-      })),
-      extraInfo: {
-        "Toplam Tahsilat": `+${formatCurrency(totalGelir)} ₺`,
-        "Toplam Gider": `-${formatCurrency(totalGider)} ₺`,
-        "Net Kasa": `${formatCurrency(netKasa)} ₺`,
-        "İşlem Adedi": `${filtered.length} Adet`,
-      },
-    });
-  };
+  const handlePrintSummary = () => openPrintDocument({ title: "Kasa / Gün Sonu Özeti", content: <CashDayDocument /> });
 
   const confirmDelete = async () => {
     if (!transactionToDelete) return;
