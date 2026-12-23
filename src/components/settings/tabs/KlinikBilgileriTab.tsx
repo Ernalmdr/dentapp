@@ -2,6 +2,7 @@
 
 import React, { useRef } from "react";
 import { Building2, Trash2, Upload, Clock } from "lucide-react";
+import { isClinicEmail } from "@/lib/settings-schema";
 import type { ClinicInfoSettings } from "@/lib/settings-types";
 import {
   SettingsCard,
@@ -25,6 +26,7 @@ export default function KlinikBilgileriTab({
   onChange,
 }: KlinikBilgileriTabProps) {
   const { showToast } = useModal();
+  const emailValid = isClinicEmail(value.email);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const updateField = <K extends keyof ClinicInfoSettings>(
@@ -161,9 +163,13 @@ export default function KlinikBilgileriTab({
               type="email"
               value={value.email}
               onChange={(e) => updateField("email", e.target.value)}
-              className={settingsInputClass}
+              aria-invalid={!emailValid || undefined}
+              className={cn(settingsInputClass, !emailValid && "border-status-danger-text!")}
               placeholder="klinik@ornek.com"
             />
+            {!emailValid && (
+              <p className="text-xs text-status-danger-text xl:col-start-2">Geçerli bir e-posta adresi girin.</p>
+            )}
           </SettingsField>
 
           <SettingsField inline label="Vergi Dairesi">

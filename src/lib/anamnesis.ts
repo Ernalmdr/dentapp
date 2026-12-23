@@ -167,7 +167,8 @@ const IS_COMPLETE: Record<SectionKey, (a: AnamnesisAnswers) => boolean> = {
   medications: (a) => listAnswered(a.medications) && a.medications.bloodThinner.answer !== null,
   diseases: (a) => Object.values(a.diseases).every((d) => d.answer !== null),
   surgeries: (a) => listAnswered(a.surgeries),
-  habits: (a) => a.habits.smoking.answer !== null && a.habits.alcohol.answer !== null && a.habits.other.answer !== null,
+  // "Başka bir alışkanlığı var mı?" is optional: the patient's tablet form does not ask it.
+  habits: (a) => a.habits.smoking.answer !== null && a.habits.alcohol.answer !== null,
   women: (a) => a.women.pregnant !== null && a.women.breastfeeding !== null,
   note: (a) => Object.values(a.note).some(Boolean),
 };

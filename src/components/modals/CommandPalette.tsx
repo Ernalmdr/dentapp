@@ -11,6 +11,7 @@ import { clinicMidnight } from "@/lib/calendar";
 import { addDays, toTrDate } from "@/lib/calendar-week";
 import { useClinicToday } from "@/lib/use-clinic-today";
 import { maskPhone } from "@/lib/mask";
+import { foldSearch, matchesPatient } from "@/lib/search-text";
 import { usePatientMask } from "@/lib/use-patient-mask";
 import { cn, formatCurrency, formatPhone } from "@/lib/utils";
 import { useModal, type PatientPick } from "./ModalContext";
@@ -36,9 +37,6 @@ const PAGES = [
 const MAX_PATIENTS = 20;
 const MAX_OTHER = 5;
 const UPCOMING_DAYS = 90;
-
-const fold = (text: string) => text.toLocaleLowerCase("tr-TR");
-const digits = (text: string) => text.replace(/\D/g, "");
 
 /** The appointments of the coming months; none for members who may not see them. */
 function useUpcomingAppointments() {
@@ -70,23 +68,17 @@ function Palette({ pick }: { pick: PatientPick | null }) {
   const [query, setQuery] = useState("");
   const [picked, setPicked] = useState(0);
 
-  const text = fold(query.trim());
-  const number = digits(query);
-  const matches = patients.filter(
-    (p) =>
-      fold(`${p.firstName} ${p.lastName}`).includes(text) ||
-      fold(p.hsNo).includes(text) ||
-      (number.length >= 3 && (digits(p.phone).includes(number) || p.tcNo?.includes(number))),
-  );
+  const text = foldSearch(query.trim());
+  const matches = patients.filter((p) => matchesPatient(p, query));
   // When picking a patient the list is shown from the start; a plain search waits for text.
   const people = (pick || text ? matches : []).slice(0, MAX_PATIENTS);
-  const pages = pick ? [] : PAGES.filter((p) => fold(p.name).includes(text));
+  const pages = pick ? [] : PAGES.filter((p) => foldSearch(p.name).includes(text));
 
   const searching = !pick && text.length >= 2;
   const upcoming = searching
-    ? appointments.filter((a) => a.status !== "İptal" && fold(`${a.patientName} ${a.treatment} ${a.dentist}`).includes(text)).slice(0, MAX_OTHER)
+    ? appointments.filter((a) => a.status !== "İptal" && foldSearch(`${a.patientName} ${a.treatment} ${a.dentist}`).includes(text)).slice(0, MAX_OTHER)
     : [];
-  const catalog = searching ? treatments.filter((t) => fold(`${t.name} ${t.tdbCode}`).includes(text)).slice(0, MAX_OTHER) : [];
+  const catalog = searching ? treatments.filter((t) => foldSearch(`${t.name} ${t.tdbCode}`).includes(text)).slice(0, MAX_OTHER) : [];
 
   const results = [
     ...people.map((p) => ({

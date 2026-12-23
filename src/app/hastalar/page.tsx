@@ -33,6 +33,7 @@ import EmptyState from "@/components/ui/EmptyState";
 import BannerHeader from "@/components/layout/BannerHeader";
 import { useModal } from "@/components/modals/ModalContext";
 import { maskPhone, maskTcNo } from "@/lib/mask";
+import { foldSearch, matchesPatient } from "@/lib/search-text";
 import { usePatientMask } from "@/lib/use-patient-mask";
 import LoadState from "@/components/ui/LoadState";
 import { whenLoaded } from "@/lib/use-resource";
@@ -130,19 +131,8 @@ function PatientList() {
 
       // Search Query filter
       if (searchQuery.trim()) {
-        const query = searchQuery.trim().toLocaleLowerCase("tr-TR");
-        const fullName = `${patient.firstName} ${patient.lastName}`.toLocaleLowerCase("tr-TR");
-        const tc = patient.tcNo || "";
-        const phone = patient.phone || "";
-        const treatment = (patient.lastTreatment || "").toLocaleLowerCase("tr-TR");
-
-        const matches =
-          fullName.includes(query) ||
-          tc.includes(query) ||
-          phone.includes(query) ||
-          treatment.includes(query);
-
-        if (!matches) return false;
+        const byTreatment = foldSearch(patient.lastTreatment ?? "").includes(foldSearch(searchQuery.trim()));
+        if (!byTreatment && !matchesPatient(patient, searchQuery)) return false;
       }
 
       // Treatment Dropdown filter

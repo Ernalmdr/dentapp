@@ -132,6 +132,16 @@ const protocols = z
 
 export const CLINIC_SETTINGS_SCHEMAS = { access, clinic, notifications, appointments, billing, ai, idleLogout, guides, protocols, medicines };
 
+/** Blank, or an address that mail can be sent to; it is printed on every document. */
+const clinicEmail = z.string().trim().max(200).pipe(z.union([z.literal(""), z.email()]));
+export const isClinicEmail = (email: string) => clinicEmail.safeParse(email).success;
+
+/**
+ * What a save must meet. Stricter than the schemas above on purpose: those also read stored
+ * tabs, where one bad value would replace the clinic's whole tab with the defaults.
+ */
+export const CLINIC_SETTINGS_INPUT = { ...CLINIC_SETTINGS_SCHEMAS, clinic: clinic.extend({ email: clinicEmail }) };
+
 export type ClinicSettingsKey = keyof typeof CLINIC_SETTINGS_SCHEMAS;
 export type ClinicSettings = Pick<AllClinicSettings, ClinicSettingsKey>;
 

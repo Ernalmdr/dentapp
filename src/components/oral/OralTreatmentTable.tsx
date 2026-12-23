@@ -11,7 +11,7 @@ interface OralTreatmentTableProps {
   treatments: PatientTreatmentDto[];
   editingId?: string;
   onEdit: (treatment: PatientTreatmentDto) => void;
-  onDelete: (id: string) => void;
+  onDelete: (treatment: PatientTreatmentDto) => void;
 }
 
 const checkboxClass = "h-4 w-4 cursor-pointer rounded border-neutral-border accent-green-800";
@@ -85,7 +85,7 @@ export default function OralTreatmentTable({ treatments, editingId, onEdit, onDe
                       type="button"
                       aria-label={`Sil: ${t.name}`}
                       title="Sil"
-                      onClick={() => onDelete(t.id)}
+                      onClick={() => onDelete(t)}
                       className="flex size-8 cursor-pointer items-center justify-center rounded-xl bg-status-danger-bg text-status-danger-text transition-opacity hover:opacity-80"
                     >
                       <Trash2 className="h-3.5 w-3.5" />

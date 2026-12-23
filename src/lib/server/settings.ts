@@ -1,7 +1,7 @@
 import "server-only";
 import { and, eq } from "drizzle-orm";
 import { db, schema } from "@/db";
-import { CLINIC_SETTINGS_KEYS, CLINIC_SETTINGS_SCHEMAS, type ClinicSettings, type ClinicSettingsKey } from "@/lib/settings-schema";
+import { CLINIC_SETTINGS_INPUT, CLINIC_SETTINGS_KEYS, CLINIC_SETTINGS_SCHEMAS, type ClinicSettings, type ClinicSettingsKey } from "@/lib/settings-schema";
 import { DEFAULT_SETTINGS } from "@/lib/settings-types";
 
 const cs = schema.clinicSettings;
@@ -45,7 +45,7 @@ export async function saveClinicSettings<K extends ClinicSettingsKey>(
   input: unknown,
   userId: string,
 ): Promise<ClinicSettings[K]> {
-  const value = CLINIC_SETTINGS_SCHEMAS[key].parse(input) as ClinicSettings[K];
+  const value = CLINIC_SETTINGS_INPUT[key].parse(input) as ClinicSettings[K];
   await db.transaction(async (tx) => {
     await tx
       .insert(cs)

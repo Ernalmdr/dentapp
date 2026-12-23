@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { RefreshCw, FileClock } from "lucide-react";
-import { AUDIT_ACTION_LABELS, resourceLabel } from "@/lib/audit";
+import { AUDIT_ACTION_LABELS, groupVisits, resourceLabel } from "@/lib/audit";
 import { NO_AUDIT_FILTERS, useAuditLog, type AuditFilters } from "@/lib/audit-client";
 import { toDayAndTime } from "@/lib/calendar-week";
 import { toTrDate } from "@/lib/account-client";
@@ -70,14 +70,14 @@ export function AccessLogCard() {
               </tr>
             </thead>
             <tbody className="divide-y divide-neutral-grid text-xs text-text-primary">
-              {entries.map((e) => (
+              {groupVisits(entries).map(([e, ...rest]) => (
                 <tr key={e.id}>
                   <td className="py-2.5 pr-4 whitespace-nowrap text-text-secondary">
                     {toTrDate(e.createdAt)} {toDayAndTime(new Date(e.createdAt)).time}
                   </td>
                   <td className="py-2.5 px-3">{e.userName}</td>
                   <td className="py-2.5 px-3">{AUDIT_ACTION_LABELS[e.action] ?? e.action}</td>
-                  <td className="py-2.5 px-3">{resourceLabel(e.resource)}</td>
+                  <td className="py-2.5 px-3">{[...new Set([e, ...rest].map((r) => resourceLabel(r.resource)))].join(", ")}</td>
                   <td className="py-2.5 pl-3">
                     {e.patientId && e.patientName ? (
                       <Link href={`/hastalar/${e.patientId}`} className="text-green-500 dark:text-status-success-text hover:underline">

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { RECORD_LABELS, describeRequest, resourceLabel, routesOfRecord } from "../audit";
+import { RECORD_LABELS, describeRequest, groupVisits, resourceLabel, routesOfRecord } from "../audit";
 
 const P = "0b6c8f8e-1c2d-4e5f-8a9b-0c1d2e3f4a5b";
 const N = "9f8e7d6c-5b4a-4321-8fed-cba987654321";
@@ -37,6 +37,29 @@ describe("describeRequest", () => {
 
   it("ignores a patientId that is not a uuid", () => {
     expect(describeRequest("GET", "/api/images?patientId=abc")).toMatchObject({ patientId: null });
+  });
+});
+
+describe("groupVisits", () => {
+  const entry = (second: number, over = {}) => ({
+    action: "view" as const,
+    patientId: P as string | null,
+    userName: "Ayşe",
+    createdAt: new Date(Date.UTC(2026, 11, 23, 9, 0, second)).toISOString(),
+    ...over,
+  });
+  const sizes = (entries: ReturnType<typeof entry>[]) => groupVisits(entries).map((g) => g.length);
+
+  it("puts the reads of one page opening together", () => {
+    expect(sizes([entry(31), entry(30), entry(30)])).toEqual([3]);
+  });
+
+  it("keeps later visits, other users, other patients and writes apart", () => {
+    expect(sizes([entry(50), entry(30)])).toEqual([1, 1]);
+    expect(sizes([entry(30), entry(30, { userName: "Mehmet" })])).toEqual([1, 1]);
+    expect(sizes([entry(30), entry(30, { patientId: N })])).toEqual([1, 1]);
+    expect(sizes([entry(30), entry(30, { action: "update" }), entry(30)])).toEqual([1, 1, 1]);
+    expect(sizes([entry(30, { patientId: null }), entry(30, { patientId: null })])).toEqual([1, 1]);
   });
 });
 

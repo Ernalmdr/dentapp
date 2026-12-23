@@ -5,13 +5,15 @@ import React, { useState, useCallback, Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import BannerHeader from "@/components/layout/BannerHeader";
 import { useModal } from "@/components/modals/ModalContext";
+import { useLeaveWarning } from "@/lib/use-leave-warning";
+import { useScrollToActive } from "@/lib/use-scroll-to-active";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/lib/auth-context";
 import { isManagerLabel } from "@/lib/permissions";
 import { SkeletonLines } from "@/components/ui/Skeleton";
 import EmptyState from "@/components/ui/EmptyState";
 import { useClinicSettings } from "@/lib/settings-client";
-import { CLINIC_SETTINGS_KEYS } from "@/lib/settings-schema";
+import { CLINIC_SETTINGS_KEYS, isClinicEmail } from "@/lib/settings-schema";
 import {
   Building2,
   Users,
@@ -85,6 +87,7 @@ function AyarlarContent() {
   const [saving, setSaving] = useState(false);
   const settings = draft ?? saved;
   const isDirty = draft !== null;
+  useLeaveWarning(isDirty);
 
   // Sync URL ?tab= changes (adjusting state during render, not in an effect)
   const [prevTabParam, setPrevTabParam] = useState(tabParam);
@@ -113,6 +116,11 @@ function AyarlarContent() {
   const handleSave = async () => {
     if (!draft || !saved) return;
     const changed = CLINIC_SETTINGS_KEYS.filter((key) => JSON.stringify(draft[key]) !== JSON.stringify(saved[key]));
+    if (changed.includes("clinic") && !isClinicEmail(draft.clinic.email)) {
+      handleTabChange("klinik");
+      showToast("Klinik e-postası geçerli değil. Düzeltip yeniden kaydedin.", "error");
+      return;
+    }
     setSaving(true);
     try {
       await Promise.all(changed.map((key) => clinicSettings.save(key, draft[key])));
@@ -134,6 +142,7 @@ function AyarlarContent() {
 
   const activeTabMeta = tabs.find((t) => t.id === activeTab) ?? tabs[0];
   const shownTab = activeTabMeta.id;
+  const navRef = useScrollToActive<HTMLElement>(`${shownTab} ${registeredUsers.length > 0}`);
   // The role comes with the staff list; until then a manager would briefly look like a member.
   const settingsReady = settings !== null && registeredUsers.length > 0;
 
@@ -175,6 +184,7 @@ function AyarlarContent() {
         {/* Left Settings Sub-Navigation */}
         <aside className="w-full lg:w-[248px] shrink-0 lg:sticky lg:top-24">
           <nav
+            ref={navRef}
             aria-label="Ayarlar menüsü"
             className="flex lg:flex-col gap-1 overflow-x-auto lg:overflow-visible rounded-2xl border border-neutral-border bg-neutral-surface p-2 shadow-xs"
           >
@@ -187,8 +197,9 @@ function AyarlarContent() {
                   key={tab.id}
                   type="button"
                   onClick={() => handleTabChange(tab.id)}
+                  aria-current={isActive ? "page" : undefined}
                   className={cn(
-                    "flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-medium whitespace-nowrap transition-all cursor-pointer text-left",
+                    "flex shrink-0 items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-medium whitespace-nowrap transition-all cursor-pointer text-left",
                     isActive
                       ? "bg-green-800 dark:bg-green-400 text-white shadow-xs"
                       : "text-text-body hover:bg-neutral-soft hover:text-text-primary"
@@ -202,7 +213,7 @@ function AyarlarContent() {
                         : "text-text-secondary"
                     )}
                   />
-                  <span className="truncate">{tab.label}</span>
+                  <span className="lg:truncate">{tab.label}</span>
                 </button>
               );
             })}
