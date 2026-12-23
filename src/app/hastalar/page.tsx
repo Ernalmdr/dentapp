@@ -32,6 +32,8 @@ import { PageSkeleton } from "@/components/ui/Skeleton";
 import EmptyState from "@/components/ui/EmptyState";
 import BannerHeader from "@/components/layout/BannerHeader";
 import { useModal } from "@/components/modals/ModalContext";
+import LoadState from "@/components/ui/LoadState";
+import { whenLoaded } from "@/lib/use-resource";
 
 type TabKey = "all" | PatientStatus;
 type ViewMode = "list" | "grid";
@@ -89,7 +91,7 @@ function PatientList() {
   const isAddModalOpen = useSearchParams().get("yeni") !== null;
   const openAddModal = () => router.push("/hastalar?yeni=1", { scroll: false });
   const { openAppointmentModal, confirm, showToast } = useModal();
-  const { patients: patientList, loading } = usePatients();
+  const { patients: patientList, status } = usePatients();
   const [changingStatus, setChangingStatus] = useState(false);
   const [activeTab, setActiveTab] = useState<TabKey>("all");
   const [searchQuery, setSearchQuery] = useState("");
@@ -254,7 +256,7 @@ function PatientList() {
                       : "bg-neutral-track text-text-secondary"
                   )}
                 >
-                  {(tabCounts[tab.key] ?? 0).toLocaleString("tr-TR")}
+                  {whenLoaded(status, (tabCounts[tab.key] ?? 0).toLocaleString("tr-TR"))}
                 </span>
               </button>
             );
@@ -416,8 +418,8 @@ function PatientList() {
       )}
 
       {/* 4. Patient Table / Grid View */}
-      {loading ? (
-        <PageSkeleton />
+      {!status.ready ? (
+        <LoadState {...status} title="Hastalar Yüklenemedi" size="page" skeleton={<PageSkeleton />} />
       ) : filteredPatients.length === 0 ? (
         patientList.length === 0 ? (
           <EmptyState

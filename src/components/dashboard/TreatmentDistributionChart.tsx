@@ -5,6 +5,7 @@ import { ResponsiveContainer, PieChart, Pie, Cell, Sector } from "recharts";
 import { treatmentColors } from "@/lib/figma-tokens";
 import type { ReportPeriod } from "@/lib/reports";
 import { useTreatmentDistribution } from "@/lib/reports-client";
+import LoadState from "@/components/ui/LoadState";
 
 // Figma treatment colors, darkest for the largest share.
 const COLORS = [
@@ -21,7 +22,8 @@ function subscribe() {
 
 /** Completed treatments of the period by category. */
 export default function TreatmentDistributionChart({ period }: { period: ReportPeriod }) {
-  const treatmentDistribution = useTreatmentDistribution(period) ?? [];
+  const { data, status } = useTreatmentDistribution(period);
+  const treatmentDistribution = data ?? [];
   const mounted = useSyncExternalStore(
     subscribe,
     () => true,
@@ -44,6 +46,9 @@ export default function TreatmentDistributionChart({ period }: { period: ReportP
       </h2>
 
       {/* Donut Chart + Legend */}
+      {!status.ready ? (
+        <LoadState {...status} title="Tedavi Dağılımı Yüklenemedi" size="card" className="my-auto" />
+      ) : (
       <div className="flex flex-col sm:flex-row items-center justify-between gap-6 my-auto pt-1 sm:pt-0">
         {/* Donut with Center Text: `${totalCases} Vaka` */}
         <div className="relative h-40 w-40 sm:h-44 sm:w-44 flex items-center justify-center shrink-0">
@@ -150,6 +155,7 @@ export default function TreatmentDistributionChart({ period }: { period: ReportP
           })}
         </div>
       </div>
+      )}
     </div>
   );
 }

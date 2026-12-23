@@ -20,6 +20,9 @@ import { PageSkeleton } from "@/components/ui/Skeleton";
 import { TREATMENT_CATEGORIES, type TreatmentItem } from "@/lib/treatment-catalog";
 import * as treatmentsApi from "@/lib/treatments-client";
 import type { TreatmentDraft } from "@/lib/treatments-client";
+import EmptyState from "@/components/ui/EmptyState";
+import LoadState from "@/components/ui/LoadState";
+import { whenLoaded } from "@/lib/use-resource";
 
 export default function TedavilerPage() {
   return (
@@ -35,7 +38,7 @@ function TreatmentCatalog() {
   const isCreating = useSearchParams().get("yeni") !== null;
   const { showToast, confirm } = useModal();
 
-  const { treatments, setTreatments } = treatmentsApi.useTreatments();
+  const { treatments, status, setTreatments } = treatmentsApi.useTreatments();
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("Tümü");
   const [sortBy, setSortBy] = useState<"default" | "price-asc" | "price-desc" | "name">("default");
@@ -83,7 +86,8 @@ function TreatmentCatalog() {
     });
     if (!ok) return;
     try {
-      setTreatments(await treatmentsApi.resetTreatments());
+      const list = await treatmentsApi.resetTreatments();
+      setTreatments(() => list);
       showToast("Tedavi listesi başlangıç haline döndü.", "info");
     } catch (e) {
       showToast((e as Error).message, "error");
@@ -171,7 +175,7 @@ function TreatmentCatalog() {
                       : "bg-neutral-soft hover:bg-neutral-border text-text-primary"
                   }`}
                 >
-                  {c} <span className="text-[10px] opacity-75 tabular-nums">({count})</span>
+                  {c} <span className="text-[10px] opacity-75 tabular-nums">({whenLoaded(status, count)})</span>
                 </button>
               );
             })}
@@ -233,7 +237,13 @@ function TreatmentCatalog() {
               </tr>
             </thead>
             <tbody className="divide-y divide-neutral-border text-text-primary">
-              {filtered.length > 0 ? (
+              {!status.ready ? (
+                <tr>
+                  <td colSpan={6} className="p-6">
+                    <LoadState {...status} title="Tedavi Listesi Yüklenemedi" />
+                  </td>
+                </tr>
+              ) : filtered.length > 0 ? (
                 filtered.map((item) => (
                   <tr
                     key={item.id}
@@ -314,11 +324,28 @@ function TreatmentCatalog() {
                 ))
               ) : (
                 <tr>
-                  <td colSpan={6} className="py-12 text-center text-text-secondary">
-                    <p className="font-semibold text-xs">Aradığınız kriterlere uygun tedavi bulunamadı.</p>
-                    <p className="text-[11px] text-text-secondary mt-1">
-                      Filtreleri temizleyebilir veya yeni bir tedavi ekleyebilirsiniz.
-                    </p>
+                  <td colSpan={6} className="p-6">
+                    {treatments.length === 0 ? (
+                      <EmptyState
+                        icon={Stethoscope}
+                        message="Tedavi Listesi Boş"
+                        subMessage="Kliniğinizde uygulanan tedavileri ve fiyatlarını ekleyin."
+                        action={{ label: "Yeni Tedavi Ekle", onClick: openCreate }}
+                      />
+                    ) : (
+                      <EmptyState
+                        variant="filter"
+                        message="Eşleşen Tedavi Bulunamadı"
+                        subMessage="Aramanızla veya seçili kategoriyle eşleşen tedavi yok."
+                        action={{
+                          label: "Filtreleri Temizle",
+                          onClick: () => {
+                            setSearch("");
+                            setCategory("Tümü");
+                          },
+                        }}
+                      />
+                    )}
                   </td>
                 </tr>
               )}

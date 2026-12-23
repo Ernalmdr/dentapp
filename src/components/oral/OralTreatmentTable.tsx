@@ -9,7 +9,6 @@ import { cn, formatCurrency } from "@/lib/utils";
 
 interface OralTreatmentTableProps {
   treatments: PatientTreatmentDto[];
-  loading: boolean;
   editingId?: string;
   onEdit: (treatment: PatientTreatmentDto) => void;
   onDelete: (id: string) => void;
@@ -18,14 +17,13 @@ interface OralTreatmentTableProps {
 const checkboxClass = "h-4 w-4 cursor-pointer rounded border-neutral-border accent-green-800";
 
 /** The patient's treatment plan and history. Ticked rows are added up below the table. */
-export default function OralTreatmentTable({ treatments, loading, editingId, onEdit, onDelete }: OralTreatmentTableProps) {
+export default function OralTreatmentTable({ treatments, editingId, onEdit, onDelete }: OralTreatmentTableProps) {
   const [checkedIds, setCheckedIds] = useState<string[]>([]);
   const checked = treatments.filter((t) => checkedIds.includes(t.id));
   const allChecked = checked.length === treatments.length;
   const toggle = (id: string) => setCheckedIds((ids) => (ids.includes(id) ? ids.filter((i) => i !== id) : [...ids, id]));
 
   if (treatments.length === 0) {
-    if (loading) return null;
     return (
       <EmptyState
         icon={Stethoscope}

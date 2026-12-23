@@ -5,10 +5,12 @@ import { AlertTriangle, ChevronRight } from "lucide-react";
 import { toTrDate } from "@/lib/account-client";
 import { useOverduePayments } from "@/lib/payment-plan-client";
 import { formatCurrency } from "@/lib/utils";
+import { LoadError } from "@/components/ui/LoadState";
 
 /** Patients with an overdue payment-plan installment; hidden when there are none. */
 export default function OverduePaymentsCard() {
-  const rows = useOverduePayments();
+  const { rows, status } = useOverduePayments();
+  if (status.error) return <LoadError {...status} error={status.error} size="row" title="Vadesi Geçen Ödemeler Yüklenemedi" />;
   if (!rows.length) return null;
   const total = rows.reduce((s, r) => s + r.overdue, 0);
 

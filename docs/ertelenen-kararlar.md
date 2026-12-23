@@ -6,6 +6,7 @@
 | --- | --- | --- | --- |
 | Taksitli gider | "Taksitli" yalnızca bir durum etiketi, taksit planı tutulmuyor. Kasada "Ödendi" gibi tam tutar sayılıyor. | Taksit planı (vade, tutar, ödendi bilgisi) ve kasaya taksit taksit yansıması. | `src/lib/finance.ts` (`PAID_EXPENSE_STATUSES`) |
 | Tedavi başına tüketim | "Tedavi Başına" tüketim tipi yalnızca etiket. | Tedavi tamamlanınca bağlı malzemelerin stoktan otomatik düşmesi. | `src/lib/stock.ts` (`CONSUMPTION_TYPES`) |
+| Firma bilgisini silme | Gider Kartı'nda boş bırakılan firma alanları kayıtlı bilgiyi silmiyor, yalnızca dolu alanlar güncelleniyor. Bu yüzden kayıtlı bir firma bilgisi ekrandan boşaltılamıyor, yalnızca değiştirilebiliyor. | Firmaların ayrı bir ekrandan düzenlenmesi. | `src/lib/server/suppliers.ts` (`upsertSupplier`) |
 | Stok alımı ve gider | Stoğa giriş gider kaydı oluşturmuyor, gider Gider Kartı'ndan ayrıca giriliyor. | Alım girişinin gidere (ve firmaya) bağlanması, çift kaydın önlenmesi. | `src/lib/server/stock.ts` |
 | Stok hareket geçmişi | Her giriş/çıkış/düzeltme kaydediliyor ama arayüzde listelenmiyor. | Ürün bazında hareket geçmişi ekranı. | `stock_movements` tablosu |
 | Döviz | Kasa toplamları yalnızca TRY giderleri sayıyor; USD/EUR giderler listede görünür, toplama girmez. | Kur dönüşümü ya da para birimi bazında toplamlar. | `src/lib/server/expenses.ts` (`getFinanceOverview`) |

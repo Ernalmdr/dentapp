@@ -11,6 +11,7 @@ import PartialMonthNote from "./PartialMonthNote";
 import ReportCard from "./ReportCard";
 import ReportTable from "./ReportTable";
 import { AXIS_TICK } from "./chart-style";
+import { LoadError } from "@/components/ui/LoadState";
 
 /** SVG text breaks at spaces; a no-break space keeps "300 bin" on one line. */
 const oneLine = (text: string) => text.replaceAll(" ", "\u00a0");
@@ -71,7 +72,8 @@ function CollectionsChart({ series }: { series: ReportSeriesPoint[] }) {
 
 /** Overdue payment-plan installments of the whole clinic as of today, so not tied to the period. */
 function OverdueLine() {
-  const rows = useOverduePayments();
+  const { rows, status } = useOverduePayments();
+  if (status.error) return <LoadError {...status} error={status.error} size="row" title="Vadesi Geçen Ödemeler Yüklenemedi" className="mt-5" />;
   if (!rows.length) return null;
   const total = rows.reduce((sum, r) => sum + r.overdue, 0);
   return (

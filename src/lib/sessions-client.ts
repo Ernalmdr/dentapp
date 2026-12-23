@@ -1,7 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 import { authClient, unwrap } from "./auth-client";
+import { useResource } from "./use-resource";
 import { describeUserAgent, type DeviceInfo } from "./user-agent";
 
 type RawSession = { token: string; userAgent?: string | null; updatedAt: Date | string };
@@ -16,17 +17,12 @@ export interface ActiveSession extends DeviceInfo {
 export function useSessions() {
   const { data: current } = authClient.useSession();
   const currentToken = current?.session.token;
-  const [list, setList] = useState<RawSession[]>([]);
-
-  const reload = useCallback(() => unwrap(authClient.listSessions()).then(setList), []);
-
-  useEffect(() => {
-    reload().catch(() => {});
-  }, [reload]);
+  const { data, status, run } = useResource<[RawSession[]]>(["/api/auth/list-sessions"]);
+  const list = data?.[0];
 
   const sessions = useMemo<ActiveSession[]>(
     () =>
-      list
+      (list ?? [])
         .map((s) => ({
           ...describeUserAgent(s.userAgent),
           token: s.token,
@@ -39,14 +35,9 @@ export function useSessions() {
 
   return {
     sessions,
-    revokeSession: async (token: string) => {
-      await unwrap(authClient.revokeSession({ token }));
-      await reload();
-    },
-    revokeOtherSessions: async () => {
-      await unwrap(authClient.revokeOtherSessions());
-      await reload();
-    },
+    status,
+    revokeSession: (token: string) => run(unwrap(authClient.revokeSession({ token }))),
+    revokeOtherSessions: () => run(unwrap(authClient.revokeOtherSessions())),
     changePassword: (currentPassword: string, newPassword: string) =>
       unwrap(authClient.changePassword({ currentPassword, newPassword })),
   };

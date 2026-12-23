@@ -1,24 +1,20 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
 import { api, json } from "./api-client";
 import type { ConsentRecordPurpose, PatientConsents } from "./consents";
+import { useResource } from "./use-resource";
 
 /** KVKK records of one patient (null until loaded). */
 export function usePatientConsents(patientId: string) {
-  const [consents, setConsents] = useState<PatientConsents | null>(null);
+  const url = `/api/patients/${patientId}/consents`;
+  const { data, status, setData } = useResource<[PatientConsents]>([url]);
 
-  useEffect(() => {
-    api<PatientConsents>(`/api/patients/${patientId}/consents`)
-      .then(setConsents)
-      .catch(() => {});
-  }, [patientId]);
-
-  const record = useCallback(
-    async (purpose: ConsentRecordPurpose, granted: boolean) =>
-      setConsents(await api<PatientConsents>(`/api/patients/${patientId}/consents`, json("POST", { purpose, granted }))),
-    [patientId],
-  );
-
-  return { consents, record };
+  return {
+    consents: data?.[0] ?? null,
+    status,
+    record: async (purpose: ConsentRecordPurpose, granted: boolean) => {
+      const saved = await api<PatientConsents>(url, json("POST", { purpose, granted }));
+      setData(() => [saved]);
+    },
+  };
 }

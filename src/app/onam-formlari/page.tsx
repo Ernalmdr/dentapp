@@ -25,13 +25,15 @@ import {
   Clock,
   CheckCircle2,
   XCircle,
-  AlertCircle,
   Send,
   Download,
   Calendar,
   Stethoscope,
   X,
 } from "lucide-react";
+import EmptyState from "@/components/ui/EmptyState";
+import LoadState from "@/components/ui/LoadState";
+import { whenLoaded } from "@/lib/use-resource";
 
 export default function OnamFormlariPage() {
   return (
@@ -46,7 +48,7 @@ function OnamFormlariPageContent() {
   const requestedPatientId = useSearchParams().get("hasta") ?? "";
   const { showToast, openPrintDocument, openSmsModal, confirm } = useModal();
   const { treatments } = useTreatments();
-  const { items: forms, create, update } = useConsentForms();
+  const { items: forms, status, create, update } = useConsentForms();
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<string>("Tümü");
   const [selectedStatus, setSelectedStatus] = useState<string>("Tümü");
@@ -197,7 +199,7 @@ function OnamFormlariPageContent() {
                 className="disabled:cursor-not-allowed disabled:opacity-50 flex items-center gap-2 rounded-xl bg-neutral-soft hover:bg-neutral-border px-4 py-2.5 text-sm font-medium text-text-primary transition-colors"
               >
                 <Download className="h-4 w-4 text-text-secondary" />
-                Listeyi İndir ({filteredForms.length})
+                Listeyi İndir ({whenLoaded(status, filteredForms.length)})
               </button>
               <button
                 onClick={() => setIsCreateModalOpen(true)}
@@ -220,7 +222,7 @@ function OnamFormlariPageContent() {
               </div>
             </div>
             <div className="mt-3 flex items-baseline gap-2">
-              <span className="text-3xl font-serif font-bold text-text-primary">{stats.total}</span>
+              <span className="text-3xl font-serif font-bold text-text-primary">{whenLoaded(status, stats.total)}</span>
             </div>
             <p className="mt-1 text-xs text-text-secondary">Klinikte oluşturulan formlar</p>
           </div>
@@ -233,9 +235,9 @@ function OnamFormlariPageContent() {
               </div>
             </div>
             <div className="mt-3 flex items-baseline gap-2">
-              <span className="text-3xl font-serif font-bold text-status-success-text">{stats.signed}</span>
+              <span className="text-3xl font-serif font-bold text-status-success-text">{whenLoaded(status, stats.signed)}</span>
               <span className="text-xs text-text-secondary">
-                %{Math.round((stats.signed / (stats.total || 1)) * 100)} oranında
+                %{whenLoaded(status, Math.round((stats.signed / (stats.total || 1)) * 100))} oranında
               </span>
             </div>
             <p className="mt-1 text-xs text-text-secondary">İmzası kaydedilen formlar</p>
@@ -249,7 +251,7 @@ function OnamFormlariPageContent() {
               </div>
             </div>
             <div className="mt-3 flex items-baseline gap-2">
-              <span className="text-3xl font-serif font-bold text-status-warning-text">{stats.pending}</span>
+              <span className="text-3xl font-serif font-bold text-status-warning-text">{whenLoaded(status, stats.pending)}</span>
               <span className="text-xs text-status-warning-text font-medium">Hasta onayı bekleniyor</span>
             </div>
             <p className="mt-1 text-xs text-text-secondary">İşlem öncesi onay zorunlu</p>
@@ -263,7 +265,7 @@ function OnamFormlariPageContent() {
               </div>
             </div>
             <div className="mt-3 flex items-baseline gap-2">
-              <span className="text-3xl font-serif font-bold text-status-danger-text">{stats.cancelled}</span>
+              <span className="text-3xl font-serif font-bold text-status-danger-text">{whenLoaded(status, stats.cancelled)}</span>
             </div>
             <p className="mt-1 text-xs text-text-secondary">İptal edilen formlar</p>
           </div>
@@ -339,11 +341,37 @@ function OnamFormlariPageContent() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-neutral-border/70 text-sm">
-                {filteredForms.length === 0 ? (
+                {!status.ready ? (
                   <tr>
-                    <td colSpan={7} className="py-12 text-center text-text-secondary">
-                      <AlertCircle className="mx-auto h-8 w-8 text-text-icon-muted mb-2" />
-                      Aradığınız kriterlere uygun onam formu bulunamadı.
+                    <td colSpan={7} className="p-6">
+                      <LoadState {...status} title="Onam Formları Yüklenemedi" />
+                    </td>
+                  </tr>
+                ) : filteredForms.length === 0 ? (
+                  <tr>
+                    <td colSpan={7} className="p-6">
+                      {forms.length === 0 ? (
+                        <EmptyState
+                          icon={FileCheck2}
+                          message="Henüz Onam Formu Yok"
+                          subMessage="Hastalarınız için hazırladığınız onam formları burada listelenir."
+                          action={{ label: "Yeni Onam Formu", onClick: () => setIsCreateModalOpen(true) }}
+                        />
+                      ) : (
+                        <EmptyState
+                          variant="filter"
+                          message="Eşleşen Kayıt Bulunamadı"
+                          subMessage="Aramanızla veya filtrelerle eşleşen onam formu yok."
+                          action={{
+                            label: "Filtreleri Temizle",
+                            onClick: () => {
+                              setSearchQuery("");
+                              setSelectedCategory("Tümü");
+                              setSelectedStatus("Tümü");
+                            },
+                          }}
+                        />
+                      )}
                     </td>
                   </tr>
                 ) : (

@@ -21,6 +21,7 @@ import {
   settingsSelectClass,
 } from "@/components/settings/SettingsUI";
 import { cn } from "@/lib/utils";
+import LoadState from "@/components/ui/LoadState";
 
 /** The list prices (treatments.price) shown as the default tariff; real tariffs override them. */
 const LIST_TARIFF_ID = "";
@@ -453,7 +454,13 @@ export default function TedaviFiyatTab() {
               </tr>
             </thead>
             <tbody className="divide-y divide-neutral-grid text-xs">
-              {filteredTreatments.length === 0 ? (
+              {!pricing.status.ready ? (
+                <tr>
+                  <td colSpan={5} className="p-4">
+                    <LoadState {...pricing.status} title="Fiyat Listesi Yüklenemedi" />
+                  </td>
+                </tr>
+              ) : filteredTreatments.length === 0 ? (
                 <tr>
                   <td
                     colSpan={5}

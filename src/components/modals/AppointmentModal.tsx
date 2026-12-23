@@ -11,6 +11,7 @@ import { useClinicToday } from "@/lib/use-clinic-today";
 import { useAppointmentSettings } from "@/lib/use-appointment-settings";
 import StaffSelect from "@/components/ui/StaffSelect";
 import { useAuth } from "@/lib/auth-context";
+import { LoadError } from "@/components/ui/LoadState";
 
 export function AppointmentModal() {
   const { defaultDentist } = useAuth();
@@ -25,7 +26,7 @@ export function AppointmentModal() {
   const today = useClinicToday();
   const [pickedDate, setDate] = useState<string | null>(null);
   const date = pickedDate ?? today?.iso ?? "";
-  const { patients } = usePatients(isAppointmentModalOpen);
+  const { patients, status: patientsStatus } = usePatients(isAppointmentModalOpen);
   const [pickedTime, setTime] = useState<string | null>(null);
   const [note, setNote] = useState("");
   const { timeSlots, defaultDuration, appointmentTypes } = useAppointmentSettings();
@@ -143,6 +144,9 @@ export function AppointmentModal() {
           </div>
 
           {/* Kayıtlı olmayan hastanın telefonu; kayıtlı hastanınki kartından gelir */}
+          {!patient && query && patientsStatus.error && (
+            <LoadError {...patientsStatus} error={patientsStatus.error} size="row" title="Kayıtlı Hastalar Yüklenemedi" />
+          )}
           {!patient && query && (
             <div>
               <label htmlFor="appointment-phone" className="block text-xs font-semibold text-text-body mb-1.5">

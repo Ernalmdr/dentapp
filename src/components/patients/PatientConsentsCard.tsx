@@ -4,12 +4,12 @@ import { useState } from "react";
 import { downloadFromApi } from "@/lib/download";
 import { Download, FileCheck2, Printer } from "lucide-react";
 import { useModal } from "@/components/modals/ModalContext";
-import { SkeletonLines } from "@/components/ui/Skeleton";
 import { SettingsToggleRow } from "@/components/settings/SettingsUI";
 import { useAuth } from "@/lib/auth-context";
 import { CONSENT_LABELS, CONSENT_PURPOSES, NOTICE, type ConsentRecordPurpose } from "@/lib/consents";
 import { usePatientConsents } from "@/lib/consents-client";
 import { consentFormParagraphs, privacyNoticeParagraphs } from "@/lib/kvkk-texts";
+import LoadState from "@/components/ui/LoadState";
 
 const formatDateTime = (iso: string) =>
   new Date(iso).toLocaleString("tr-TR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
@@ -18,7 +18,7 @@ const formatDateTime = (iso: string) =>
 export function PatientConsentsCard({ patientId, patientName }: { patientId: string; patientName: string }) {
   const { user } = useAuth();
   const { showToast, openPrintPreview } = useModal();
-  const { consents, record } = usePatientConsents(patientId);
+  const { consents, status, record } = usePatientConsents(patientId);
   const [saving, setSaving] = useState<ConsentRecordPurpose | null>(null);
 
   const save = async (purpose: ConsentRecordPurpose, granted: boolean) => {
@@ -78,7 +78,7 @@ export function PatientConsentsCard({ patientId, patientName }: { patientId: str
       </div>
 
       {!consents ? (
-        <SkeletonLines rows={4} className="py-3" />
+        <LoadState {...status} title="KVKK Kayıtları Yüklenemedi" size="row" className="my-3" />
       ) : (
         <>
           <div className="border-b border-neutral-grid py-3">

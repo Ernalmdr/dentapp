@@ -1,6 +1,6 @@
 "use client";
 
-import { WifiOff, Lock } from "lucide-react";
+import { Lock } from "lucide-react";
 import AnamnesisForm from "@/components/anamnesis/AnamnesisForm";
 import EmptyState from "@/components/ui/EmptyState";
 import { SkeletonLines } from "@/components/ui/Skeleton";
@@ -25,8 +25,7 @@ function AnamnezContent() {
   if (status === "error") {
     return (
       <EmptyState
-        variant="filter"
-        icon={WifiOff}
+        variant="error"
         message="Anamnez Yüklenemedi"
         subMessage="Bağlantınızı kontrol edip tekrar deneyin."
         action={{ label: "Tekrar Dene", onClick: reload }}

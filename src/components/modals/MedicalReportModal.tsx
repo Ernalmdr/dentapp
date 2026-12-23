@@ -9,6 +9,7 @@ import { useAuth } from "@/lib/auth-context";
 import type { MedicalReport } from "@/lib/medical-records";
 import { useMedicalReports } from "@/lib/medical-records-client";
 import { X, ClipboardList, CheckCircle2, Printer, User } from "lucide-react";
+import { LoadError } from "@/components/ui/LoadState";
 
 export function MedicalReportModal() {
   const { reportData } = useModal();
@@ -19,7 +20,7 @@ export function MedicalReportModal() {
 function MedicalReportForm({ patientId }: { patientId: string }) {
   const { reportData, closeReportModal, showToast, openPrintDocument } = useModal();
   const { user } = useAuth();
-  const { reports, createReport } = useMedicalReports(patientId);
+  const { reports, status, createReport } = useMedicalReports(patientId);
   const [saving, setSaving] = useState(false);
   const [days, setDays] = useState<number>(3);
   const [diagnosis, setDiagnosis] = useState<string>("K04.0 - Pulpitis Akut (Cerrahi Girişim Sonrası)");
@@ -202,6 +203,9 @@ function MedicalReportForm({ patientId }: { patientId: string }) {
           </div>
         </div>
 
+        {status.error && (
+          <LoadError {...status} error={status.error} size="row" title="Önceki Raporlar Yüklenemedi" className="mx-4 mb-4 sm:mx-6" />
+        )}
         {reports.length > 0 && (
           <div className="px-4 sm:px-6 pb-4 space-y-2">
             <h3 className="text-xs font-semibold text-text-body">Önceki Raporlar ({reports.length})</h3>

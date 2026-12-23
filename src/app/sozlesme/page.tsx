@@ -27,7 +27,6 @@ import {
   CreditCard,
   Eye,
   Send,
-  AlertCircle,
   CheckCircle2,
   XCircle,
   X,
@@ -35,6 +34,9 @@ import {
   Lock,
 } from "lucide-react";
 import { maskPhone, maskTcNo } from "@/lib/mask";
+import EmptyState from "@/components/ui/EmptyState";
+import LoadState from "@/components/ui/LoadState";
+import { whenLoaded } from "@/lib/use-resource";
 
 export default function SozlesmePage() {
   return (
@@ -49,7 +51,7 @@ function SozlesmePageContent() {
   const requestedPatientId = useSearchParams().get("hasta") ?? "";
   const { showToast, openPrintPreview, openPrintDocument, openSmsModal, confirm } = useModal();
   const { user } = useAuth();
-  const { items: contracts, create, update } = useContracts();
+  const { items: contracts, status, create, update } = useContracts();
 
   const handleCreatePlan = async (contract: ContractRecord) => {
     const installments = `${formatCurrency(contract.downPayment)} TL peşinat ve ${contract.installmentCount} aylık taksit`;
@@ -261,7 +263,7 @@ function SozlesmePageContent() {
               </div>
             </div>
             <div className="mt-3 flex items-baseline gap-2">
-              <span className="text-3xl font-serif font-bold text-text-primary">{stats.active}</span>
+              <span className="text-3xl font-serif font-bold text-text-primary">{whenLoaded(status, stats.active)}</span>
             </div>
             <p className="mt-1 text-xs text-text-secondary">İmzası kaydedilmiş</p>
           </div>
@@ -275,7 +277,7 @@ function SozlesmePageContent() {
             </div>
             <div className="mt-3 flex items-baseline gap-2">
               <span className="text-2xl font-serif font-bold text-text-primary">
-                ₺{formatCurrency(stats.totalVolume)}
+                ₺{whenLoaded(status, formatCurrency(stats.totalVolume))}
               </span>
             </div>
             <p className="mt-1 text-xs text-text-secondary">Bütün sözleşmelerin toplamı</p>
@@ -290,7 +292,7 @@ function SozlesmePageContent() {
             </div>
             <div className="mt-3 flex items-baseline gap-2">
               <span className="text-3xl font-serif font-bold text-status-warning-text">
-                {stats.warrantyCount} Vaka
+                {whenLoaded(status, stats.warrantyCount)} Vaka
               </span>
             </div>
             <p className="mt-1 text-xs text-text-secondary">Garanti süresi yazılmış sözleşmeler</p>
@@ -304,7 +306,7 @@ function SozlesmePageContent() {
               </div>
             </div>
             <div className="mt-3 flex items-baseline gap-2">
-              <span className="text-3xl font-serif font-bold text-status-warning-text">{stats.pending}</span>
+              <span className="text-3xl font-serif font-bold text-status-warning-text">{whenLoaded(status, stats.pending)}</span>
               <span className="text-xs text-status-warning-text font-medium">İmza bekliyor</span>
             </div>
             <p className="mt-1 text-xs text-text-secondary">Hasta imzası henüz kaydedilmedi</p>
@@ -380,11 +382,37 @@ function SozlesmePageContent() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-neutral-border/70 text-sm">
-                {filteredContracts.length === 0 ? (
+                {!status.ready ? (
                   <tr>
-                    <td colSpan={7} className="py-12 text-center text-text-secondary">
-                      <AlertCircle className="mx-auto h-8 w-8 text-text-icon-muted mb-2" />
-                      Aradığınız kriterlere uygun sözleşme veya garanti kaydı bulunamadı.
+                    <td colSpan={7} className="p-6">
+                      <LoadState {...status} title="Sözleşmeler Yüklenemedi" />
+                    </td>
+                  </tr>
+                ) : filteredContracts.length === 0 ? (
+                  <tr>
+                    <td colSpan={7} className="p-6">
+                      {contracts.length === 0 ? (
+                        <EmptyState
+                          icon={ScrollText}
+                          message="Henüz Sözleşme Yok"
+                          subMessage="Hastalarınızla yaptığınız sözleşmeler burada listelenir."
+                          action={{ label: "Yeni Sözleşme", onClick: () => setIsCreateModalOpen(true) }}
+                        />
+                      ) : (
+                        <EmptyState
+                          variant="filter"
+                          message="Eşleşen Kayıt Bulunamadı"
+                          subMessage="Aramanızla veya filtrelerle eşleşen sözleşme yok."
+                          action={{
+                            label: "Filtreleri Temizle",
+                            onClick: () => {
+                              setSearchQuery("");
+                              setSelectedType("Tümü");
+                              setSelectedStatus("Tümü");
+                            },
+                          }}
+                        />
+                      )}
                     </td>
                   </tr>
                 ) : (

@@ -40,6 +40,7 @@ import {
   toggleSelection,
   toggleSelectAll as toggleSelectAllIds,
 } from "@/lib/account";
+import LoadState, { LoadError } from "@/components/ui/LoadState";
 
 const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
   Nakit: "Nakit",
@@ -92,7 +93,7 @@ export default function PatientHesapPage() {
   // Ticked rows go to the Fatura tab, so only treatments that can be invoiced are selectable.
   const { billable, reload: reloadBillable } = usePatientInvoices(patientId);
   useEffect(() => {
-    reloadBillable().catch(() => {});
+    reloadBillable();
   }, [account.treatments, reloadBillable]);
   const billableIds = new Set(billable.map((t) => t.id));
   const [pickedTreatments, setSelectedTreatments] = useState<string[]>([]);
@@ -110,9 +111,12 @@ export default function PatientHesapPage() {
   const [treatmentName, setTreatmentName] = useState("");
   const [treatmentFee, setTreatmentFee] = useState("");
   // The clinic's price list, at the prices of the tariff on the patient's card if there is one.
-  const { treatments: catalog } = useTreatments();
+  const { treatments: priceList, status: priceListStatus } = useTreatments();
   const [tariffId, setTariffId] = useState("");
-  const { tariffs, prices: tariffPrices } = useTariffPrices(tariffId);
+  const { tariffs, prices: tariffPrices, status: tariffStatus } = useTariffPrices(tariffId);
+  const pricesStatus = priceListStatus.ready ? tariffStatus : priceListStatus;
+  // Nothing is suggested until the patient's own prices are known, so a wrong fee is never filled in.
+  const catalog = pricesStatus.ready ? priceList : [];
   const patientTariffId = tariffs.find((t) => t.name === patient?.tariff)?.id ?? "";
   if (tariffId !== patientTariffId) setTariffId(patientTariffId);
 
@@ -247,6 +251,9 @@ export default function PatientHesapPage() {
       fail(err);
     }
   };
+
+  // A zero balance must never stand in for one that could not be read.
+  if (!account.status.ready) return <LoadState {...account.status} title="Hasta Hesabı Yüklenemedi" />;
 
   return (
     <div className="space-y-6">
@@ -770,6 +777,9 @@ export default function PatientHesapPage() {
                   className="w-full h-11 rounded-xl border border-neutral-border bg-neutral-white px-3 text-text-primary outline-none focus:border-green-800"
                   required
                 />
+                {pricesStatus.error && (
+                  <LoadError {...pricesStatus} error={pricesStatus.error} size="row" title="Fiyat Listesi Yüklenemedi" className="mt-2" />
+                )}
               </div>
 
               <div>

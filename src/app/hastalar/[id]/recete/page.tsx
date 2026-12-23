@@ -26,6 +26,7 @@ import { usePrescriptions } from "@/lib/prescriptions-client";
 import { useClinicToday } from "@/lib/use-clinic-today";
 import { PrescriptionDocument } from "@/components/documents/PrescriptionDocument";
 import { useModal } from "@/components/modals/ModalContext";
+import { LoadError } from "@/components/ui/LoadState";
 
 const newItemId = () => crypto.randomUUID();
 
@@ -47,7 +48,7 @@ function PatientRecetePageContent() {
 
   const { user, dentists: staff, defaultDentist } = useAuth();
   const today = useClinicToday();
-  const { prescriptions, savePrescription, deletePrescription } = usePrescriptions(patientId);
+  const { prescriptions, status, savePrescription, deletePrescription } = usePrescriptions(patientId);
 
   // New prescription draft
   const [endikasyon, setEndikasyon] = useState("");
@@ -254,6 +255,8 @@ function PatientRecetePageContent() {
             </button>
           </div>
         </div>
+
+        {status.error && <LoadError {...status} error={status.error} size="row" title="Eski Reçeteler Yüklenemedi" />}
 
         {/* Prescription Metadata Info Bar */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 rounded-xl border border-neutral-border bg-neutral-white/70 p-3 text-xs dark:bg-neutral-white">

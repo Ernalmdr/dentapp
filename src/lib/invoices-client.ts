@@ -1,9 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
 import { api, json } from "./api-client";
 import { toTrDate } from "./calendar-week";
 import type { InvoiceItem } from "./types";
+import { useResource } from "./use-resource";
 
 // Shapes returned by /api/patients/[id]/invoices (see src/lib/server/invoices.ts).
 export interface BillableTreatmentDto {
@@ -49,6 +49,9 @@ export interface InvoiceDto extends InvoiceBuyerDto {
   number: string;
   status: "Kesildi" | "İptal";
   issuedAt: string;
+  /** When the invoice was issued, and by whom (missing if that account was deleted). */
+  createdAt: string;
+  createdByName?: string;
   total: number;
   items: InvoiceLineDto[];
 }
@@ -81,32 +84,16 @@ export function savedLines(inv: InvoiceDto): InvoiceItem[] {
 /** A patient's invoices (newest first) and the treatments still waiting to be invoiced. */
 export function usePatientInvoices(patientId: string | undefined) {
   const base = `/api/patients/${patientId}/invoices`;
-  const [invoices, setInvoices] = useState<InvoiceDto[]>([]);
-  const [billable, setBillable] = useState<BillableTreatmentDto[]>([]);
+  const { data, status, reload, run } = useResource<[InvoiceDto[], BillableTreatmentDto[]]>(patientId ? [base, `${base}/billable`] : null);
+  const [invoices, billable] = data ?? [[], []];
 
-  const reload = useCallback(() => {
-    if (!patientId) return Promise.resolve();
-    return Promise.all([api<InvoiceDto[]>(base), api<BillableTreatmentDto[]>(`${base}/billable`)]).then(([i, b]) => {
-      setInvoices(i);
-      setBillable(b);
-    });
-  }, [patientId, base]);
-
-  useEffect(() => {
-    reload().catch(() => {});
-  }, [reload]);
-
-  const create = async (body: NewInvoice) => {
-    const created = await api<InvoiceDto>(base, json("POST", body));
-    await reload();
-    return created;
+  return {
+    invoices,
+    billable,
+    status,
+    reload,
+    create: (body: NewInvoice) => run(api<InvoiceDto>(base, json("POST", body))),
+    /** Marks the invoice as cancelled; its treatments can be invoiced again. */
+    cancel: (id: string) => run(api<void>(`${base}/${id}`, json("DELETE"))),
   };
-
-  /** Marks the invoice as cancelled; its treatments can be invoiced again. */
-  const cancel = async (id: string) => {
-    await api<void>(`${base}/${id}`, json("DELETE"));
-    await reload();
-  };
-
-  return { invoices, billable, reload, create, cancel };
 }
