@@ -91,21 +91,24 @@ describe("report text", () => {
 });
 
 describe("toothMarks", () => {
+  const onDay = { foundOn: "2026-12-01", createdAt: "2026-12-01T09:00:00Z" };
+
   it("shows the strongest mark, ignoring removed findings and unfinished treatments", () => {
     const marks = toothMarks(
       [
-        { toothNo: 16, finding: "Çürük" },
-        { toothNo: 16, finding: "Kron" },
-        { toothNo: 21, finding: "Çürük", removedAt: "2026-12-01" },
+        { ...onDay, toothNo: 16, surface: "O", finding: "Çürük" },
+        { ...onDay, toothNo: 16, surface: null, finding: "Kron" },
+        { ...onDay, toothNo: 21, surface: "O", finding: "Çürük", removedAt: "2026-12-01" },
       ],
       [
-        { name: "Kompozit Dolgu", toothNo: 24, status: "Tamamlandı" },
-        { name: "Kanal Tedavisi", toothNo: 25, status: "Planlandı" },
-        { name: "İmplant", toothNo: 36, status: "Planlandı" },
-        { name: "İmplant", toothNo: 46, status: "İptal" },
+        { ...onDay, name: "Kompozit Dolgu", toothNo: 24, status: "Tamamlandı" },
+        { ...onDay, name: "Kanal Tedavisi", toothNo: 25, status: "Planlandı" },
+        { ...onDay, name: "İmplant", toothNo: 36, status: "Planlandı" },
+        { ...onDay, name: "İmplant", toothNo: 46, status: "İptal" },
+        { ...onDay, name: "Fissür Örtücü", toothNo: 47, status: "Tamamlandı" },
       ],
     );
-    expect([...marks]).toEqual([[16, "R"], [24, "D"], [36, "İ"]]);
+    expect(new Map(marks)).toEqual(new Map([[16, "R"], [24, "D"], [36, "İ"], [47, "F"]]));
   });
 });
 

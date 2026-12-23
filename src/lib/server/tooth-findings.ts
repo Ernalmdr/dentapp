@@ -2,13 +2,13 @@ import "server-only";
 import { and, asc, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { db, schema } from "@/db";
-import { TOOTH_FINDINGS, TOOTH_SURFACES, type ToothFindingDto } from "@/lib/tooth-findings";
+import { TOOTH_SURFACES } from "@/lib/teeth";
+import { TOOTH_FINDINGS, isSurfaceFinding, type ToothFindingDto } from "@/lib/tooth-findings";
 import { todayInClinic } from "./scope";
 import { findClinicMember } from "./team";
 import { ConflictError } from "./errors";
 
 const f = schema.toothFindings;
-const SURFACE_FINDINGS = new Set(["Çürük", "Mevcut Dolgu"]);
 
 // FDI numbers: permanent 11-48, primary 51-85.
 const toothNo = z.number().int().refine((n) => {
@@ -22,7 +22,7 @@ const findingKey = z
     surface: z.enum(TOOTH_SURFACES).nullable(),
     finding: z.enum(TOOTH_FINDINGS),
   })
-  .refine((v) => (v.surface !== null) === SURFACE_FINDINGS.has(v.finding), "Yüzey yalnızca çürük ve dolguda seçilir.");
+  .refine((v) => (v.surface !== null) === isSurfaceFinding(v.finding), "Yüzey yalnızca çürük ve dolguda seçilir.");
 
 /** One examination's changes: findings added and current ones that no longer hold. */
 export const findingsChange = z.object({

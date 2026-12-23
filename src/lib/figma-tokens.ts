@@ -187,8 +187,15 @@ export const toothColors = {
   fissure: "#BDB4A5",
   metalEdge: "#6B706E",
   metalMid: "#D5D9D7",
-  canal: "#D9705F",
+  canal: "#C4523F",
   caries: "#5B3D25",
+  extraction: "#B3261E",
+  filling: "#8FB2CF",
+  fillingEdge: "#4F7FA6",
+  ceramicLight: "#FBFDFF",
+  ceramicMid: "#E3ECF3",
+  ceramicShade: "#AFC3D2",
+  ceramicEdge: "#6F8EA6",
 } as const;
 
 // ═══════════════════════════════════════

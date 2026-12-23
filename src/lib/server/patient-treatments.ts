@@ -9,6 +9,7 @@ import {
   canTransition,
   type PatientTreatmentStatus,
 } from "@/lib/patient-treatment-status";
+import { TOOTH_SURFACES, type ToothSurface } from "@/lib/teeth";
 import { ConflictError, ForbiddenError } from "./errors";
 import { memberInClinic, tariffInClinic } from "./scope";
 
@@ -19,6 +20,7 @@ export interface PatientTreatment {
   tariffId?: string;
   name: string;
   toothNo?: number;
+  surfaces?: ToothSurface[];
   price: number;
   vatPercent: number;
   status: PatientTreatmentStatus;
@@ -30,6 +32,12 @@ export interface PatientTreatment {
 }
 
 const toothNo = z.number().int().min(11).max(85).nullable().optional(); // FDI numbering
+const surfaces = z
+  .array(z.enum(TOOTH_SURFACES))
+  .max(TOOTH_SURFACES.length)
+  .transform((v) => (v.length ? [...new Set(v)] : null))
+  .nullable()
+  .optional();
 
 /** From the catalog (treatmentId, optional tariffId) or free text (name + price). */
 export const patientTreatmentInput = z
@@ -39,6 +47,7 @@ export const patientTreatmentInput = z
     name: z.string().trim().min(1).max(200).optional(),
     price: z.number().nonnegative().max(10_000_000).optional(),
     toothNo,
+    surfaces,
     status: z.enum(PATIENT_TREATMENT_STATUSES).optional(),
     dentistId: z.string().optional().nullable(),
     notes: z.string().trim().max(2000).optional().nullable(),
@@ -51,6 +60,7 @@ export const patientTreatmentUpdate = z.object({
   name: z.string().trim().min(1).max(200).optional(),
   price: z.number().nonnegative().max(10_000_000).optional(),
   toothNo,
+  surfaces,
   status: z.enum(PATIENT_TREATMENT_STATUSES).optional(),
   dentistId: z.string().optional().nullable(),
   notes: z.string().trim().max(2000).optional().nullable(),
@@ -65,6 +75,7 @@ function toPatientTreatment(row: PatientTreatmentRow, dentistName?: string | nul
     tariffId: row.tariffId ?? undefined,
     name: row.name,
     toothNo: row.toothNo ?? undefined,
+    surfaces: row.surfaces ?? undefined,
     price: fromKurus(row.priceKurus),
     vatPercent: row.vatPercent,
     status: row.status,
@@ -154,6 +165,7 @@ export async function createPatientTreatment(
       priceKurus: input.price !== undefined ? toKurus(input.price) : snapshot!.priceKurus,
       vatPercent: snapshot?.vatPercent ?? 10,
       toothNo: input.toothNo,
+      surfaces: input.surfaces,
       status,
       dentistId: input.dentistId ?? userId,
       notes: input.notes,

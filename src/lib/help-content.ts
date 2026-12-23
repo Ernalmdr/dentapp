@@ -32,7 +32,7 @@ export const UPDATES: UpdateGroup[] = [
       {
         type: "İyileştirme",
         title: "Yeni Diş Çizimleri",
-        description: "Oral sekmesinde dişler gerçeğe yakın çizildi. Kanal, dolgu, kron, implant ve çürük dişin üzerinde görünür; tedavinin durumunu listeden düzenleyebilirsiniz.",
+        description: "Oral sekmesinde her diş, yapılan ve planlanan işleme göre çizilir. Mavi kesik çizgi planlanan işi gösterir; muayene bulguları seçili dişin panelinden eklenir.",
       },
       {
         type: "İyileştirme",

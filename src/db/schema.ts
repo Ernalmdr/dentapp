@@ -18,6 +18,7 @@ import {
 import type { AnamnesisAnswers, SectionKey } from "../lib/anamnesis";
 import type { HealthFormAnswers } from "../lib/health-form";
 import type { UnitConversion } from "../lib/stock";
+import type { ToothSurface } from "../lib/teeth";
 import type { PrescriptionLine } from "../lib/prescription";
 import { CONSENT_STATUSES, CONTRACT_STATUSES } from "../lib/documents";
 
@@ -349,6 +350,8 @@ export const patientTreatments = pgTable(
     tariffId: uuid("tariff_id").references(() => tariffs.id, { onDelete: "set null" }),
     name: text("name").notNull(),
     toothNo: integer("tooth_no"),
+    // Tooth surfaces of a filling (M, D, O, B, L); null when not recorded.
+    surfaces: text("surfaces").array().$type<ToothSurface[]>(),
     priceKurus: integer("price_kurus").notNull(),
     vatPercent: integer("vat_percent").notNull().default(10),
     status: patientTreatmentStatusEnum("status").notNull().default("Planlandı"),
