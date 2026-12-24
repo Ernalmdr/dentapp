@@ -73,10 +73,12 @@ export function groupVisits<T extends LoggedEntry>(entries: T[]): [T, ...T[]][] 
 /** Turkish names for the logged resources; unknown ones show their route. */
 const RESOURCE_LABELS: Record<string, string> = {
   "/api/patients": "Hasta listesi",
+  "/api/patients/recall": "Aranacak hastalar",
   "/api/patients/:id": "Hasta kartı",
   "/api/patients/:id/account": "Hasta hesabı",
   "/api/patients/:id/anamnesis": "Anamnez",
   "/api/patients/:id/anamnesis/form": "Hasta tableti formu",
+  "/api/patients/:id/brief": "Hasta özeti",
   "/api/patients/:id/consents": "KVKK ve rızalar",
   "/api/patients/:id/export": "Hasta verisi dışa aktarma",
   "/api/patients/:id/invoices": "Faturalar",

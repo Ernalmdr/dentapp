@@ -14,7 +14,9 @@ import {
   Eye,
   CalendarPlus,
   UserPlus,
+  PhoneCall,
 } from "lucide-react";
+import { softButton } from "@/components/ui/button-styles";
 import {
   PATIENT_STATUSES,
   deletePatient,
@@ -220,6 +222,12 @@ function PatientList() {
           { label: "Ana Sayfa", href: "/" },
           { label: "Hastalar" },
         ]}
+        actions={
+          <Link href="/hastalar/aranacaklar" className={softButton}>
+            <PhoneCall className="h-4 w-4" />
+            Aranacak Hastalar
+          </Link>
+        }
       />
 
       {/* 2. Filter Tabs Row */}
