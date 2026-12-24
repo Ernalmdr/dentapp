@@ -82,7 +82,7 @@ export function AppointmentModal() {
     setDate(appointmentPreset.date ?? null);
     setTime(appointmentPreset.time ?? null);
     setTreatment(appointmentTypes[0]?.name ?? "Kontrol");
-    setSelectedDentist("");
+    setSelectedDentist(appointmentPreset.dentistId ?? "");
     setNote("");
   }
 

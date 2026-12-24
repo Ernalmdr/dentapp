@@ -2,6 +2,7 @@ import "server-only";
 import { and, eq, inArray, sql, sum } from "drizzle-orm";
 import { z } from "zod";
 import { db, schema } from "@/db";
+import type { Debtor } from "@/lib/finance";
 import { fromKurus, toKurus } from "@/lib/money";
 import { CHARGED_STATUSES } from "@/lib/patient-treatment-status";
 
@@ -82,6 +83,24 @@ export async function getReceivables(clinicId: string): Promise<number> {
   let owed = 0;
   for (const t of (await accountTotals(clinicId)).values()) owed += Math.max(0, t.charged - t.discount - t.paid);
   return fromKurus(owed);
+}
+
+/** Patients who owe the clinic, largest debt first. */
+export async function listDebtors(clinicId: string): Promise<Debtor[]> {
+  const [totals, names] = await Promise.all([
+    accountTotals(clinicId),
+    db
+      .select({ id: schema.patients.id, firstName: schema.patients.firstName, lastName: schema.patients.lastName })
+      .from(schema.patients)
+      .where(eq(schema.patients.clinicId, clinicId)),
+  ]);
+  return names
+    .flatMap(({ id, firstName, lastName }) => {
+      const t = totals.get(id);
+      const owed = t ? t.charged - t.discount - t.paid : 0;
+      return owed > 0 ? [{ patientId: id, patientName: `${firstName} ${lastName}`, balance: fromKurus(owed) }] : [];
+    })
+    .sort((a, b) => b.balance - a.balance);
 }
 
 /** Caller must have checked that the patient belongs to the clinic. */

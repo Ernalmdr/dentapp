@@ -95,3 +95,11 @@ export interface FinanceOverview {
   receivables: number;
   movements: FinanceMovement[];
 }
+
+/** A patient who owes the clinic. */
+export interface Debtor {
+  patientId: string;
+  patientName: string;
+  /** Lira */
+  balance: number;
+}

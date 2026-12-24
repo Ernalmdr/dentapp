@@ -59,6 +59,7 @@ export interface AppointmentPreset {
   date?: string;
   /** HH:MM */
   time?: string;
+  dentistId?: string;
 }
 
 /** Search opened to choose a patient, who is then shown on one page of their card. */
