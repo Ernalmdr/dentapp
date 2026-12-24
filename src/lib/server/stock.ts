@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, eq, sql } from "drizzle-orm";
+import { and, asc, eq, gte, ne, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db, schema, type Tx } from "@/db";
 import type { StockItemRow } from "@/db/schema";
@@ -13,6 +13,7 @@ import {
   stockStatus,
   type StockItem,
 } from "@/lib/stock";
+import { FORECAST_WINDOW_DAYS, stockForecast } from "@/lib/stock-forecast";
 import { ConflictError } from "./errors";
 import { ensureSupplier, optionalText as text } from "./suppliers";
 
@@ -56,6 +57,7 @@ export const stockMovementInput = z.object({
 
 const i = schema.stockItems;
 const m = schema.stockMovements;
+const DAY_MS = 86_400_000;
 
 function toStockItem(row: StockItemRow, supplierName: string | null): StockItem {
   return {
@@ -116,13 +118,29 @@ export async function stockLevel(clinicId: string, id: string): Promise<{ quanti
 }
 
 export async function listStockItems(clinicId: string): Promise<StockItem[]> {
-  const rows = await db
-    .select({ item: i, supplier: schema.suppliers.name })
-    .from(i)
-    .leftJoin(schema.suppliers, eq(schema.suppliers.id, i.supplierId))
-    .where(eq(i.clinicId, clinicId))
-    .orderBy(asc(i.name)); // stable order, so rows do not jump on + / -
-  return rows.map((r) => toStockItem(r.item, r.supplier));
+  const now = Date.now();
+  const [rows, usage] = await Promise.all([
+    db
+      .select({ item: i, supplier: schema.suppliers.name })
+      .from(i)
+      .leftJoin(schema.suppliers, eq(schema.suppliers.id, i.supplierId))
+      .where(eq(i.clinicId, clinicId))
+      .orderBy(asc(i.name)), // stable order, so rows do not jump on + / -
+    // A lower count on the stock card is use nobody recorded, so corrections are part of the pace.
+    db
+      .select({ itemId: m.itemId, used: sql<number>`-sum(${m.delta})`.mapWith(Number), uses: sql<number>`count(*) filter (where ${m.delta} < 0)`.mapWith(Number) })
+      .from(m)
+      .where(and(eq(m.clinicId, clinicId), ne(m.type, "Giriş"), gte(m.createdAt, new Date(now - FORECAST_WINDOW_DAYS * DAY_MS))))
+      .groupBy(m.itemId),
+  ]);
+  const usageByItem = new Map(usage.map((u) => [u.itemId, u]));
+  return rows.map(({ item, supplier }) => {
+    const recent = usageByItem.get(item.id);
+    return {
+      ...toStockItem(item, supplier),
+      forecast: recent && stockForecast({ ...recent, quantity: item.quantity, ageDays: Math.floor((now - item.createdAt.getTime()) / DAY_MS) }),
+    };
+  });
 }
 
 export async function createStockItem(clinicId: string, input: StockItemInput, userId: string): Promise<StockItem> {

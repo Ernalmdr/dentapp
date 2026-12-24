@@ -20,6 +20,7 @@ import {
   Coins,
 } from "lucide-react";
 import { StockLabelsDocument, type LabelItem } from "@/components/documents/StockLabelsDocument";
+import { SOON_DAYS, endsSoon } from "@/lib/stock-forecast";
 import { StockOrderModal } from "@/components/modals/StockOrderModal";
 import EmptyState from "@/components/ui/EmptyState";
 import { useModal } from "@/components/modals/ModalContext";
@@ -238,6 +239,7 @@ export default function StokPage() {
 
   const totalStockCount = items.reduce((sum, it) => sum + it.quantity, 0);
   const criticalItems = items.filter((it) => it.status === "Kritik");
+  const itemsToOrder = items.filter((it) => it.status === "Kritik" || endsSoon(it));
   const normalItems = items.filter((it) => it.status === "Normal");
 
   const isCurrentStatusCritical = stockStatus(parseAmount(quantity) ?? 0, parseAmount(minThreshold) ?? 0) === "Kritik";
@@ -272,13 +274,13 @@ export default function StokPage() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => setOrderItems(criticalItems)}
-                  disabled={criticalItems.length === 0}
-                  title={criticalItems.length === 0 ? "Kritik eşikte malzeme yok" : "Kritik eşikteki malzemeler için sipariş hazırlar"}
+                  onClick={() => setOrderItems(itemsToOrder)}
+                  disabled={itemsToOrder.length === 0}
+                  title={itemsToOrder.length === 0 ? "Sipariş gereken malzeme yok" : `Kritik eşikteki ve ${SOON_DAYS} gün içinde bitecek malzemeler için sipariş hazırlar`}
                   className="flex items-center gap-1.5 rounded-xl border border-neutral-border bg-neutral-track hover:bg-neutral-border px-3.5 py-2.5 text-xs font-semibold text-text-primary transition-colors shadow-2xs cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   <ShoppingCart className="h-4 w-4 text-text-secondary" />
-                  Sipariş Hazırla ({whenLoaded(status, criticalItems.length)})
+                  Sipariş Hazırla ({whenLoaded(status, itemsToOrder.length)})
                 </button>
                 <button
                   type="button"
@@ -1047,6 +1049,14 @@ export default function StokPage() {
                           >
                             {item.status === "Kritik" ? "Kritik Eşik" : "Yeterli"}
                           </span>
+                          {item.forecast && item.quantity > 0 && (
+                            <p
+                              className={cn("mt-1 text-[11px]", endsSoon(item) ? "font-semibold text-status-danger-text" : "text-text-secondary")}
+                              title={`Son kullanıma göre günde ortalama ${item.forecast.dailyUse.toLocaleString("tr-TR", { maximumFractionDigits: 1 })} ${item.unit}`}
+                            >
+                              {item.forecast.daysLeft > 365 ? "1 yıldan uzun yeter" : item.forecast.daysLeft < 1 ? "Bugün bitebilir" : `Yaklaşık ${item.forecast.daysLeft} günde biter`}
+                            </p>
+                          )}
                         </td>
                         <td className="py-3 px-4 text-center whitespace-nowrap">
                           <div className="flex items-center justify-center gap-1">

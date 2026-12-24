@@ -1,4 +1,5 @@
 /** Shared (client + server) stock types. Option lists match the Stok Kartı form. */
+import type { StockForecast } from "./stock-forecast";
 
 export const STOCK_CATEGORIES = ["Restoratif", "Anestezi", "Endodonti", "Sarf Malzeme", "Protez", "Cerrahi"] as const;
 export const TRACKING_TYPES = ["Normal", "Seri No Takibi", "Parti / Lot Takibi"] as const;
@@ -43,6 +44,9 @@ export interface StockItem {
   lotNo?: string;
   notes?: string;
   unitConversions?: UnitConversion[];
+
+  /** Derived in lists from recent use; missing without enough history. */
+  forecast?: StockForecast;
 }
 
 export const stockStatus = (quantity: number, minThreshold: number): StockItem["status"] =>
