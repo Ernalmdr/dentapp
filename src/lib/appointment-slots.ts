@@ -9,7 +9,8 @@ export function minutesFrom(text: string, fallback: number): number {
   return Number.isFinite(n) && n > 0 ? n : fallback;
 }
 
-function toMinutes(hhmm: string): number {
+/** "09:30" -> 570. */
+export function toMinutes(hhmm: string): number {
   const [h, m] = hhmm.split(":").map(Number);
   return h * 60 + m;
 }

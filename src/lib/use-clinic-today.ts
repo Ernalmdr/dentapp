@@ -27,3 +27,11 @@ const subscribe = () => () => {};
 export function useClinicToday(): ClinicToday | null {
   return useSyncExternalStore(subscribe, snapshot, () => null);
 }
+
+const nowSnapshot = () => {
+  const { date, time } = toDayAndTime(new Date());
+  return `${date} ${time}`;
+};
+
+/** The current minute in clinic time as "YYYY-MM-DD HH:MM", read again on every render; null during prerender/SSR. */
+export const useClinicNow = (): string | null => useSyncExternalStore(subscribe, nowSnapshot, () => null);

@@ -30,7 +30,9 @@ export function useAppointmentSettings() {
     defaultDuration: minutesFrom(appointments.defaultDuration, 30),
     appointmentTypes: appointments.appointmentTypes,
     calendarView: appointments.calendarView,
+    preventOverlapping: appointments.preventOverlapping,
     workingHours: clinic.workingHours,
+    lunch: { start: clinic.lunchStart, end: clinic.lunchEnd },
     sundayOpen: clinic.workingHours.some((h) => h.day === "Pazar" && h.enabled),
   };
 }
