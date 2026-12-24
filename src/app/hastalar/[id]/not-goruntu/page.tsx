@@ -141,12 +141,16 @@ export default function NotGoruntuPage() {
 
   const openViewer = (title?: string) => {
     if (!current) return;
+    // Side by side, the older film comes first.
+    const comparing = viewMode === "compare" && older && newer;
+    const first = comparing ? older : current;
     openLightbox({
-      imageSrc: current.src,
+      imageSrc: first.src,
       title: title ?? `${current.patientName} - ${current.type}`,
       patientName: current.patientName,
-      date: toTrDate(current.takenAt),
+      date: toTrDate(first.takenAt),
       type: current.type,
+      compareWith: comparing ? { imageSrc: newer.src, date: toTrDate(newer.takenAt) } : undefined,
     });
   };
 

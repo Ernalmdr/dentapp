@@ -9,6 +9,8 @@ export interface LightboxData {
   patientName: string;
   date: string;
   type: string;
+  /** A second image of the same patient, shown next to the first. */
+  compareWith?: { imageSrc: string; date: string };
 }
 
 export interface ToastData {
