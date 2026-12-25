@@ -9,10 +9,10 @@ import { cn } from "@/lib/utils";
 
 // Each level also differs by icon and border, so it can be told apart without colour.
 const LEVELS: Record<RiskLevel, { icon: LucideIcon; title: string; text: string; style: string }> = {
-  critical: { icon: TriangleAlert, title: "Kritik Sağlık Bilgisi", text: "", style: "border-status-danger-text bg-status-danger-bg text-status-danger-text" },
-  clear: { icon: ShieldCheck, title: "Anamnez Tamam", text: "Kritik risk bildirilmedi", style: "border-transparent bg-status-success-bg text-status-success-text" },
-  incomplete: { icon: ClipboardList, title: "Anamnez Eksik", text: "Yanıtlanmamış bölümler var", style: "border-dashed border-text-placeholder bg-neutral-surface text-text-body" },
-  empty: { icon: ClipboardList, title: "Anamnez Doldurulmamış", text: "Tedaviden önce doldurun", style: "border-dashed border-text-placeholder bg-neutral-surface text-text-body" },
+  critical: { icon: TriangleAlert, title: "Kritik Sağlık Bilgisi", text: "", style: "border-2 border-status-danger-text bg-status-danger-bg text-status-danger-text" },
+  clear: { icon: ShieldCheck, title: "Anamnez Tamam", text: "Kritik risk bildirilmedi", style: "border border-neutral-border-strong text-status-success-text" },
+  incomplete: { icon: ClipboardList, title: "Anamnez Eksik", text: "Yanıtlanmamış bölümler var", style: "border-2 border-dashed border-text-placeholder text-text-body" },
+  empty: { icon: ClipboardList, title: "Anamnez Doldurulmamış", text: "Tedaviden önce doldurun", style: "border-2 border-dashed border-text-placeholder text-text-body" },
 };
 
 /** The patient's risk badge, shown in the patient header on every tab. Hidden from roles without clinical access. */
@@ -25,14 +25,12 @@ export function PatientRiskBadge({ patientId, gender }: { patientId: string; gen
   const labels = [...new Set(critical.map((c) => c.label))];
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <div className={cn("flex items-center gap-3 rounded-xl border px-3 py-2", style)}>
-        <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-neutral-surface">
-          <Icon className="h-4 w-4" />
-        </span>
+    <div className="flex flex-wrap items-center gap-2 lg:justify-end">
+      <div className={cn("flex items-center gap-3 rounded-2xl px-4 py-2.5", style)}>
+        <Icon className="h-5 w-5 shrink-0" />
         <Link href={href} className="min-w-0 hover:underline">
-          <span className="block text-[11px] font-semibold">{title}</span>
-          <span className="block text-[13px] font-medium">{labels.length > 0 ? <Divided items={labels} /> : text}</span>
+          <span className="block text-sm font-semibold">{title}</span>
+          <span className="block text-[13px]">{labels.length > 0 ? <Divided items={labels} /> : text}</span>
         </Link>
         {(level === "empty" || level === "incomplete") && (
           <Link href={href} className={cn(primaryButtonSmall, "shrink-0")}>
@@ -42,13 +40,13 @@ export function PatientRiskBadge({ patientId, gender }: { patientId: string; gen
         )}
       </div>
       {anamnesis.patientForm && (
-        <Link href={href} className="inline-flex items-center gap-1.5 rounded-full bg-status-info-bg px-3 py-1.5 text-xs font-medium text-status-info-text hover:underline">
+        <Link href={href} className="inline-flex items-center gap-1.5 rounded-full bg-status-info-bg px-3 py-1.5 text-xs font-semibold text-status-info-text hover:underline">
           <ClipboardCheck className="h-3.5 w-3.5" />
           Hasta Formu Bekliyor
         </Link>
       )}
       {isStale && (
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-status-warning-bg px-3 py-1.5 text-xs font-medium text-status-warning-text">
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-status-warning-bg px-3 py-1.5 text-xs font-semibold text-status-warning-text">
           <Clock className="h-3.5 w-3.5" />
           Anamnez Güncel Değil
         </span>
@@ -60,7 +58,7 @@ export function PatientRiskBadge({ patientId, gender }: { patientId: string; gen
 /** Small critical badge for lists. */
 export function CriticalBadge({ labels }: { labels: string[] }) {
   return (
-    <span className="mt-1 inline-flex items-center gap-1.5 rounded-xl border border-status-danger-text bg-status-danger-bg px-2 py-0.5 text-[11px] font-medium text-status-danger-text">
+    <span className="mt-1 inline-flex items-center gap-1.5 rounded-full border border-status-danger-text bg-status-danger-bg px-2.5 py-0.5 text-[11px] font-semibold text-status-danger-text">
       <TriangleAlert className="h-3 w-3 shrink-0" />
       <Divided items={labels} />
     </span>

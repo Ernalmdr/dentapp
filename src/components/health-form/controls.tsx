@@ -4,9 +4,9 @@ import { cn } from "@/lib/utils";
 
 // Large controls for the waiting-room tablet: every target is at least 60px high.
 
-const selectable = "cursor-pointer rounded-2xl border-2 bg-neutral-surface text-left transition-colors";
-const selectedBorder = "border-green-800 dark:border-green-400";
-const idleBorder = "border-neutral-border hover:border-neutral-border-strong";
+const selectable = "cursor-pointer rounded-2xl border-2 text-left transition-colors";
+const selectedBorder = "border-green-800 bg-green-100 dark:border-green-400 dark:bg-status-success-bg";
+const idleBorder = "border-neutral-border bg-neutral-surface hover:border-neutral-border-strong";
 
 interface OptionsProps<T extends string> {
   label: string;
@@ -41,8 +41,8 @@ export function Options<T extends string>({ label, options, value, onChange, inl
               {selected && <Check className="h-4 w-4" strokeWidth={3} />}
             </span>
             <span>
-              <span className="block text-lg font-semibold text-text-primary">{o.label}</span>
-              {o.hint && <span className="block text-sm text-text-secondary">{o.hint}</span>}
+              <span className="block text-xl font-semibold text-text-primary">{o.label}</span>
+              {o.hint && <span className="block text-base text-text-secondary">{o.hint}</span>}
             </span>
           </button>
         );
@@ -64,16 +64,15 @@ export function Chips<T extends string>({ label, options, values, onChange }: Ch
     <div role="group" aria-label={label} className="flex flex-wrap gap-3">
       {options.map((o) => {
         const selected = values.includes(o.key);
-        const Icon = selected ? Check : Plus;
         return (
           <button
             key={o.key}
             type="button"
             aria-pressed={selected}
             onClick={() => onChange(selected ? values.filter((v) => v !== o.key) : [...values, o.key])}
-            className={cn(selectable, "flex min-h-15 items-center gap-2.5 px-5 text-base font-medium text-text-primary", selected ? selectedBorder : idleBorder)}
+            className={cn(selectable, "flex min-h-15 items-center gap-2.5 rounded-full px-6 text-lg font-semibold", selected ? "border-green-800 bg-green-800 text-white dark:border-green-400 dark:bg-green-400" : cn(idleBorder, "text-text-primary"))}
           >
-            <Icon className="h-4 w-4 shrink-0" />
+            {selected && <Check className="h-4.5 w-4.5 shrink-0" strokeWidth={3} />}
             {o.label}
           </button>
         );

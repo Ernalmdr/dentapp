@@ -1,7 +1,8 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { Check, Plus, TriangleAlert } from "lucide-react";
+import { Plus, TriangleAlert } from "lucide-react";
+import { outlineButtonSmall } from "@/components/ui/button-styles";
 import type { YesNo } from "@/lib/anamnesis";
 import { cn } from "@/lib/utils";
 
@@ -13,10 +14,10 @@ interface ChoiceProps<T extends string> {
   className?: string;
 }
 
-/** Side-by-side answer buttons. Pressing the chosen one again clears the answer. */
+/** Side-by-side answers in one track. Pressing the chosen one again clears the answer. */
 export function Choice<T extends string>({ label, options, value, onChange, className }: ChoiceProps<T>) {
   return (
-    <div role="group" aria-label={label} className={cn("flex gap-2", className)}>
+    <div role="group" aria-label={label} className={cn("flex rounded-xl bg-neutral-track p-1", className)}>
       {options.map((o) => {
         const selected = o.key === value;
         return (
@@ -26,13 +27,10 @@ export function Choice<T extends string>({ label, options, value, onChange, clas
             aria-pressed={selected}
             onClick={() => onChange(selected ? null : o.key)}
             className={cn(
-              "flex h-10 min-w-0 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl border px-3 text-xs font-medium transition-colors",
-              selected
-                ? "border-green-800 bg-green-800 text-white dark:border-green-400 dark:bg-green-400"
-                : "border-neutral-border bg-neutral-white text-text-body hover:bg-neutral-soft",
+              "flex h-9 min-w-0 flex-1 cursor-pointer items-center justify-center rounded-lg px-3 text-[13px] transition-colors",
+              selected ? "bg-green-800 font-semibold text-white dark:bg-green-400" : "font-medium text-text-body hover:text-text-primary",
             )}
           >
-            {selected && <Check className="h-3.5 w-3.5 shrink-0" />}
             {o.label}
           </button>
         );
@@ -57,9 +55,9 @@ interface QuestionProps {
 
 export function YesNoQuestion({ label, value, onChange, critical, children }: QuestionProps) {
   return (
-    <div className="space-y-3 py-4 first:pt-0 last:pb-0">
+    <div className="space-y-4 border-b border-neutral-border py-3.5">
       <QuestionRow label={label} critical={critical}>
-        <Choice label={label} options={YES_NO} value={value} onChange={onChange} className="sm:w-56" />
+        <Choice label={label} options={YES_NO} value={value} onChange={onChange} className="w-40 shrink-0" />
       </QuestionRow>
       {value === "yes" && children}
     </div>
@@ -68,8 +66,8 @@ export function YesNoQuestion({ label, value, onChange, critical, children }: Qu
 
 export function QuestionRow({ label, critical, children }: { label: string; critical?: boolean; children: ReactNode }) {
   return (
-    <div className="flex flex-col justify-between gap-2.5 sm:flex-row sm:items-center">
-      <p className="flex items-center gap-2 text-sm text-text-primary">
+    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2.5">
+      <p className="flex min-w-40 flex-1 flex-wrap items-center gap-2 text-sm font-semibold text-text-primary">
         {label}
         {critical && <CriticalTag />}
       </p>
@@ -91,7 +89,7 @@ export function CriticalTag() {
 export function Labeled({ label, className, children }: { label: string; className?: string; children: ReactNode }) {
   return (
     <label className={cn("block space-y-1.5", className)}>
-      <span className="block text-xs font-medium text-text-body">{label}</span>
+      <span className="block text-[13px] font-semibold text-text-body">{label}</span>
       {children}
     </label>
   );
@@ -102,7 +100,7 @@ export function AddButton({ label, onClick }: { label: string; onClick: () => vo
     <button
       type="button"
       onClick={onClick}
-      className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-1 py-1 text-xs font-semibold text-green-500 hover:underline dark:text-status-success-text"
+      className={outlineButtonSmall}
     >
       <Plus className="h-3.5 w-3.5" />
       {label}

@@ -37,13 +37,13 @@ function answerList<T>(answer: YesNo, items: T[], blank: T) {
 
 function ItemCard({ title, critical, onRemove, children }: { title: string; critical?: boolean; onRemove: () => void; children: ReactNode }) {
   return (
-    <div className={cn("rounded-xl border bg-neutral-bg p-4", critical ? "border-status-danger-text" : "border-neutral-border")}>
+    <div className={cn("border-l-2 pl-4 sm:pl-5", critical ? "border-status-danger-text" : "border-neutral-border-strong")}>
       <div className="mb-3 flex items-center gap-2">
-        <p className="flex-1 text-xs font-semibold text-text-primary">{title}</p>
+        <p className="flex-1 text-[13px] font-semibold text-text-primary">{title}</p>
         {critical && <CriticalTag />}
         <RemoveButton label={`${title}: Sil`} onClick={onRemove} />
       </div>
-      <div className="grid gap-3 sm:grid-cols-2">{children}</div>
+      <div className="grid gap-4 sm:grid-cols-2">{children}</div>
     </div>
   );
 }
@@ -84,7 +84,7 @@ function Allergies({ value, onChange }: SectionProps<"allergies">) {
             <input value={item.reaction} maxLength={200} placeholder="Örneğin kurdeşen, nefes darlığı" onChange={(e) => update(i, { reaction: e.target.value })} className={settingsInputClass} />
           </Labeled>
           <div className="space-y-1.5">
-            <p className="text-xs font-medium text-text-body">Şiddet Derecesi</p>
+            <p className="text-[13px] font-semibold text-text-body">Şiddet Derecesi</p>
             <Choice label="Şiddet Derecesi" options={ALLERGY_SEVERITIES} value={item.severity} onChange={(severity) => update(i, { severity })} />
           </div>
           <Labeled label="Açıklama" className="sm:col-span-2">
@@ -101,7 +101,7 @@ function Medications({ value, onChange }: SectionProps<"medications">) {
   const { items, bloodThinner } = value;
   const update = (i: number, patch: Partial<(typeof items)[number]>) => onChange({ ...value, items: withItem(items, i, patch) });
   return (
-    <div className="divide-y divide-neutral-border">
+    <div>
       <YesNoQuestion
         label="Düzenli kullandığı bir ilaç var mı?"
         value={value.answer}
@@ -150,7 +150,7 @@ function Medications({ value, onChange }: SectionProps<"medications">) {
 
 function Diseases({ value, onChange }: SectionProps<"diseases">) {
   return (
-    <div className="divide-y divide-neutral-border">
+    <div>
       {DISEASES.map(({ key, label }) => (
         <YesNoQuestion
           key={key}
@@ -203,14 +203,14 @@ const HABITS = [
 
 function Habits({ value, onChange }: SectionProps<"habits">) {
   return (
-    <div className="divide-y divide-neutral-border">
+    <div>
       {HABITS.map(({ key, label }) => {
         const habit = value[key];
         const update = (patch: Partial<typeof habit>) => onChange({ ...value, [key]: { ...habit, ...patch } });
         return (
           <YesNoQuestion key={key} label={label} value={habit.answer} onChange={(answer) => update({ answer })}>
             <div className="space-y-1.5">
-              <p className="text-xs font-medium text-text-body">Kullanım Sıklığı</p>
+              <p className="text-[13px] font-semibold text-text-body">Kullanım Sıklığı</p>
               <Choice label="Kullanım Sıklığı" options={HABIT_FREQUENCIES} value={habit.frequency} onChange={(frequency) => update({ frequency })} />
             </div>
             <Labeled label="Miktar">
@@ -241,10 +241,10 @@ const PREGNANCY = [
 
 function Women({ value, onChange }: SectionProps<"women">) {
   return (
-    <div className="divide-y divide-neutral-border">
-      <div className="space-y-3 pb-4">
+    <div>
+      <div className="space-y-4 border-b border-neutral-border py-3.5">
         <QuestionRow label="Hamile mi?" critical={value.pregnant === "yes"}>
-          <Choice label="Hamile mi?" options={PREGNANCY} value={value.pregnant} onChange={(pregnant) => onChange({ ...value, pregnant })} className="sm:w-80" />
+          <Choice label="Hamile mi?" options={PREGNANCY} value={value.pregnant} onChange={(pregnant) => onChange({ ...value, pregnant })} className="w-full sm:w-80" />
         </QuestionRow>
         {value.pregnant === "yes" && (
           <Labeled label="Hamilelik Haftası" className="max-w-40">

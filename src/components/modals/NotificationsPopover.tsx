@@ -3,9 +3,10 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { BellOff, CheckCheck, ChevronRight, RefreshCw, Settings, Trash2, Undo2, WifiOff, X, type LucideIcon } from "lucide-react";
+import { BellOff, CheckCheck, ChevronRight, RefreshCw, Settings, Trash2, Undo2, WifiOff, type LucideIcon } from "lucide-react";
 import { useModal } from "./ModalContext";
 import { KIND_STYLES } from "@/components/notifications/kind-styles";
+import SidePanel from "@/components/ui/SidePanel";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { ghostButtonSmall, outlineButtonSmall, primaryButtonSmall } from "@/components/ui/button-styles";
 import type { useNotifications } from "@/lib/notifications-client";
@@ -139,22 +140,11 @@ function Panel({ items, unreadCount, status, updatedAt, markRead, markUnread, cl
   };
 
   return (
-    <>
-      <div className="fixed inset-0 z-40 bg-black/50 animate-in fade-in duration-200" onClick={closeNotifications} />
-
-      <div
-        role="dialog"
-        aria-label="Bildirimler"
-        className="fixed inset-y-0 right-0 z-50 flex w-full flex-col overflow-hidden bg-neutral-surface text-text-primary shadow-2xl animate-in fade-in duration-200 sm:w-[480px]"
-      >
-        <header className="border-b border-neutral-border px-4.5 pb-4 pt-5 sm:px-7 sm:pt-6">
-          <div className="flex items-center justify-between">
-            <h2 className="font-serif text-3xl">Bildirimler</h2>
-            <button type="button" onClick={closeNotifications} aria-label="Bildirimleri kapat" className="-mr-2 flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl text-text-secondary transition-colors hover:bg-neutral-soft">
-              <X className="h-4.5 w-4.5" />
-            </button>
-          </div>
-          {items.length > 0 && (
+    <SidePanel
+      title="Bildirimler"
+      onClose={closeNotifications}
+      header={
+        items.length > 0 && (
             <div className="mt-2 flex items-center gap-2">
               <p className="flex-1 text-sm text-text-secondary">
                 {unreadCount > 0 ? (
@@ -173,10 +163,22 @@ function Panel({ items, unreadCount, status, updatedAt, markRead, markUnread, cl
                 <span className="hidden sm:inline">Temizle</span>
               </button>
             </div>
-          )}
-        </header>
-
-        <div className="min-h-0 flex-1 overflow-y-auto px-4.5 py-5 sm:px-7">
+          )
+      }
+      footer={
+        <>
+          <span>{updatedAt && `Son güncelleme: ${timeAgo(updatedAt)}`}</span>
+          <Link
+            href="/ayarlar?tab=bildirimler"
+            onClick={closeNotifications}
+            className="inline-flex items-center gap-1.5 font-semibold text-green-500 hover:underline dark:text-status-success-text"
+          >
+            <Settings className="h-4 w-4" />
+            Bildirim Ayarları
+          </Link>
+        </>
+      }
+    >
           {undoIds.length > 0 && (
             <div role="status" className="mb-4 flex items-center gap-3 rounded-xl border border-status-success-text/20 bg-status-success-bg px-4 py-3.5 text-[13px] text-status-success-text">
               <CheckCheck className="h-4 w-4 shrink-0" />
@@ -218,20 +220,6 @@ function Panel({ items, unreadCount, status, updatedAt, markRead, markUnread, cl
               Randevu, ödeme, stok ve görüntü hareketleri olduğunda burada görünecek.
             </PanelMessage>
           )}
-        </div>
-
-        <footer className="flex items-center justify-between gap-3 border-t border-neutral-border px-4.5 py-4 text-[13px] text-text-secondary sm:px-7">
-          <span>{updatedAt && `Son güncelleme: ${timeAgo(updatedAt)}`}</span>
-          <Link
-            href="/ayarlar?tab=bildirimler"
-            onClick={closeNotifications}
-            className="inline-flex items-center gap-1.5 font-semibold text-green-500 hover:underline dark:text-status-success-text"
-          >
-            <Settings className="h-4 w-4" />
-            Bildirim Ayarları
-          </Link>
-        </footer>
-      </div>
-    </>
+    </SidePanel>
   );
 }

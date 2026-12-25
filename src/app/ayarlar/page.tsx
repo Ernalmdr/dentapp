@@ -26,7 +26,7 @@ import GorunumTab from "@/components/settings/tabs/GorunumTab";
 import { IDLE_MINUTES_KEY } from "@/lib/idle-logout";
 import GuvenlikTab from "@/components/settings/tabs/GuvenlikTab";
 import YedeklemeVeriTab from "@/components/settings/tabs/YedeklemeVeriTab";
-import SaveBar from "@/components/settings/SaveBar";
+import SaveBar from "@/components/ui/SaveBar";
 import { settingsSelectClass } from "@/components/settings/SettingsUI";
 import LoadState from "@/components/ui/LoadState";
 
@@ -248,7 +248,7 @@ function AyarlarContent() {
         </div>
       </div>
 
-      <SaveBar changes={changes} saving={saving} error={saveError} onSave={handleSave} onDiscard={handleDiscard} />
+      {isDirty && <SaveBar message={`Kaydedilmemiş ${changes} değişiklik var`} saving={saving} error={saveError} onSave={handleSave} onDiscard={handleDiscard} />}
     </div>
   );
 }
