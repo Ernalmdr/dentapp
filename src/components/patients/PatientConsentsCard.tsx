@@ -25,7 +25,7 @@ export function PatientConsentsCard({ patientId, patientName }: { patientId: str
     setSaving(purpose);
     try {
       await record(purpose, granted);
-      showToast(granted ? "✓ Kaydedildi." : "Rıza geri alındı olarak kaydedildi.", "success");
+      showToast(granted ? "Kaydedildi." : "Rıza geri alındı olarak kaydedildi.", "success");
     } catch (err) {
       showToast(err instanceof Error ? err.message : "Kaydedilemedi.", "error");
     } finally {

@@ -155,7 +155,7 @@ export default function StokPage() {
   const handleSaveStokKarti = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) {
-      showToast("Lütfen malzeme adını giriniz.", "error");
+      showToast("Lütfen malzeme adını giriniz.", "warning");
       return;
     }
 
@@ -194,7 +194,7 @@ export default function StokPage() {
       setEditingId(saved.id);
       setBarcode(saved.barcode);
       showToast(
-        editingId ? `✓ "${saved.name}" stok kartı başarıyla güncellendi.` : `✓ "${saved.name}" yeni stok kartı olarak kaydedildi.`,
+        editingId ? `"${saved.name}" stok kartı başarıyla güncellendi.` : `"${saved.name}" yeni stok kartı olarak kaydedildi.`,
         "success",
       );
     } catch (err) {
@@ -207,7 +207,7 @@ export default function StokPage() {
     e.stopPropagation();
     try {
       const target = await adjustQuantity(id, delta);
-      showToast(`✓ "${target.name}" miktarı: ${target.quantity} ${target.unit}`, target.status === "Kritik" ? "error" : "success");
+      showToast(`"${target.name}" miktarı: ${target.quantity} ${target.unit}`, target.status === "Kritik" ? "warning" : "success");
       if (editingId === id) setQuantity(String(target.quantity));
     } catch (err) {
       showToast(err instanceof Error ? err.message : "Miktar güncellenemedi.", "error");
@@ -218,7 +218,7 @@ export default function StokPage() {
 
   const handlePrintBarcode = () => {
     if (!name.trim()) {
-      showToast("Lütfen malzeme adını giriniz.", "error");
+      showToast("Lütfen malzeme adını giriniz.", "warning");
       return;
     }
     printLabels([{ name: name.trim(), barcode, altBarcode, brand, unit, expiryDate, lotNo }]);
@@ -227,7 +227,9 @@ export default function StokPage() {
   const handleDelete = async (target: StockItem) => {
     const ok = await confirm({
       title: "Malzeme Silinsin mi?",
-      description: `"${target.name}" (${target.quantity} ${target.unit}) stok listesinden kalıcı olarak silinecek.`,
+      record: { name: target.name, detail: `${target.quantity} ${target.unit}` },
+      description: "Malzeme ve hareket geçmişi stok listesinden kalıcı olarak silinir.",
+      irreversible: true,
       confirmLabel: "Malzemeyi Sil",
     });
     if (!ok) return;

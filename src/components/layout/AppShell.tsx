@@ -6,6 +6,7 @@ import Sidebar from "@/components/layout/Sidebar";
 import TopBar from "@/components/layout/TopBar";
 import { SidebarProvider, useSidebar } from "@/lib/sidebar-context";
 import { DoctorProfileModal } from "@/components/modals/DoctorProfileModal";
+import DemoBanner from "@/components/layout/DemoBanner";
 import OfflineBanner from "@/components/layout/OfflineBanner";
 import { cn } from "@/lib/utils";
 import { isStandalonePage } from "@/lib/public-routes";
@@ -69,6 +70,7 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
         )}
       >
         <SessionGuards />
+        <DemoBanner />
         {/* One sticky block so the offline strip stays above the top bar while scrolling */}
         <div className="sticky top-0 z-30">
           <OfflineBanner />

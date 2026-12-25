@@ -86,7 +86,8 @@ function TreatmentCatalog() {
   const handleResetDefaults = async () => {
     const ok = await confirm({
       title: "Liste Sıfırlansın mı?",
-      description: `Klinik listenizdeki ${treatments.length} tedavi ve fiyatları silinip yerine başlangıç listesi gelecek. Bu işlem geri alınamaz.`,
+      description: `Klinik listenizdeki ${treatments.length} tedavi ve fiyatları silinip yerine başlangıç listesi gelecek.`,
+      irreversible: true,
       confirmLabel: "Listeyi Sıfırla",
     });
     if (!ok) return;

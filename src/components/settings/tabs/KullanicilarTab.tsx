@@ -121,7 +121,7 @@ export default function KullanicilarTab({ access, onAccessChange }: Kullanicilar
     e.preventDefault();
     const email = inviteIdentity.trim();
     if (!email.includes("@")) {
-      showToast("Lütfen geçerli bir e-posta adresi girin.", "error");
+      showToast("Lütfen geçerli bir e-posta adresi girin.", "warning");
       return;
     }
     try {

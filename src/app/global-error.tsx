@@ -6,7 +6,7 @@ import { AlertTriangle, RotateCcw } from "lucide-react";
 import "./globals.css";
 import { ThemeProvider } from "@/components/theme/ThemeProvider";
 import StatusPage from "@/components/ui/StatusPage";
-import { primaryButton, softButton } from "@/components/ui/button-styles";
+import { primaryButton, outlineButton } from "@/components/ui/button-styles";
 
 /** Last resort when the root layout itself fails: replaces the whole document. */
 export default function GlobalError({ error, retry }: { error: unknown; retry: () => void }) {
@@ -16,7 +16,7 @@ export default function GlobalError({ error, retry }: { error: unknown; retry: (
 
   return (
     <html lang="tr" suppressHydrationWarning>
-      <body className="min-h-screen bg-neutral-bg p-4 font-sans text-text-primary antialiased">
+      <body className="min-h-screen bg-neutral-bg p-6 font-sans sm:p-12 text-text-primary antialiased">
         <title>Hata — DentaSphere</title>
         <ThemeProvider>
           <StatusPage
@@ -29,7 +29,7 @@ export default function GlobalError({ error, retry }: { error: unknown; retry: (
               <RotateCcw className="h-4 w-4" />
               Tekrar Dene
             </button>
-            <Link href="/" className={softButton}>
+            <Link href="/" className={outlineButton}>
               Ana Sayfaya Dön
             </Link>
           </StatusPage>

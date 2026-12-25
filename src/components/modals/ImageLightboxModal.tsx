@@ -58,7 +58,7 @@ function Lightbox() {
     setTimeout(() => {
       setIsAiAnalyzing(false);
       setAiDetected(true);
-      showToast("✓ Dental Vision AI: 3 patolojik bulgu ve kemik seviyesi analiz edildi.", "success");
+      showToast("Dental Vision AI: 3 patolojik bulgu ve kemik seviyesi analiz edildi.", "success");
     }, 1200);
   };
 

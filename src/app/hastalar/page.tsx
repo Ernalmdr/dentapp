@@ -187,7 +187,9 @@ function PatientList() {
   const handleDeletePatient = async (p: Patient) => {
     const ok = await confirm({
       title: "Hasta Silinsin mi?",
-      description: `${p.firstName} ${p.lastName} kaydı; randevuları, tedavileri, ödemeleri, notları ve görüntüleriyle birlikte silinir. Bu işlem geri alınamaz.`,
+      record: { name: `${p.firstName} ${p.lastName}`, detail: `Protokol ${p.hsNo}` },
+      description: "Hasta kaydı; randevuları, tedavileri, ödemeleri, notları ve görüntüleriyle birlikte silinir.",
+      irreversible: true,
       confirmLabel: "Hastayı Sil",
     });
     if (!ok) return;
@@ -643,7 +645,7 @@ function PatientList() {
                       onClick={() => toggleSelect(patient.id)}
                       className="text-xs text-text-secondary hover:text-text-primary cursor-pointer"
                     >
-                      {isChecked ? "✓ Seçildi" : "+ Seç"}
+                      {isChecked ? "Seçildi" : "+ Seç"}
                     </button>
                     <Link
                       href={`/hastalar/${patient.id}`}

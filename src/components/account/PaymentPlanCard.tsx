@@ -60,7 +60,7 @@ export default function PaymentPlanCard({ patientId, balance, paymentsVersion }:
     try {
       await create({ total: totalVal, downPayment: downVal, installmentCount: countVal, firstDueDate: firstDue });
       setIsOpen(false);
-      showToast("✓ Ödeme planı oluşturuldu.", "success");
+      showToast("Ödeme planı oluşturuldu.", "success");
     } catch (err) {
       showToast((err as Error).message, "error");
     }

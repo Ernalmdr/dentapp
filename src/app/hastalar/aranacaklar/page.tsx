@@ -38,7 +38,7 @@ export default function RecallPage() {
     setSavingId(id);
     try {
       await run(api(`/api/patients/${id}/calls`, { method: lastCall?.undoable ? "DELETE" : "POST" }));
-      showToast(lastCall?.undoable ? "Arama kaydı geri alındı." : `✓ ${name} arandı olarak kaydedildi.`, "success");
+      showToast(lastCall?.undoable ? "Arama kaydı geri alındı." : `${name} arandı olarak kaydedildi.`, "success");
     } catch (err) {
       showToast(err instanceof Error ? err.message : "Kaydedilemedi.", "error");
     } finally {

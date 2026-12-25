@@ -94,7 +94,9 @@ function PatientLayoutLoaded({
   const remove = async () => {
     const ok = await confirm({
       title: "Hasta Silinsin mi?",
-      description: `${name} kaydı; randevuları, tedavileri, ödemeleri, notları ve görüntüleriyle birlikte silinir. Bu işlem geri alınamaz.`,
+      record: { name, detail: `Protokol ${patient.hsNo}` },
+      description: "Hasta kaydı; randevuları, tedavileri, ödemeleri, notları ve görüntüleriyle birlikte silinir.",
+      irreversible: true,
       confirmLabel: "Hastayı Sil",
     });
     if (!ok) return;

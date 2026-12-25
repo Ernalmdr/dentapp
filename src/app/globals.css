@@ -369,3 +369,13 @@ html.dark ::-webkit-scrollbar-thumb {
     break-after: page;
   }
 }
+
+/* Remaining time of a toast: the bar shrinks, and its end closes the balloon. The duration is set inline. */
+@keyframes time-left {
+  to {
+    transform: scaleX(0);
+  }
+}
+@utility animate-time-left {
+  animation: time-left 4s linear forwards;
+}

@@ -165,7 +165,7 @@ function PatientRecetePageContent() {
       setPrescriptionItems([]);
       setEndikasyon("");
       setViewIndex(0);
-      showToast(`✓ Reçete ${saved.number} numarasıyla kaydedildi.`, "success");
+      showToast(`Reçete ${saved.number} numarasıyla kaydedildi.`, "success");
     } catch (err) {
       showToast(err instanceof Error ? err.message : "Reçete kaydedilemedi.", "error");
     }
@@ -175,7 +175,9 @@ function PatientRecetePageContent() {
     if (!viewed) return;
     const ok = await confirm({
       title: "Reçete Silinsin mi?",
-      description: `${viewed.number} numaralı reçete kalıcı olarak silinecek.`,
+      record: { name: viewed.number },
+      description: "Reçete kalıcı olarak silinir.",
+      irreversible: true,
       confirmLabel: "Reçeteyi Sil",
     });
     if (!ok) return;

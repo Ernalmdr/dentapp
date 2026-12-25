@@ -39,7 +39,7 @@ export function SmsModal() {
     e.preventDefault();
     if (!messageText.trim()) return;
 
-    showToast(`✓ SMS başarıyla iletildi (${phone}): "${messageText.slice(0, 40)}..."`, "success");
+    showToast(`SMS başarıyla iletildi (${phone}): "${messageText.slice(0, 40)}..."`, "success");
     closeSmsModal();
   };
 

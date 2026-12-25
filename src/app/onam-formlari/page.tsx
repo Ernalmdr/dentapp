@@ -156,7 +156,7 @@ function OnamFormlariPageContent() {
   const handleCreateForm = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newPatientId) {
-      showToast("Lütfen hasta seçin.", "error");
+      showToast("Lütfen hasta seçin.", "warning");
       return;
     }
     try {

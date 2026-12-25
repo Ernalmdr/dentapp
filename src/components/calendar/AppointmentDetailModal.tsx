@@ -70,7 +70,9 @@ export default function AppointmentDetailModal({ appointment, onClose }: Props) 
   const remove = async () => {
     const ok = await confirm({
       title: "Randevu Silinsin mi?",
-      description: `${appointment.patientName}, ${appointment.treatment} (${toTrDate(appointment.date!)} ${appointment.time}). Bu işlem geri alınamaz.`,
+      record: { name: appointment.patientName, detail: `${toTrDate(appointment.date!)} ${appointment.time}, ${appointment.treatment}` },
+      description: "Randevu takvimden kalıcı olarak silinir.",
+      irreversible: true,
       confirmLabel: "Randevuyu Sil",
     });
     if (!ok) return;

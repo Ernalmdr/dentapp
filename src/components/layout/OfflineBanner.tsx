@@ -24,10 +24,12 @@ export default function OfflineBanner() {
   return (
     <div
       role="status"
-      className="flex items-center justify-center gap-2 border-b border-status-warning-dot/30 bg-status-warning-bg px-4 py-2 text-center text-xs font-medium text-status-warning-text"
+      className="flex items-center justify-center gap-2 min-h-11 bg-sidebar-img-dark px-4 py-2 text-[13px] text-white"
     >
-      <WifiOff className="h-3.5 w-3.5 shrink-0" />
-      Çevrim dışısınız. Bağlantı gelene kadar yaptığınız değişiklikler kaydedilmeyecek.
+      <WifiOff className="h-4 w-4 shrink-0" />
+      <p>
+        <b className="font-semibold">Çevrim dışısınız.</b> Bağlantı gelene kadar yaptığınız değişiklikler kaydedilmeyecek.
+      </p>
     </div>
   );
 }

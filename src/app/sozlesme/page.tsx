@@ -64,7 +64,7 @@ function SozlesmePageContent() {
     if (!ok) return;
     try {
       await createPlanFromContract(contract.id);
-      showToast(`✓ Ödeme planı oluşturuldu. Hastanın Hesap sayfasında görünür.`, "success");
+      showToast(`Ödeme planı oluşturuldu. Hastanın Hesap sayfasında görünür.`, "success");
     } catch (err) {
       showToast((err as Error).message, "error");
     }
@@ -165,7 +165,7 @@ function SozlesmePageContent() {
   const handleCreateContract = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newPatientId || !newScope.trim()) {
-      showToast("Lütfen hasta ve tedavi kapsamını seçiniz.", "error");
+      showToast("Lütfen hasta ve tedavi kapsamını seçiniz.", "warning");
       return;
     }
     const totalAmount = parseAmount(newTotalAmount) ?? 0;

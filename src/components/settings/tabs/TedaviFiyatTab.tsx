@@ -179,7 +179,7 @@ export default function TedaviFiyatTab() {
         await setTariffPrice(activeTariffId, editingTreatmentId, parsedPrice);
       }
       await pricing.reloadPrices();
-      showToast("✓ Fiyat güncellendi.", "success");
+      showToast("Fiyat güncellendi.", "success");
       closeTreatmentForm();
     } catch (err) {
       fail(err);

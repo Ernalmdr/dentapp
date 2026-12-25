@@ -51,14 +51,14 @@ function MedicalReportForm({ patientId }: { patientId: string }) {
   const handleSave = async (print: boolean) => {
     const activeDiagnosis = diagnosis === "Diğer (Özel Belirtin)" ? customDiagnosis.trim() : diagnosis;
     if (!activeDiagnosis) {
-      showToast("Lütfen tanıyı seçin ya da yazın.", "error");
+      showToast("Lütfen tanıyı seçin ya da yazın.", "warning");
       return;
     }
     setSaving(true);
     try {
       const saved = await createReport({ restDays: days, diagnosis: activeDiagnosis, notes: note.trim() || undefined });
       closeReportModal();
-      showToast(`✓ ${saved.number} numaralı ${days} günlük istirahat raporu kaydedildi.`, "success");
+      showToast(`${saved.number} numaralı ${days} günlük istirahat raporu kaydedildi.`, "success");
       if (print) printReport(saved);
     } catch (err) {
       showToast(`Rapor kaydedilemedi: ${(err as Error).message}`, "error");

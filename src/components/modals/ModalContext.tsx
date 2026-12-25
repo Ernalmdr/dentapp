@@ -16,7 +16,7 @@ export interface LightboxData {
 export interface ToastData {
   id: string;
   message: string;
-  type: "success" | "info" | "error";
+  type: "success" | "info" | "warning" | "error";
 }
 
 export interface PrintDocumentData {
@@ -71,7 +71,11 @@ export interface PatientPick {
 
 export interface ConfirmRequest {
   title: string;
+  /** The record the step is about, shown above the description. */
+  record?: { name: string; detail?: string };
   description: string;
+  /** Adds the line that says so. */
+  irreversible?: boolean;
   /** Names the step itself, e.g. "Hastayı Sil". */
   confirmLabel: string;
   /** "primary" for a step that creates something rather than losing it. */
@@ -133,9 +137,11 @@ interface ModalContextType {
 
   // Toast
   toasts: ToastData[];
-  showToast: (message: string, type?: "success" | "info" | "error") => void;
+  showToast: (message: string, type?: ToastData["type"]) => void;
   removeToast: (id: string) => void;
 }
+
+const MAX_TOASTS = 3;
 
 const ModalContext = createContext<ModalContextType | undefined>(undefined);
 
@@ -285,12 +291,10 @@ export function ModalProvider({ children }: { children: React.ReactNode }) {
   };
 
 
-  const showToast = (message: string, type: "success" | "info" | "error" = "success") => {
+  const showToast = (message: string, type: ToastData["type"] = "success") => {
     const id = Math.random().toString(36).substring(2, 9);
-    setToasts((prev) => [...prev, { id, message, type }]);
-    setTimeout(() => {
-      setToasts((prev) => prev.filter((t) => t.id !== id));
-    }, 4000);
+    // Newest first; ToastContainer removes each one when its time is up.
+    setToasts((prev) => [{ id, message, type }, ...prev].slice(0, MAX_TOASTS));
   };
 
   const removeToast = (id: string) => {
