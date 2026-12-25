@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Lock, Mail, Stethoscope } from "lucide-react";
+import { FileText, Lock, Mail, Stethoscope, UserCheck } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import { useModal } from "@/components/modals/ModalContext";
 import { IS_LIVE } from "@/lib/app-mode";
@@ -13,9 +13,9 @@ import { safeNext } from "@/lib/public-routes";
 import { invitationIdOf } from "@/lib/team";
 import { useInvitation } from "@/lib/use-invitation";
 import { checkInboxPath } from "@/lib/email-verification";
-import { AuthLayout, type AuthPanel } from "@/components/auth/AuthLayout";
+import { AuthLayout, type AuthPanel, type AuthStage } from "@/components/auth/AuthLayout";
 import { AuthField, AuthHeading, AuthNotice, AuthSubmit, authLink, authSecondaryButton } from "@/components/auth/AuthUI";
-import { InvitationCard } from "@/components/auth/InvitationCard";
+import { Letterhead, LockedList, TeamCard } from "@/components/auth/stage-objects";
 import { CLINIC_PANEL, SESSION_PANEL, TEAM_PANEL } from "@/components/auth/panels";
 
 /** Why the user landed here signed out (`?reason=`), shown above the form. */
@@ -77,10 +77,14 @@ function LoginForm() {
   };
 
   const panel: AuthPanel = invite ? TEAM_PANEL : notice ? SESSION_PANEL : CLINIC_PANEL;
+  const stage: AuthStage = invite
+    ? { chip: "Davet hesabınıza eklenecek", icon: UserCheck, object: <TeamCard invite={invite} state="Kabul bekliyor" tone="warning" /> }
+    : notice
+      ? { chip: "Ekrandaki bilgiler gizlendi", icon: Lock, object: <LockedList /> }
+      : { chip: "Belgeleriniz kendi başlığınızla çıkar", icon: FileText, object: <Letterhead /> };
 
   return (
-    <AuthLayout panel={panel}>
-      {invite && <InvitationCard invite={invite} className="mb-6" />}
+    <AuthLayout panel={panel} stage={stage} back={invite ? { href: next, label: "Davete Dön" } : null}>
       <AuthHeading title={invite ? "Katılmak İçin Giriş Yapın" : "Giriş Yap"}>
         {invite ? "Giriş yaptıktan sonra daveti kabul edip ekibe katılabilirsiniz." : "DentaSphere hesabınızla devam edin."}
       </AuthHeading>

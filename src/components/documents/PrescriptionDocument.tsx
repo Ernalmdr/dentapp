@@ -2,13 +2,14 @@
 
 import { useState } from "react";
 import { PageSkeletonSheet } from "./PageSkeletonSheet";
+import { segmentedButton, segmentedGroup } from "@/components/ui/button-styles";
 import { maskTcNo } from "@/lib/mask";
 import type { PrescriptionLine } from "@/lib/prescription";
 import { useClinicSettings } from "@/lib/settings-client";
 import type { Patient } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { DocumentSheet, type Block } from "./DocumentSheet";
-import { DentistClosing, Dot, PatientBox, WriteLine, gap, tableBlocks } from "./parts";
+import { DentistClosing, PatientBox, WriteLine, gap } from "./parts";
 import { A4, A5 } from "./Sheets";
 import { birthText, usePrintPatient, useStaffMember } from "./use-print-data";
 
@@ -50,47 +51,43 @@ export function PrescriptionDocument({ patient, number, date, dentistName, indic
       ),
     },
     {
-      key: "diagnosis",
-      node: (
-        <p className="pb-4 text-[12.5px]">
-          <span className="mr-3 text-[8.5px] font-bold text-text-secondary">Tanı</span>
-          {indication || <WriteLine className="w-60" />}
-        </p>
-      ),
-    },
-    {
       key: "rx",
       keepWithNext: true,
       node: (
-        <p className="flex items-end text-[10.5px] text-text-secondary">
-          <span className="mr-2.5 text-[36px] leading-none text-text-primary">℞</span>
-          <span className="pb-1">
-            Reçete edilen ilaçlar
-            <Dot />
-            {items.length} kalem
-          </span>
-        </p>
+        <div className="flex items-baseline gap-3.5 pb-1">
+          <span className="font-serif text-[42px] leading-none text-green-800">Rx</span>
+          <p className="min-w-0 flex-1 text-[14px] font-bold">
+            {indication || (
+              <>
+                Tanı <WriteLine className="w-52" />
+              </>
+            )}
+          </p>
+          <span className="shrink-0 text-[11.5px]">{items.length} kalem ilaç</span>
+        </div>
       ),
     },
-    ...tableBlocks("items", {
-      rows: items,
-      empty: "Reçetede ilaç yok.",
-      columns: [
-        { label: "#", width: "26px", cell: (_, i) => <span className="font-bold">{i + 1}</span> },
-        { label: "İlaç Adı", width: "4fr", cell: (l) => <span className="text-[12px] font-bold">{l.medicine}</span> },
-        {
-          label: "Doz ve Kullanım Şekli",
-          width: "5fr",
-          cell: (l) => <span className="text-text-body">{[l.usage, l.description].filter(Boolean).join(", ")}</span>,
-        },
-        { label: "Kutu", width: "70px", align: "right", cell: (l) => <span className="text-[12px] font-bold">{l.dosage}</span> },
-      ],
-    }),
+    // The patient needs the name and how to take it, so the medicines are a large list, not a table.
+    ...items.map((item, index) => ({
+      key: `item-${index}`,
+      node: (
+        <div className="grid grid-cols-[32px_minmax(0,1fr)_auto] gap-x-3 border-b border-neutral-border-strong py-3.5">
+          <span className="font-serif text-[30px] leading-none text-green-800">{index + 1}</span>
+          <div>
+            <p className="text-[17px] leading-[1.25] font-bold">{item.medicine}</p>
+            {item.usage && <p className="mt-1 text-[14px] leading-[1.5]">{item.usage}</p>}
+            {item.description && <p className="text-[12px] text-text-secondary">{item.description}</p>}
+          </div>
+          <span className="text-[14px] font-bold">{item.dosage}</span>
+        </div>
+      ),
+    })),
+    ...(items.length === 0 ? [{ key: "empty", node: <p className="py-3 text-[12px] text-text-secondary">Reçetede ilaç yok.</p> }] : []),
     gap("note-gap", 14),
     {
       key: "note",
       node: (
-        <p className="rounded-lg bg-neutral-bg px-3.5 py-2.5 text-[10.5px] leading-[1.5] text-text-body">
+        <p className="text-[12.5px] leading-[1.55] text-text-body">
           <span className="font-bold text-text-primary">Hasta Notu:</span> İlaçları belirtilen süre boyunca, şikâyetleriniz geçse bile
           bırakmadan kullanın. Yan etki görürseniz kliniği arayın{phone ? `: ${phone}` : "."}
         </p>
@@ -100,18 +97,9 @@ export function PrescriptionDocument({ patient, number, date, dentistName, indic
 
   return (
     <>
-      <div className="mb-4 flex justify-center gap-2" role="group" aria-label="Kâğıt boyutu">
+      <div className={cn(segmentedGroup, "mx-auto mb-4 flex w-fit")} role="group" aria-label="Kâğıt boyutu">
         {PAPERS.map((option) => (
-          <button
-            key={option.label}
-            type="button"
-            aria-pressed={paper === option.paper}
-            onClick={() => setPaper(option.paper)}
-            className={cn(
-              "rounded-xl px-4 py-2 text-xs font-semibold transition-colors",
-              paper === option.paper ? "bg-green-800 text-white dark:bg-green-400" : "bg-neutral-soft text-text-primary hover:bg-neutral-border",
-            )}
-          >
+          <button key={option.label} type="button" aria-pressed={paper === option.paper} onClick={() => setPaper(option.paper)} className={segmentedButton(paper === option.paper)}>
             {option.label}
           </button>
         ))}

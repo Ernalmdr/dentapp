@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { Eye, Printer } from "lucide-react";
+import { textLink } from "@/components/ui/button-styles";
 import { formatDateTime } from "@/lib/documents";
 import { DOCUMENT_TYPES, type DocumentRecord, type RecordTypeId } from "@/lib/document-library";
 
@@ -17,37 +18,45 @@ const RECORD_PAGES: Record<RecordTypeId, (patientId: string) => string> = {
   contract: () => "/sozlesme",
 };
 
-const iconButton =
-  "inline-flex cursor-pointer items-center rounded-lg border border-neutral-border bg-neutral-soft p-2 text-text-body shadow-2xs transition-colors hover:text-text-primary";
-const cell = "border-b border-neutral-border px-2.5 py-3 sm:px-4";
+const iconButton = "inline-flex size-9 cursor-pointer items-center justify-center rounded-lg text-text-body transition-colors hover:bg-neutral-soft hover:text-text-primary";
+const head = "hidden py-2.5 pr-4 font-semibold sm:table-cell";
+const cell = "py-3 pr-4 align-middle";
 
 export function RecordsTable({ records, onPrint }: { records: DocumentRecord[]; onPrint: (record: DocumentRecord) => void }) {
   return (
-    <div className="relative overflow-x-auto">
-      <table className="w-full text-left text-xs text-text-body">
-        <thead>
-          <tr className="border-b border-neutral-border bg-neutral-soft/60 text-[11px] font-semibold tracking-wider text-text-secondary uppercase">
-            <th className="px-2.5 py-3 sm:px-4">Belge No</th>
-            <th className="px-2.5 py-3 sm:px-4">Belge Türü</th>
-            <th className="hidden px-2.5 py-3 sm:px-4 sm:table-cell">Hasta</th>
-            <th className="px-2.5 py-3 sm:px-4">Tarih</th>
-            <th className="hidden px-2.5 py-3 sm:px-4 lg:table-cell">Oluşturan</th>
-            <th className="px-2.5 py-3 sm:px-4"><span className="sr-only">İşlemler</span></th>
-          </tr>
-        </thead>
-        <tbody>
-          {records.map((r) => (
-            <tr key={`${r.type}-${r.id}`} className="transition-colors hover:bg-neutral-bg">
-              <td className={`${cell} font-semibold whitespace-nowrap text-text-primary tabular-nums`}>{r.number ?? "-"}</td>
-              <td className={cell}>
-                {TYPE_LABELS[r.type]}
-                <span className="block text-text-secondary sm:hidden">{r.patientName}</span>
+    <table className="w-full text-left text-sm text-text-body">
+      <thead>
+        <tr className="border-b border-neutral-border-strong text-xs text-text-secondary">
+          <th className={head}>Tarih</th>
+          <th className={head}>Belge Türü</th>
+          <th className={head}>Hasta</th>
+          <th className={head}>Belge No</th>
+          <th className="hidden py-2.5 pr-4 font-semibold lg:table-cell">Oluşturan</th>
+          <th><span className="sr-only">İşlemler</span></th>
+        </tr>
+      </thead>
+      <tbody className="divide-y divide-neutral-border border-b border-neutral-border max-sm:border-t">
+        {records.map((r) => {
+          const [date, time] = formatDateTime(r.createdAt).split(" ");
+          return (
+            <tr key={`${r.type}-${r.id}`} className="transition-colors hover:bg-neutral-soft/50">
+              <td className={`${cell} hidden whitespace-nowrap tabular-nums sm:table-cell`}>
+                <b className="font-semibold text-text-primary">{time}</b> <span className="text-text-secondary">{date}</span>
               </td>
-              <td className={`${cell} hidden sm:table-cell`}>{r.patientName}</td>
-              <td className={`${cell} tabular-nums sm:whitespace-nowrap`}>{formatDateTime(r.createdAt)}</td>
+              <td className={`${cell} text-text-primary`}>
+                <span className="max-sm:font-semibold">{TYPE_LABELS[r.type]}</span>
+                <span className="block text-[13px] text-text-body sm:hidden">{r.patientName}</span>
+                <span className="block text-[13px] text-text-secondary tabular-nums sm:hidden">
+                  {[r.number, date].filter(Boolean).join(", ")}
+                </span>
+              </td>
+              <td className={`${cell} hidden sm:table-cell`}>
+                <Link href={`/hastalar/${r.patientId}`} className={textLink}>{r.patientName}</Link>
+              </td>
+              <td className={`${cell} hidden whitespace-nowrap tabular-nums sm:table-cell`}>{r.number ?? "-"}</td>
               <td className={`${cell} hidden lg:table-cell`}>{r.createdByName ?? "-"}</td>
-              <td className={cell}>
-                <div className="flex justify-end gap-2">
+              <td className="py-2">
+                <div className="flex justify-end gap-1">
                   <Link href={RECORD_PAGES[r.type](r.patientId)} title="Kaydın Sayfasına Git" aria-label="Kaydın sayfasına git" className={iconButton}>
                     <Eye className="h-4 w-4" />
                   </Link>
@@ -57,9 +66,9 @@ export function RecordsTable({ records, onPrint }: { records: DocumentRecord[]; 
                 </div>
               </td>
             </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+          );
+        })}
+      </tbody>
+    </table>
   );
 }

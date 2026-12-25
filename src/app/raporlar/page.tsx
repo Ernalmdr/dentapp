@@ -4,13 +4,14 @@ import { useState } from "react";
 import { Download } from "lucide-react";
 import BannerHeader from "@/components/layout/BannerHeader";
 import { useModal } from "@/components/modals/ModalContext";
-import CollectionsCard from "@/components/reports/CollectionsCard";
-import DentistPerformanceCard from "@/components/reports/DentistPerformanceCard";
-import MonthlyActivityCard from "@/components/reports/MonthlyActivityCard";
+import ActivitySection from "@/components/reports/ActivitySection";
+import { PaymentMethods, TreatmentTypes } from "@/components/reports/BreakdownSections";
+import CollectionsHero from "@/components/reports/CollectionsHero";
+import DentistSection from "@/components/reports/DentistSection";
 import ReportFilters, { periodLabel, rangeText, type PeriodChoice } from "@/components/reports/ReportFilters";
 import { EmptyRangeNotice, FirstStepsNotice, ReportErrorNotice, ReportForbiddenNotice, ReportSkeleton } from "@/components/reports/ReportStates";
-import ReportSummaryCards from "@/components/reports/ReportSummaryCards";
-import TreatmentTypesCard from "@/components/reports/TreatmentTypesCard";
+import ReportTotals from "@/components/reports/ReportTotals";
+import { outlineButton } from "@/components/ui/button-styles";
 import { useAuth } from "@/lib/auth-context";
 import { periodDays, rangeError, type DayRange } from "@/lib/reports";
 import { useReport } from "@/lib/reports-client";
@@ -75,7 +76,7 @@ export default function RaporlarPage() {
   };
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-6 pb-10">
       <BannerHeader
         title="Raporlar"
         description="Kliniğinizin genel performansı."
@@ -86,7 +87,7 @@ export default function RaporlarPage() {
               type="button"
               onClick={handleExport}
               disabled={!report || isEmpty}
-              className="flex cursor-pointer items-center gap-2 rounded-xl border border-neutral-border bg-neutral-surface px-4 py-2.5 text-sm font-semibold text-text-primary transition-colors hover:bg-neutral-soft disabled:cursor-not-allowed disabled:opacity-60"
+              className={outlineButton}
             >
               <Download className="h-4 w-4" />
               PDF Olarak İndir
@@ -114,34 +115,36 @@ export default function RaporlarPage() {
         <ReportForbiddenNotice />
       ) : error ? (
         <ReportErrorNotice message={error.message} onRetry={retry} />
-      ) : (
-        <>
-          <ReportSummaryCards
-            report={report}
-            emptyCaption={firstSteps ? "Henüz kayıt yok" : isEmpty ? "Seçilen dönemde kayıt yok" : undefined}
+      ) : !report ? (
+        <ReportSkeleton />
+      ) : firstSteps ? (
+        <div className="space-y-10">
+          <ReportTotals report={report} emptyCaption="Henüz kayıt yok" />
+          <FirstStepsNotice steps={firstSteps} />
+        </div>
+      ) : isEmpty ? (
+        <div className="space-y-8">
+          <ReportTotals report={report} emptyCaption="Seçilen dönemde kayıt yok" />
+          <EmptyRangeNotice
+            range={rangeText(report)}
+            forDentist={dentistId !== ""}
+            onLastSixMonths={period === "half" ? undefined : () => setPeriod("half")}
+            onPickRange={() => changePeriod("custom")}
           />
-          {!report ? (
-            <ReportSkeleton />
-          ) : firstSteps ? (
-            <FirstStepsNotice steps={firstSteps} />
-          ) : isEmpty ? (
-            <EmptyRangeNotice
-              range={rangeText(report)}
-              forDentist={dentistId !== ""}
-              onLastSixMonths={period === "half" ? undefined : () => setPeriod("half")}
-              onPickRange={() => changePeriod("custom")}
-            />
-          ) : (
-            <>
-              <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-5">
-                <MonthlyActivityCard report={report} className="xl:col-span-3" />
-                <TreatmentTypesCard report={report} className="xl:col-span-2" />
-              </div>
-              <CollectionsCard report={report} clinicWide={dentistId === ""} />
-              <DentistPerformanceCard report={report} filtered={dentistId !== ""} />
-            </>
-          )}
-        </>
+        </div>
+      ) : (
+        <div className="space-y-11">
+          <div className="space-y-6">
+            <CollectionsHero report={report} />
+            <ReportTotals report={report} />
+          </div>
+          <ActivitySection report={report} />
+          <div className="grid gap-x-14 gap-y-11 lg:grid-cols-2">
+            <TreatmentTypes report={report} />
+            <PaymentMethods report={report} clinicWide={dentistId === ""} />
+          </div>
+          <DentistSection report={report} filtered={dentistId !== ""} />
+        </div>
       )}
     </div>
   );

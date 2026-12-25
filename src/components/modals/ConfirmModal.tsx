@@ -1,7 +1,7 @@
 "use client";
 
-import { AlertTriangle, CircleHelp } from "lucide-react";
-import { dangerButton, primaryButton, softButton } from "@/components/ui/button-styles";
+import { AlertTriangle } from "lucide-react";
+import { dangerButton, outlineButton, primaryButton } from "@/components/ui/button-styles";
 import { cn } from "@/lib/utils";
 import { useModal } from "./ModalContext";
 
@@ -9,12 +9,11 @@ import { useModal } from "./ModalContext";
 export function ConfirmModal() {
   const { confirmRequest, answerConfirm } = useModal();
   if (!confirmRequest) return null;
-
-  const primary = confirmRequest.tone === "primary";
+  const { title, record, description, irreversible, confirmLabel, tone } = confirmRequest;
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs animate-in fade-in duration-200"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 backdrop-blur-xs animate-in fade-in duration-200 sm:items-center sm:p-4"
       onClick={() => answerConfirm(false)}
     >
       <div
@@ -22,32 +21,34 @@ export function ConfirmModal() {
         aria-modal="true"
         aria-labelledby="confirm-title"
         aria-describedby="confirm-description"
-        className="relative w-full max-w-md rounded-2xl border border-neutral-border bg-neutral-surface p-6 shadow-2xl"
+        className="relative w-full max-w-lg rounded-t-3xl border border-neutral-border bg-neutral-surface px-5 pt-6 pb-7 shadow-2xl sm:rounded-3xl sm:p-7"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-start gap-3">
-          <div className={cn(
-              "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl",
-              primary ? "bg-status-success-bg text-status-success-text" : "bg-status-danger-bg text-status-danger-text",
-            )}
-          >
-            {primary ? <CircleHelp className="h-5 w-5" /> : <AlertTriangle className="h-5 w-5" />}
+        <h2 id="confirm-title" className="font-serif text-[23px] leading-tight text-text-primary sm:text-[26px]">
+          {title}
+        </h2>
+        {record && (
+          <div className="mt-4 border-y border-neutral-border py-3.5">
+            <p className="font-semibold break-words text-text-primary">{record.name}</p>
+            {record.detail && <p className="mt-0.5 text-[13px] text-text-secondary tabular-nums">{record.detail}</p>}
           </div>
-          <div className="min-w-0 space-y-1.5">
-            <h2 id="confirm-title" className="font-serif text-lg text-text-primary">
-              {confirmRequest.title}
-            </h2>
-            <p id="confirm-description" className="text-sm text-text-secondary">
-              {confirmRequest.description}
+        )}
+        <div id="confirm-description" className={cn("text-sm leading-relaxed text-text-body", record ? "mt-4" : "mt-3")}>
+          <p>{description}</p>
+          {irreversible && (
+            <p className="mt-2.5 flex items-center gap-2 font-semibold text-status-danger-text">
+              <AlertTriangle className="h-4 w-4 shrink-0" />
+              Bu işlem geri alınamaz.
             </p>
-          </div>
+          )}
         </div>
-        <div className="mt-6 flex flex-wrap items-center justify-end gap-2">
-          <button type="button" autoFocus onClick={() => answerConfirm(false)} className={softButton}>
+        <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          {/* Focused, so that Enter pressed too early changes nothing. */}
+          <button type="button" autoFocus onClick={() => answerConfirm(false)} className={outlineButton}>
             Vazgeç
           </button>
-          <button type="button" onClick={() => answerConfirm(true)} className={primary ? primaryButton : dangerButton}>
-            {confirmRequest.confirmLabel}
+          <button type="button" onClick={() => answerConfirm(true)} className={cn(tone === "primary" ? primaryButton : dangerButton, "h-10")}>
+            {confirmLabel}
           </button>
         </div>
       </div>

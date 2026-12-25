@@ -44,7 +44,7 @@ function HealthFormLoader() {
   if (status === "closed") {
     return (
       <FormShell>
-        <Centered icon={<CircleCheck className="h-9 w-9" />} title="Form Tamamlandı">
+        <Centered icon={<CircleCheck className="h-14 w-14" />} title="Form Tamamlandı">
           <p className="text-lg text-text-body">Bu sekmeyi kapatabilirsiniz.</p>
         </Centered>
       </FormShell>
@@ -53,7 +53,7 @@ function HealthFormLoader() {
   if (status === "invalid") {
     return (
       <FormShell>
-        <Centered icon={<Link2Off className="h-9 w-9" />} title="Bağlantı Geçerli Değil">
+        <Centered icon={<Link2Off className="h-14 w-14" />} title="Bağlantı Geçerli Değil">
           <p className="text-lg text-text-body">Formun süresi dolmuş ya da form daha önce gönderilmiş. Lütfen görevliye haber verin.</p>
         </Centered>
       </FormShell>
@@ -62,7 +62,7 @@ function HealthFormLoader() {
   if (status === "offline") {
     return (
       <FormShell>
-        <Centered icon={<WifiOff className="h-9 w-9" />} title="Form Açılamadı">
+        <Centered icon={<WifiOff className="h-14 w-14" />} title="Form Açılamadı">
           <p className="mb-6 text-lg text-text-body">İnternet bağlantısını kontrol edip tekrar deneyin.</p>
           <button type="button" onClick={load} className={primaryButton}>
             Tekrar Dene

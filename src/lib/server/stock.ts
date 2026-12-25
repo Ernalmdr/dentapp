@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, eq, gte, ne, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, ne, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db, schema, type Tx } from "@/db";
 import type { StockItemRow } from "@/db/schema";
@@ -12,8 +12,11 @@ import {
   TRACKING_TYPES,
   stockStatus,
   type StockItem,
+  type StockMovementList,
 } from "@/lib/stock";
 import { FORECAST_WINDOW_DAYS, stockForecast } from "@/lib/stock-forecast";
+import { toDayAndTime } from "@/lib/calendar-week";
+import { dayRangeInstants } from "@/lib/reports";
 import { ConflictError } from "./errors";
 import { ensureSupplier, optionalText as text } from "./suppliers";
 
@@ -238,4 +241,42 @@ export async function addStockMovement(
     return true;
   });
   return result ? getItem(clinicId, id) : null;
+}
+
+const MOVEMENT_LIMIT = 500;
+
+/** Query of GET /api/stock/movements: the last `days` clinic days, today included. */
+export const stockMovementQuery = z.object({
+  days: z.coerce.number().int().min(1).max(366).default(7),
+  itemId: z.uuid().optional(),
+});
+
+/** The clinic's stock movements in the period, newest first. */
+export async function listStockMovements(clinicId: string, { days, itemId }: z.infer<typeof stockMovementQuery>): Promise<StockMovementList> {
+  const today = toDayAndTime(new Date()).date;
+  const from = new Date(dayRangeInstants({ from: today, to: today }).from.getTime() - (days - 1) * DAY_MS);
+  const rows = await db
+    .select({ movement: m, itemName: i.name, barcode: i.barcode, unit: i.unit, userName: schema.user.name })
+    .from(m)
+    .innerJoin(i, eq(i.id, m.itemId))
+    .leftJoin(schema.user, eq(schema.user.id, m.createdBy))
+    .where(and(eq(m.clinicId, clinicId), gte(m.createdAt, from), itemId ? eq(m.itemId, itemId) : undefined))
+    .orderBy(desc(m.createdAt), desc(m.id))
+    .limit(MOVEMENT_LIMIT + 1);
+  return {
+    hasMore: rows.length > MOVEMENT_LIMIT,
+    movements: rows.slice(0, MOVEMENT_LIMIT).map(({ movement, itemName, barcode, unit, userName }) => ({
+      id: movement.id,
+      itemId: movement.itemId,
+      itemName,
+      barcode: barcode ?? "",
+      unit,
+      type: movement.type,
+      delta: movement.delta,
+      quantityAfter: movement.quantityAfter,
+      note: movement.note,
+      userName,
+      createdAt: movement.createdAt.toISOString(),
+    })),
+  };
 }

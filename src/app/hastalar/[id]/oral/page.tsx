@@ -51,7 +51,9 @@ export default function OralOdontogramPage() {
   const handleDelete = async ({ id, name, toothNo }: PatientTreatmentDto) => {
     const ok = await confirm({
       title: "Tedavi Silinsin mi?",
-      description: `${toothNo ? `Diş ${toothNo}, ` : ""}${name} kaydı silinir. Bu işlem geri alınamaz.`,
+      record: { name, detail: toothNo ? `Diş ${toothNo}` : undefined },
+      description: "Tedavi kaydı silinir.",
+      irreversible: true,
       confirmLabel: "Tedaviyi Sil",
     });
     if (!ok) return;

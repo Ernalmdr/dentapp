@@ -70,6 +70,9 @@ export function isClinicRole(value: string): value is ClinicRole {
   return value in roles;
 }
 
+/** Turkish name of a role as stored; unknown ones are shown as they are. */
+export const roleLabel = (role: string): string => (isClinicRole(role) ? ROLE_LABELS[role] : role);
+
 /**
  * True if any of the member's roles (Better Auth stores them comma-separated) grants the area,
  * or the clinic opened it to the role (`access`, set in Ayarlar > Kullanıcılar ve Yetkiler).

@@ -141,7 +141,9 @@ function PatientInvoice() {
     if (!viewing) return;
     const ok = await confirm({
       title: "Fatura İptal Edilsin mi?",
-      description: `${viewing.number} iptal olarak işaretlenir ve numarası yeniden kullanılmaz. İçindeki tedaviler yeniden faturalanabilir. Bu işlem geri alınamaz.`,
+      record: { name: viewing.number },
+      description: "Fatura iptal olarak işaretlenir ve numarası yeniden kullanılmaz. İçindeki tedaviler yeniden faturalanabilir.",
+      irreversible: true,
       confirmLabel: "Faturayı İptal Et",
     });
     if (!ok) return;

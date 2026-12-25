@@ -37,7 +37,7 @@ export default function OralTreatmentTable({ treatments, editingId, onEdit, onDe
     <section className="overflow-hidden rounded-2xl border border-neutral-border bg-neutral-surface shadow-xs">
       <div className="overflow-x-auto px-3">
         <table className="w-full min-w-[640px] text-left text-xs">
-          <thead className="border-b border-neutral-border text-[11px] uppercase tracking-wider text-text-secondary">
+          <thead className="border-b border-neutral-border text-xs text-text-secondary">
             <tr>
               <th className="w-10 px-2 py-4">
                 <input

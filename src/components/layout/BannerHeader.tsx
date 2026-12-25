@@ -23,7 +23,7 @@ export default function BannerHeader({
       {/* Title & Description: tablette (md) sol menü yer kapladığı için yan yana düzen lg'de başlar */}
       <div className="relative flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="min-w-0">
-          <h1 className="text-3xl md:text-[44px] lg:text-[48px] font-normal tracking-tight font-serif leading-[1.1] text-text-primary">
+          <h1 className="text-3xl md:text-4xl lg:text-[44px] font-normal tracking-tight font-serif leading-[1.1] text-text-primary">
             {title}
           </h1>
           {description && (

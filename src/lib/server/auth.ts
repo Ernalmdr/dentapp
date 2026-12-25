@@ -11,7 +11,7 @@ import { IS_LIVE } from "@/lib/app-mode";
 import { DEMO_EMAIL, isDemoClinicSlug } from "@/lib/demo";
 import { emailVerificationEmail, invitationEmail, passwordResetEmail, twoFactorCodeEmail } from "@/lib/email-templates";
 import { clinicSlug } from "@/lib/clinic-slug";
-import { ROLE_LABELS, ac, isClinicRole, roles } from "@/lib/permissions";
+import { ac, roleLabel, roles } from "@/lib/permissions";
 import { invitationPath } from "@/lib/team";
 import { appUrl, emailEnabled, sendEmail } from "./email";
 import { resetTreatments } from "./treatments";
@@ -233,7 +233,7 @@ export const auth = betterAuth({
         const mail = invitationEmail({
           clinicName: organization.name,
           inviterName: inviter.user.name,
-          roleLabel: isClinicRole(role) ? ROLE_LABELS[role] : role,
+          roleLabel: roleLabel(role),
           link: `${appUrl(request)}${invitationPath(id)}`,
           expiresAt: toTrDate(new Date(invitation.expiresAt).toISOString()),
         });

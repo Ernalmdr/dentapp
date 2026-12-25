@@ -1,5 +1,5 @@
 // E-mail bodies (HTML + plain text). Pure functions, so they can be tested without sending.
-import { Html, badge, button, details, emailLayout, fallbackLink, greenBox, html, link, note, paragraph, softBox, strong, warning } from "./email-layout";
+import { Html, badge, button, codeBox, details, emailLayout, factBox, fallbackLink, html, link, note, paragraph, strong, warning } from "./email-layout";
 import { NOTIFICATION_EVENTS, type NotificationKind } from "./notifications";
 
 /** Replaces {name} placeholders; unknown ones are left as they are. */
@@ -20,7 +20,6 @@ export function invitationEmail(p: { clinicName: string; inviterName: string; ro
   const rows: [string, string][] = [
     ["Klinik", p.clinicName],
     ["Davet Eden", p.inviterName],
-    ["Rol", p.roleLabel],
     ["Son Geçerlilik", p.expiresAt],
   ];
   const footer = "Bu daveti beklemiyorsanız e-postayı yok sayabilirsiniz; hesabınızda bir değişiklik olmaz. Davet bağlantısını kimseyle paylaşmayın.";
@@ -31,13 +30,14 @@ export function invitationEmail(p: { clinicName: string; inviterName: string; ro
       clinicName: p.clinicName,
       body: [
         paragraph(html`Merhaba, ${strong(p.inviterName)} sizi ${strong(p.clinicName)} ekibine DentaSphere üzerinden davet etti.`),
-        details(rows),
+        factBox({ label: "Rol", value: p.roleLabel }),
         button("Daveti Kabul Et", p.link),
+        details(rows),
         fallbackLink(p.link),
       ],
       footer,
     }),
-    text: plain(`${p.inviterName}, sizi ${p.clinicName} ekibine davet etti.`, plainRows(rows), `Daveti kabul edin: ${p.link}`, footer),
+    text: plain(`${p.inviterName}, sizi ${p.clinicName} ekibine davet etti.`, plainRows([["Rol", p.roleLabel], ...rows]), `Daveti kabul edin: ${p.link}`, footer),
   };
 }
 
@@ -65,13 +65,11 @@ export function appointmentReminderEmail(p: AppointmentReminder): RenderedEmail 
   return {
     subject: `Randevu hatırlatması: ${p.date}, ${p.time} · ${p.clinicName}`,
     html: emailLayout({
+      kicker: factBox({ label: "Randevu Tarihi", value: p.date, sub: `Saat ${p.time}` }),
       title: "Randevunuzu Hatırlatırız",
       sender: { name: p.clinicName, place: p.clinicPlace },
       body: [
         paragraph(p.message),
-        greenBox(
-          html`<div class="okt" style="font-size:12px;font-weight:600;color:#2C6A3B">Randevu Tarihi</div><div class="t1" style="margin:6px 0 2px;font-size:21px;color:#1C211E">${p.date}</div><div class="t1" style="font-size:16px;font-weight:600;color:#1C211E">Saat ${p.time}</div>`,
-        ),
         details(rows),
         ...(p.clinicPhone ? [button("Kliniği Ara", `tel:${p.clinicPhone.replace(/[^\d+]/g, "")}`)] : []),
         note(html`${change} ${directions && link(directions, "Yol tarifi al")}`),
@@ -128,10 +126,10 @@ export interface SummaryAppointment {
 
 const summaryTable = (appointments: SummaryAppointment[]) => {
   const head = (label: string, align = "left") =>
-    html`<th class="line t2" align="${align}" style="padding:8px 6px;border-bottom:1px solid #E6E1D8;font-size:11px;font-weight:600;color:#5F665F">${label}</th>`;
-  return html`<table width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 22px;font-size:13px;line-height:1.45"><tr>${head("Saat")}${head("Hasta")}${head("İşlem", "right")}</tr>${appointments.map(
+    html`<th class="line t2" align="${align}" style="padding:8px 6px;border-bottom:1px solid #E6E1D8;font-size:12px;font-weight:600;color:#5F665F">${label}</th>`;
+  return html`<table width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 24px;font-size:14px;line-height:1.45"><tr>${head("Saat")}${head("Hasta")}${head("İşlem", "right")}</tr>${appointments.map(
     (a) =>
-      html`<tr><td class="line t1" style="padding:11px 6px;border-bottom:1px solid #E6E1D8;font-weight:600;color:#1C211E">${a.time}</td><td class="line t1" style="padding:11px 6px;border-bottom:1px solid #E6E1D8;color:#1C211E">${a.patientName}<br><span class="t2" style="font-size:12px;color:#5F665F">${a.dentist}</span></td><td class="line t1" align="right" style="padding:11px 6px;border-bottom:1px solid #E6E1D8;color:#3F4540">${a.treatment}</td></tr>`,
+      html`<tr><td class="line t1" style="padding:12px 6px;border-bottom:1px solid #E6E1D8;font-weight:600;color:#1C211E">${a.time}</td><td class="line t1" style="padding:12px 6px;border-bottom:1px solid #E6E1D8;color:#1C211E">${a.patientName}<br><span class="t2" style="font-size:12px;color:#5F665F">${a.dentist}</span></td><td class="line t1" align="right" style="padding:12px 6px;border-bottom:1px solid #E6E1D8;color:#3F4540">${a.treatment}</td></tr>`,
   )}</table>`;
 };
 
@@ -144,18 +142,14 @@ export function dailySummaryEmail(p: { clinicName: string; date: string; day: st
   return {
     subject: appointments.length ? `${p.date} randevu özeti: ${appointments.length} randevu` : `${p.date} için randevu yok`,
     html: emailLayout({
+      kicker: appointments.length
+        ? factBox({ value: String(appointments.length), sub: `randevu, ${dentists} hekim` })
+        : factBox({ value: "Bugün için randevu yok", sub: empty }, "quiet"),
       title: "Günlük Randevu Özeti",
       clinicName: p.clinicName,
       body: [
         paragraph(html`${strong(p.day)} için ${p.clinicName} randevuları.`),
-        ...(appointments.length
-          ? [
-              greenBox(
-                html`<span class="t1" style="font-size:24px;color:#1C211E">${appointments.length}</span> <span class="okt" style="font-size:13px;font-weight:600;color:#2C6A3B">randevu | ${dentists} hekim</span>`,
-              ),
-              summaryTable(appointments),
-            ]
-          : [softBox(html`<div class="t1" style="font-size:17px;color:#1C211E">Bugün için randevu yok</div><div class="t2" style="margin-top:6px;font-size:13px;color:#5F665F">${empty}</div>`)]),
+        ...(appointments.length ? [summaryTable(appointments)] : []),
         button("Takvimi Aç", p.link),
       ],
       footer: footer.html,
@@ -202,12 +196,10 @@ export function twoFactorCodeEmail(p: { code: string; validMinutes: number }): R
   return {
     subject: `DentaSphere doğrulama kodunuz: ${code}`,
     html: emailLayout({
+      kicker: codeBox("Doğrulama Kodunuz", code, html`Kod ${strong(`${p.validMinutes} dakika`)} geçerlidir.`),
       title: "Giriş Doğrulama Kodu",
       body: [
-        paragraph("DentaSphere'e giriş yapmak için aşağıdaki kodu doğrulama ekranına girin."),
-        softBox(
-          html`<div class="t2" style="font-size:12px;font-weight:600;color:#5F665F">Doğrulama Kodunuz</div><div class="t1" style="margin:10px 0;font-size:38px;line-height:1.1;font-weight:700;color:#1C211E">${code}</div><div class="t2" style="font-size:13px;color:#5F665F">Kod ${strong(`${p.validMinutes} dakika`)} geçerlidir.</div>`,
-        ),
+        paragraph("DentaSphere'e giriş yapmak için yukarıdaki kodu doğrulama ekranına girin."),
         warning("Kodu kimseyle paylaşmayın.", warn),
       ],
       footer,

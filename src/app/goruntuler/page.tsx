@@ -64,7 +64,9 @@ function ImageArchive() {
   const handleDelete = async (img: PatientImage) => {
     const ok = await confirm({
       title: "Görüntü Silinsin mi?",
-      description: `${img.patientName} adlı hastanın ${toTrDate(img.takenAt)} tarihli ${img.type} görüntüsü arşivden kalıcı olarak silinecek.`,
+      record: { name: img.patientName, detail: `${img.type}, ${toTrDate(img.takenAt)}` },
+      description: "Görüntü arşivden kalıcı olarak silinir.",
+      irreversible: true,
       confirmLabel: "Görüntüyü Sil",
     });
     if (!ok) return;

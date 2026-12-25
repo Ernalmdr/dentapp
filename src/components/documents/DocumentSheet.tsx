@@ -5,7 +5,7 @@ import { useAuth } from "@/lib/auth-context";
 import { paginate } from "@/lib/print/paginate";
 import { useClinicSettings } from "@/lib/settings-client";
 import { cn } from "@/lib/utils";
-import { Dot } from "./parts";
+import { Field } from "./parts";
 import { A4, contentSize, Sheets, type Paper } from "./Sheets";
 
 /** One piece of a document that is never split between pages. Space it with padding, not margins. */
@@ -142,40 +142,23 @@ type HeaderProps = Pick<DocumentSheetProps, "title" | "subtitle" | "number" | "d
 export function DocumentHeader({ title, subtitle, number, date, dateLabel = "Tarih" }: HeaderProps) {
   const clinic = useClinicIdentity();
   return (
-    <div className="pb-4.5">
-      <div className="flex items-start justify-between gap-6 border-b-2 border-text-primary pb-4">
-        <div className="flex min-w-0 items-start gap-3.5">
-          <ClinicLogo src={clinic.logo} size={52} />
-          <div className="min-w-0">
-            <p className="font-serif text-[22px] leading-[1.15]">{clinic.name}</p>
-            <p className="mt-1 text-[10px] leading-[1.35] text-text-secondary">{clinic.address}</p>
-            <p className="text-[10px] leading-[1.35] text-text-secondary">
-              {clinic.contact.map((c, i) => (
-                <span key={c} className="whitespace-nowrap">
-                  {c}
-                  {i < clinic.contact.length - 1 && <Dot />}
-                </span>
-              ))}
-            </p>
-          </div>
+    <div className="flex items-start justify-between gap-8 border-b-[3px] border-green-800 pb-4">
+      <div className="min-w-0 flex-1">
+        <p className={cn("font-serif leading-[1.05] text-balance text-green-800", title.length > 20 ? "text-[32px]" : "text-[40px]")}>{title}</p>
+        {subtitle && <div className="mt-1.5 text-[12px] text-text-secondary">{subtitle}</div>}
+        <div className="mt-3.5 flex gap-8">
+          {number && <Field label="Belge No" strong>{number}</Field>}
+          {date && <Field label={dateLabel} strong>{date}</Field>}
         </div>
-        <div className="max-w-[330px] shrink-0 text-right">
-          <p className={cn("font-serif leading-none text-balance", title.length > 20 ? "text-[22px]" : "text-[28px]")}>{title.toLocaleUpperCase("tr-TR")}</p>
-          {subtitle && <p className="mt-1 text-[10px] text-text-secondary">{subtitle}</p>}
-          <div className="mt-2 ml-auto grid w-max grid-cols-[auto_auto] gap-x-3 text-right text-[10.5px] leading-[15px]">
-            {number && (
-              <>
-                <span className="text-text-secondary">Belge No</span>
-                <span className="font-bold">{number}</span>
-              </>
-            )}
-            {date && (
-              <>
-                <span className="text-text-secondary">{dateLabel}</span>
-                <span className="font-semibold">{date}</span>
-              </>
-            )}
-          </div>
+      </div>
+      <div className="flex max-w-[270px] shrink-0 gap-3 text-[10px] leading-[1.45] text-text-secondary">
+        <ClinicLogo src={clinic.logo} size={44} />
+        <div className="min-w-0">
+          <p className="font-serif text-[17px] leading-[1.2] text-text-primary">{clinic.name}</p>
+          <p className="mt-1">{clinic.address}</p>
+          {clinic.contact.map((c) => (
+            <p key={c} className="break-words">{c}</p>
+          ))}
         </div>
       </div>
     </div>
@@ -183,21 +166,15 @@ export function DocumentHeader({ title, subtitle, number, date, dateLabel = "Tar
 }
 
 function ShortHeader({ title, number, patientName, page, total }: HeaderProps & { page: number; total: number }) {
-  const clinic = useClinicIdentity();
   return (
     <div className="pb-4">
-      <div className="flex items-center justify-between gap-6 border-b-2 border-text-primary pb-2.5">
-        <div className="flex min-w-0 items-center gap-2.5">
-          <ClinicLogo src={clinic.logo} size={28} />
-          <p className="truncate font-serif text-[15px] leading-[1.3]">{clinic.name}</p>
-        </div>
-        <p className="shrink-0 text-right text-[10px] whitespace-nowrap text-text-secondary">
-          <span className="font-bold text-text-primary">{title.toLocaleUpperCase("tr-TR")}</span>
-          {number && <><Dot />{number}</>}
-          {patientName && <><Dot /><span className="font-bold text-text-primary">{patientName}</span></>}
-          <Dot />
-          Devam, Sayfa {page} / {total}
-        </p>
+      <div className="flex items-baseline gap-6 border-b-[3px] border-green-800 pb-2.5 text-[11px]">
+        <p className="mr-auto min-w-0 font-serif text-[22px] leading-[1.15] text-green-800">{title}</p>
+        {number && <span>{number}</span>}
+        {patientName && <span className="font-bold">{patientName}</span>}
+        <span className="whitespace-nowrap">
+          Devam, sayfa {page} / {total}
+        </span>
       </div>
     </div>
   );
@@ -206,7 +183,7 @@ function ShortHeader({ title, number, patientName, page, total }: HeaderProps & 
 export function LegalNote({ text, page, total }: { text: string; page: number; total: number }) {
   return (
     <div className="pt-4">
-      <div className="flex justify-between gap-6 border-t border-neutral-border-strong pt-2 text-[8.5px] leading-[1.45] text-text-secondary">
+      <div className="flex justify-between gap-6 border-t border-neutral-border-strong pt-2 text-[9.5px] leading-[1.45] text-text-secondary">
         <span>{text}</span>
         <span className="shrink-0 font-semibold text-text-primary">
           Sayfa {page} / {total}

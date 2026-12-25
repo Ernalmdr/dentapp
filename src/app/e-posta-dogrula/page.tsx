@@ -8,7 +8,8 @@ import { authClient, authErrorText } from "@/lib/auth-client";
 import { verifiedRedirect } from "@/lib/email-verification";
 import { safeNext } from "@/lib/public-routes";
 import { AuthLayout } from "@/components/auth/AuthLayout";
-import { AuthBackLink, AuthField, AuthHeading, AuthNotice, AuthSubmit, authPrimaryButton, authSecondaryButton } from "@/components/auth/AuthUI";
+import { AuthField, AuthHeading, AuthNotice, AuthSubmit, authPrimaryButton, authSecondaryButton } from "@/components/auth/AuthUI";
+import { VerifyMail } from "@/components/auth/stage-objects";
 import { ACCOUNT_PANEL } from "@/components/auth/panels";
 
 /**
@@ -20,9 +21,7 @@ import { ACCOUNT_PANEL } from "@/components/auth/panels";
 export default function VerifyEmailPage() {
   return (
     <React.Suspense fallback={null}>
-      <AuthLayout panel={ACCOUNT_PANEL}>
-        <VerifyEmail />
-      </AuthLayout>
+      <VerifyEmail />
     </React.Suspense>
   );
 }
@@ -61,15 +60,17 @@ function VerifyEmail() {
 
   if (verified) {
     return (
-      <AuthHeading title="E-postanız Doğrulandı" icon={Check} tone="success">
-        Panele yönlendiriliyorsunuz...
-      </AuthHeading>
+      <AuthLayout panel={ACCOUNT_PANEL} stage={{ chip: "E-postanız doğrulandı", icon: Check, object: <VerifyMail /> }} back={null}>
+        <AuthHeading title="E-postanız Doğrulandı" icon={Check} tone="success">
+          Panele yönlendiriliyorsunuz...
+        </AuthHeading>
+      </AuthLayout>
     );
   }
 
   if (sentTo) {
     return (
-      <>
+      <AuthLayout panel={ACCOUNT_PANEL} stage={{ chip: resent ? "Yeniden gönderildi" : "Gelen kutunuza gönderildi", icon: MailCheck, object: <VerifyMail /> }}>
         <AuthHeading title="E-postanızı Kontrol Edin" icon={MailCheck} tone="success">
           <p>Hesabınızı etkinleştirmek için doğrulama bağlantısını bu adrese gönderdik:</p>
           <p className="mt-1 break-words font-semibold text-text-primary">{sentTo}</p>
@@ -93,13 +94,19 @@ function VerifyEmail() {
             Girişe Dön
           </Link>
         </div>
-      </>
+      </AuthLayout>
     );
   }
 
   return (
-    <>
-      <AuthBackLink />
+    <AuthLayout
+      panel={ACCOUNT_PANEL}
+      stage={
+        resent
+          ? { chip: "Yeni bağlantı gönderildi", icon: MailCheck, object: <VerifyMail /> }
+          : { chip: "Bu e-postadaki bağlantı artık çalışmıyor", icon: TriangleAlert, object: <VerifyMail faded /> }
+      }
+    >
       <AuthHeading title="Bağlantı Geçersiz" icon={TriangleAlert} tone="warning">
         {authErrorText({ code: linkError ?? undefined }, "Doğrulama bağlantısı geçersiz.")}
       </AuthHeading>
@@ -123,6 +130,6 @@ function VerifyEmail() {
           </AuthSubmit>
         </form>
       )}
-    </>
+    </AuthLayout>
   );
 }

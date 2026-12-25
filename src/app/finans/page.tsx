@@ -199,11 +199,11 @@ export default function FinansPage() {
     e.preventDefault();
     const numAmount = parseAmount(amount) ?? NaN;
     if (!companyName.trim()) {
-      showToast("Lütfen firma adını giriniz.", "error");
+      showToast("Lütfen firma adını giriniz.", "warning");
       return;
     }
     if (isNaN(numAmount) || numAmount <= 0) {
-      showToast("Lütfen geçerli bir tutar giriniz.", "error");
+      showToast("Lütfen geçerli bir tutar giriniz.", "warning");
       return;
     }
 
@@ -243,8 +243,8 @@ export default function FinansPage() {
       });
       showToast(
         editingId
-          ? `✓ Gider kartı güncellendi: ${formatCurrency(numAmount)} ₺`
-          : `✓ Yeni gider kartı kaydedildi: ${formatCurrency(numAmount)} ₺`,
+          ? `Gider kartı güncellendi: ${formatCurrency(numAmount)} ₺`
+          : `Yeni gider kartı kaydedildi: ${formatCurrency(numAmount)} ₺`,
         "success",
       );
       setEditingId(saved.id);
@@ -296,7 +296,9 @@ export default function FinansPage() {
   const handleDelete = async (target: Transaction) => {
     const ok = await confirm({
       title: "Gider Silinsin mi?",
-      description: `${target.patientName}, ${target.date} tarihli ${formatCurrency(target.amount)} ₺ gider kaydı kalıcı olarak silinecek ve raporlardan çıkacak.`,
+      record: { name: target.patientName, detail: `${target.date}, ${formatCurrency(target.amount)} ₺` },
+      description: "Gider kaydı kalıcı olarak silinir ve raporlardan çıkar.",
+      irreversible: true,
       confirmLabel: "Gideri Sil",
     });
     if (!ok) return;

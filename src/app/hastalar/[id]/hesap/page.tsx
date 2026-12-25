@@ -160,7 +160,7 @@ export default function PatientHesapPage() {
       await account.addPayment({ amount: amountVal, method: payMethod, dentistId: payDentist || defaultDentist.id });
       setIsPaymentModalOpen(false);
       setPayAmount("");
-      showToast(`✓ Tahsilat kaydedildi: ${formatCurrency(amountVal)} TL (${payMethod})`, "success");
+      showToast(`Tahsilat kaydedildi: ${formatCurrency(amountVal)} TL (${payMethod})`, "success");
     } catch (err) {
       fail(err);
     }
@@ -183,7 +183,7 @@ export default function PatientHesapPage() {
         dentistId: treatmentDoctor || defaultDentist.id,
       });
       setIsTreatmentModalOpen(false);
-      showToast(`✓ Yeni tedavi eklendi: ${treatmentName} (${formatCurrency(feeVal)} TL)`, "success");
+      showToast(`Yeni tedavi eklendi: ${treatmentName} (${formatCurrency(feeVal)} TL)`, "success");
     } catch (err) {
       fail(err);
     }
@@ -197,7 +197,7 @@ export default function PatientHesapPage() {
       await account.setDiscount(discVal);
       setIsDiscountModalOpen(false);
       setDiscountInput("");
-      showToast(`✓ İndirim uygulandı: ${formatCurrency(discVal)} TL`, "info");
+      showToast(`İndirim uygulandı: ${formatCurrency(discVal)} TL`, "info");
     } catch (err) {
       fail(err);
     }
@@ -240,7 +240,9 @@ export default function PatientHesapPage() {
   const removePayment = async (id: string, amount: number, date: string) => {
     const ok = await confirm({
       title: "Tahsilat Silinsin mi?",
-      description: `${date} tarihli ${formatCurrency(amount)} TL tahsilat silinir ve hastanın borcuna geri eklenir. Bu işlem geri alınamaz.`,
+      record: { name: `${formatCurrency(amount)} ₺`, detail: `${date} tarihli tahsilat` },
+      description: "Tahsilat silinir ve hastanın borcuna geri eklenir.",
+      irreversible: true,
       confirmLabel: "Tahsilatı Sil",
     });
     if (!ok) return;

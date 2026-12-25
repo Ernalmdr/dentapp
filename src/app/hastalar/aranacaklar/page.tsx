@@ -38,7 +38,7 @@ export default function RecallPage() {
     setSavingId(id);
     try {
       await run(api(`/api/patients/${id}/calls`, { method: lastCall?.undoable ? "DELETE" : "POST" }));
-      showToast(lastCall?.undoable ? "Arama kaydı geri alındı." : `✓ ${name} arandı olarak kaydedildi.`, "success");
+      showToast(lastCall?.undoable ? "Arama kaydı geri alındı." : `${name} arandı olarak kaydedildi.`, "success");
     } catch (err) {
       showToast(err instanceof Error ? err.message : "Kaydedilemedi.", "error");
     } finally {
@@ -97,7 +97,7 @@ export default function RecallPage() {
           <div className="overflow-x-auto">
             <table className="w-full min-w-[960px] text-left">
               <thead>
-                <tr className="border-b border-neutral-border bg-neutral-soft/60 text-[11px] font-semibold uppercase tracking-wider text-text-secondary">
+                <tr className="border-b border-neutral-border bg-neutral-soft/60 text-xs font-semibold text-text-secondary">
                   <th className="px-4 py-3">Hasta</th>
                   <th className="px-4 py-3">Telefon</th>
                   <th className="px-4 py-3">Neden</th>

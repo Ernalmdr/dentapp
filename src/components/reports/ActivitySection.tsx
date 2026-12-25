@@ -2,15 +2,15 @@
 
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import type { ReportData, ReportSeriesPoint } from "@/lib/reports";
-import { formatCount } from "@/lib/utils";
+import { formatCount, formatLira } from "@/lib/utils";
 import PartialMonthNote from "./PartialMonthNote";
-import ReportCard from "./ReportCard";
+import ReportSection from "./ReportSection";
 import ReportTable from "./ReportTable";
-import { AXIS_TICK, tooltipCursor } from "./chart-style";
+import { AXIS_TICK, TOOLTIP_BOX, tooltipCursor } from "./chart-style";
 
 const SERIES = [
-  { key: "patients", label: "Hasta", color: "var(--chart-green)", swatch: "bg-chart-green" },
   { key: "appointments", label: "Randevu", color: "var(--chart-blue)", swatch: "bg-chart-blue" },
+  { key: "patients", label: "Hasta", color: "var(--chart-green)", swatch: "bg-chart-green" },
 ] as const;
 type Metric = (typeof SERIES)[number]["key"];
 
@@ -19,10 +19,10 @@ const onDashedLine = (series: ReportSeriesPoint[], i: number) =>
   [series[i - 1], series[i], series[i + 1]].some((p) => p?.partial);
 
 const Legend = () => (
-  <ul className="flex items-center gap-4 text-xs text-text-body">
+  <ul className="mb-3 flex items-center gap-4 text-[13px] text-text-body">
     {SERIES.map((s) => (
       <li key={s.key} className="flex items-center gap-1.5">
-        <span className={`h-3 w-3 rounded-sm ${s.swatch}`} />
+        <span className={`h-0.5 w-3 rounded-full ${s.swatch}`} />
         {s.label}
       </li>
     ))}
@@ -33,13 +33,13 @@ function ActivityTooltip({ active, payload }: { active?: boolean; payload?: read
   const point = active ? payload?.[0]?.payload : undefined;
   if (!point) return null;
   return (
-    <div className="min-w-32 rounded-xl border border-neutral-border bg-neutral-surface p-3 text-xs shadow-lg">
-      <p className="mb-1.5 font-semibold text-text-primary">{point.title}</p>
+    <div className={TOOLTIP_BOX}>
+      <p className="mb-1.5 font-semibold">{point.title}</p>
       {SERIES.map((s) => (
-        <p key={s.key} className="flex items-center gap-2 py-0.5 text-text-body">
-          <span className={`h-2.5 w-2.5 rounded-sm ${s.swatch}`} />
+        <p key={s.key} className="flex items-center gap-2 py-0.5">
+          <span className={`h-0.5 w-3 rounded-full ${s.swatch}`} />
           {s.label}
-          <span className="ml-auto pl-4 font-semibold tabular-nums text-text-primary">{formatCount(point[s.key])}</span>
+          <span className="ml-auto pl-4 font-semibold tabular-nums">{formatCount(point[s.key])}</span>
         </p>
       ))}
     </div>
@@ -57,12 +57,12 @@ function ActivityChart({ series }: { series: ReportSeriesPoint[] }) {
   return (
     <div className="h-72 w-full" role="img" aria-label="Hasta ve randevu sayısı grafiği; değerler tablo görünümünde de yer alır.">
       <ResponsiveContainer width="100%" height="100%">
-        <LineChart data={data} margin={{ top: 8, right: 16, bottom: 0, left: 0 }}>
+        <LineChart data={data} margin={{ top: 8, right: 72, bottom: 0, left: 0 }}>
           <CartesianGrid vertical={false} stroke="var(--neutral-border)" />
           <XAxis dataKey="label" tick={AXIS_TICK} tickLine={false} axisLine={{ stroke: "var(--text-icon-muted)" }} minTickGap={12} />
           <YAxis allowDecimals={false} tick={AXIS_TICK} tickLine={false} axisLine={false} width={40} tickFormatter={formatCount} />
           <Tooltip content={ActivityTooltip} cursor={tooltipCursor} />
-          {SERIES.flatMap(({ key, color }) => {
+          {SERIES.flatMap(({ key, color, label }) => {
             const line = (part: "solid" | "dashed") => (
               <Line
                 key={`${key}-${part}`}
@@ -85,8 +85,18 @@ function ActivityChart({ series }: { series: ReportSeriesPoint[] }) {
                 dataKey={key}
                 stroke={color}
                 strokeWidth={0}
-                dot={dots && { r: 3.5, fill: color, stroke: "var(--neutral-surface)", strokeWidth: 1.5 }}
-                activeDot={{ r: 5.5, fill: color, stroke: "var(--neutral-surface)", strokeWidth: 2 }}
+                dot={dots && { r: 3.5, fill: color, stroke: "var(--neutral-bg)", strokeWidth: 1.5 }}
+                activeDot={{ r: 5.5, fill: color, stroke: "var(--neutral-bg)", strokeWidth: 2 }}
+                label={({ x, y, index }: { x?: number | string; y?: number | string; index?: number }) =>
+                  // The line is named at its end, so the legend is not needed to read it.
+                  index === series.length - 1 ? (
+                    <text key={index} x={Number(x) + 12} y={Number(y) + 4} fontSize={12} fontWeight={600} fill="var(--text-primary)">
+                      {label}
+                    </text>
+                  ) : (
+                    <g key={index} />
+                  )
+                }
                 isAnimationActive={false}
               />,
             ];
@@ -97,35 +107,36 @@ function ActivityChart({ series }: { series: ReportSeriesPoint[] }) {
   );
 }
 
-export default function MonthlyActivityCard({ report, className }: { report: ReportData; className?: string }) {
+export default function ActivitySection({ report }: { report: ReportData }) {
   const daily = report.unit === "day";
   return (
-    <ReportCard
+    <ReportSection
       title={daily ? "Günlük Hasta ve Randevu" : "Aylık Hasta ve Randevu"}
       description="Tekil hasta ve randevu sayısı, iptaller hariç"
-      aside={<Legend />}
-      className={className}
     >
       {(view) => (
         <>
           {view === "chart" ? (
-            <ActivityChart series={report.series} />
+            <>
+              <Legend />
+              <ActivityChart series={report.series} />
+            </>
           ) : (
             <ReportTable
-              head={[daily ? "Gün" : "Ay", "Hasta", "Randevu"]}
+              head={[daily ? "Gün" : "Ay", "Hasta", "Randevu", "Tahsilat"]}
               rows={report.series.map((p) => ({
                 key: p.key,
-                cells: [p.partial ? `${p.title}*` : p.title, formatCount(p.patients), formatCount(p.appointments)],
+                cells: [p.partial ? `${p.title}*` : p.title, formatCount(p.patients), formatCount(p.appointments), formatLira(p.collected)],
               }))}
-              total={["Dönem", formatCount(report.patients), formatCount(report.appointments)]}
+              total={["Dönem", formatCount(report.patients), formatCount(report.appointments), formatLira(report.collected)]}
             />
           )}
           <PartialMonthNote report={report} />
           {view === "table" && (
-            <p className="mt-2 text-[11px] text-text-secondary">Dönem satırında her hasta bir kez sayılır.</p>
+            <p className="mt-2 text-[13px] text-text-secondary">Dönem satırında her hasta bir kez sayılır.</p>
           )}
         </>
       )}
-    </ReportCard>
+    </ReportSection>
   );
 }

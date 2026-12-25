@@ -2,7 +2,7 @@
 
 import React, { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Pencil, Plus, Search, Trash2, Check, X, ListChecks, Tags } from "lucide-react";
+import { Pencil, Plus, Search, Trash2, Check, X } from "lucide-react";
 import type { TariffItem, TreatmentPriceItem } from "@/lib/settings-types";
 import { useModal } from "@/components/modals/ModalContext";
 import { amountInputProps, formatAmountInput, parseAmount } from "@/lib/amount";
@@ -15,7 +15,7 @@ import {
   useTreatmentPricing,
 } from "@/lib/treatments-client";
 import {
-  SettingsCard,
+  SettingsSection,
   SettingsField,
   settingsInputClass,
   settingsSelectClass,
@@ -179,7 +179,7 @@ export default function TedaviFiyatTab() {
         await setTariffPrice(activeTariffId, editingTreatmentId, parsedPrice);
       }
       await pricing.reloadPrices();
-      showToast("✓ Fiyat güncellendi.", "success");
+      showToast("Fiyat güncellendi.", "success");
       closeTreatmentForm();
     } catch (err) {
       fail(err);
@@ -256,9 +256,8 @@ export default function TedaviFiyatTab() {
   };
 
   return (
-    <div className="space-y-5">
-      <SettingsCard
-        icon={ListChecks}
+    <div className="space-y-10">
+      <SettingsSection
         title="Tedavi ve Fiyat Listesi"
         description="Oral ekranında seçilen tedavilerin fiyatları buradan gelir."
         action={
@@ -453,7 +452,7 @@ export default function TedaviFiyatTab() {
         <div className="overflow-x-auto rounded-xl border border-neutral-border bg-neutral-white">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="border-b border-neutral-border bg-neutral-surface text-[11px] font-semibold uppercase tracking-wide text-text-secondary">
+              <tr className="border-b border-neutral-border bg-neutral-surface text-xs font-semibold text-text-secondary">
                 <th className="py-2.5 px-3.5">Tedavi</th>
                 <th className="py-2.5 px-3.5 text-right">Fiyat</th>
                 <th className="py-2.5 px-3.5">P.Br.</th>
@@ -532,10 +531,9 @@ export default function TedaviFiyatTab() {
             </tbody>
           </table>
         </div>
-      </SettingsCard>
+      </SettingsSection>
 
-      <SettingsCard
-        icon={Tags}
+      <SettingsSection
         title="Tarifeler"
         description="Kurum veya anlaşmalara göre farklı fiyat listeleri."
         action={
@@ -690,7 +688,7 @@ export default function TedaviFiyatTab() {
             );
           })}
         </div>
-      </SettingsCard>
+      </SettingsSection>
     </div>
   );
 }

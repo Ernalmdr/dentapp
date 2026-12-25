@@ -1,16 +1,15 @@
 "use client";
 
 import React, { useId, useState } from "react";
-import Link from "next/link";
-import { ArrowLeft, Check, CircleCheck, Clock, Eye, EyeOff, Info, LoaderCircle, Lock, TriangleAlert, type LucideIcon } from "lucide-react";
+import { Check, CircleCheck, Clock, Eye, EyeOff, Info, LoaderCircle, Lock, TriangleAlert, type LucideIcon } from "lucide-react";
 import { formatCountdown } from "@/lib/idle-logout";
-import { PASSWORD_RULES, passwordScore } from "@/lib/password";
+import { passwordScore } from "@/lib/password";
 import { cn } from "@/lib/utils";
 
 // Building blocks of the signed-out pages (sign-in, password reset, 2FA, invitation, sign-up).
 
 const button =
-  "flex h-12 w-full items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold transition-colors cursor-pointer disabled:cursor-not-allowed";
+  "flex h-12 w-full items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold transition-colors cursor-pointer disabled:cursor-not-allowed md:text-[15px]";
 
 const primary = cn(button, "bg-green-800 text-white dark:bg-green-100 dark:text-green-900");
 export const authPrimaryButton = cn(
@@ -24,7 +23,7 @@ export const authSecondaryButton = cn(
 export const authLink = "font-semibold text-green-500 hover:underline dark:text-status-success-text cursor-pointer";
 
 const inputClass =
-  "h-12 w-full rounded-xl border border-neutral-border bg-neutral-white text-sm text-text-primary placeholder:text-text-placeholder outline-none transition-colors hover:border-neutral-border-strong focus:border-green-400 focus:ring-1 focus:ring-green-400 read-only:bg-neutral-soft disabled:bg-neutral-soft disabled:text-text-secondary aria-invalid:border-status-danger-text";
+  "h-12 w-full rounded-xl border border-neutral-border bg-neutral-white text-sm md:text-[15px] text-text-primary placeholder:text-text-placeholder outline-none transition-colors hover:border-neutral-border-strong focus:border-green-400 focus:ring-1 focus:ring-green-400 read-only:bg-neutral-soft disabled:bg-neutral-soft disabled:text-text-secondary aria-invalid:border-status-danger-text";
 
 /** Submit button that shows a spinner and `busyLabel` while the request runs. */
 export function AuthSubmit({ busy, busyLabel, disabled, children }: { busy: boolean; busyLabel: string; disabled?: boolean; children: React.ReactNode }) {
@@ -38,14 +37,6 @@ export function AuthSubmit({ busy, busyLabel, disabled, children }: { busy: bool
         children
       )}
     </button>
-  );
-}
-
-export function AuthBackLink({ href = "/login", children = "Girişe Dön" }: { href?: string; children?: React.ReactNode }) {
-  return (
-    <Link href={href} className={cn(authLink, "mb-7 inline-flex items-center gap-2 text-sm")}>
-      <ArrowLeft className="h-4 w-4" /> {children}
-    </Link>
   );
 }
 
@@ -67,7 +58,7 @@ export function AuthHeading({ title, icon: Icon, tone = "neutral", children }: {
         </span>
       )}
       <h1 className="font-serif text-3xl leading-tight text-text-primary sm:text-4xl">{title}</h1>
-      {children && <div className="mt-2.5 text-sm leading-6 text-text-body">{children}</div>}
+      {children && <div className="mt-2.5 text-sm leading-6 text-text-body md:text-[15px]">{children}</div>}
     </header>
   );
 }
@@ -83,7 +74,7 @@ export function AuthNotice({ tone, icon, title, children, className }: { tone: k
   const { icon: ToneIcon, className: colors } = NOTICE[tone];
   const Icon = icon ?? ToneIcon;
   return (
-    <div role={tone === "danger" || tone === "warning" ? "alert" : "status"} className={cn("flex items-start gap-3 rounded-xl border border-current/15 px-4 py-3.5 text-xs leading-5", colors, className)}>
+    <div role={tone === "danger" || tone === "warning" ? "alert" : "status"} className={cn("flex items-start gap-3 rounded-xl border border-current/15 px-4 py-3.5 text-xs leading-5 md:text-[13px]", colors, className)}>
       <Icon className="mt-0.5 h-4 w-4 shrink-0" />
       <div className="min-w-0">
         {title && <p className="font-semibold">{title}</p>}
@@ -123,7 +114,7 @@ export function AuthField({ label, icon: Icon, error, hint, labelAside, type = "
   return (
     <div>
       <div className="mb-1.5 flex items-center justify-between gap-3">
-        <label htmlFor={id} className="text-xs font-semibold text-text-body">
+        <label htmlFor={id} className="text-xs font-semibold text-text-body md:text-[13px]">
           {label} {input.required && <span className="text-status-danger-text">*</span>}
         </label>
         {labelAside}
@@ -224,6 +215,12 @@ const STRENGTH = [
   { label: "Güçlü", bar: "bg-green-400", text: "text-status-success-text" },
 ];
 
+/** "Güç: İyi" beside the password label, where the form has no room for the bar. */
+export function PasswordStrengthLabel({ password }: { password: string }) {
+  const { label, text } = STRENGTH[passwordScore(password)];
+  return password ? <span className={cn("text-xs font-medium", text)}>Güç: {label}</span> : null;
+}
+
 /** Advice only; the rule that is enforced is the minimum length. */
 export function PasswordStrength({ password }: { password: string }) {
   const score = passwordScore(password);
@@ -242,30 +239,10 @@ export function PasswordStrength({ password }: { password: string }) {
   );
 }
 
-/** The password rules, ticked as they are met. */
-export function PasswordRules({ password }: { password: string }) {
+/** Label/value rows. */
+export function AuthDetails({ rows }: { rows: [label: string, value: React.ReactNode][] }) {
   return (
-    <ul className="space-y-2.5 rounded-xl border border-neutral-border bg-neutral-surface px-4 py-3.5 text-xs">
-      {PASSWORD_RULES.map((rule) => {
-        const met = rule.test(password);
-        return (
-          <li key={rule.label} className={cn("flex items-center gap-2.5", met ? "text-status-success-text" : "text-text-body")}>
-            <span className={cn("flex h-5 w-5 shrink-0 items-center justify-center rounded-full", met ? "bg-status-success-bg" : "border border-neutral-border-strong")}>
-              {met && <Check className="h-3 w-3" aria-label="Sağlandı" />}
-            </span>
-            <span className="flex-1">{rule.label}</span>
-            <span className="font-medium text-text-secondary">{rule.required ? "Zorunlu" : "Önerilen"}</span>
-          </li>
-        );
-      })}
-    </ul>
-  );
-}
-
-/** Label/value rows in a bordered box; `bare` leaves the box to the parent. */
-export function AuthDetails({ rows, bare }: { rows: [label: string, value: React.ReactNode][]; bare?: boolean }) {
-  return (
-    <dl className={cn("divide-y divide-neutral-border text-xs", bare ? "border-t border-neutral-border" : "rounded-xl border border-neutral-border bg-neutral-surface px-4")}>
+    <dl className="divide-y divide-neutral-border text-sm">
       {rows.map(([label, value]) => (
         <div key={label} className="flex items-center justify-between gap-4 py-3">
           <dt className="shrink-0 text-text-secondary">{label}</dt>
@@ -280,9 +257,6 @@ export function AuthDetails({ rows, bare }: { rows: [label: string, value: React
 export function AuthSteps({ steps, current }: { steps: string[]; current: number }) {
   return (
     <div className="mb-6 print:hidden">
-      <p className="mb-2 text-xs font-medium text-text-body">
-        Adım {current + 1} / {steps.length}
-      </p>
       <ol className="flex gap-2.5">
         {steps.map((step, i) => (
           <li key={step} aria-current={i === current ? "step" : undefined} className="min-w-0 flex-1">

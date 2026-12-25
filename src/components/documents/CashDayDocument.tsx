@@ -5,10 +5,10 @@ import { useAuth } from "@/lib/auth-context";
 import { toDayAndTime, toTrDate } from "@/lib/calendar-week";
 import { PAYMENT_METHODS, cashTotals, type CashDay } from "@/lib/finance";
 import { useClinicSettings } from "@/lib/settings-client";
-import { cn, formatCurrency } from "@/lib/utils";
+import { formatCurrency } from "@/lib/utils";
 import { DocumentSheet, type Block } from "./DocumentSheet";
 import { PageSkeletonSheet } from "./PageSkeletonSheet";
-import { Dot, Field, SectionTitle, SignersClosing, gap, tableBlocks } from "./parts";
+import { Dot, Field, Hero, SideFigure, SignersClosing, gap, tableBlocks } from "./parts";
 import { useRecord } from "./use-print-data";
 
 const money = (value: number) => `${value < 0 ? "−" : ""}${formatCurrency(Math.abs(value))} ₺`;
@@ -51,36 +51,28 @@ function CashDaySheet({ day }: { day: CashDay }) {
 
   const blocks: Block[] = [
     {
-      key: "info",
+      key: "summary",
       node: (
-        <div className="pb-4">
-          <div className="grid grid-cols-4 gap-4 rounded-xl border border-neutral-border-strong px-4 py-3.5">
+        <div className="pb-2">
+          <Hero label="Net Kasa Durumu, Gelir − Gider" value={money(totals.net)}>
+            <SideFigure label="Toplam Gelir" value={money(totals.income)} note={`${incomeCount} tahsilat`} />
+            <SideFigure label="Toplam Gider" value={money(totals.expense)} note={`${totals.count - incomeCount} ödeme`} />
+          </Hero>
+          <div className="grid grid-cols-4 gap-4 border-y border-neutral-border-strong py-3">
             <Field label="Rapor Türü" strong>Gün Sonu</Field>
             <Field label="Tarih">{date}</Field>
             <Field label="İşlem Sayısı">{totals.count}</Field>
             <Field label="Hazırlayan">{user.name}</Field>
           </div>
-        </div>
-      ),
-    },
-    {
-      key: "summary",
-      node: (
-        <div className="pb-4">
-          <SectionTitle>Özet</SectionTitle>
-          <div className="grid grid-cols-3 gap-3 pt-2.5">
-            <Summary value={money(totals.income)} label="Toplam Gelir" note={`${incomeCount} tahsilat`} />
-            <Summary value={money(totals.expense)} label="Toplam Gider" note={`${totals.count - incomeCount} ödeme`} />
-            <Summary value={money(totals.net)} label="Net Kasa Durumu" note="Gelir − Gider" strong />
-          </div>
           {day.foreignExpenses > 0 && (
-            <p className="pt-2 text-[10px] text-text-secondary">
+            <p className="pt-2 text-[10.5px] text-text-secondary">
               Döviz cinsinden {day.foreignExpenses} gider ödemesi bu özete dahil değildir.
             </p>
           )}
         </div>
       ),
     },
+    gap("methods-gap", 10),
     ...tableBlocks("methods", {
       title: "Ödeme Yöntemine Göre",
       rows: byMethod,
@@ -132,11 +124,3 @@ function CashDaySheet({ day }: { day: CashDay }) {
     />
   );
 }
-
-const Summary = ({ value, label, note, strong }: { value: string; label: string; note: string; strong?: boolean }) => (
-  <div className={cn("rounded-xl px-4 py-3.5", strong ? "border-2 border-text-primary" : "border border-neutral-border-strong")}>
-    <p className="font-serif text-[22px] leading-[1.15]">{value}</p>
-    <p className="text-[8.5px] font-bold">{label}</p>
-    <p className="text-[9.5px] text-text-secondary">{note}</p>
-  </div>
-);

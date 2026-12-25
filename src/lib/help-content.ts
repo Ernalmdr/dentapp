@@ -17,6 +17,22 @@ export interface UpdateGroup {
 
 export const UPDATES: UpdateGroup[] = [
   {
+    date: "2026-12-25",
+    items: [
+      {
+        type: "Yeni",
+        title: "Stok Hareket Geçmişi",
+        description: "Stoktaki her giriş, çıkış ve düzeltme gün gün listelenir. Ürüne, türe ve döneme göre süzebilir, listeyi dosya olarak indirebilirsiniz.",
+        href: "/stok",
+      },
+      {
+        type: "İyileştirme",
+        title: "Yenilenen Tasarım",
+        description: "Giriş ekranları, ayarlar, raporlar, belgeler, anamnez, e-postalar ve yazdırılan belgeler yeni düzene geçti. Bilgileriniz ve işlemleriniz aynı kaldı.",
+      },
+    ],
+  },
+  {
     date: "2026-12-22",
     items: [
       {

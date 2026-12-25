@@ -80,7 +80,7 @@ export default function NotGoruntuPage() {
       setSelectedNoteId(note.id);
       setNewNoteContent("");
       setIsAddingNote(false);
-      showToast("✓ Yeni klinik notu kaydedildi.", "success");
+      showToast("Yeni klinik notu kaydedildi.", "success");
     } catch (err) {
       fail(err);
     }
@@ -91,7 +91,7 @@ export default function NotGoruntuPage() {
     try {
       await updateNote(selectedNoteId, editNoteContent.trim());
       setIsEditingNote(false);
-      showToast("✓ Klinik notu güncellendi.", "success");
+      showToast("Klinik notu güncellendi.", "success");
     } catch (err) {
       fail(err);
     }
@@ -102,7 +102,9 @@ export default function NotGoruntuPage() {
     if (!id || !note) return;
     const ok = await confirm({
       title: "Not Silinsin mi?",
-      description: `${toTrDate(note.date)} tarihli klinik notu kalıcı olarak silinecek.`,
+      record: { name: `${toTrDate(note.date)} tarihli klinik notu` },
+      description: "Not kalıcı olarak silinir.",
+      irreversible: true,
       confirmLabel: "Notu Sil",
     });
     if (!ok) return;
@@ -642,7 +644,7 @@ export default function NotGoruntuPage() {
                     : "bg-neutral-white border-neutral-border text-text-secondary"
                 }`}
               >
-                {showAiBoxes ? "✓ AI İşaretçileri Açık" : "AI İşaretçilerini Göster"}
+                {showAiBoxes ? "AI İşaretçileri Açık" : "AI İşaretçilerini Göster"}
               </button>
               )}
             </div>

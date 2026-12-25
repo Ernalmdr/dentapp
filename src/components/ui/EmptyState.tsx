@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { Plus, RefreshCw, SearchX, TriangleAlert, type LucideIcon } from "lucide-react";
-import { primaryButtonSmall, softButtonSmall } from "@/components/ui/button-styles";
+import { outlineButtonSmall, primaryButtonSmall } from "@/components/ui/button-styles";
 import { cn } from "@/lib/utils";
 
 interface EmptyStateAction {
@@ -23,16 +23,17 @@ interface EmptyStateProps {
   className?: string;
 }
 
-const BOX = {
-  page: "flex-col justify-center px-6 py-14 text-center",
-  card: "flex-col justify-center px-5 py-9 text-center",
-  row: "gap-3 px-4 py-3 text-left",
+const BOX = { page: "p-6 @xl:p-9", card: "p-5 @xl:p-6", row: "px-4 py-3" };
+const LAYOUT = {
+  page: "flex-col items-start gap-4 @xl:flex-row @xl:items-center @xl:gap-7",
+  card: "flex-col items-start gap-3.5 @md:flex-row @md:items-center @md:gap-5",
+  row: "items-center gap-3",
 };
 const TILE = { page: "size-14 rounded-2xl", card: "size-12 rounded-xl", row: "size-9 rounded-xl" };
 const TITLE = {
-  page: "mt-5 font-serif text-xl",
-  card: "mt-4 font-serif text-lg",
-  row: "text-xs font-semibold",
+  page: "font-serif text-[22px] leading-tight @xl:text-[26px]",
+  card: "font-serif text-xl leading-tight",
+  row: "text-[13px] font-semibold",
 };
 
 const ACTION_ICON = { start: Plus, filter: null, error: RefreshCw };
@@ -47,7 +48,7 @@ export default function EmptyState({ message, subMessage, icon, variant = "start
   const isStart = variant === "start";
   const Icon = icon ?? (variant === "error" ? TriangleAlert : SearchX);
   const ActionIcon = ACTION_ICON[variant];
-  const buttonClass = cn(isStart ? primaryButtonSmall : softButtonSmall, size === "row" ? "shrink-0" : "mt-5");
+  const buttonClass = isStart ? primaryButtonSmall : outlineButtonSmall;
   const buttonContent = action && (
     <>
       {ActionIcon && <ActionIcon className="h-3.5 w-3.5" />}
@@ -55,41 +56,41 @@ export default function EmptyState({ message, subMessage, icon, variant = "start
     </>
   );
 
+  const button =
+    action &&
+    (action.href ? (
+      <Link href={action.href} className={cn(buttonClass, "shrink-0")}>
+        {buttonContent}
+      </Link>
+    ) : (
+      <button type="button" onClick={action.onClick} className={cn(buttonClass, "shrink-0")}>
+        {buttonContent}
+      </button>
+    ));
+
   return (
     <div
       role={variant === "error" ? "alert" : undefined}
       className={cn(
-        "flex items-center rounded-2xl border",
-        isStart ? "border-dashed border-neutral-border-strong" : "border-neutral-border bg-neutral-surface",
+        "@container rounded-2xl border bg-neutral-surface text-left",
+        isStart ? "border-dashed border-neutral-border-strong" : "border-neutral-border",
         BOX[size],
         className,
       )}
     >
-      <div
-        className={cn(
-          "flex shrink-0 items-center justify-center",
-          TILE[size],
-          TILE_COLOR[variant],
-        )}
-      >
-        <Icon className={size === "row" ? "h-4 w-4" : "h-5 w-5"} />
+      <div className={cn("flex", LAYOUT[size])}>
+        <div className={cn("flex shrink-0 items-center justify-center", TILE[size], TILE_COLOR[variant])}>
+          <Icon className={size === "row" ? "h-4 w-4" : "h-5 w-5"} />
+        </div>
+        <div className="min-w-0 flex-1">
+          <p className={cn("text-text-primary", TITLE[size])}>{message}</p>
+          {subMessage && (
+            <div className={size === "row" ? "text-xs text-text-secondary" : "mt-1.5 max-w-xl text-sm leading-relaxed text-text-body"}>{subMessage}</div>
+          )}
+          {size !== "row" && button && <div className="mt-4">{button}</div>}
+        </div>
+        {size === "row" && button}
       </div>
-      <div className={cn("min-w-0", size === "row" && "flex-1")}>
-        <p className={cn("text-text-primary", TITLE[size])}>{message}</p>
-        {subMessage && (
-          <div className={cn("text-text-secondary", size === "row" ? "text-[11px]" : "mx-auto mt-1.5 max-w-sm text-xs leading-relaxed")}>{subMessage}</div>
-        )}
-      </div>
-      {action &&
-        (action.href ? (
-          <Link href={action.href} className={buttonClass}>
-            {buttonContent}
-          </Link>
-        ) : (
-          <button type="button" onClick={action.onClick} className={buttonClass}>
-            {buttonContent}
-          </button>
-        ))}
     </div>
   );
 }

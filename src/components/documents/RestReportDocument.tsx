@@ -5,7 +5,7 @@ import { numberToWords } from "@/lib/print/number-words";
 import { restPeriod, splitDiagnosis } from "@/lib/print/report-text";
 import { DocumentSheet, type Block } from "./DocumentSheet";
 import { PageSkeletonSheet } from "./PageSkeletonSheet";
-import { DentistClosing, Field, PatientBox, SectionTitle, gap } from "./parts";
+import { DentistClosing, Field, Hero, PatientBox, SectionTitle, SideFigure, gap } from "./parts";
 import { birthText, usePrintPatient, useStaffMember } from "./use-print-data";
 
 /** İstirahat raporu. The T.C. number is printed in full: the workplace or school needs it. */
@@ -26,34 +26,23 @@ export function RestReportDocument({ patientId, report }: { patientId: string; r
       ),
     },
     {
+      key: "period",
+      node: (
+        <Hero label="İstirahat Süresi" value={`${report.restDays} Gün`}>
+          <SideFigure label="Başlangıç Tarihi" value={start} />
+          <SideFigure label="Bitiş Tarihi" value={end} />
+          <SideFigure label="İşe / Okula Başlama" value={back} />
+        </Hero>
+      ),
+    },
+    {
       key: "diagnosis",
       node: (
         <div>
           <SectionTitle>Tanı</SectionTitle>
-          <div className="mt-2 grid grid-cols-[140px_1fr] rounded-xl border border-neutral-border-strong px-4 py-3">
+          <div className="mt-2 grid grid-cols-[140px_1fr]">
             <Field label="ICD-10 Kodu" strong>{diagnosis.code ?? "-"}</Field>
             <Field label="Tanı" strong>{diagnosis.name}</Field>
-          </div>
-        </div>
-      ),
-    },
-    gap("period-gap"),
-    {
-      key: "period",
-      node: (
-        <div>
-          <SectionTitle>İstirahat Süresi</SectionTitle>
-          <div className="mt-3 grid grid-cols-3 divide-x divide-neutral-border-strong rounded-xl border border-text-primary">
-            {[
-              [start, "Başlangıç Tarihi"],
-              [end, "Bitiş Tarihi"],
-              [`${report.restDays} Gün`, "Gün Sayısı"],
-            ].map(([value, label]) => (
-              <div key={label} className="px-4 py-4">
-                <p className="font-serif text-[23px] leading-[1.1]">{value}</p>
-                <p className="text-[8.5px] font-bold text-text-secondary">{label}</p>
-              </div>
-            ))}
           </div>
         </div>
       ),
@@ -62,7 +51,7 @@ export function RestReportDocument({ patientId, report }: { patientId: string; r
     {
       key: "text",
       node: (
-        <p className="text-[12px] leading-[1.65]">
+        <p className="text-[14.5px] leading-[1.75]">
           Yukarıda kimlik bilgileri yazılı hastanın yapılan muayenesi ve uygulanan tedavisi sonucunda{" "}
           {report.restDays === 1 ? (
             <><b>{start}</b> tarihinde</>
@@ -81,7 +70,7 @@ export function RestReportDocument({ patientId, report }: { patientId: string; r
             node: (
               <div>
                 <SectionTitle>Hekim Görüşü</SectionTitle>
-                <p className="pt-2 text-[11px] leading-[1.55] text-text-body">{report.notes}</p>
+                <p className="pt-2 text-[12px] leading-[1.6] text-text-body">{report.notes}</p>
               </div>
             ),
           },
@@ -91,7 +80,7 @@ export function RestReportDocument({ patientId, report }: { patientId: string; r
     {
       key: "disclaimer",
       node: (
-        <p className="rounded-lg border border-neutral-border-strong bg-neutral-bg px-3.5 py-2.5 text-[10px] text-text-body">
+        <p className="border-t border-neutral-border-strong pt-3 text-[11px] text-text-body">
           <span className="mr-2 font-bold text-text-primary">Not:</span>
           Bu çıktı DentaSphere klinik kayıt sisteminden oluşturulmuş bir rapor dökümüdür; resmî rapor yerine geçtiği varsayılmamalıdır.
         </p>

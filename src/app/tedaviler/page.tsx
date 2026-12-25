@@ -86,7 +86,8 @@ function TreatmentCatalog() {
   const handleResetDefaults = async () => {
     const ok = await confirm({
       title: "Liste Sıfırlansın mı?",
-      description: `Klinik listenizdeki ${treatments.length} tedavi ve fiyatları silinip yerine başlangıç listesi gelecek. Bu işlem geri alınamaz.`,
+      description: `Klinik listenizdeki ${treatments.length} tedavi ve fiyatları silinip yerine başlangıç listesi gelecek.`,
+      irreversible: true,
       confirmLabel: "Listeyi Sıfırla",
     });
     if (!ok) return;
@@ -231,7 +232,7 @@ function TreatmentCatalog() {
       <div className="rounded-2xl bg-neutral-surface border border-neutral-border shadow-xs overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="bg-neutral-soft/70 border-b border-neutral-border text-text-secondary uppercase text-[11px] font-bold">
+            <thead className="bg-neutral-soft/70 border-b border-neutral-border text-text-secondary text-xs font-bold">
               <tr>
                 <th className="py-3.5 px-4">Tedavi Adı</th>
                 <th className="py-3.5 px-4">Kategori</th>

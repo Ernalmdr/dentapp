@@ -1,10 +1,10 @@
 "use client";
 
 import React from "react";
-import { Receipt, CreditCard } from "lucide-react";
+
 import type { BillingSettings } from "@/lib/settings-types";
 import {
-  SettingsCard,
+  SettingsSection,
   SettingsField,
   SettingsToggleRow,
   settingsSelectClass,
@@ -49,9 +49,8 @@ export default function FaturaOdemeTab({ value, onChange }: FaturaOdemeTabProps)
   };
 
   return (
-    <div className="space-y-5">
-      <SettingsCard
-        icon={Receipt}
+    <div className="space-y-10">
+      <SettingsSection
         title="Fatura Ayarları"
         description="Yeni faturalar için varsayılan değerler."
       >
@@ -85,10 +84,9 @@ export default function FaturaOdemeTab({ value, onChange }: FaturaOdemeTabProps)
           </SettingsField>
         </div>
 
-      </SettingsCard>
+      </SettingsSection>
 
-      <SettingsCard
-        icon={CreditCard}
+      <SettingsSection
         title="Ödeme Yöntemleri"
         description="Alınan Paralar ekranında seçilebilecek ödeme tipleri."
       >
@@ -103,7 +101,7 @@ export default function FaturaOdemeTab({ value, onChange }: FaturaOdemeTabProps)
             />
           ))}
         </div>
-      </SettingsCard>
+      </SettingsSection>
     </div>
   );
 }

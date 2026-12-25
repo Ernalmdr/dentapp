@@ -1,17 +1,17 @@
 "use client";
 
 import React, { useState } from "react";
-import { Check, Link2, Trash2, UserPlus, Users, KeyRound } from "lucide-react";
+import { Check, Link2, Trash2, UserPlus } from "lucide-react";
 import type { UserMember } from "@/lib/settings-types";
 import { useModal } from "@/components/modals/ModalContext";
 import { useAuth } from "@/lib/auth-context";
-import { AREA_LABELS, CLINIC_AREAS, ROLE_LABELS, canAccess, isClinicRole, type ClinicRole } from "@/lib/permissions";
+import { AREA_LABELS, CLINIC_AREAS, ROLE_LABELS, canAccess, isClinicRole, roleLabel, type ClinicRole } from "@/lib/permissions";
 import { useTeam } from "@/lib/team-client";
 import { invitationPath } from "@/lib/team";
 import { toTrDate } from "@/lib/account-client";
 import type { AccessSettings } from "@/lib/settings-types";
 import {
-  SettingsCard,
+  SettingsSection,
   SettingsField,
   SettingsToggleRow,
   settingsInputClass,
@@ -22,7 +22,6 @@ import LoadState from "@/components/ui/LoadState";
 
 const ROLES = Object.keys(ROLE_LABELS) as ClinicRole[];
 const INVITABLE_ROLES = ROLES.filter((r): r is Exclude<ClinicRole, "owner"> => r !== "owner");
-const roleLabel = (role: string) => (isClinicRole(role) ? ROLE_LABELS[role] : role);
 
 /** One row of the users table: a member, or an invitation that is not accepted yet. */
 interface Row {
@@ -122,7 +121,7 @@ export default function KullanicilarTab({ access, onAccessChange }: Kullanicilar
     e.preventDefault();
     const email = inviteIdentity.trim();
     if (!email.includes("@")) {
-      showToast("Lütfen geçerli bir e-posta adresi girin.", "error");
+      showToast("Lütfen geçerli bir e-posta adresi girin.", "warning");
       return;
     }
     try {
@@ -178,9 +177,8 @@ export default function KullanicilarTab({ access, onAccessChange }: Kullanicilar
   };
 
   return (
-    <div className="space-y-6">
-      <SettingsCard
-        icon={Users}
+    <div className="space-y-10">
+      <SettingsSection
         title="Kullanıcılar"
         description="Klinik ekibini yönetin ve yeni kullanıcı davet edin."
         action={
@@ -190,7 +188,7 @@ export default function KullanicilarTab({ access, onAccessChange }: Kullanicilar
             className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-xl bg-green-800 dark:bg-green-400 text-white text-xs font-medium hover:opacity-90 transition-opacity cursor-pointer"
           >
             <UserPlus className="h-3.5 w-3.5" />
-            + Kullanıcı Davet Et
+            Kullanıcı Davet Et
           </button>
         }
       >
@@ -251,10 +249,10 @@ export default function KullanicilarTab({ access, onAccessChange }: Kullanicilar
         {!status.ready ? (
           <LoadState {...status} title="Kullanıcılar Yüklenemedi" />
         ) : (
-        <div className="overflow-x-auto -mx-5 sm:-mx-6 px-5 sm:px-6">
+        <div className="relative overflow-x-auto">
           <table className="w-full text-left border-collapse min-w-[600px]">
             <thead>
-              <tr className="border-b border-neutral-border text-[11px] font-semibold uppercase tracking-wider text-text-secondary">
+              <tr className="border-b border-neutral-border text-xs font-semibold text-text-secondary">
                 <th className="py-2.5 pr-4">Kullanıcı</th>
                 <th className="py-2.5 px-3">Rol</th>
                 <th className="py-2.5 px-3" title="Randevu, tedavi ve tahsilattaki hekim listelerinde görünür">
@@ -366,17 +364,16 @@ export default function KullanicilarTab({ access, onAccessChange }: Kullanicilar
           </table>
         </div>
         )}
-      </SettingsCard>
+      </SettingsSection>
 
-      <SettingsCard
-        icon={KeyRound}
+      <SettingsSection
         title="Roller ve Yetkiler"
         description="Her rolün erişebildiği bölümler. Roller şimdilik sabittir, kullanıcının rolünü yukarıdan değiştirebilirsiniz."
       >
-        <div className="overflow-x-auto -mx-5 sm:-mx-6 px-5 sm:px-6">
+        <div className="relative overflow-x-auto">
           <table className="w-full text-left border-collapse min-w-[520px]">
             <thead>
-              <tr className="border-b border-neutral-border text-[11px] font-semibold uppercase tracking-wider text-text-secondary">
+              <tr className="border-b border-neutral-border text-xs font-semibold text-text-secondary">
                 <th className="py-2.5 pr-4">Yetki</th>
                 {ROLES.map((role) => (
                   <th key={role} className="py-2.5 px-3 text-center">
@@ -423,7 +420,7 @@ export default function KullanicilarTab({ access, onAccessChange }: Kullanicilar
             onChange={(dentistReports) => onAccessChange({ ...access, dentistReports })}
           />
         </div>
-      </SettingsCard>
+      </SettingsSection>
     </div>
   );
 }

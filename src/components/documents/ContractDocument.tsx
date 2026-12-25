@@ -9,7 +9,7 @@ import type { Patient } from "@/lib/types";
 import { formatCurrency } from "@/lib/utils";
 import { DocumentSheet, useClinicIdentity, type Block } from "./DocumentSheet";
 import { PageSkeletonSheet } from "./PageSkeletonSheet";
-import { Dot, SectionTitle, SignersClosing, gap, tableBlocks } from "./parts";
+import { Dot, Hero, SectionTitle, SideFigure, SignersClosing, tableBlocks } from "./parts";
 import { useRecord } from "./use-print-data";
 
 /** Ödeme koşulları as written in the design; a change needs the clinic's lawyer. */
@@ -62,9 +62,7 @@ export function ContractDocument({ contract }: { contract: ContractRecord }) {
     {
       key: "parties",
       node: (
-        <div className="pb-4">
-          <SectionTitle>Taraflar</SectionTitle>
-          <div className="grid grid-cols-2 gap-4 pt-3 text-[10.5px] leading-[1.5] text-text-body">
+        <div className="grid grid-cols-2 gap-8 border-b border-neutral-border-strong py-4 text-[12px] leading-[1.5] text-text-body">
             <Party role="Klinik" name={clinic.name}>
               <p>{clinic.address}</p>
               <p>{clinic.contact[0]}</p>
@@ -79,8 +77,24 @@ export function ContractDocument({ contract }: { contract: ContractRecord }) {
                 Tel: {maskPhone(contract.patientPhone) || "-"}
               </p>
             </Party>
-          </div>
         </div>
+      ),
+    },
+    {
+      key: "amounts",
+      node: (
+        <Hero label="Toplam Tedavi Tutarı, KDV dahil" value={money(contract.totalAmount)}>
+          <SideFigure
+            label="Peşinat"
+            value={money(contract.downPayment)}
+            note={!contract.downPayment ? "Peşinat yok" : downPayment?.paid ? "Alındı" : `Vade ${toTrDate(downPayment?.dueDate ?? contract.startDate)}`}
+          />
+          <SideFigure
+            label="Kalan"
+            value={money(contract.totalAmount - contract.downPayment)}
+            note={installments.length > 1 ? `${installments.length} taksit` : installments.length ? "Tek ödeme" : "Kalan ödeme yok"}
+          />
+        </Hero>
       ),
     },
     {
@@ -88,31 +102,12 @@ export function ContractDocument({ contract }: { contract: ContractRecord }) {
       node: (
         <div className="pb-4">
           <SectionTitle>Tedavi Planı</SectionTitle>
-          <p className="pt-2 text-[11px] leading-[1.55] whitespace-pre-line text-text-body">{contract.treatmentScope}</p>
-          {contract.warrantyPeriod && <p className="pt-1 text-[11px]"><b>Garanti:</b> {contract.warrantyPeriod}</p>}
-          {contract.notes && <p className="pt-1 text-[11px] text-text-body"><b>Not:</b> {contract.notes}</p>}
+          <p className="pt-2 text-[12px] leading-[1.55] whitespace-pre-line text-text-body">{contract.treatmentScope}</p>
+          {contract.warrantyPeriod && <p className="pt-1 text-[12px]"><b>Garanti:</b> {contract.warrantyPeriod}</p>}
+          {contract.notes && <p className="pt-1 text-[12px] text-text-body"><b>Not:</b> {contract.notes}</p>}
         </div>
       ),
     },
-    {
-      key: "amounts",
-      node: (
-        <div className="grid grid-cols-3 divide-x divide-neutral-border-strong rounded-xl border border-text-primary">
-          <Amount value={contract.totalAmount} label="Toplam Tedavi Tutarı" note="KDV dahil" />
-          <Amount
-            value={contract.downPayment}
-            label="Peşinat"
-            note={!contract.downPayment ? "Peşinat yok" : downPayment?.paid ? "Alındı" : `Vade ${toTrDate(downPayment?.dueDate ?? contract.startDate)}`}
-          />
-          <Amount
-            value={contract.totalAmount - contract.downPayment}
-            label="Kalan"
-            note={installments.length > 1 ? `${installments.length} taksit` : installments.length ? "Tek ödeme" : "Kalan ödeme yok"}
-          />
-        </div>
-      ),
-    },
-    gap("installments-gap"),
     ...tableBlocks("installments", {
       title: "Taksit Bilgileri",
       rows: installments,
@@ -130,7 +125,7 @@ export function ContractDocument({ contract }: { contract: ContractRecord }) {
       node: (
         <div className="pb-4">
           <SectionTitle>Ödeme Koşulları</SectionTitle>
-          <ol className="list-decimal space-y-1 pt-2 pl-5 text-[11px] leading-[1.6] text-text-body">
+          <ol className="list-decimal space-y-1 pt-2 pl-5 text-[12px] leading-[1.6] text-text-body">
             {TERMS.map((t) => <li key={t}>{t}</li>)}
           </ol>
         </div>
@@ -141,7 +136,7 @@ export function ContractDocument({ contract }: { contract: ContractRecord }) {
       node: (
         <div>
           <SectionTitle>Beyan</SectionTitle>
-          <p className="pt-2 text-[11px] leading-[1.6] text-text-body">{DECLARATION}</p>
+          <p className="pt-2 text-[12px] leading-[1.6] text-text-body">{DECLARATION}</p>
         </div>
       ),
     },
@@ -169,17 +164,9 @@ export function ContractDocument({ contract }: { contract: ContractRecord }) {
 }
 
 const Party = ({ role, name, children }: { role: string; name: string; children: React.ReactNode }) => (
-  <div className="rounded-xl border border-neutral-border-strong px-3.5 py-3">
-    <p className="text-[8.5px] font-bold text-text-secondary">{role}</p>
-    <p className="text-[12px] font-bold text-text-primary">{name}</p>
+  <div>
+    <p className="text-[10px] text-text-secondary">{role}</p>
+    <p className="mb-1 font-serif text-[20px] leading-[1.2] text-text-primary">{name}</p>
     {children}
-  </div>
-);
-
-const Amount = ({ value, label, note }: { value: number; label: string; note: string }) => (
-  <div className="px-4 py-3.5">
-    <p className="font-serif text-[20px] leading-[1.15]">{money(value)}</p>
-    <p className="text-[8.5px] font-bold text-text-primary">{label}</p>
-    <p className="text-[9.5px] text-text-secondary">{note}</p>
   </div>
 );

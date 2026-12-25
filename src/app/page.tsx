@@ -2,22 +2,28 @@
 
 import WelcomeBanner from "@/components/dashboard/WelcomeBanner";
 import ClinicAlertTicker from "@/components/dashboard/ClinicAlertTicker";
+import SetupCard from "@/components/dashboard/SetupCard";
 import StatCards from "@/components/dashboard/StatCards";
 import AppointmentsList from "@/components/dashboard/AppointmentsList";
 import QuickActions from "@/components/dashboard/QuickActions";
 import RecentImages from "@/components/dashboard/RecentImages";
 import MonthlyClinicChart from "@/components/dashboard/MonthlyClinicChart";
 import TreatmentDistributionChart from "@/components/dashboard/TreatmentDistributionChart";
+import { useAuth } from "@/lib/auth-context";
+import { DEMO_EMAIL } from "@/lib/demo";
 import { useDashboard } from "@/lib/reports-client";
 import { LoadError } from "@/components/ui/LoadState";
 
 export default function DashboardPage() {
   const { data: dashboard, status } = useDashboard();
+  const { user } = useAuth();
 
   return (
     <div className="flex flex-col gap-5 pb-8">
       {/* 1. Welcome Section */}
       <WelcomeBanner />
+
+      {dashboard?.setup && user.email !== DEMO_EMAIL && <SetupCard steps={dashboard.setup} />}
 
       {/* 2. Alert Ticker Band */}
       <ClinicAlertTicker data={dashboard} />

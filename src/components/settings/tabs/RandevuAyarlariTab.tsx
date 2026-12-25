@@ -1,13 +1,13 @@
 "use client";
 
 import React, { useState } from "react";
-import { Pencil, Plus, Trash2, Check, X, CalendarClock, BellRing, Shapes } from "lucide-react";
+import { Pencil, Plus, Trash2, Check, X } from "lucide-react";
 import type {
   AppointmentSettings,
   AppointmentTypeItem,
 } from "@/lib/settings-types";
 import {
-  SettingsCard,
+  SettingsSection,
   SettingsField,
   SettingsToggleRow,
   settingsInputClass,
@@ -124,9 +124,8 @@ export default function RandevuAyarlariTab({
   };
 
   return (
-    <div className="space-y-6">
-      <SettingsCard
-        icon={CalendarClock}
+    <div className="space-y-10">
+      <SettingsSection
         title="Genel Ayarlar"
         description="Randevu süresi ve takvim görünümü."
       >
@@ -205,10 +204,9 @@ export default function RandevuAyarlariTab({
             }
           />
         </div>
-      </SettingsCard>
+      </SettingsSection>
 
-      <SettingsCard
-        icon={BellRing}
+      <SettingsSection
         title="Hatırlatmalar"
         description="Randevudan bir gün önce hastaya e-posta gönderin."
       >
@@ -255,10 +253,9 @@ export default function RandevuAyarlariTab({
             ))}
           </div>
         </div>
-      </SettingsCard>
+      </SettingsSection>
 
-      <SettingsCard
-        icon={Shapes}
+      <SettingsSection
         title="Randevu Türleri"
         description="Takvimde görünen renkler ve varsayılan süreler."
         action={
@@ -370,7 +367,7 @@ export default function RandevuAyarlariTab({
         <div className="overflow-x-auto -mx-1 px-1">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="border-b border-neutral-border text-[11px] font-semibold uppercase tracking-wider text-text-secondary">
+              <tr className="border-b border-neutral-border text-xs font-semibold text-text-secondary">
                 <th className="py-2.5 pr-4">Tür</th>
                 <th className="py-2.5 px-4 w-28">Süre</th>
                 <th className="py-2.5 pl-4 text-right w-24">İşlemler</th>
@@ -432,7 +429,7 @@ export default function RandevuAyarlariTab({
             </tbody>
           </table>
         </div>
-      </SettingsCard>
+      </SettingsSection>
     </div>
   );
 }

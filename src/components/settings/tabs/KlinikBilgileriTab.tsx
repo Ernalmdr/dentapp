@@ -1,11 +1,11 @@
 "use client";
 
 import React, { useRef } from "react";
-import { Building2, Trash2, Upload, Clock } from "lucide-react";
+import { Building2, Trash2, Upload } from "lucide-react";
 import { isClinicEmail } from "@/lib/settings-schema";
 import type { ClinicInfoSettings } from "@/lib/settings-types";
 import {
-  SettingsCard,
+  SettingsSection,
   SettingsField,
   SettingsToggle,
   settingsInputClass,
@@ -68,9 +68,8 @@ export default function KlinikBilgileriTab({
     "h-9 rounded-xl border border-neutral-border bg-neutral-white px-2.5 text-xs text-text-primary outline-none focus:border-green-800 dark:focus:border-green-400 focus:ring-1 focus:ring-green-800/20 transition-colors";
 
   return (
-    <div className="space-y-6">
-      <SettingsCard
-        icon={Building2}
+    <div className="space-y-10">
+      <SettingsSection
         title="Klinik Bilgileri"
         description="Faturalarda, reçetelerde ve hasta bilgilendirmelerinde görünecek bilgiler."
       >
@@ -222,10 +221,9 @@ export default function KlinikBilgileriTab({
             />
           </SettingsField>
         </div>
-      </SettingsCard>
+      </SettingsSection>
 
-      <SettingsCard
-        icon={Clock}
+      <SettingsSection
         title="Çalışma Saatleri"
         description="Randevu takviminde açık görünecek gün ve saatler."
       >
@@ -315,7 +313,7 @@ export default function KlinikBilgileriTab({
             />
           </div>
         </div>
-      </SettingsCard>
+      </SettingsSection>
     </div>
   );
 }

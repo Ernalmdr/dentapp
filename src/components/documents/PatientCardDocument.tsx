@@ -1,6 +1,5 @@
 "use client";
 
-import { TriangleAlert } from "lucide-react";
 import { toTrDate, type PatientTreatmentDto } from "@/lib/account-client";
 import { useClinicToday } from "@/lib/use-clinic-today";
 import { maskPhone, maskTcNo } from "@/lib/mask";
@@ -12,7 +11,7 @@ import type { Note, Patient } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { DocumentSheet, type Block } from "./DocumentSheet";
 import { PageSkeletonSheet } from "./PageSkeletonSheet";
-import { DentistClosing, Dot, Field, SectionTitle, gap, tableBlocks } from "./parts";
+import { AlertBox, DentistClosing, Dot, Field, SectionTitle, gap, tableBlocks } from "./parts";
 import { birthText, useRecord, useStaffMember } from "./use-print-data";
 
 const NOT_READ = "Kayıt görüntülenemedi.";
@@ -38,7 +37,7 @@ export function PatientCardDocument({ patient }: { patient: Patient }) {
     {
       key: "personal",
       node: (
-        <div className="pb-4">
+        <div className="py-4">
           <SectionTitle>Kişisel Bilgiler</SectionTitle>
           <div className="grid grid-cols-4 gap-x-4 gap-y-2.5 pt-2">
             <Field label="Ad Soyad" strong>{name}</Field>
@@ -158,17 +157,7 @@ function anamnesisBlocks(a: Anamnesis | null, gender: Patient["gender"]): Block[
             key: "warning",
             node: (
               <div className="pt-2 pb-2">
-                <div className="flex items-center gap-3 rounded-xl border-2 border-text-primary px-4 py-3 text-[11.5px] leading-[1.45]">
-                  <TriangleAlert className="h-5 w-5 shrink-0" />
-                  <div>
-                    <p className="font-bold">DİKKAT<Dot />TEDAVİDEN ÖNCE OKUYUN</p>
-                    <p className="font-bold">
-                      {warnings.map((w, i) => (
-                        <span key={w}>{i > 0 && <Dot />}{w}</span>
-                      ))}
-                    </p>
-                  </div>
-                </div>
+                <AlertBox title="Dikkat, tedaviden önce okuyun">{warnings.join(", ")}</AlertBox>
               </div>
             ),
           },
@@ -204,7 +193,7 @@ function ToothChart({ marks }: { marks: Map<number, ToothMark> }) {
   // The grid shows permanent teeth; marked milk teeth are listed under it.
   const milkTeeth = [...marks].filter(([tooth]) => tooth > 50).sort(([a], [b]) => a - b);
   return (
-    <div className="mt-2 rounded-xl border border-neutral-border-strong px-4 py-3 text-[9px] text-text-secondary">
+    <div className="mt-2 pb-4 text-[9.5px] text-text-secondary">
       <div className="flex justify-between"><span>Sağ</span><span>Üst Çene</span><span>Sol</span></div>
       <ToothRow teeth={UPPER} marks={marks} />
       <div className="my-2 border-t border-neutral-border-strong" />

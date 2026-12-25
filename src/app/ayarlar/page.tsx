@@ -1,33 +1,18 @@
 "use client";
 
 import { SHOW_SIMULATIONS } from "@/lib/app-mode";
-import React, { useState, useCallback, Suspense } from "react";
+import { useState, useCallback, Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import BannerHeader from "@/components/layout/BannerHeader";
 import { useModal } from "@/components/modals/ModalContext";
 import { useLeaveWarning } from "@/lib/use-leave-warning";
-import { useScrollToActive } from "@/lib/use-scroll-to-active";
+import { countChanges } from "@/lib/count-changes";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/lib/auth-context";
 import { isManagerLabel } from "@/lib/permissions";
 import { SkeletonLines } from "@/components/ui/Skeleton";
-import EmptyState from "@/components/ui/EmptyState";
 import { useClinicSettings } from "@/lib/settings-client";
 import { CLINIC_SETTINGS_KEYS, isClinicEmail } from "@/lib/settings-schema";
-import {
-  Building2,
-  Users,
-  Bell,
-  CalendarClock,
-  Receipt,
-  ListChecks,
-  Sparkles,
-  Palette,
-  ShieldCheck,
-  DatabaseBackup,
-  Save,
-  RotateCcw,
-} from "lucide-react";
 import type { AllClinicSettings, SettingsTabId } from "@/lib/settings-types";
 
 import KlinikBilgileriTab from "@/components/settings/tabs/KlinikBilgileriTab";
@@ -41,25 +26,28 @@ import GorunumTab from "@/components/settings/tabs/GorunumTab";
 import { IDLE_MINUTES_KEY } from "@/lib/idle-logout";
 import GuvenlikTab from "@/components/settings/tabs/GuvenlikTab";
 import YedeklemeVeriTab from "@/components/settings/tabs/YedeklemeVeriTab";
+import SaveBar from "@/components/ui/SaveBar";
+import { settingsSelectClass } from "@/components/settings/SettingsUI";
 import LoadState from "@/components/ui/LoadState";
 
 interface NavTabItem {
   id: SettingsTabId;
   label: string;
-  icon: React.ComponentType<{ className?: string }>;
+  /** Shown under the page title. */
+  description: string;
 }
 
 const SETTINGS_TABS: NavTabItem[] = [
-  { id: "klinik", label: "Klinik Bilgileri", icon: Building2 },
-  { id: "kullanicilar", label: "Kullanıcılar ve Yetkiler", icon: Users },
-  { id: "bildirimler", label: "Bildirimler", icon: Bell },
-  { id: "randevu", label: "Randevu Ayarları", icon: CalendarClock },
-  { id: "fatura", label: "Fatura ve Ödeme", icon: Receipt },
-  { id: "tedavi", label: "Tedavi ve Fiyat Listesi", icon: ListChecks },
-  ...(SHOW_SIMULATIONS ? [{ id: "ai", label: "AI Destek", icon: Sparkles } satisfies NavTabItem] : []),
-  { id: "gorunum", label: "Görünüm", icon: Palette },
-  { id: "guvenlik", label: "Güvenlik", icon: ShieldCheck },
-  { id: "yedekleme", label: "Yedekleme ve Veri", icon: DatabaseBackup },
+  { id: "klinik", label: "Klinik Bilgileri", description: "Kliniğinizin belgelerde görünen bilgileri ve çalışma saatleri." },
+  { id: "kullanicilar", label: "Kullanıcılar ve Yetkiler", description: "Ekibinizi yönetin, kimin neyi görebileceğini belirleyin." },
+  { id: "bildirimler", label: "Bildirimler", description: "Hangi olayların hangi kanaldan bildirileceğini klinik genelinde belirleyin." },
+  { id: "randevu", label: "Randevu Ayarları", description: "Randevu süreleri, hatırlatmalar ve randevu türleri." },
+  { id: "fatura", label: "Fatura ve Ödeme", description: "Yeni faturaların varsayılanları ve ödeme yöntemleri." },
+  { id: "tedavi", label: "Tedavi ve Fiyat Listesi", description: "Tedavileriniz, fiyatları ve tarifeler." },
+  ...(SHOW_SIMULATIONS ? [{ id: "ai", label: "AI Destek", description: "Yapay zeka özelliklerini kliniğinize göre açıp kapatın." } satisfies NavTabItem] : []),
+  { id: "gorunum", label: "Görünüm", description: "Bu tarayıcıdaki tema ve görünüm tercihleriniz." },
+  { id: "guvenlik", label: "Güvenlik", description: "Hesabınızın ve kliniğinizin güvenlik ayarları." },
+  { id: "yedekleme", label: "Yedekleme ve Veri", description: "Klinik verilerinizi dışa aktarın." },
 ];
 
 /** Everyone has these; the other tabs belong to the clinic and are only for its managers. */
@@ -79,14 +67,16 @@ function AyarlarContent() {
     isValidTab && tabParam ? tabParam : "klinik"
   );
 
-  // Clinic-wide tabs are saved with the button at the top; unsaved edits are kept as a draft.
+  // Clinic-wide tabs are saved with the bar at the foot of the page; unsaved edits are kept as a draft.
   // The personal ones (Görünüm, hasta verilerini maskeleme) apply to this browser at once.
   const clinicSettings = useClinicSettings();
   const saved = clinicSettings.settings;
   const [draft, setDraft] = useState<AllClinicSettings | null>(null);
   const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const settings = draft ?? saved;
-  const isDirty = draft !== null;
+  const changes = draft ? countChanges(saved, draft) : 0;
+  const isDirty = changes > 0;
   useLeaveWarning(isDirty);
 
   // Sync URL ?tab= changes (adjusting state during render, not in an effect)
@@ -107,21 +97,24 @@ function AyarlarContent() {
     [router]
   );
 
-  const updateSettings = <K extends keyof AllClinicSettings>(key: K, val: AllClinicSettings[K]) =>
+  const updateSettings = <K extends keyof AllClinicSettings>(key: K, val: AllClinicSettings[K]) => {
+    setSaveError(null);
     setDraft((prev) => {
       const base = prev ?? saved;
       return base && { ...base, [key]: val };
     });
+  };
 
   const handleSave = async () => {
     if (!draft || !saved) return;
     const changed = CLINIC_SETTINGS_KEYS.filter((key) => JSON.stringify(draft[key]) !== JSON.stringify(saved[key]));
     if (changed.includes("clinic") && !isClinicEmail(draft.clinic.email)) {
       handleTabChange("klinik");
-      showToast("Klinik e-postası geçerli değil. Düzeltip yeniden kaydedin.", "error");
+      setSaveError("Klinik e-postası geçerli değil. Düzeltip yeniden kaydedin.");
       return;
     }
     setSaving(true);
+    setSaveError(null);
     try {
       await Promise.all(changed.map((key) => clinicSettings.save(key, draft[key])));
       // This browser applies the new period at once; the others read it when they next load the app.
@@ -129,99 +122,68 @@ function AyarlarContent() {
       setDraft(null);
       showToast("Ayarlar kaydedildi.", "success");
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "Ayarlar kaydedilirken bir hata oluştu.", "error");
+      setSaveError(err instanceof Error ? err.message : "Ayarlar kaydedilirken bir hata oluştu.");
     } finally {
       setSaving(false);
     }
   };
 
   const handleDiscard = () => {
+    setSaveError(null);
     setDraft(null);
     showToast("Kaydedilmemiş değişiklikler geri alındı.", "info");
   };
 
   const activeTabMeta = tabs.find((t) => t.id === activeTab) ?? tabs[0];
   const shownTab = activeTabMeta.id;
-  const navRef = useScrollToActive<HTMLElement>(`${shownTab} ${registeredUsers.length > 0}`);
+  const tabsReady = registeredUsers.length > 0;
   // The role comes with the staff list; until then a manager would briefly look like a member.
-  const settingsReady = settings !== null && registeredUsers.length > 0;
+  const settingsReady = settings !== null && tabsReady;
 
   return (
-    <div className="flex flex-col gap-6 pb-10">
+    <div className="flex flex-col gap-8 pb-10">
       <BannerHeader
-        title="Ayarlar"
-        description="Klinik, kullanıcı ve sistem tercihlerinizi yönetin."
-        breadcrumbs={[
-          { label: "Ana Sayfa", href: "/" },
-          { label: "Ayarlar", href: "/ayarlar" },
-          ...(registeredUsers.length > 0 ? [{ label: activeTabMeta.label }] : []),
-        ]}
-        actions={
-          isManager && <div className="flex items-center gap-2.5">
-            <button
-              type="button"
-              onClick={handleDiscard}
-              disabled={!isDirty}
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-neutral-border bg-neutral-surface hover:bg-neutral-soft text-xs font-semibold text-text-primary transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              <RotateCcw className="h-3.5 w-3.5 text-text-secondary" />
-              Vazgeç
-            </button>
-            <button
-              type="button"
-              onClick={handleSave}
-              disabled={!isDirty || saving}
-              className="disabled:cursor-not-allowed disabled:opacity-50 inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-green-800 hover:bg-green-700 dark:bg-green-400 dark:hover:bg-green-500 text-xs font-semibold text-white shadow-xs transition-colors cursor-pointer"
-            >
-              <Save className="h-3.5 w-3.5" />
-              Değişiklikleri Kaydet
-            </button>
-          </div>
-        }
+        title={tabsReady ? activeTabMeta.label : "Ayarlar"}
+        description={tabsReady ? activeTabMeta.description : "Klinik, kullanıcı ve sistem tercihlerinizi yönetin."}
+        breadcrumbs={[{ label: "Ana Sayfa", href: "/" }, { label: "Ayarlar", href: "/ayarlar" }, ...(tabsReady ? [{ label: activeTabMeta.label }] : [])]}
       />
 
-      <div className="flex flex-col lg:flex-row items-start gap-6">
-        {/* Left Settings Sub-Navigation */}
-        <aside className="w-full lg:w-[248px] shrink-0 lg:sticky lg:top-24">
-          <nav
-            ref={navRef}
-            aria-label="Ayarlar menüsü"
-            className="flex lg:flex-col gap-1 overflow-x-auto lg:overflow-visible rounded-2xl border border-neutral-border bg-neutral-surface p-2 shadow-xs"
-          >
-            {registeredUsers.length === 0 && <SkeletonLines rows={6} className="w-full px-3" />}
-            {registeredUsers.length > 0 && tabs.map((tab) => {
-              const Icon = tab.icon;
-              const isActive = tab.id === shownTab;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => handleTabChange(tab.id)}
-                  aria-current={isActive ? "page" : undefined}
-                  className={cn(
-                    "flex shrink-0 items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-medium whitespace-nowrap transition-all cursor-pointer text-left",
-                    isActive
-                      ? "bg-green-800 dark:bg-green-400 text-white shadow-xs"
-                      : "text-text-body hover:bg-neutral-soft hover:text-text-primary"
-                  )}
-                >
-                  <Icon
+      <div className="flex flex-col items-start gap-8 lg:flex-row lg:gap-11">
+        <div className="w-full shrink-0 lg:sticky lg:top-24 lg:w-[212px]">
+          {tabsReady ? (
+            <>
+              <select aria-label="Ayarlar bölümü" value={shownTab} onChange={(e) => handleTabChange(e.target.value as SettingsTabId)} className={cn(settingsSelectClass, "h-12 text-sm font-semibold lg:hidden")}>
+                {tabs.map((tab) => (
+                  <option key={tab.id} value={tab.id}>
+                    {tab.label}
+                  </option>
+                ))}
+              </select>
+              <nav aria-label="Ayarlar menüsü" className="hidden border-l border-neutral-border-strong lg:block">
+                {tabs.map((tab) => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => handleTabChange(tab.id)}
+                    aria-current={tab.id === shownTab ? "page" : undefined}
                     className={cn(
-                      "h-4 w-4 shrink-0",
-                      isActive
-                        ? "text-white"
-                        : "text-text-secondary"
+                      "-ml-px block w-full cursor-pointer border-l-2 py-2.5 pl-4.5 text-left text-sm transition-colors",
+                      tab.id === shownTab
+                        ? "border-green-800 font-semibold text-text-primary dark:border-green-400"
+                        : "border-transparent text-text-body hover:text-text-primary",
                     )}
-                  />
-                  <span className="lg:truncate">{tab.label}</span>
-                </button>
-              );
-            })}
-          </nav>
-        </aside>
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </nav>
+            </>
+          ) : (
+            <SkeletonLines rows={6} className="w-full" />
+          )}
+        </div>
 
-        {/* Right Active Tab Content */}
-        <div className="flex-1 min-w-0 w-full space-y-6">
+        <div className="w-full min-w-0 flex-1">
           {/* Defaults must not be shown, or saved, as if they were the clinic's own settings. */}
           <LoadState {...clinicSettings.status} loading={!clinicSettings.status.error && !settingsReady} title="Ayarlar Yüklenemedi" skeleton={<SkeletonLines rows={8} />}>
           {settings && (<>
@@ -285,6 +247,8 @@ function AyarlarContent() {
           </LoadState>
         </div>
       </div>
+
+      {isDirty && <SaveBar message={`Kaydedilmemiş ${changes} değişiklik var`} saving={saving} error={saveError} onSave={handleSave} onDiscard={handleDiscard} />}
     </div>
   );
 }

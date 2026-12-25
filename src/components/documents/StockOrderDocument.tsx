@@ -17,7 +17,7 @@ export function StockOrderDocument({ order }: { order: StockOrder }) {
       key: "firm",
       node: (
         <div className="pb-4">
-          <div className="grid grid-cols-4 gap-x-4 rounded-xl border border-neutral-border-strong px-4 py-3.5">
+          <div className="grid grid-cols-4 gap-x-4 border-b border-neutral-border-strong py-4">
             <Field label="Firma" strong>{supplier?.name ?? "-"}</Field>
             <Field label="Yetkili">{supplier?.contactPerson || "-"}</Field>
             <Field label="Telefon">{phone ? formatPhone(phone) : "-"}</Field>

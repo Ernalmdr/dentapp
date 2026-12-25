@@ -50,6 +50,17 @@ export interface DashboardData {
   reminders: ReminderSettings;
   /** Whether this member may change that choice. */
   canEditReminders: boolean;
+  /** Getting-started steps of a new clinic; null for members who cannot do them and once all are done. */
+  setup: SetupSteps | null;
+}
+
+/** What a new clinic has set up, in the order it is asked for. */
+export interface SetupSteps {
+  clinicInfo: boolean;
+  /** Someone has been invited or has joined. */
+  team: boolean;
+  patient: boolean;
+  appointment: boolean;
 }
 
 /** Inclusive range of clinic days, YYYY-MM-DD. */

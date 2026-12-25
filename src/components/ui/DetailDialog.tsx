@@ -19,12 +19,12 @@ export function DetailDialog({ title, subtitle, onClose, children, footer }: Det
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className="flex max-h-[90vh] w-full max-w-2xl flex-col rounded-2xl border border-neutral-border bg-neutral-surface shadow-2xl"
+        className="flex max-h-[90vh] w-full max-w-2xl flex-col rounded-3xl border border-neutral-border bg-neutral-surface shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-3 border-b border-neutral-border px-6 py-4">
           <div>
-            <h3 className="font-serif text-xl text-text-primary">{title}</h3>
+            <h3 className="font-serif text-2xl leading-tight text-text-primary">{title}</h3>
             <p className="text-xs text-text-secondary">{subtitle}</p>
           </div>
           <button type="button" onClick={onClose} aria-label="Kapat" className="rounded-lg p-2 text-text-secondary hover:bg-neutral-soft cursor-pointer">

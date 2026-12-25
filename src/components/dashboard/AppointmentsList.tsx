@@ -52,7 +52,7 @@ export default function AppointmentsList() {
     e.stopPropagation();
     setActiveMenuId(null);
     updateAppointment(id, { status: newStatus })
-      .then(() => showToast(`✓ Randevu durumu güncellendi: "${newStatus}"`, "success"))
+      .then(() => showToast(`Randevu durumu güncellendi: "${newStatus}"`, "success"))
       .catch((err: Error) => showToast(`Durum güncellenemedi: ${err.message}`, "error"));
   };
 

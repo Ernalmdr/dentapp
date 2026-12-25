@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Check, Download } from "lucide-react";
-import { SettingsCard } from "@/components/settings/SettingsUI";
+import { SettingsSection } from "@/components/settings/SettingsUI";
 import { cn } from "@/lib/utils";
 import { downloadFromApi } from "@/lib/download";
 
@@ -57,8 +57,8 @@ export default function YedeklemeVeriTab({
   };
 
   return (
-    <div className="space-y-5">
-      <SettingsCard icon={Download} title="Verileri Dışa Aktar">
+    <div className="space-y-10">
+      <SettingsSection title="Verileri Dışa Aktar">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 mb-5">
           {EXPORT_MODULES.map((mod) => {
             const checked = selected.includes(mod.key);
@@ -115,7 +115,7 @@ export default function YedeklemeVeriTab({
             {exporting ? "Hazırlanıyor…" : "Dışa Aktar"}
           </button>
         </div>
-      </SettingsCard>
+      </SettingsSection>
     </div>
   );
 }

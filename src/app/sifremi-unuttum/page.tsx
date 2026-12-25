@@ -3,13 +3,13 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Clock, Mail, MailCheck, RefreshCw } from "lucide-react";
+import { Clock, LoaderCircle, Mail, MailCheck, RefreshCw } from "lucide-react";
 import { authClient, authErrorText, onRateLimited } from "@/lib/auth-client";
 import { formatCountdown } from "@/lib/idle-logout";
 import { useCountdown } from "@/lib/use-countdown";
-import { AuthLayout } from "@/components/auth/AuthLayout";
+import { AuthLayout, type AuthStage } from "@/components/auth/AuthLayout";
+import { ResetMail } from "@/components/auth/stage-objects";
 import {
-  AuthBackLink,
   AuthField,
   AuthHeading,
   AuthNotice,
@@ -54,9 +54,18 @@ function ForgotPassword() {
     setSent(sent ? "again" : "first");
   };
 
+  const stage: AuthStage =
+    blockedFor > 0
+      ? { chip: "Yeni bağlantı için kısa bir süre bekleyin", icon: Clock, object: <ResetMail faded /> }
+      : sending
+        ? { chip: "Gönderiliyor...", icon: LoaderCircle, object: <ResetMail faded /> }
+        : sent
+          ? { chip: sent === "again" ? "Yeniden gönderildi" : "Hesap varsa gelen kutusuna gönderildi", icon: MailCheck, object: <ResetMail /> }
+          : { chip: "Bu e-postayı göndereceğiz", icon: Mail, object: <ResetMail faded /> };
+
   if (sent) {
     return (
-      <AuthLayout panel={PASSWORD_PANEL}>
+      <AuthLayout panel={PASSWORD_PANEL} stage={stage}>
         <AuthHeading title="E-postanızı Kontrol Edin" icon={MailCheck} tone="success">
           <p>Bu adrese kayıtlı bir hesap varsa şifre sıfırlama bağlantısını gönderdik:</p>
           <p className="mt-1 break-words font-semibold text-text-primary">{email.trim()}</p>
@@ -89,7 +98,7 @@ function ForgotPassword() {
               />
             </div>
           ) : (
-            <p className="pt-2 text-center text-xs text-text-secondary">E-posta gelmedi mi?</p>
+            <p className="pt-2 text-center text-xs text-text-secondary md:text-left md:text-[13px]">E-posta gelmedi mi?</p>
           )}
           <button type="button" onClick={send} disabled={sending || resendIn > 0 || blockedFor > 0} className={authSecondaryButton}>
             {resendIn > 0 ? <Clock className="h-4 w-4" /> : <RefreshCw className="h-4 w-4" />}
@@ -99,7 +108,7 @@ function ForgotPassword() {
             Girişe Dön
           </Link>
         </div>
-        <p className="mt-6 text-center text-xs text-text-secondary">
+        <p className="mt-6 text-center text-xs text-text-secondary md:text-left md:text-[13px]">
           Yanlış adres mi?{" "}
           <button
             type="button"
@@ -117,8 +126,7 @@ function ForgotPassword() {
   }
 
   return (
-    <AuthLayout panel={PASSWORD_PANEL}>
-      <AuthBackLink />
+    <AuthLayout panel={PASSWORD_PANEL} stage={stage}>
       <AuthHeading title="Şifremi Unuttum">
         Hesabınıza kayıtlı e-posta adresini girin. Şifrenizi yenilemeniz için size bir bağlantı gönderelim.
       </AuthHeading>
@@ -146,7 +154,7 @@ function ForgotPassword() {
           Sıfırlama Bağlantısı Gönder
         </AuthSubmit>
       </form>
-      <p className="mt-6 text-center text-xs text-text-secondary">
+      <p className="mt-6 text-center text-xs text-text-secondary md:text-left md:text-[13px]">
         Şifrenizi hatırladınız mı?{" "}
         <Link href="/login" className={authLink}>
           Giriş Yap

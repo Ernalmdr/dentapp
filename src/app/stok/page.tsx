@@ -13,7 +13,7 @@ import {
   PlusCircle,
   MinusCircle,
   Filter,
-  Boxes,
+  History,
   Barcode,
   Check,
   Warehouse,
@@ -22,6 +22,8 @@ import {
 import { StockLabelsDocument, type LabelItem } from "@/components/documents/StockLabelsDocument";
 import { SOON_DAYS, endsSoon } from "@/lib/stock-forecast";
 import { StockOrderModal } from "@/components/modals/StockOrderModal";
+import { MovementHistory } from "@/components/stock/MovementHistory";
+import { outlineButton, primaryButton, segmentedButton, segmentedGroup } from "@/components/ui/button-styles";
 import EmptyState from "@/components/ui/EmptyState";
 import { useModal } from "@/components/modals/ModalContext";
 import { cn } from "@/lib/utils";
@@ -35,9 +37,19 @@ import { whenLoaded } from "@/lib/use-resource";
 
 const CURRENCY_SIGNS: Record<string, string> = { TRY: "₺", USD: "$", EUR: "€" };
 
+const TABS = {
+  liste: { label: "Ürünler", description: "Malzeme adetleri, kritik stok seviyeleri ve anlık tüketim takibi." },
+  hareketler: { label: "Hareket Geçmişi", description: "Stoka giren, çıkan ve sayımla düzeltilen miktarlar." },
+  "stok-karti": { label: "Stok Kartı", description: "Klinik stok bilgilerini kaydedin ve yönetin." },
+};
+type Tab = keyof typeof TABS;
+const TAB_IDS: Tab[] = ["liste", "hareketler", "stok-karti"];
+
 export default function StokPage() {
   const { showToast, openPrintDocument, confirm } = useModal();
-  const [activeTab, setActiveTab] = useState<"stok-karti" | "liste">("stok-karti");
+  const [activeTab, setActiveTab] = useState<Tab>("liste");
+  // The item whose history is open in Hareket Geçmişi
+  const [historyItemId, setHistoryItemId] = useState<string | null>(null);
   const { items, suppliers, status, saveItem, adjustQuantity, deleteItem } = useStock();
 
   // Tab 2 Filters
@@ -143,7 +155,7 @@ export default function StokPage() {
   const handleSaveStokKarti = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) {
-      showToast("Lütfen malzeme adını giriniz.", "error");
+      showToast("Lütfen malzeme adını giriniz.", "warning");
       return;
     }
 
@@ -182,7 +194,7 @@ export default function StokPage() {
       setEditingId(saved.id);
       setBarcode(saved.barcode);
       showToast(
-        editingId ? `✓ "${saved.name}" stok kartı başarıyla güncellendi.` : `✓ "${saved.name}" yeni stok kartı olarak kaydedildi.`,
+        editingId ? `"${saved.name}" stok kartı başarıyla güncellendi.` : `"${saved.name}" yeni stok kartı olarak kaydedildi.`,
         "success",
       );
     } catch (err) {
@@ -195,7 +207,7 @@ export default function StokPage() {
     e.stopPropagation();
     try {
       const target = await adjustQuantity(id, delta);
-      showToast(`✓ "${target.name}" miktarı: ${target.quantity} ${target.unit}`, target.status === "Kritik" ? "error" : "success");
+      showToast(`"${target.name}" miktarı: ${target.quantity} ${target.unit}`, target.status === "Kritik" ? "warning" : "success");
       if (editingId === id) setQuantity(String(target.quantity));
     } catch (err) {
       showToast(err instanceof Error ? err.message : "Miktar güncellenemedi.", "error");
@@ -206,7 +218,7 @@ export default function StokPage() {
 
   const handlePrintBarcode = () => {
     if (!name.trim()) {
-      showToast("Lütfen malzeme adını giriniz.", "error");
+      showToast("Lütfen malzeme adını giriniz.", "warning");
       return;
     }
     printLabels([{ name: name.trim(), barcode, altBarcode, brand, unit, expiryDate, lotNo }]);
@@ -215,7 +227,9 @@ export default function StokPage() {
   const handleDelete = async (target: StockItem) => {
     const ok = await confirm({
       title: "Malzeme Silinsin mi?",
-      description: `"${target.name}" (${target.quantity} ${target.unit}) stok listesinden kalıcı olarak silinecek.`,
+      record: { name: target.name, detail: `${target.quantity} ${target.unit}` },
+      description: "Malzeme ve hareket geçmişi stok listesinden kalıcı olarak silinir.",
+      irreversible: true,
       confirmLabel: "Malzemeyi Sil",
     });
     if (!ok) return;
@@ -246,101 +260,63 @@ export default function StokPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      {/* Banner */}
       <BannerHeader
-        title={activeTab === "stok-karti" ? "Stok Kartı" : "Stok & Envanter Yönetimi"}
-        description={
-          activeTab === "stok-karti"
-            ? "Klinik stok bilgilerini kaydedin ve yönetin."
-            : "Malzeme adetleri, kritik stok seviyeleri ve anlık tüketim takibi."
-        }
-        breadcrumbs={[
-          { label: "Ana Sayfa", href: "/" },
-          { label: activeTab === "stok-karti" ? "Stok Kartı" : "Stok Listesi & Hareketler" },
-        ]}
+        title="Stok"
+        description={TABS[activeTab].description}
+        breadcrumbs={[{ label: "Ana Sayfa", href: "/" }, { label: "Stok" }]}
         actions={
-          <div className="flex flex-wrap items-center gap-2">
-            {activeTab === "liste" && (
-              <>
-                <button
-                  type="button"
-                  onClick={() => printLabels(filtered)}
-                  disabled={filtered.length === 0}
-                  title="Listede görünen malzemelerin etiketleri"
-                  className="flex items-center gap-1.5 rounded-xl border border-neutral-border bg-neutral-track hover:bg-neutral-border px-3.5 py-2.5 text-xs font-semibold text-text-primary transition-colors shadow-2xs cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  <Barcode className="h-4 w-4 text-text-secondary" />
-                  Etiketleri Yazdır ({whenLoaded(status, filtered.length)})
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setOrderItems(itemsToOrder)}
-                  disabled={itemsToOrder.length === 0}
-                  title={itemsToOrder.length === 0 ? "Sipariş gereken malzeme yok" : `Kritik eşikteki ve ${SOON_DAYS} gün içinde bitecek malzemeler için sipariş hazırlar`}
-                  className="flex items-center gap-1.5 rounded-xl border border-neutral-border bg-neutral-track hover:bg-neutral-border px-3.5 py-2.5 text-xs font-semibold text-text-primary transition-colors shadow-2xs cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  <ShoppingCart className="h-4 w-4 text-text-secondary" />
-                  Sipariş Hazırla ({whenLoaded(status, itemsToOrder.length)})
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    handleResetForm();
-                    setActiveTab("stok-karti");
-                  }}
-                  className="flex items-center gap-1.5 rounded-xl bg-green-800 hover:bg-green-700 px-4 py-2.5 text-xs font-semibold text-white transition-colors shadow-sm cursor-pointer dark:hover:bg-green-500"
-                >
-                  <Plus className="h-4 w-4" />
-                  Yeni Stok Kartı
-                </button>
-              </>
-            )}
-          </div>
+          activeTab === "liste" && (
+            <>
+              <button
+                type="button"
+                onClick={() => printLabels(filtered)}
+                disabled={filtered.length === 0}
+                title="Listede görünen malzemelerin etiketleri"
+                className={outlineButton}
+              >
+                <Barcode className="h-4 w-4 text-text-secondary" />
+                Etiketleri Yazdır ({whenLoaded(status, filtered.length)})
+              </button>
+              <button
+                type="button"
+                onClick={() => setOrderItems(itemsToOrder)}
+                disabled={itemsToOrder.length === 0}
+                title={itemsToOrder.length === 0 ? "Sipariş gereken malzeme yok" : `Kritik eşikteki ve ${SOON_DAYS} gün içinde bitecek malzemeler için sipariş hazırlar`}
+                className={outlineButton}
+              >
+                <ShoppingCart className="h-4 w-4 text-text-secondary" />
+                Sipariş Hazırla ({whenLoaded(status, itemsToOrder.length)})
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  handleResetForm();
+                  setActiveTab("stok-karti");
+                }}
+                className={primaryButton}
+              >
+                <Plus className="h-4 w-4" />
+                Yeni Stok Kartı
+              </button>
+            </>
+          )
         }
       />
 
-      {/* Tabs Navigation */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-neutral-border pb-3">
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setActiveTab("stok-karti")}
-            className={cn(
-              "flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs sm:text-sm font-semibold transition-all cursor-pointer",
-              activeTab === "stok-karti"
-                ? "bg-green-800 text-white shadow-xs"
-                : "bg-neutral-surface text-text-secondary hover:bg-neutral-soft hover:text-text-primary border border-neutral-border"
-            )}
-          >
-            <Package className="h-4 w-4" />
-            <span>Stok Kartı (Yeni / Düzenle)</span>
-            {editingId && (
-              <span className="rounded-full bg-status-success-bg text-status-success-text text-[10px] px-2 py-0.5 font-bold">
-                Düzenleniyor
-              </span>
-            )}
+      <div role="group" aria-label="Stok bölümleri" className={cn(segmentedGroup, "-mt-2 flex w-fit max-w-full overflow-x-auto")}>
+        {TAB_IDS.map((id) => (
+          <button key={id} type="button" aria-pressed={activeTab === id} onClick={() => setActiveTab(id)} className={cn(segmentedButton(activeTab === id), "shrink-0")}>
+            {TABS[id].label}
+            {id === "liste" && <span className="tabular-nums">{whenLoaded(status, items.length)}</span>}
+            {id === "stok-karti" && editingId && <span className="rounded-md bg-status-success-bg px-1.5 py-0.5 text-[11px] text-status-success-text">Düzenleniyor</span>}
           </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab("liste")}
-            className={cn(
-              "flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs sm:text-sm font-semibold transition-all cursor-pointer",
-              activeTab === "liste"
-                ? "bg-green-800 text-white shadow-xs"
-                : "bg-neutral-surface text-text-secondary hover:bg-neutral-soft hover:text-text-primary border border-neutral-border"
-            )}
-          >
-            <Boxes className="h-4 w-4" />
-            <span>Stok Listesi & Hareketler</span>
-            <span className="rounded-full bg-neutral-track text-text-primary text-[10px] px-2 py-0.5 font-bold">
-              {whenLoaded(status, items.length)}
-            </span>
-          </button>
-        </div>
+        ))}
       </div>
 
+      {activeTab === "hareketler" && <MovementHistory item={items.find((it) => it.id === historyItemId)} onSelectItem={setHistoryItemId} />}
+
       {/* ─────────────────────────────────────────────────────────────
-          TAB 1: STOK KARTI (Figma node 7:5542 - 3 Kartlık Form)
+          STOK KARTI (3 Kartlık Form)
       ───────────────────────────────────────────────────────────── */}
       {activeTab === "stok-karti" && (
         <form onSubmit={handleSaveStokKarti} className="flex flex-col gap-6">
@@ -817,7 +793,7 @@ export default function StokPage() {
       )}
 
       {/* ─────────────────────────────────────────────────────────────
-          TAB 2: STOK LİSTESİ & HAREKETLER (Mevcut Envanter Tablosu)
+          ÜRÜNLER (Mevcut Envanter Tablosu)
       ───────────────────────────────────────────────────────────── */}
       {activeTab === "liste" && (
         <LoadState {...status} title="Stok Listesi Yüklenemedi" size="page" skeleton={<PageSkeleton />}>
@@ -1067,6 +1043,17 @@ export default function StokPage() {
                               title="Stok Kartında Düzenle"
                             >
                               <Pencil className="h-3.5 w-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setHistoryItemId(item.id);
+                                setActiveTab("hareketler");
+                              }}
+                              className="rounded-lg p-1.5 text-text-secondary hover:bg-neutral-soft hover:text-text-primary transition-colors cursor-pointer"
+                              title="Hareket Geçmişi"
+                            >
+                              <History className="h-3.5 w-3.5" />
                             </button>
                             <button
                               type="button"
