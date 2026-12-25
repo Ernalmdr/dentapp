@@ -27,6 +27,7 @@ export const CLINIC_EXPORT: Record<ExportModule, Record<string, Section>> = {
     notlar: { table: s.patientNotes },
     disBulgulari: { table: s.toothFindings },
     rizalar: { table: s.patientConsents },
+    aramalar: { table: s.patientCalls },
     raporlar: { table: s.medicalReports },
     receteler: { table: s.prescriptions },
     goruntuler: { table: s.patientImages },

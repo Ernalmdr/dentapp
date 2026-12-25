@@ -3,7 +3,7 @@ import { addMonthsIso, recallList, type RecallCandidate } from "../recall";
 
 const today = "2026-12-24";
 const patient = (id: string, patch: Partial<RecallCandidate>): RecallCandidate => ({
-  id, name: id, phone: "0", controlPeriod: null, lastVisit: null, treatments: [], ...patch,
+  id, name: id, phone: "0", controlPeriod: null, lastVisit: null, lastCall: null, treatments: [], ...patch,
 });
 
 describe("addMonthsIso", () => {
@@ -66,5 +66,19 @@ describe("recallList", () => {
       today,
     );
     expect(list).toMatchObject([{ id: "bir hafta oldu", since: "2026-12-17" }]);
+  });
+
+  it("moves patients called in the last week below everyone still to be called", () => {
+    const waiting = { treatments: [{ name: "Kanal", status: "Devam Ediyor" as const, since: "2026-10-01" }] };
+    const call = (date: string) => ({ date, by: "Ayşe", undoable: false });
+    const list = recallList(
+      [
+        patient("dün-arandı", { ...waiting, lastCall: call("2026-12-23") }),
+        patient("eski-arama", { ...waiting, lastCall: call("2026-12-17") }),
+        patient("plan", { treatments: [{ name: "İmplant", status: "Planlandı", since: "2026-11-01" }] }),
+      ],
+      today,
+    );
+    expect(list.map((e) => e.id)).toEqual(["eski-arama", "plan", "dün-arandı"]);
   });
 });

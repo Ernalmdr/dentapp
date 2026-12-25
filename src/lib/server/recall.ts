@@ -1,11 +1,12 @@
 import "server-only";
-import { and, eq, exists, gte, inArray, isNotNull, isNull, lt, max, ne, notExists, or, sql } from "drizzle-orm";
+import { and, desc, eq, exists, gte, inArray, isNotNull, isNull, lt, max, ne, notExists, or, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { toDayAndTime } from "@/lib/calendar-week";
-import { recallList, type OpenTreatment, type RecallEntry } from "@/lib/recall";
+import { dayRangeInstants } from "@/lib/reports";
+import { recallList, type LastCall, type OpenTreatment, type RecallEntry } from "@/lib/recall";
 import { todayInClinic } from "./scope";
 
-const { patients: p, appointments: a, patientTreatments: t } = schema;
+const { patients: p, appointments: a, patientTreatments: t, patientCalls: c } = schema;
 
 export const OPEN_STATUSES: OpenTreatment["status"][] = ["Planlandı", "Onaylandı", "Devam Ediyor"];
 
@@ -32,8 +33,44 @@ export async function lastVisits(clinicId: string, patientIds: string[]): Promis
   return result;
 }
 
-/** Patients of the clinic to call for an appointment, most urgent first. */
-export async function listRecalls(clinicId: string): Promise<RecallEntry[]> {
+/** The latest call to each patient, as seen by the member `userId`. */
+async function lastCalls(clinicId: string, patientIds: string[], userId: string): Promise<Map<string, LastCall>> {
+  const rows = await db
+    .selectDistinctOn([c.patientId], { patientId: c.patientId, at: c.calledAt, userId: c.calledBy, by: schema.user.name })
+    .from(c)
+    .leftJoin(schema.user, eq(schema.user.id, c.calledBy))
+    .where(and(eq(c.clinicId, clinicId), inArray(c.patientId, patientIds)))
+    .orderBy(c.patientId, desc(c.calledAt));
+  const today = todayInClinic();
+  return new Map(
+    rows.map((row) => {
+      const { date } = toDayAndTime(row.at);
+      return [row.patientId, { date, by: row.by, undoable: row.userId === userId && date === today }];
+    }),
+  );
+}
+
+export async function recordCall(clinicId: string, patientId: string, userId: string): Promise<void> {
+  await db.insert(c).values({ clinicId, patientId, calledBy: userId });
+}
+
+/** Takes back what the member marked today by mistake; older calls and other members' calls stay. */
+export async function undoTodaysCall(clinicId: string, patientId: string, userId: string): Promise<void> {
+  const today = todayInClinic();
+  await db
+    .delete(c)
+    .where(
+      and(
+        eq(c.clinicId, clinicId),
+        eq(c.patientId, patientId),
+        eq(c.calledBy, userId),
+        gte(c.calledAt, dayRangeInstants({ from: today, to: today }).from),
+      ),
+    );
+}
+
+/** Patients of the clinic to call for an appointment, most urgent first, as seen by the member `userId`. */
+export async function listRecalls(clinicId: string, userId: string): Promise<RecallEntry[]> {
   const now = new Date();
   const fullName = sql`${p.firstName} || ' ' || ${p.lastName}`;
   const openTreatment = and(eq(t.clinicId, clinicId), inArray(t.status, OPEN_STATUSES));
@@ -64,9 +101,10 @@ export async function listRecalls(clinicId: string): Promise<RecallEntry[]> {
     );
   if (candidates.length === 0) return [];
 
-  const ids = candidates.map((c) => c.id);
-  const [lastVisit, open] = await Promise.all([
+  const ids = candidates.map((patient) => patient.id);
+  const [lastVisit, calls, open] = await Promise.all([
     lastVisits(clinicId, ids),
+    lastCalls(clinicId, ids, userId),
     db
       .select({ patientId: t.patientId, name: t.name, status: t.status, createdAt: t.createdAt })
       .from(t)
@@ -75,13 +113,14 @@ export async function listRecalls(clinicId: string): Promise<RecallEntry[]> {
   const treatments = Map.groupBy(open, (row) => row.patientId);
 
   return recallList(
-    candidates.map((c) => ({
-      id: c.id,
-      name: `${c.firstName} ${c.lastName}`,
-      phone: c.phone,
-      controlPeriod: c.controlPeriod,
-      lastVisit: lastVisit.get(c.id) ?? null,
-      treatments: (treatments.get(c.id) ?? []).map((row) => ({
+    candidates.map((patient) => ({
+      id: patient.id,
+      name: `${patient.firstName} ${patient.lastName}`,
+      phone: patient.phone,
+      controlPeriod: patient.controlPeriod,
+      lastVisit: lastVisit.get(patient.id) ?? null,
+      lastCall: calls.get(patient.id) ?? null,
+      treatments: (treatments.get(patient.id) ?? []).map((row) => ({
         name: row.name,
         status: row.status as OpenTreatment["status"],
         since: toDayAndTime(row.createdAt).date,

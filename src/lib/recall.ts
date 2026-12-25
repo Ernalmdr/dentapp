@@ -27,6 +27,16 @@ export interface OpenTreatment {
   since: string;
 }
 
+/** The latest call to a patient. */
+export interface LastCall {
+  /** YYYY-MM-DD */
+  date: string;
+  /** Null when the member's account was deleted. */
+  by: string | null;
+  /** The signed-in member made it today, so they can still take it back. */
+  undoable: boolean;
+}
+
 /** A patient who is not archived and has no upcoming appointment. */
 export interface RecallCandidate {
   id: string;
@@ -36,6 +46,7 @@ export interface RecallCandidate {
   /** Last appointment kept or treatment completed, YYYY-MM-DD. */
   lastVisit: string | null;
   treatments: OpenTreatment[];
+  lastCall: LastCall | null;
 }
 
 export interface RecallEntry {
@@ -48,6 +59,7 @@ export interface RecallEntry {
   /** Waiting since this day, YYYY-MM-DD. */
   since: string;
   lastVisit: string | null;
+  lastCall: LastCall | null;
 }
 
 const REASON_BY_STATUS: Record<OpenTreatment["status"], RecallReason> = {
@@ -90,15 +102,23 @@ function reasonsFor({ treatments, controlPeriod, lastVisit }: RecallCandidate, t
   return reasons;
 }
 
-/** Each patient once, with their most urgent reason. */
+/** Each patient once, with their most urgent reason. Patients called within GRACE_DAYS come after everyone still to be called. */
 export function recallList(candidates: RecallCandidate[], today: string): RecallEntry[] {
+  const settled = addDaysIso(today, -GRACE_DAYS);
+  const calledRecently = ({ lastCall }: RecallEntry) => Number(lastCall !== null && lastCall.date > settled);
   return candidates
     .flatMap((candidate): RecallEntry[] => {
       const reasons = reasonsFor(candidate, today);
       const reason = ORDER.find((r) => reasons.has(r));
       if (!reason) return [];
-      const { id, name, phone, lastVisit } = candidate;
-      return [{ id, name, phone, lastVisit, reason, ...reasons.get(reason)! }];
+      const { id, name, phone, lastVisit, lastCall } = candidate;
+      return [{ id, name, phone, lastVisit, lastCall, reason, ...reasons.get(reason)! }];
     })
-    .sort((a, b) => ORDER.indexOf(a.reason) - ORDER.indexOf(b.reason) || a.since.localeCompare(b.since) || a.name.localeCompare(b.name, "tr"));
+    .sort(
+      (a, b) =>
+        calledRecently(a) - calledRecently(b) ||
+        ORDER.indexOf(a.reason) - ORDER.indexOf(b.reason) ||
+        a.since.localeCompare(b.since) ||
+        a.name.localeCompare(b.name, "tr"),
+    );
 }
