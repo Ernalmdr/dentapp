@@ -952,6 +952,24 @@ export const notifications = pgTable(
 // Who read or changed which clinic data, for KVKK accountability: every
 // successful write through the API and every read of a patient's records.
 // Rows are never edited; only the owner and admins can list them.
+// Requests sent to a language model, for the monthly limit and the cost. Numbers only: never the text.
+export const aiRequests = pgTable(
+  "ai_requests",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    clinicId: clinicId(),
+    userId: text("user_id").references(() => user.id, { onDelete: "set null" }),
+    /** One of AI_TASKS (src/lib/ai/tasks.ts). */
+    task: text("task").notNull(),
+    model: text("model").notNull(),
+    status: text("status", { enum: ["pending", "ok", "invalid", "failed"] }).notNull().default("pending"),
+    inputTokens: integer("input_tokens").notNull().default(0),
+    outputTokens: integer("output_tokens").notNull().default(0),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("ai_requests_clinic_idx").on(t.clinicId, t.createdAt)],
+);
+
 export const auditLog = pgTable(
   "audit_log",
   {

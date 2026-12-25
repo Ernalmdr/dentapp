@@ -7,7 +7,10 @@ import {
   SettingsSection,
   SettingsToggleRow,
 } from "@/components/settings/SettingsUI";
-import { cn } from "@/lib/utils";
+import LoadState from "@/components/ui/LoadState";
+import { SkeletonLines } from "@/components/ui/Skeleton";
+import { useAiStatus } from "@/lib/ai-client";
+import { cn, formatCount } from "@/lib/utils";
 
 interface AiDestekTabProps {
   value: AiSupportSettings;
@@ -27,6 +30,8 @@ const IMAGE_TYPE_OPTIONS: {
 ];
 
 export default function AiDestekTab({ value, onChange }: AiDestekTabProps) {
+  const { ai, status } = useAiStatus();
+
   const toggleImageType = (key: keyof AiSupportSettings["imageTypes"]) => {
     onChange({
       ...value,
@@ -39,6 +44,21 @@ export default function AiDestekTab({ value, onChange }: AiDestekTabProps) {
 
   return (
     <div className="space-y-10">
+      <SettingsSection title="Bağlantı" description="Bu ayki kullanım ve sınır.">
+        {!ai || !status.ready ? (
+          <LoadState {...status} title="Bağlantı Durumu Yüklenemedi" size="row" skeleton={<SkeletonLines />} />
+        ) : ai.model ? (
+          <p className="text-sm leading-relaxed text-text-body">
+            <span className="font-semibold text-text-primary">{ai.model}</span> bağlı. Bu ay{" "}
+            <span className="tabular-nums">{formatCount(ai.used)} / {formatCount(ai.limit)}</span> istek kullanıldı.
+          </p>
+        ) : (
+          <p className="text-sm leading-relaxed text-text-body">
+            Yapay zekâ modeli bağlı değil. Not özetleme, soru anlama ve bilgilendirme metni bağlantı kurulunca görünür.
+          </p>
+        )}
+      </SettingsSection>
+
       <SettingsSection
         title="AI Destek"
         description="Yapay zeka özelliklerini kliniğinize göre açıp kapatın."
@@ -52,11 +72,17 @@ export default function AiDestekTab({ value, onChange }: AiDestekTabProps) {
           />
           <SettingsToggleRow
             title="Not özetleme"
-            description="Muayene ve tedavi notlarını yapılandırılmış klinik özetlere dönüştürür."
+            description="Hastanın notlarını tarihleriyle birkaç cümleye indirir."
             checked={value.noteSummarization}
             onChange={(checked) =>
               onChange({ ...value, noteSummarization: checked })
             }
+          />
+          <SettingsToggleRow
+            title="Soru anlama"
+            description="AI Destek kutusunda hazır kalıplara uymayan soruların ne sorduğunu bulur. Yanıt yine kayıtlardan hesaplanır."
+            checked={value.questionUnderstanding}
+            onChange={(checked) => onChange({ ...value, questionUnderstanding: checked })}
           />
           <SettingsToggleRow
             title="Randevu önerileri"
@@ -68,7 +94,7 @@ export default function AiDestekTab({ value, onChange }: AiDestekTabProps) {
           />
           <SettingsToggleRow
             title="Hasta bilgilendirme metni"
-            description="Tedavi sonrası bakım ve bilgilendirme metinlerini otomatik hazırlar."
+            description="Hasta Eğitimi sayfasında yeni rehber için taslak yazar."
             checked={value.patientInfoText}
             onChange={(checked) =>
               onChange({ ...value, patientInfoText: checked })
@@ -123,27 +149,13 @@ export default function AiDestekTab({ value, onChange }: AiDestekTabProps) {
 
       <SettingsSection
         title="Veri ve Gizlilik"
-        description="Analiz için gönderilen verilerin işlenme şekli."
+        description="Her zaman geçerlidir, kapatılamaz."
       >
-        <div>
-          <SettingsToggleRow
-            title="Hasta kimlik bilgilerini gizle"
-            description="Görüntü ve klinik metinler analiz öncesinde otomatik olarak anonimleştirilir."
-            checked={value.anonymizePatientData}
-            onChange={(checked) =>
-              onChange({ ...value, anonymizePatientData: checked })
-            }
-          />
-          <SettingsToggleRow
-            title="Sonuçları hekim onayından sonra kaydet"
-            description="Yapay zeka çıktıları hekim tarafından onaylanmadan hasta kartına işlenmez."
-            checked={value.requireDoctorApproval}
-            onChange={(checked) =>
-              onChange({ ...value, requireDoctorApproval: checked })
-            }
-            noBorder
-          />
-        </div>
+        <ul className="list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-text-body">
+          <li>Hastanın adı, T.C. kimlik numarası, telefonu ve e-postası metinden çıkarılmadan hiçbir not gönderilmez.</li>
+          <li>Görüntüler hiçbir modele gönderilmez.</li>
+          <li>Hiçbir sonuç kendiliğinden hasta kartına yazılmaz.</li>
+        </ul>
 
         <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-neutral-border bg-neutral-track px-3.5 py-3">
           <Info className="h-4 w-4 shrink-0 text-green-800 dark:text-status-success-text mt-0.5" />

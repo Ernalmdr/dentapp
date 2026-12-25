@@ -72,6 +72,7 @@ const billing = z.object({
 const ai = z.object({
   xrayAnalysis: z.boolean(),
   noteSummarization: z.boolean(),
+  questionUnderstanding: z.boolean(),
   appointmentSuggestions: z.boolean(),
   patientInfoText: z.boolean(),
   imageTypes: z.object({
@@ -82,8 +83,6 @@ const ai = z.object({
     cbct: z.boolean(),
     intraoral: z.boolean(),
   }),
-  anonymizePatientData: z.boolean(),
-  requireDoctorApproval: z.boolean(),
 }) satisfies z.ZodType<AiSupportSettings>;
 
 const idleLogout = z.object({ minutes: z.literal(IDLE_MINUTES) }) satisfies z.ZodType<IdleLogoutSettings>;

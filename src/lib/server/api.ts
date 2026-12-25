@@ -6,6 +6,7 @@ import type { ClinicArea } from "@/lib/permissions";
 import { patientInClinic } from "./scope";
 import { recordAccess } from "./audit";
 import { ConflictError, ForbiddenError, TwoFactorRequiredError, UnauthorizedError, requireMember, type ClinicContext } from "./dal";
+import { UpstreamError } from "./errors";
 import { TWO_FACTOR_REQUIRED } from "@/lib/two-factor";
 
 function toErrorResponse(err: unknown): Response {
@@ -22,6 +23,9 @@ function toErrorResponse(err: unknown): Response {
   }
   if (err instanceof ConflictError) {
     return NextResponse.json({ error: err.message }, { status: 409 });
+  }
+  if (err instanceof UpstreamError) {
+    return NextResponse.json({ error: err.message }, { status: 502 });
   }
   if (err instanceof ZodError) {
     return NextResponse.json({ error: "Geçersiz veri.", issues: err.issues }, { status: 400 });
