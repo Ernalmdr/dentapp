@@ -1,10 +1,10 @@
 "use client";
 
 import React from "react";
-import { Info, Check, Sparkles, ScanSearch, ShieldCheck } from "lucide-react";
+import { Info, Check } from "lucide-react";
 import { AiSupportSettings } from "@/lib/settings-types";
 import {
-  SettingsCard,
+  SettingsSection,
   SettingsToggleRow,
 } from "@/components/settings/SettingsUI";
 import { cn } from "@/lib/utils";
@@ -38,9 +38,8 @@ export default function AiDestekTab({ value, onChange }: AiDestekTabProps) {
   };
 
   return (
-    <div className="space-y-5">
-      <SettingsCard
-        icon={Sparkles}
+    <div className="space-y-10">
+      <SettingsSection
         title="AI Destek"
         description="Yapay zeka özelliklerini kliniğinize göre açıp kapatın."
       >
@@ -77,10 +76,9 @@ export default function AiDestekTab({ value, onChange }: AiDestekTabProps) {
             noBorder
           />
         </div>
-      </SettingsCard>
+      </SettingsSection>
 
-      <SettingsCard
-        icon={ScanSearch}
+      <SettingsSection
         title="Analiz Edilecek Görüntüler"
         description="Yapay zeka analizine açık görüntü türleri."
       >
@@ -121,10 +119,9 @@ export default function AiDestekTab({ value, onChange }: AiDestekTabProps) {
             );
           })}
         </div>
-      </SettingsCard>
+      </SettingsSection>
 
-      <SettingsCard
-        icon={ShieldCheck}
+      <SettingsSection
         title="Veri ve Gizlilik"
         description="Analiz için gönderilen verilerin işlenme şekli."
       >
@@ -154,7 +151,7 @@ export default function AiDestekTab({ value, onChange }: AiDestekTabProps) {
             AI sonuçları yardımcı bilgidir; teşhis ve tedavi kararı her zaman hekime aittir.
           </p>
         </div>
-      </SettingsCard>
+      </SettingsSection>
     </div>
   );
 }

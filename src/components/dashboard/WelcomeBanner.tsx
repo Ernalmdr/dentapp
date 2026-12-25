@@ -25,7 +25,7 @@ export default function WelcomeBanner() {
     <div className="flex flex-col gap-5 pb-2 lg:flex-row lg:items-end lg:justify-between">
       <div className="min-w-0">
         <Breadcrumbs items={[{ label: "Ana Sayfa" }]} />
-        <h1 className="font-serif text-3xl font-normal leading-[1.1] tracking-tight text-text-primary md:text-[44px] lg:text-[48px]">
+        <h1 className="font-serif text-3xl font-normal leading-[1.1] tracking-tight text-text-primary md:text-4xl lg:text-[44px]">
           Hoş Geldiniz,
           <br />
           <span suppressHydrationWarning>{user.name}</span>

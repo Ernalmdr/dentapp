@@ -2,9 +2,9 @@
 
 import type React from "react";
 import { useTheme } from "@/components/theme/ThemeProvider";
-import { Check, Sun, Moon, Monitor, Palette, PanelLeft } from "lucide-react";
+import { Check, Sun, Moon, Monitor } from "lucide-react";
 import { useSidebar } from "@/lib/sidebar-context";
-import { SettingsCard } from "@/components/settings/SettingsUI";
+import { SettingsSection } from "@/components/settings/SettingsUI";
 import { cn } from "@/lib/utils";
 
 type Theme = "light" | "dark" | "system";
@@ -30,8 +30,8 @@ export default function GorunumTab() {
   const { isCollapsed, setIsCollapsed } = useSidebar();
 
   return (
-    <div className="space-y-5">
-      <SettingsCard icon={Palette} title="Tema" description="Uygulamanın genel görünümü.">
+    <div className="space-y-10">
+      <SettingsSection title="Tema" description="Uygulamanın genel görünümü.">
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
           {THEME_OPTIONS.map((option) => {
             const selected = currentTheme === option.id;
@@ -98,9 +98,9 @@ export default function GorunumTab() {
             );
           })}
         </div>
-      </SettingsCard>
+      </SettingsSection>
 
-      <SettingsCard icon={PanelLeft} title="Yan Menü" description="Dar menü yalnızca simgeleri gösterir.">
+      <SettingsSection title="Yan Menü" description="Dar menü yalnızca simgeleri gösterir.">
         <div className="inline-flex w-full max-w-xs rounded-xl border border-neutral-border bg-neutral-bg p-1">
           {SIDEBAR_MODES.map(({ label, collapsed }) => (
             <button
@@ -117,7 +117,7 @@ export default function GorunumTab() {
             </button>
           ))}
         </div>
-      </SettingsCard>
+      </SettingsSection>
     </div>
   );
 }

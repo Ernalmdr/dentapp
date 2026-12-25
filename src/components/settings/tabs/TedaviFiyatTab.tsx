@@ -2,7 +2,7 @@
 
 import React, { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Pencil, Plus, Search, Trash2, Check, X, ListChecks, Tags } from "lucide-react";
+import { Pencil, Plus, Search, Trash2, Check, X } from "lucide-react";
 import type { TariffItem, TreatmentPriceItem } from "@/lib/settings-types";
 import { useModal } from "@/components/modals/ModalContext";
 import { amountInputProps, formatAmountInput, parseAmount } from "@/lib/amount";
@@ -15,7 +15,7 @@ import {
   useTreatmentPricing,
 } from "@/lib/treatments-client";
 import {
-  SettingsCard,
+  SettingsSection,
   SettingsField,
   settingsInputClass,
   settingsSelectClass,
@@ -256,9 +256,8 @@ export default function TedaviFiyatTab() {
   };
 
   return (
-    <div className="space-y-5">
-      <SettingsCard
-        icon={ListChecks}
+    <div className="space-y-10">
+      <SettingsSection
         title="Tedavi ve Fiyat Listesi"
         description="Oral ekranında seçilen tedavilerin fiyatları buradan gelir."
         action={
@@ -532,10 +531,9 @@ export default function TedaviFiyatTab() {
             </tbody>
           </table>
         </div>
-      </SettingsCard>
+      </SettingsSection>
 
-      <SettingsCard
-        icon={Tags}
+      <SettingsSection
         title="Tarifeler"
         description="Kurum veya anlaşmalara göre farklı fiyat listeleri."
         action={
@@ -690,7 +688,7 @@ export default function TedaviFiyatTab() {
             );
           })}
         </div>
-      </SettingsCard>
+      </SettingsSection>
     </div>
   );
 }

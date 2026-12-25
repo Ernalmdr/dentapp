@@ -1,42 +1,23 @@
 "use client";
 
 import React from "react";
-import type { LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-interface SettingsCardProps {
-  icon: LucideIcon;
+interface SettingsSectionProps {
   title: string;
   description?: string;
   action?: React.ReactNode;
   children: React.ReactNode;
-  className?: string;
 }
 
-export function SettingsCard({
-  icon: Icon,
-  title,
-  description,
-  action,
-  children,
-  className,
-}: SettingsCardProps) {
+/** A titled part of a settings page. Sections are parted by a rule, not by cards. */
+export function SettingsSection({ title, description, action, children }: SettingsSectionProps) {
   return (
-    <section
-      className={cn(
-        "rounded-2xl border border-neutral-border bg-neutral-surface p-5 sm:p-6 shadow-xs",
-        className
-      )}
-    >
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 mb-5 border-b border-neutral-border">
-        <div className="flex items-start gap-3.5">
-          <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-status-success-bg text-status-success-text">
-            <Icon className="h-4.5 w-4.5" />
-          </span>
-          <div className={cn("min-w-0", !description && "self-center")}>
-            <h2 className="font-serif text-lg leading-snug text-text-primary">{title}</h2>
-            {description && <p className="mt-0.5 text-xs text-text-secondary">{description}</p>}
-          </div>
+    <section className="border-t border-neutral-border-strong pt-7 first:border-t-0 first:pt-0">
+      <div className="mb-5 flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
+        <div className="min-w-0">
+          <h2 className="font-serif text-2xl leading-tight text-text-primary">{title}</h2>
+          {description && <p className="mt-1 max-w-2xl text-sm text-text-secondary">{description}</p>}
         </div>
         {action && <div className="shrink-0">{action}</div>}
       </div>
@@ -104,15 +85,15 @@ export function SettingsToggleRow({
     <div
       className={cn(
         "flex items-center justify-between gap-4 py-3.5",
-        !noBorder && "border-b border-neutral-grid last:border-b-0"
+        !noBorder && "border-b border-neutral-border last:border-b-0"
       )}
     >
       <div className="min-w-0">
-        <p className="text-[13px] font-medium text-text-primary">
+        <p className="text-sm font-medium text-text-primary">
           {title}
         </p>
         {description && (
-          <p className="text-xs text-text-secondary mt-0.5">
+          <p className="mt-0.5 text-[13px] text-text-secondary">
             {description}
           </p>
         )}
@@ -133,7 +114,7 @@ interface SettingsFieldProps {
 export function SettingsField({ label, children, className, inline }: SettingsFieldProps) {
   return (
     <div className={cn("space-y-1.5", inline && "xl:grid xl:grid-cols-[120px_minmax(0,1fr)] xl:items-center xl:gap-3 xl:space-y-0", className)}>
-      <label className="block text-xs font-medium text-text-body">
+      <label className="block text-[13px] font-semibold text-text-body">
         {label}
       </label>
       {children}
@@ -142,7 +123,7 @@ export function SettingsField({ label, children, className, inline }: SettingsFi
 }
 
 export const settingsInputClass =
-  "w-full h-10 rounded-xl border border-neutral-border bg-neutral-white px-3 text-xs text-text-primary placeholder:text-text-placeholder outline-none focus:border-green-800 dark:focus:border-green-400 focus:ring-1 focus:ring-green-800/20 transition-colors";
+  "w-full h-10 rounded-xl border border-neutral-border bg-neutral-white px-3 text-sm text-text-primary placeholder:text-text-placeholder outline-none focus:border-green-800 dark:focus:border-green-400 focus:ring-1 focus:ring-green-800/20 transition-colors";
 
 export const settingsSelectClass =
-  "w-full h-10 rounded-xl border border-neutral-border bg-neutral-white px-3 text-xs text-text-primary outline-none focus:border-green-800 dark:focus:border-green-400 focus:ring-1 focus:ring-green-800/20 transition-colors cursor-pointer";
+  "w-full h-10 rounded-xl border border-neutral-border bg-neutral-white px-3 text-sm text-text-primary outline-none focus:border-green-800 dark:focus:border-green-400 focus:ring-1 focus:ring-green-800/20 transition-colors cursor-pointer";

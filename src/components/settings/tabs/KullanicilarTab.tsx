@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { Check, Link2, Trash2, UserPlus, Users, KeyRound } from "lucide-react";
+import { Check, Link2, Trash2, UserPlus } from "lucide-react";
 import type { UserMember } from "@/lib/settings-types";
 import { useModal } from "@/components/modals/ModalContext";
 import { useAuth } from "@/lib/auth-context";
@@ -11,7 +11,7 @@ import { invitationPath } from "@/lib/team";
 import { toTrDate } from "@/lib/account-client";
 import type { AccessSettings } from "@/lib/settings-types";
 import {
-  SettingsCard,
+  SettingsSection,
   SettingsField,
   SettingsToggleRow,
   settingsInputClass,
@@ -177,9 +177,8 @@ export default function KullanicilarTab({ access, onAccessChange }: Kullanicilar
   };
 
   return (
-    <div className="space-y-6">
-      <SettingsCard
-        icon={Users}
+    <div className="space-y-10">
+      <SettingsSection
         title="Kullanıcılar"
         description="Klinik ekibini yönetin ve yeni kullanıcı davet edin."
         action={
@@ -189,7 +188,7 @@ export default function KullanicilarTab({ access, onAccessChange }: Kullanicilar
             className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-xl bg-green-800 dark:bg-green-400 text-white text-xs font-medium hover:opacity-90 transition-opacity cursor-pointer"
           >
             <UserPlus className="h-3.5 w-3.5" />
-            + Kullanıcı Davet Et
+            Kullanıcı Davet Et
           </button>
         }
       >
@@ -250,7 +249,7 @@ export default function KullanicilarTab({ access, onAccessChange }: Kullanicilar
         {!status.ready ? (
           <LoadState {...status} title="Kullanıcılar Yüklenemedi" />
         ) : (
-        <div className="overflow-x-auto -mx-5 sm:-mx-6 px-5 sm:px-6">
+        <div className="relative overflow-x-auto">
           <table className="w-full text-left border-collapse min-w-[600px]">
             <thead>
               <tr className="border-b border-neutral-border text-[11px] font-semibold uppercase tracking-wider text-text-secondary">
@@ -365,14 +364,13 @@ export default function KullanicilarTab({ access, onAccessChange }: Kullanicilar
           </table>
         </div>
         )}
-      </SettingsCard>
+      </SettingsSection>
 
-      <SettingsCard
-        icon={KeyRound}
+      <SettingsSection
         title="Roller ve Yetkiler"
         description="Her rolün erişebildiği bölümler. Roller şimdilik sabittir, kullanıcının rolünü yukarıdan değiştirebilirsiniz."
       >
-        <div className="overflow-x-auto -mx-5 sm:-mx-6 px-5 sm:px-6">
+        <div className="relative overflow-x-auto">
           <table className="w-full text-left border-collapse min-w-[520px]">
             <thead>
               <tr className="border-b border-neutral-border text-[11px] font-semibold uppercase tracking-wider text-text-secondary">
@@ -422,7 +420,7 @@ export default function KullanicilarTab({ access, onAccessChange }: Kullanicilar
             onChange={(dentistReports) => onAccessChange({ ...access, dentistReports })}
           />
         </div>
-      </SettingsCard>
+      </SettingsSection>
     </div>
   );
 }

@@ -71,21 +71,16 @@ export default function Sidebar() {
   return (
     <aside
       className={cn(
-        "fixed left-0 top-0 z-40 flex h-screen flex-col justify-between overflow-hidden transition-all duration-300 ease-in-out",
+        "fixed left-0 top-0 z-40 flex h-screen flex-col justify-between overflow-hidden bg-sidebar-img-dark transition-all duration-300 ease-in-out",
         isCollapsed ? "w-[72px]" : "w-[248px]",
         isMobileOpen
           ? "translate-x-0 shadow-2xl"
           : "max-md:-translate-x-full md:translate-x-0"
       )}
-      style={{ backgroundColor: "#121815" }}
     >
-      {/* ── Figma Aside Dalga Görseli (Exact Vector Wave from Figma #11:7783) ── */}
-      <div className="absolute bottom-[60px] left-0 w-[300px] h-[460px] pointer-events-none overflow-hidden select-none z-0 opacity-90">
-        <img
-          alt=""
-          className="absolute block inset-0 max-w-none size-full object-contain object-bottom pointer-events-none"
-          src="/images/figma/sidebar-wave.svg"
-        />
+      {/* Fabric photo at the foot of the menu, fading into the plain ground */}
+      <div className="pointer-events-none absolute inset-0 bg-[url(/images/brand/sidebar.jpg)] bg-[length:248px_auto] bg-left-bottom bg-no-repeat" aria-hidden="true">
+        <div className="absolute inset-0 bg-gradient-to-b from-sidebar-img-dark from-55% to-transparent to-80%" />
       </div>
 
       {/* Top Brand Logo & Menu Items */}

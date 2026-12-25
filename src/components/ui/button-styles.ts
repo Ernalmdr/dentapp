@@ -16,3 +16,20 @@ export const primaryButtonSmall =
 
 export const softButtonSmall =
   "inline-flex items-center justify-center gap-1.5 rounded-xl bg-neutral-soft px-4 py-2 text-xs font-medium text-text-primary transition-colors hover:bg-neutral-border cursor-pointer";
+
+/** Second action beside a primary button: a visible frame, no fill. */
+export const outlineButton =
+  "inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-neutral-border bg-neutral-surface px-4 text-sm font-semibold text-text-primary transition-colors hover:bg-neutral-soft disabled:cursor-not-allowed disabled:bg-neutral-soft disabled:text-text-secondary cursor-pointer";
+
+export const outlineButtonSmall =
+  "inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-neutral-border bg-neutral-surface px-3 text-[13px] font-semibold text-text-primary transition-colors hover:bg-neutral-soft disabled:cursor-not-allowed disabled:bg-neutral-soft disabled:text-text-secondary cursor-pointer";
+
+export const ghostButtonSmall =
+  "inline-flex h-9 items-center justify-center gap-1.5 rounded-xl px-3 text-[13px] font-semibold text-text-secondary transition-colors hover:bg-neutral-soft cursor-pointer";
+
+/** Asks for a step that ends something but is confirmed first, e.g. closing every session. */
+export const dangerOutlineButton =
+  "inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-status-danger-border bg-status-danger-bg px-4 text-sm font-semibold text-status-danger-text transition-opacity hover:opacity-80 cursor-pointer";
+
+/** Text link in the brand green. */
+export const textLink = "font-semibold text-green-500 hover:underline dark:text-status-success-text cursor-pointer";

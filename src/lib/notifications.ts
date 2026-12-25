@@ -87,6 +87,9 @@ export function channelsFor(settings: NotificationSettings, kind: NotificationKi
   };
 }
 
+/** The remaining quantity in a stock alert's text ("... kritik seviyede: 2 kutu kaldı"), shown large in the bell. */
+export const stockLeft = (body: string): string | null => /: ([\d.,]+) .* kaldı/.exec(body)?.[1] ?? null;
+
 /** "az önce", "5 dk önce", "3 saat önce", "Dün", "4 gün önce", then the date. */
 export function timeAgo(iso: string, now: Date = new Date()): string {
   const diff = Math.max(0, now.getTime() - new Date(iso).getTime());
