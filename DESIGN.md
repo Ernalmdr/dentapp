@@ -72,17 +72,18 @@ Yeni bir renk gerekirse önce tasarımcıyla netleştirilir, sonra `globals.css`
 ## 3. Tipografi
 
 - Gövde fontu **Inter** (`--font-inter`), başlık fontu **DM Serif Display** (`font-serif`). Başka font eklenmez.
-- Sayfa başlığı (h1): `BannerHeader` kullanılır → `font-serif font-normal tracking-tight text-3xl md:text-[44px] lg:text-[48px] leading-[1.1]`.
-- Kart / bölüm başlığı: `font-serif text-lg` (büyük bölümde `text-xl`). DM Serif Display'in tek ağırlığı vardır; tarayıcının yapay kalınlaştırması `globals.css`'te kapalıdır. `text-lg`'den küçük başlık, etiket ve sayılar Inter ile yazılır. Ayarlar kartlarının (`SettingsCard`) solunda yeşil ikon kutusu bulunur.
+- Sayfa başlığı (h1): `BannerHeader` kullanılır → `font-serif font-normal tracking-tight text-3xl md:text-4xl lg:text-[44px] leading-[1.1]`.
+- Kart / bölüm başlığı: `font-serif text-lg` (büyük bölümde `text-xl` / `text-2xl`). Sayfanın ana rakamı büyük `font-serif` yazılabilir (stok seviyesi, rapor toplamı). DM Serif Display'in tek ağırlığı vardır; tarayıcının yapay kalınlaştırması `globals.css`'te kapalıdır. `text-lg`'den küçük başlık, etiket ve sayılar Inter ile yazılır.
 - Gövde metni `text-sm`; yoğun arayüzde (tablo, kart içi, form) varsayılan `text-xs`.
-- Etiket ve küçük başlıklar: `text-xs font-semibold` veya `text-[11px] font-semibold uppercase tracking-wider`. En küçük boyut `text-[10px]`; daha küçüğü kullanılmaz.
+- Etiket ve küçük başlıklar: `text-xs font-semibold`, normal harf düzeninde. Yeni kodda büyük harfe çevirme (`uppercase`) kullanılmaz. En küçük boyut `text-[10px]`; daha küçüğü kullanılmaz.
 - Ağırlıklar: `font-medium`, `font-semibold`, `font-bold`. `font-black` ve `font-light` kullanılmaz.
 - Tutar, saat, tarih ve sayaçlar hizalı dursun diye `tabular-nums` alır; `font-mono` kullanılmaz (bütün sayılar Inter ile yazılır).
 
 ## 4. Boşluk, köşe, gölge
 
 - 4px ızgarası: `gap-1.5 / 2 / 3 / 4`, iç boşluk `p-3 / 4 / 5 / 6`. Kart iç boşluğu `p-5` (geniş kartta `p-5 sm:p-6`). Sayfa kapsayıcısı `AppShell` içindeki `p-3.5 sm:p-5 md:p-8 max-w-[1600px]`; sayfalar kendi dış boşluğunu eklemez.
-- Köşeler: kart ve modal `rounded-2xl`; buton, input, küçük kart `rounded-xl`; ikon butonu, küçük etiket `rounded-lg`; rozet, avatar, nokta, toggle `rounded-full`. Keyfi `rounded-[Npx]` değerleri yeni kodda kullanılmaz.
+- Kart yalnızca ayrı bir nesneyi göstermek için kullanılır (özet kutusu, belge, form penceresi). Aynı sayfanın bölümleri ve listeler kutuya alınmaz; boşluk, serif başlık ve `divide-y divide-neutral-border` çizgileriyle ayrılır.
+- Köşeler: kart ve modal `rounded-2xl`, sayfanın tek büyük sahnesi ya da özet kutusu `rounded-3xl`; buton, input, küçük kart `rounded-xl`; ikon butonu, küçük etiket `rounded-lg`; rozet, avatar, nokta, toggle `rounded-full`. Keyfi `rounded-[Npx]` değerleri yeni kodda kullanılmaz.
 - Gölgeler hafiftir: kart ve buton `shadow-xs`, rozet ve ikon butonu `shadow-2xs`, açılır menü `shadow-lg`, modal `shadow-2xl`. Renkli/özel gölge yazılmaz.
 - Geçişler: `transition-colors` (varsayılan) veya `transition-all duration-200`. Uzun ya da zıplayan animasyon kullanılmaz.
 
@@ -123,14 +124,16 @@ Etiket: `text-xs font-semibold text-text-secondary`, alanın üstünde, `mb-1`. 
 
 **Tablo**
 - Kapsayıcı: kart içinde `overflow-x-auto`.
-- Başlık satırı: `border-b border-neutral-border bg-neutral-soft/60 text-[11px] font-semibold uppercase tracking-wider text-text-secondary`.
+- Başlık satırı: `border-b border-neutral-border text-xs font-semibold text-text-secondary`, normal harf düzeninde ("Kalan Stok", "KALAN STOK" değil).
+- Güne göre okunan geçmişler (stok hareketleri, erişim kayıtları) tablo yerine `DayLedger` ile gün başlıkları altında listelenir.
 - Hücre: `py-3 px-4 text-xs`; satır ayracı `border-b border-neutral-border`; hover `hover:bg-neutral-bg`.
 - Boş liste: tablonun yerine `EmptyState`.
 
 - **Anatomik diş şeması** (`AnatomicOdontogram`): diş ve metal renkleri `figma-tokens.ts` içindeki `toothColors`'tan gelir ve iki temada aynıdır. Diş, işleme göre çizilir (`ToothDrawing`); hangi işlemin nasıl görüneceğine yalnızca `src/lib/odontogram.ts` karar verir, yazdırılan hasta kartı da aynı kuralı kullanır. Tamamlanan iş dolu çizilir: dolgu yüzeyinde mavi, kanal kırmızı çizgi, kron parlak kaplama, lamine ön yüzde ince kaplama, implant vida, kök ucu cerrahisi kesik kök. Tamamlanmamış iş mavi kesik çizgi, planlanan çekim kırmızı çarpıdır. Çürük koyu leke, eksik diş gri kesik çizgi, çizilemeyen işlem diş numarasının yanında mavi noktadır. Yüzey seçimi her yerde `SurfacePicker` ile yapılır.
-**Boş durum**: her zaman `EmptyState` (`src/components/ui/EmptyState.tsx`).
-- `variant="start"` (varsayılan): henüz hiç kayıt yok. Kesikli çerçeve, yeşil simge, varsa kaydı oluşturan birincil düğme.
-- `variant="filter"`: kayıt var ama arama ya da filtre sonucu boş. Düz çerçeve, gri simge, "Filtreleri Temizle" düğmesi.
+
+**Boş durum**: her zaman `EmptyState` (`src/components/ui/EmptyState.tsx`). Simge, başlık ve düğme sola yaslıdır, ortalanmaz.
+- `variant="start"` (varsayılan): henüz hiç kayıt yok. Yeşil simge, varsa kaydı oluşturan birincil düğme.
+- `variant="filter"`: kayıt var ama arama ya da filtre sonucu boş. Gri simge, "Filtreleri Temizle" düğmesi.
 - `variant="error"`: veri okunamadı. Kırmızı simge, "Tekrar Dene" düğmesi. Doğrudan değil, `LoadState` / `LoadError` ile kullanılır.
 - `size`: sayfanın ana içeriği `page`, kart ve sekme içi `card`, dar panel ve liste `row`. Siyah ya da boş kutu gösterilmez.
 
@@ -147,13 +150,15 @@ Etiket: `text-xs font-semibold text-text-secondary`, alanın üstünde, `mb-1`. 
 - İçerik `<LoadState {...status} title="Hastalar Yüklenemedi">` (`src/components/ui/LoadState.tsx`) içine alınır: yüklenirken iskelet, hata olursa "Tekrar Dene", yetki yoksa "Bu Bölüme Yetkiniz Yok". Yalnızca bir parçası eksik kalan sayfada `LoadError size="row"` kullanılır.
 - Sayaçlar `whenLoaded(status, sayı)` ile yazılır; veri gelene kadar "–" görünür.
 
-**Tam sayfa durumları** (404, beklenmeyen hata, yetki yok): `StatusPage` (`src/components/ui/StatusPage.tsx`). Hata için `tone="danger"`. Link olarak verilen butonlar `button-styles.ts` içindeki `primaryButton` / `softButton` sınıflarını kullanır.
+**Tam sayfa durumları** (404, beklenmeyen hata, yetki yok): `StatusPage` (`src/components/ui/StatusPage.tsx`), sola yaslı; hata numarası `errorCode` ile büyük yazılır. Hata için `tone="danger"`. Link olarak verilen butonlar `button-styles.ts` içindeki `primaryButton` / `softButton` sınıflarını kullanır.
 
-**Giriş ekranları** (giriş, kayıt, şifre, iki adımlı doğrulama, davet): `AuthLayout` (solda koyu yeşil panel, sağda form; tablette kart, telefonda düz) ve `AuthUI.tsx` parçaları (`AuthHeading`, `AuthField`, `AuthNotice`, `CodeInput` ...) kullanılır. Panel metinleri `panels.ts`'te. Birincil düğme koyu modda açık yeşildir (`authPrimaryButton`).
+**Giriş ekranları** (giriş, kayıt, şifre, iki adımlı doğrulama, davet): `AuthLayout` ve `AuthUI.tsx` parçaları (`AuthHeading`, `AuthField`, `AuthNotice`, `CodeInput` ...) kullanılır. Form solda, o adımın nesnesini gösteren yeşil sahne sağdadır; tablet ve telefonda sahne formun altına iner. Sahnedeki nesneler `stage-objects.tsx`'te (karekod, yedek kodlar, gelecek e-posta, ekip kartı, şifre kuralları); uydurma kişi bilgisi gösterilmez. Metinler `panels.ts`'te. Diş çizimi kullanılmaz. Birincil düğme koyu modda açık yeşildir (`authPrimaryButton`).
 
-**E-postalar**: `src/lib/email-layout.ts` blokları; renkler satır içi hex (posta programları token bilmez), başlık Georgia, en fazla 600px.
+**Yan panel ve kaydetme**: sağdan açılan listeler (bildirimler) `SidePanel`; kaydedilmemiş değişikliği olan ayar sayfalarında alttaki `SaveBar`; gün başlıklı geçmişler `DayLedger`; henüz çalışmayan seçenekler `SoonBadge` ile gösterilir.
 
-**Bildirim**: geri bildirim için yalnızca `showToast(mesaj, "success" | "info" | "error")` (`ModalContext`). Tarayıcının `alert()` / `confirm()` pencereleri kullanılmaz; silme gibi geri alınamayan işlemlerden önce `await confirm({ title, description, confirmLabel })` (`useModal`) sorulur.
+**E-postalar**: `src/lib/email-layout.ts` blokları; renkler satır içi hex (posta programları token bilmez), başlık Georgia, en fazla 600px. E-postanın dayandığı bilgi (kod, süre, tutar) `codeBox` / `factBox` ile büyük yazılır; bütün e-postaların düz metin hâli de vardır.
+
+**Bildirim**: geri bildirim için yalnızca `showToast(mesaj, "success" | "info" | "warning" | "error")` (`ModalContext`). Eksik alan ve kritik stok gibi uyarılar `warning`, başarısız işlemler `error` (kullanıcı kapatana kadar kalır). Mesaj başına "✓" yazılmaz. Masaüstünde sağ üstte, telefonda altta görünür. Tarayıcının `alert()` / `confirm()` pencereleri kullanılmaz; silme gibi geri alınamayan işlemlerden önce `await confirm({ title, description, confirmLabel, record, irreversible })` (`useModal`) sorulur. `record` hangi kaydın etkileneceğini (ad ve ayrıntı), `irreversible` geri alınamayacağını yazar; ilk odak Vazgeç'tedir.
 
 **Form penceresi**: başlık, alanlar ve Vazgeç / Kaydet düğmeli küçük formlar `FormDialog` + `LabelledField` (`src/components/ui/FormDialog.tsx`), yalnızca okunan ayrıntılar `DetailDialog` ile yapılır.
 
@@ -167,13 +172,15 @@ Etiket: `text-xs font-semibold text-text-secondary`, alanın üstünde, `mb-1`. 
 
 - Sayfa `openPrintDocument({ title, content })` ile açılır; belge `DocumentSheet` kalıbını (klinik logosu ve bilgileri, belge başlığı, imza alanı, sayfa numarası) kullanır. Kendi tasarımı olmayan dökümler `openPrintPreview` ile ortak kalıpta basılır.
 - Kâğıt her zaman açık temadır: `.print-sheet` içindeki token'lar koyu modda da açık değerlerini korur, `dark:` yazılmaz.
-- Ölçüler kâğıda göredir: yazı 9-14px, başlık 20-26px olabilir ve yazı boyutu ayarından etkilenmez. Bu istisna yalnızca `src/components/documents/` için geçerlidir. Renk, ikon ve font kuralları aynıdır; anlam yalnızca renkle verilmez, siyah beyaz çıktıda da okunur.
+- Belge başlığı solda büyük serif, klinik bilgileri sağdadır; altında yeşil çizgi ve hasta satırı gelir. Belgenin ana bilgisi (tutar, süre) `Hero` ile öne çıkar.
+- Ölçüler kâğıda göredir: yazı 9-14px olabilir; başlık ve ana tutar daha büyüktür ve yazı boyutu ayarından etkilenmez. Bu istisna yalnızca `src/components/documents/` için geçerlidir. Renk, ikon ve font kuralları aynıdır; anlam yalnızca renkle verilmez, siyah beyaz çıktıda da okunur.
 - Kayıtta olmayan bilgi uydurulmaz: alan boş çizgiyle (elle doldurulmak üzere) basılır ya da hiç basılmaz. T.C. kimlik no ve telefon `src/lib/mask.ts` ile maskelenir; yalnızca fatura ve istirahat raporunda açık yazılır.
 
 ## 6. Yerleşim
 
 - Uygulama iskeleti `AppShell`: koyu `Sidebar` (`bg-sidebar-bg`, `text-sidebar-text`, seçili öğe `bg-green-700`) + `TopBar` + içerik. Sayfalar bu iskeleti değiştirmez.
 - Her sayfa `BannerHeader` (başlık, açıklama, breadcrumb, aksiyonlar) ile başlar; breadcrumb'ın ilk öğesi ev simgeli "Ana Sayfa"dır (`Breadcrumbs`).
+- Demo hesabında üstte `DemoBanner` şeridi görünür; gerçek hesaplarda hiç çizilmez.
 - Izgaralar mobil öncelikli: `grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4` gibi. Her ekran 375px genişlikte kırılmadan çalışmalıdır.
 - Tablet (768px) genişliğinde sol menü yer kapladığı için başlık + aksiyon gibi yan yana düzenler `lg:` ile başlar; `md:flex-row` ile içerik taşar.
 - Dokunmatik cihazlarda içerik alanındaki butonlar `globals.css` kuralıyla en az 40×40px olur; butonlara bunun için ayrıca boyut yazılmaz.

@@ -113,6 +113,14 @@ describe("getReport", () => {
   });
 });
 
+describe("getDashboard", () => {
+  it("lists the setup steps only for members who can finish them", async () => {
+    const { getDashboard } = await import("@/lib/server/reports");
+    expect((await getDashboard(CLINIC, "owner")).setup).toMatchObject({ patient: true, appointment: true });
+    expect((await getDashboard(CLINIC, "asistan")).setup).toBeNull();
+  });
+});
+
 describe("report access", () => {
   it("is off for dentists until their own clinic opens it", async () => {
     const { canAccess } = await import("@/lib/permissions");
