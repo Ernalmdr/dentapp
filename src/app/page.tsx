@@ -13,10 +13,8 @@ import { useAuth } from "@/lib/auth-context";
 import { DEMO_EMAIL } from "@/lib/demo";
 import { useDashboard } from "@/lib/reports-client";
 import { LoadError } from "@/components/ui/LoadState";
-import { PhoneSwitch } from "@/legacy-phone/PhoneSwitch";
-import LegacyDashboardPage from "@/legacy-phone/app/page";
 
-function DashboardPage() {
+export default function DashboardPage() {
   const { data: dashboard, status } = useDashboard();
   const { user } = useAuth();
 
@@ -61,13 +59,5 @@ function DashboardPage() {
         </div>
       </div>
     </div>
-  );
-}
-
-export default function DashboardPageOrLegacy() {
-  return (
-    <PhoneSwitch legacy={<LegacyDashboardPage />}>
-      <DashboardPage />
-    </PhoneSwitch>
   );
 }

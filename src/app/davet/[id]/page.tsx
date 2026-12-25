@@ -13,7 +13,6 @@ import { invitationPath } from "@/lib/team";
 import { useInvitation } from "@/lib/use-invitation";
 import { AuthLayout } from "@/components/auth/AuthLayout";
 import { AuthDetails, AuthHeading, AuthNotice, authPrimaryButton, authSecondaryButton } from "@/components/auth/AuthUI";
-import { InvitationCard } from "@/components/auth/InvitationCard";
 import { TeamCard } from "@/components/auth/stage-objects";
 import { TEAM_PANEL } from "@/components/auth/panels";
 import { SkeletonLines } from "@/components/ui/Skeleton";
@@ -87,7 +86,6 @@ function Invitation() {
           {invite.clinicName} ekibine <strong className="font-semibold text-text-primary">{roleLabel(invite.role)}</strong> olarak katıldınız.
         </AuthHeading>
         <div className="space-y-5">
-          <InvitationCard invite={invite} className="md:hidden" />
           {mustSetUp ? (
             <>
               <AuthNotice tone="info" icon={ShieldCheck} title="Son bir adım kaldı.">
@@ -121,7 +119,6 @@ function Invitation() {
           )}
         </AuthHeading>
         <div className="space-y-5">
-          <InvitationCard invite={invite} className="md:hidden" />
           {sameAccount ? (
             <button type="button" onClick={goToPanel} className={authPrimaryButton}>
               <ArrowRight className="h-4 w-4" /> Panele Git
@@ -142,7 +139,6 @@ function Invitation() {
           Yeni bir davet için klinik yöneticinize başvurun.
         </AuthHeading>
         <div className="space-y-5">
-          <InvitationCard invite={invite} muted className="md:hidden" />
           <AuthNotice tone="info">Yönetici, Ayarlar &gt; Kullanıcılar ve Yetkiler bölümünden yeni davet gönderebilir.</AuthNotice>
           {backToLogin}
         </div>
@@ -157,7 +153,6 @@ function Invitation() {
           Bu davet iptal edildi ve artık kullanılamaz. Bir hata olduğunu düşünüyorsanız klinik yöneticinizle iletişime geçin.
         </AuthHeading>
         <div className="space-y-5">
-          <InvitationCard invite={invite} muted className="md:hidden" />
           {backToLogin}
         </div>
       </AuthLayout>
@@ -175,7 +170,6 @@ function Invitation() {
           <AuthNotice tone="warning" title="Davet bu adrese gönderildi:">
             <strong className="break-words">{invite.email}</strong>
           </AuthNotice>
-          <InvitationCard invite={invite} muted className="md:hidden" />
           <div className="space-y-3">
             <button
               type="button"
@@ -208,12 +202,7 @@ function Invitation() {
       <AuthHeading title="Klinik Davetiniz Var" icon={UserPlus}>
         <strong className="font-semibold text-text-primary">{invite.clinicName}</strong> sizi DentaSphere üzerindeki ekibine davet ediyor.
       </AuthHeading>
-      <InvitationCard invite={invite} className="md:hidden">
-        <AuthDetails bare rows={details} />
-      </InvitationCard>
-      <div className="hidden md:block">
-        <AuthDetails rows={details} />
-      </div>
+      <AuthDetails rows={details} />
       <div className="mt-5 space-y-3">
         {error && <AuthNotice tone="danger">{error}</AuthNotice>}
         {sameAccount ? (

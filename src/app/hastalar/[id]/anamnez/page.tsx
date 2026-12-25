@@ -6,10 +6,8 @@ import EmptyState from "@/components/ui/EmptyState";
 import { SkeletonLines } from "@/components/ui/Skeleton";
 import { useAnamnesis } from "@/lib/anamnesis-client";
 import { PatientGate, useCurrentPatient } from "@/lib/current-patient";
-import { PhoneSwitch } from "@/legacy-phone/PhoneSwitch";
-import LegacyPatientAnamnezPage from "@/legacy-phone/app/hastalar/id/anamnez/page";
 
-function PatientAnamnezPage() {
+export default function PatientAnamnezPage() {
   return (
     <PatientGate>
       <AnamnezContent />
@@ -35,12 +33,4 @@ function AnamnezContent() {
     );
   }
   return <SkeletonLines rows={6} />;
-}
-
-export default function PatientAnamnezPageOrLegacy() {
-  return (
-    <PhoneSwitch legacy={<LegacyPatientAnamnezPage />}>
-      <PatientAnamnezPage />
-    </PhoneSwitch>
-  );
 }

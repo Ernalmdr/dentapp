@@ -10,7 +10,6 @@ import { useCountdown } from "@/lib/use-countdown";
 import { AuthLayout, type AuthStage } from "@/components/auth/AuthLayout";
 import { ResetMail } from "@/components/auth/stage-objects";
 import {
-  AuthBackLink,
   AuthField,
   AuthHeading,
   AuthNotice,
@@ -128,7 +127,6 @@ function ForgotPassword() {
 
   return (
     <AuthLayout panel={PASSWORD_PANEL} stage={stage}>
-      <AuthBackLink />
       <AuthHeading title="Şifremi Unuttum">
         Hesabınıza kayıtlı e-posta adresini girin. Şifrenizi yenilemeniz için size bir bağlantı gönderelim.
       </AuthHeading>

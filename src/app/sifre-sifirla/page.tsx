@@ -6,9 +6,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Check, Clock, ListChecks, Lock, RefreshCw } from "lucide-react";
 import { authClient, authErrorText } from "@/lib/auth-client";
 import { MIN_PASSWORD_LENGTH, PASSWORD_RULES, passwordScore } from "@/lib/password";
-import { cn } from "@/lib/utils";
 import { AuthLayout } from "@/components/auth/AuthLayout";
-import { AuthField, AuthHeading, AuthNotice, AuthSubmit, PasswordRules, PasswordStrength, authPrimaryButton, authSecondaryButton } from "@/components/auth/AuthUI";
+import { AuthField, AuthHeading, AuthNotice, AuthSubmit, PasswordStrength, authPrimaryButton } from "@/components/auth/AuthUI";
 import { NEW_PASSWORD_PANEL, PASSWORD_PANEL } from "@/components/auth/panels";
 import { ResetMail, RulesChecklist, rulesMetText } from "@/components/auth/stage-objects";
 
@@ -57,9 +56,6 @@ function ResetPassword() {
           <Link href="/sifremi-unuttum" className={authPrimaryButton}>
             <RefreshCw className="h-4 w-4" /> Yeni Bağlantı İste
           </Link>
-          <Link href="/login" className={cn(authSecondaryButton, "md:hidden")}>
-            Girişe Dön
-          </Link>
         </div>
       </AuthLayout>
     );
@@ -104,7 +100,6 @@ function ResetPassword() {
           onChange={(e) => setConfirm(e.target.value)}
           error={mismatch ? "Şifreler eşleşmiyor." : null}
         />
-        <PasswordRules password={password} />
         <AuthSubmit busy={saving} busyLabel="Kaydediliyor..." disabled={password.length < MIN_PASSWORD_LENGTH || password !== confirm}>
           Şifreyi Kaydet
         </AuthSubmit>

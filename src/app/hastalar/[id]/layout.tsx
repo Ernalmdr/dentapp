@@ -29,8 +29,6 @@ import StatusPage from "@/components/ui/StatusPage";
 import { PageSkeleton } from "@/components/ui/Skeleton";
 import { outlineButton, primaryButton } from "@/components/ui/button-styles";
 import LoadState from "@/components/ui/LoadState";
-import { PhoneSwitch } from "@/legacy-phone/PhoneSwitch";
-import LegacyPatientLayout from "@/legacy-phone/app/hastalar/id/layout";
 
 function PatientLayoutContent({
   children,
@@ -229,7 +227,7 @@ function PatientLayoutLoaded({
   );
 }
 
-function PatientLayout({
+export default function PatientLayout({
   children,
 }: {
   children: React.ReactNode;
@@ -239,8 +237,4 @@ function PatientLayout({
       <PatientLayoutContent>{children}</PatientLayoutContent>
     </React.Suspense>
   );
-}
-
-export default function PatientLayoutOrLegacy({ children }: { children: React.ReactNode }) {
-  return <PhoneSwitch legacy={<LegacyPatientLayout>{children}</LegacyPatientLayout>}>{<PatientLayout>{children}</PatientLayout>}</PhoneSwitch>;
 }

@@ -214,13 +214,6 @@ export function TwoFactorSetup({ emailAvailable }: { emailAvailable: boolean }) 
       {copied ? "Kopyalandı" : label}
     </button>
   );
-  const keyCard = (copyLabel: string) => (
-    <div className="rounded-xl border border-neutral-border bg-neutral-surface p-4 md:hidden">
-      <p className="text-xs font-medium text-text-secondary">Kurulum Anahtarı</p>
-      <p className="my-3 break-words text-base text-text-primary">{secret}</p>
-      {copyKeyButton(copyLabel)}
-    </div>
-  );
   const keyDetails: [string, string][] = [
     ["Hesap Adı", `DentaSphere (${email})`],
     ["Anahtar Türü", "Zamana Dayalı"],
@@ -235,7 +228,7 @@ export function TwoFactorSetup({ emailAvailable }: { emailAvailable: boolean }) 
         object: (
           <div className="w-full max-w-[460px] rounded-2xl bg-neutral-surface p-6 text-text-primary shadow-2xl">
             <p className="text-sm font-semibold">Kurulum Anahtarı</p>
-            <p className="my-5 grid grid-cols-[repeat(3,auto)] justify-start gap-x-5 gap-y-2.5 text-3xl font-semibold tracking-wide">
+            <p className="my-5 grid grid-cols-[repeat(3,auto)] justify-start gap-x-4 gap-y-2.5 text-xl font-semibold tracking-wide sm:gap-x-5 sm:text-3xl">
               {secret.split(" ").map((part, i) => (
                 <span key={i}>{part}</span>
               ))}
@@ -420,7 +413,11 @@ export function TwoFactorSetup({ emailAvailable }: { emailAvailable: boolean }) 
               <a href={enrollment!.totpURI} className={authPrimaryButton}>
                 <ExternalLink className="h-4 w-4" /> Uygulamada Aç
               </a>
-              {keyCard("Anahtarı Kopyala")}
+              <div>
+                <p className="text-[13px] font-semibold text-text-body">Kurulum Anahtarı</p>
+                <p className="mt-1.5 mb-3 break-words text-lg font-semibold text-text-primary">{secret}</p>
+                {copyKeyButton("Anahtarı Kopyala")}
+              </div>
               <AuthNotice tone="info" icon={QrCode}>
                 Karekodu başka bir cihazdan okutmak isterseniz {show("qr", "Karekodu Göster")}.
               </AuthNotice>
@@ -432,12 +429,6 @@ export function TwoFactorSetup({ emailAvailable }: { emailAvailable: boolean }) 
               <AuthHeading title="Anahtarı Elle Girin">
                 Doğrulayıcı uygulamada &quot;Kurulum anahtarı gir&quot; seçeneğini açın ve bu ekrandaki bilgileri girin.
               </AuthHeading>
-              <div className="space-y-4">
-                {keyCard("Kopyala")}
-                <div className="md:hidden">
-                  <AuthDetails rows={keyDetails} />
-                </div>
-              </div>
               <p className="my-5 text-xs text-text-secondary">Karekoda geri dönmek için {show("qr", "Karekodu Göster")}</p>
               {navigation(authPrimaryButton)}
             </>
@@ -445,8 +436,6 @@ export function TwoFactorSetup({ emailAvailable }: { emailAvailable: boolean }) 
             <div className={scanView === "device" ? "hidden sm:block" : undefined}>
               <AuthHeading title="Karekodu Okutun">Doğrulayıcı uygulamanızla karekodu okutarak DentaSphere hesabınızı ekleyin.</AuthHeading>
               <div className="flex flex-col items-center gap-5 sm:flex-row sm:items-start">
-                {/* eslint-disable-next-line @next/next/no-img-element -- generated data URL, nothing to optimize */}
-                {qr && <img src={qr} alt="İki adımlı doğrulama karekodu" className="md:hidden h-48 w-48 shrink-0 rounded-2xl border border-neutral-border bg-white p-1.5" />}
                 <ol className="space-y-3 text-xs leading-5 text-text-body md:space-y-4 md:text-sm md:leading-6">
                   {SCAN_STEPS.map((text, i) => (
                     <li key={text} className="flex items-start gap-3">
@@ -548,14 +537,6 @@ export function TwoFactorSetup({ emailAvailable }: { emailAvailable: boolean }) 
             <AuthNotice tone="warning" title="Bu kodlar yalnızca bir kez gösterilir.">
               Her kod tek kullanımlıktır. Güvenli bir yere kaydedin ve kimseyle paylaşmayın.
             </AuthNotice>
-            <ol className="grid grid-cols-2 gap-2 rounded-xl border border-neutral-border bg-neutral-surface p-3 md:hidden">
-              {codes.map((c, i) => (
-                <li key={c} className="flex items-center gap-2 whitespace-nowrap rounded-lg bg-neutral-bg px-2.5 py-2.5 text-sm sm:gap-3 sm:px-3 text-text-primary">
-                  <span className="w-3 text-[10px] text-text-secondary">{i + 1}</span>
-                  {c}
-                </li>
-              ))}
-            </ol>
             <div className="flex gap-2 print:hidden">
               {actions.map(({ icon: Icon, label, run }) => (
                 <button key={label} type="button" onClick={run} className="flex h-11 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-neutral-border bg-neutral-surface text-xs font-semibold text-text-primary transition-colors hover:bg-neutral-soft">

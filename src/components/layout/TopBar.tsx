@@ -4,8 +4,6 @@ import { Search, Bell, LayoutGrid, Plus, PanelLeft, Menu } from "lucide-react";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { useModal } from "@/components/modals/ModalContext";
 import { NotificationsPopover } from "@/components/modals/NotificationsPopover";
-import { PhoneSwitch } from "@/legacy-phone/PhoneSwitch";
-import { NotificationsPopover as LegacyNotificationsPopover } from "@/legacy-phone/components/modals/NotificationsPopover";
 import { ShortcutsPopover } from "@/components/modals/ShortcutsPopover";
 import { useAuth } from "@/lib/auth-context";
 import { useSidebar } from "@/lib/sidebar-context";
@@ -95,9 +93,7 @@ export default function TopBar() {
               </span>
             )}
           </button>
-          <PhoneSwitch legacy={<LegacyNotificationsPopover {...notifications} onRetry={reloadNotifications} />}>
-            <NotificationsPopover {...notifications} onRetry={reloadNotifications} />
-          </PhoneSwitch>
+          <NotificationsPopover {...notifications} onRetry={reloadNotifications} />
         </div>
 
         {/* Apps Grid Shortcuts */}

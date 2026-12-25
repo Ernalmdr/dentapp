@@ -16,7 +16,6 @@ import { checkInboxPath } from "@/lib/email-verification";
 import { AuthLayout, type AuthPanel, type AuthStage } from "@/components/auth/AuthLayout";
 import { AuthField, AuthHeading, AuthNotice, AuthSubmit, authLink, authSecondaryButton } from "@/components/auth/AuthUI";
 import { Letterhead, LockedList, TeamCard } from "@/components/auth/stage-objects";
-import { InvitationCard } from "@/components/auth/InvitationCard";
 import { CLINIC_PANEL, SESSION_PANEL, TEAM_PANEL } from "@/components/auth/panels";
 
 /** Why the user landed here signed out (`?reason=`), shown above the form. */
@@ -86,7 +85,6 @@ function LoginForm() {
 
   return (
     <AuthLayout panel={panel} stage={stage} back={invite ? { href: next, label: "Davete Dön" } : null}>
-      {invite && <InvitationCard invite={invite} className="mb-6 md:hidden" />}
       <AuthHeading title={invite ? "Katılmak İçin Giriş Yapın" : "Giriş Yap"}>
         {invite ? "Giriş yaptıktan sonra daveti kabul edip ekibe katılabilirsiniz." : "DentaSphere hesabınızla devam edin."}
       </AuthHeading>

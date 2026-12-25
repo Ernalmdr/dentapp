@@ -8,7 +8,7 @@ import { authClient, authErrorText } from "@/lib/auth-client";
 import { verifiedRedirect } from "@/lib/email-verification";
 import { safeNext } from "@/lib/public-routes";
 import { AuthLayout } from "@/components/auth/AuthLayout";
-import { AuthBackLink, AuthField, AuthHeading, AuthNotice, AuthSubmit, authPrimaryButton, authSecondaryButton } from "@/components/auth/AuthUI";
+import { AuthField, AuthHeading, AuthNotice, AuthSubmit, authPrimaryButton, authSecondaryButton } from "@/components/auth/AuthUI";
 import { VerifyMail } from "@/components/auth/stage-objects";
 import { ACCOUNT_PANEL } from "@/components/auth/panels";
 
@@ -107,7 +107,6 @@ function VerifyEmail() {
           : { chip: "Bu e-postadaki bağlantı artık çalışmıyor", icon: TriangleAlert, object: <VerifyMail faded /> }
       }
     >
-      <AuthBackLink />
       <AuthHeading title="Bağlantı Geçersiz" icon={TriangleAlert} tone="warning">
         {authErrorText({ code: linkError ?? undefined }, "Doğrulama bağlantısı geçersiz.")}
       </AuthHeading>

@@ -11,7 +11,6 @@ import { invitationPath, type InvitationPreview } from "@/lib/team";
 import { useInvitation } from "@/lib/use-invitation";
 import { AuthLayout, type AuthStage } from "@/components/auth/AuthLayout";
 import { AuthField, AuthHeading, AuthNotice, AuthSubmit, PasswordStrengthLabel, authLink, authPrimaryButton } from "@/components/auth/AuthUI";
-import { InvitationCard } from "@/components/auth/InvitationCard";
 import { Letterhead, TeamCard } from "@/components/auth/stage-objects";
 import { roleLabel } from "@/lib/permissions";
 import { CLINIC_PANEL, TEAM_PANEL } from "@/components/auth/panels";
@@ -114,7 +113,6 @@ export function RegisterForm({ invitationId }: { invitationId?: string }) {
 
   return (
     <AuthLayout panel={panel} stage={stage} back={invite ? { href: invitationPath(invitationId!), label: "Davete Dön" } : undefined}>
-      {invite && <InvitationCard invite={invite} className="mb-6 md:hidden" />}
       <AuthHeading title={invite ? "Hesabınızı Oluşturun" : "Klinik Hesabı Oluşturun"}>
         {invite
           ? "Ekibe katılmak için adınızı girin ve bir şifre belirleyin."

@@ -1,10 +1,9 @@
 "use client";
 
 import React, { useId, useState } from "react";
-import Link from "next/link";
-import { ArrowLeft, Check, CircleCheck, Clock, Eye, EyeOff, Info, LoaderCircle, Lock, TriangleAlert, type LucideIcon } from "lucide-react";
+import { Check, CircleCheck, Clock, Eye, EyeOff, Info, LoaderCircle, Lock, TriangleAlert, type LucideIcon } from "lucide-react";
 import { formatCountdown } from "@/lib/idle-logout";
-import { PASSWORD_RULES, passwordScore } from "@/lib/password";
+import { passwordScore } from "@/lib/password";
 import { cn } from "@/lib/utils";
 
 // Building blocks of the signed-out pages (sign-in, password reset, 2FA, invitation, sign-up).
@@ -38,15 +37,6 @@ export function AuthSubmit({ busy, busyLabel, disabled, children }: { busy: bool
         children
       )}
     </button>
-  );
-}
-
-/** Way back to sign-in on phones, where the header has no button for it. */
-export function AuthBackLink() {
-  return (
-    <Link href="/login" className={cn(authLink, "mb-7 inline-flex items-center gap-2 text-sm md:hidden")}>
-      <ArrowLeft className="h-4 w-4" /> Girişe Dön
-    </Link>
   );
 }
 
@@ -249,30 +239,10 @@ export function PasswordStrength({ password }: { password: string }) {
   );
 }
 
-/** The password rules, ticked as they are met. On phones only; wider screens show them on the stage. */
-export function PasswordRules({ password }: { password: string }) {
+/** Label/value rows. */
+export function AuthDetails({ rows }: { rows: [label: string, value: React.ReactNode][] }) {
   return (
-    <ul className="space-y-2.5 rounded-xl border border-neutral-border bg-neutral-surface px-4 py-3.5 text-xs md:hidden">
-      {PASSWORD_RULES.map((rule) => {
-        const met = rule.test(password);
-        return (
-          <li key={rule.label} className={cn("flex items-center gap-2.5", met ? "text-status-success-text" : "text-text-body")}>
-            <span className={cn("flex h-5 w-5 shrink-0 items-center justify-center rounded-full", met ? "bg-status-success-bg" : "border border-neutral-border-strong")}>
-              {met && <Check className="h-3 w-3" aria-label="Sağlandı" />}
-            </span>
-            <span className="flex-1">{rule.label}</span>
-            <span className="font-medium text-text-secondary">{rule.required ? "Zorunlu" : "Önerilen"}</span>
-          </li>
-        );
-      })}
-    </ul>
-  );
-}
-
-/** Label/value rows in a bordered box; `bare` leaves the box to the parent. */
-export function AuthDetails({ rows, bare }: { rows: [label: string, value: React.ReactNode][]; bare?: boolean }) {
-  return (
-    <dl className={cn("divide-y divide-neutral-border text-xs md:text-sm", bare ? "border-t border-neutral-border" : "rounded-xl border border-neutral-border bg-neutral-surface px-4 md:rounded-none md:border-0 md:bg-transparent md:px-0")}>
+    <dl className="divide-y divide-neutral-border text-sm">
       {rows.map(([label, value]) => (
         <div key={label} className="flex items-center justify-between gap-4 py-3">
           <dt className="shrink-0 text-text-secondary">{label}</dt>
@@ -287,9 +257,6 @@ export function AuthDetails({ rows, bare }: { rows: [label: string, value: React
 export function AuthSteps({ steps, current }: { steps: string[]; current: number }) {
   return (
     <div className="mb-6 print:hidden">
-      <p className="mb-2 text-xs font-medium text-text-body md:hidden">
-        Adım {current + 1} / {steps.length}
-      </p>
       <ol className="flex gap-2.5">
         {steps.map((step, i) => (
           <li key={step} aria-current={i === current ? "step" : undefined} className="min-w-0 flex-1">

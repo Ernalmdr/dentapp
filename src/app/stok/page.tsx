@@ -34,8 +34,6 @@ import { useStock } from "@/lib/stock-client";
 import LoadState from "@/components/ui/LoadState";
 import { PageSkeleton } from "@/components/ui/Skeleton";
 import { whenLoaded } from "@/lib/use-resource";
-import { PhoneSwitch } from "@/legacy-phone/PhoneSwitch";
-import LegacyStokPage from "@/legacy-phone/app/stok/page";
 
 const CURRENCY_SIGNS: Record<string, string> = { TRY: "₺", USD: "$", EUR: "€" };
 
@@ -47,7 +45,7 @@ const TABS = {
 type Tab = keyof typeof TABS;
 const TAB_IDS: Tab[] = ["liste", "hareketler", "stok-karti"];
 
-function StokPage() {
+export default function StokPage() {
   const { showToast, openPrintDocument, confirm } = useModal();
   const [activeTab, setActiveTab] = useState<Tab>("liste");
   // The item whose history is open in Hareket Geçmişi
@@ -1087,13 +1085,5 @@ function StokPage() {
 
       {orderItems && <StockOrderModal items={orderItems} suppliers={suppliers} onClose={() => setOrderItems(null)} />}
     </div>
-  );
-}
-
-export default function StokPageOrLegacy() {
-  return (
-    <PhoneSwitch legacy={<LegacyStokPage />}>
-      <StokPage />
-    </PhoneSwitch>
   );
 }

@@ -46,28 +46,29 @@ interface AuthLayoutProps {
 
 const TO_LOGIN = { href: "/login", label: "Girişe Dön" };
 
-/** Shell of the signed-out pages: the form on the left and the stage on the right, below the form on tablets. */
+/** Shell of the signed-out pages: the form on the left and the stage on the right, below the form on tablets and phones. */
 export function AuthLayout({ panel, stage, back = TO_LOGIN, children }: AuthLayoutProps) {
   return (
-    <div className="flex min-h-screen w-full flex-col bg-neutral-bg px-5 py-8 md:px-10 md:py-0 lg:px-16">
-      <header className="flex items-center justify-between md:h-22 md:shrink-0 print:hidden">
+    <div className="flex min-h-screen w-full flex-col bg-neutral-bg px-5 md:px-10 lg:px-16">
+      <header className="flex items-center h-17 shrink-0 justify-between md:h-22 print:hidden">
         <Brand className="text-text-primary" />
         {back && (
           <Link
             href={back.href}
-            className="hidden h-10 items-center gap-2 rounded-xl border border-neutral-border bg-neutral-surface px-4 text-sm font-semibold text-text-primary transition-colors hover:bg-neutral-soft md:inline-flex"
+            aria-label={back.label}
+            className="inline-flex size-11 items-center justify-center gap-2 rounded-xl border border-neutral-border bg-neutral-surface text-sm font-semibold text-text-primary transition-colors hover:bg-neutral-soft md:h-10 md:w-auto md:px-4"
           >
             <ArrowLeft className="h-4 w-4" />
-            {back.label}
+            <span className="max-md:hidden">{back.label}</span>
           </Link>
         )}
       </header>
 
-      <div className="flex flex-1 flex-col md:gap-10 md:pt-6 lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-16 lg:pt-0">
-        <main className="w-full pt-8 md:max-w-[480px] md:pt-0 lg:max-w-[420px] lg:self-center lg:py-6">{children}</main>
+      <div className="flex flex-1 flex-col gap-7 pt-3 md:gap-10 md:pt-6 lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-16 lg:pt-0">
+        <main className="w-full md:max-w-[480px] lg:max-w-[420px] lg:self-center lg:py-6">{children}</main>
         <section
           aria-label={stage?.chip ?? panel.title}
-          className="hidden flex-col justify-between gap-8 overflow-hidden rounded-3xl bg-sidebar-img-dark bg-[url(/images/brand/auth-stage.jpg)] bg-cover bg-center p-8 text-white md:flex lg:p-12 print:block print:bg-none print:p-0"
+          className="flex flex-col justify-between gap-6 overflow-hidden rounded-3xl bg-sidebar-img-dark bg-[url(/images/brand/auth-stage.jpg)] bg-cover bg-center p-4.5 text-white md:gap-8 md:p-8 lg:p-12 print:block print:bg-none print:p-0"
         >
           <div className="flex flex-col items-start gap-4">
             {stage && (
@@ -81,13 +82,13 @@ export function AuthLayout({ panel, stage, back = TO_LOGIN, children }: AuthLayo
             )}
           </div>
           <div className="max-w-md print:hidden">
-            <h2 className="font-serif text-3xl leading-tight">{panel.title}</h2>
-            <p className="mt-2.5 text-[15px] leading-relaxed text-sidebar-text">{panel.text}</p>
+            <h2 className="font-serif text-2xl leading-tight md:text-3xl">{panel.title}</h2>
+            <p className="mt-2.5 text-sm leading-relaxed text-sidebar-text md:text-[15px]">{panel.text}</p>
           </div>
         </section>
       </div>
 
-      <footer className="mt-auto flex flex-wrap justify-center gap-x-3 gap-y-1 pt-8 text-[11px] text-text-secondary md:mt-0 md:justify-start md:py-6 print:hidden">
+      <footer className="flex flex-wrap gap-x-3 gap-y-1 py-6 text-[11px] text-text-secondary print:hidden">
         <span>© 2026 DentaSphere</span>
         <LegalLinks />
       </footer>

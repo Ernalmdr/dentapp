@@ -8,11 +8,9 @@ import { SkeletonLines } from "@/components/ui/Skeleton";
 import { primaryButton } from "@/components/ui/button-styles";
 import { ApiError, api, json } from "@/lib/api-client";
 import type { HealthFormAnswers, HealthFormInfo } from "@/lib/health-form";
-import { PhoneSwitch } from "@/legacy-phone/PhoneSwitch";
-import LegacyHealthFormPage from "@/legacy-phone/app/saglik-formu/token/page";
 
 /** The health form on the waiting-room tablet (Anamnez > Hasta Tabletinde Aç). Works without signing in. */
-function HealthFormPage() {
+export default function HealthFormPage() {
   return (
     <Suspense fallback={null}>
       <HealthFormLoader />
@@ -81,12 +79,4 @@ function HealthFormLoader() {
     );
   }
   return <HealthForm info={info} onSubmit={submit} onClose={close} />;
-}
-
-export default function HealthFormPageOrLegacy() {
-  return (
-    <PhoneSwitch legacy={<LegacyHealthFormPage />}>
-      <HealthFormPage />
-    </PhoneSwitch>
-  );
 }

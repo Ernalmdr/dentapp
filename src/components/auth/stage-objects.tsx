@@ -168,9 +168,9 @@ export function BackupCodeSheet({ codes }: { codes?: string[] }) {
         <p className="text-sm font-semibold">Yedek Kodlar</p>
         <BrandMark className="h-4.5 w-6 text-green-500 dark:text-status-success-text" />
       </div>
-      <ol className="mt-3 grid grid-cols-2 gap-x-6">
+      <ol className="mt-3 grid grid-cols-2 gap-x-4 sm:gap-x-6">
         {(codes ?? Array<string>(10).fill("")).map((code, i) => (
-          <li key={i} className="flex items-center gap-3 border-b border-neutral-border py-2.5 text-base font-semibold tabular-nums lg:text-lg">
+          <li key={i} className="flex items-center gap-2 whitespace-nowrap border-b border-neutral-border py-2.5 text-sm font-semibold tabular-nums sm:gap-3 sm:text-base lg:text-lg">
             <span className="w-4 text-[11px] font-normal text-text-secondary">{i + 1}</span>
             {code || <span aria-hidden="true" className="h-2.5 flex-1 rounded-full bg-neutral-soft" />}
           </li>
@@ -221,10 +221,12 @@ export function TeamCard({ invite, name, state, tone }: TeamCardProps) {
           {invite.clinicName.charAt(0).toLocaleUpperCase("tr-TR")}
         </span>
         <p className="min-w-0 flex-1 break-words text-lg font-semibold">{invite.clinicName}</p>
+      </div>
+      <p className="mt-8 break-words font-serif text-4xl lg:mt-10 leading-tight lg:text-5xl">{name?.trim() || "Ekip kartınız"}</p>
+      <div className="mt-2 flex flex-wrap items-center gap-2.5">
+        <p className="text-lg text-text-body">{roleLabel(invite.role)}</p>
         <span className={cn("shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold", CARD_STATE[tone])}>{state}</span>
       </div>
-      <p className="mt-10 break-words font-serif text-4xl leading-tight lg:text-5xl">{name?.trim() || "Ekip kartınız"}</p>
-      <p className="mt-1 text-lg text-text-body">{roleLabel(invite.role)}</p>
       <p className="mt-5 break-words border-t border-neutral-border pt-3.5 text-[13px] text-text-secondary">{invite.email}</p>
     </div>
   );
