@@ -452,7 +452,7 @@ export default function TedaviFiyatTab() {
         <div className="overflow-x-auto rounded-xl border border-neutral-border bg-neutral-white">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="border-b border-neutral-border bg-neutral-surface text-[11px] font-semibold uppercase tracking-wide text-text-secondary">
+              <tr className="border-b border-neutral-border bg-neutral-surface text-xs font-semibold text-text-secondary">
                 <th className="py-2.5 px-3.5">Tedavi</th>
                 <th className="py-2.5 px-3.5 text-right">Fiyat</th>
                 <th className="py-2.5 px-3.5">P.Br.</th>

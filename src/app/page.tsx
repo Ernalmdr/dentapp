@@ -2,6 +2,7 @@
 
 import WelcomeBanner from "@/components/dashboard/WelcomeBanner";
 import ClinicAlertTicker from "@/components/dashboard/ClinicAlertTicker";
+import SetupCard from "@/components/dashboard/SetupCard";
 import StatCards from "@/components/dashboard/StatCards";
 import AppointmentsList from "@/components/dashboard/AppointmentsList";
 import QuickActions from "@/components/dashboard/QuickActions";
@@ -18,6 +19,8 @@ export default function DashboardPage() {
     <div className="flex flex-col gap-5 pb-8">
       {/* 1. Welcome Section */}
       <WelcomeBanner />
+
+      {dashboard?.setup && <SetupCard steps={dashboard.setup} />}
 
       {/* 2. Alert Ticker Band */}
       <ClinicAlertTicker data={dashboard} />

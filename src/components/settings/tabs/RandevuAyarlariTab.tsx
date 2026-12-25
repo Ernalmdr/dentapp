@@ -367,7 +367,7 @@ export default function RandevuAyarlariTab({
         <div className="overflow-x-auto -mx-1 px-1">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="border-b border-neutral-border text-[11px] font-semibold uppercase tracking-wider text-text-secondary">
+              <tr className="border-b border-neutral-border text-xs font-semibold text-text-secondary">
                 <th className="py-2.5 pr-4">Tür</th>
                 <th className="py-2.5 px-4 w-28">Süre</th>
                 <th className="py-2.5 pl-4 text-right w-24">İşlemler</th>

@@ -252,7 +252,7 @@ export default function KullanicilarTab({ access, onAccessChange }: Kullanicilar
         <div className="relative overflow-x-auto">
           <table className="w-full text-left border-collapse min-w-[600px]">
             <thead>
-              <tr className="border-b border-neutral-border text-[11px] font-semibold uppercase tracking-wider text-text-secondary">
+              <tr className="border-b border-neutral-border text-xs font-semibold text-text-secondary">
                 <th className="py-2.5 pr-4">Kullanıcı</th>
                 <th className="py-2.5 px-3">Rol</th>
                 <th className="py-2.5 px-3" title="Randevu, tedavi ve tahsilattaki hekim listelerinde görünür">
@@ -373,7 +373,7 @@ export default function KullanicilarTab({ access, onAccessChange }: Kullanicilar
         <div className="relative overflow-x-auto">
           <table className="w-full text-left border-collapse min-w-[520px]">
             <thead>
-              <tr className="border-b border-neutral-border text-[11px] font-semibold uppercase tracking-wider text-text-secondary">
+              <tr className="border-b border-neutral-border text-xs font-semibold text-text-secondary">
                 <th className="py-2.5 pr-4">Yetki</th>
                 {ROLES.map((role) => (
                   <th key={role} className="py-2.5 px-3 text-center">

@@ -14,7 +14,7 @@ import { AuthField, PasswordStrengthLabel } from "@/components/auth/AuthUI";
 import { useModal } from "@/components/modals/ModalContext";
 import { SettingsSection, SettingsToggleRow } from "@/components/settings/SettingsUI";
 import { TwoFactorPanel } from "@/components/settings/TwoFactorPanel";
-import { dangerOutlineButton, outlineButton, outlineButtonSmall, primaryButton } from "@/components/ui/button-styles";
+import { dangerOutlineButton, outlineButton, outlineButtonSmall, primaryButton, segmentedButton, segmentedGroup } from "@/components/ui/button-styles";
 import LoadState from "@/components/ui/LoadState";
 
 const DEVICE_ICONS = { Telefon: Smartphone, Tablet, Bilgisayar: Laptop };
@@ -241,7 +241,7 @@ export default function GuvenlikTab({
 
   return (
     <>
-      <div role="tablist" aria-label="Güvenlik" className="mb-7 inline-flex rounded-xl bg-neutral-track p-1">
+      <div role="tablist" aria-label="Güvenlik" className={cn("mb-7 inline-flex", segmentedGroup)}>
         {VIEWS.map(({ id, label }) => (
           <button
             key={id}
@@ -249,10 +249,7 @@ export default function GuvenlikTab({
             role="tab"
             aria-selected={view === id}
             onClick={() => setView(id)}
-            className={cn(
-              "h-9 cursor-pointer rounded-lg px-4 text-[13px] font-semibold transition-colors",
-              view === id ? "bg-neutral-white text-text-primary shadow-xs" : "text-text-secondary hover:text-text-primary",
-            )}
+            className={segmentedButton(view === id)}
           >
             {label}
           </button>

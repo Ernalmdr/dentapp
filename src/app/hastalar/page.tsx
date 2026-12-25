@@ -445,7 +445,7 @@ function PatientList() {
           <div className="relative overflow-x-auto">
             <table className="w-full min-w-[820px] text-left border-collapse">
               <thead>
-                <tr className="border-b border-neutral-border bg-neutral-track/70 text-[11px] font-semibold text-text-secondary uppercase tracking-wider dark:bg-neutral-track/80">
+                <tr className="border-b border-neutral-border bg-neutral-track/70 text-xs font-semibold text-text-secondary dark:bg-neutral-track/80">
                   <th className="w-12 px-4 py-3.5 text-center">
                     <input
                       type="checkbox"

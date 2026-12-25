@@ -21,6 +21,7 @@ import {
   type ReportData,
   type ReportPeriod,
   type SeriesPoint,
+  type SetupSteps,
   type SeriesRange,
   type TreatmentShare,
 } from "@/lib/reports";
@@ -50,7 +51,7 @@ export async function getDashboard(clinicId: string, role: string, now: Date = n
   const exp = schema.expenses;
   const stock = schema.stockItems;
 
-  const [perDay, [pending], [completed], receivables, [expenses], [critical], settings] = await Promise.all([
+  const [perDay, [pending], [completed], receivables, [expenses], [critical], settings, setup] = await Promise.all([
     db
       .select({ day: bucketOf(appt.startsAt, "day"), value: count() })
       .from(appt)
@@ -72,6 +73,7 @@ export async function getDashboard(clinicId: string, role: string, now: Date = n
       ? db.select({ value: count() }).from(stock).where(and(eq(stock.clinicId, clinicId), lte(stock.quantity, stock.minThreshold)))
       : [null],
     getClinicSettings(clinicId),
+    canAccess(role, "settings") ? getSetupSteps(clinicId) : null,
   ]);
 
   const byDay = new Map(perDay.map((r) => [r.day, r.value]));
@@ -87,6 +89,7 @@ export async function getDashboard(clinicId: string, role: string, now: Date = n
     criticalStock: critical ? critical.value : null,
     reminders: settings.notifications.reminders,
     canEditReminders: canAccess(role, "settings"),
+    setup: setup && Object.values(setup).every(Boolean) ? null : setup,
   };
 }
 
@@ -306,6 +309,19 @@ async function dentistRows(
       };
     })
     .sort((a, b) => Number(a.id === null) - Number(b.id === null) || b.collected - a.collected || b.appointments - a.appointments);
+}
+
+/** For the dashboard's getting-started card. */
+async function getSetupSteps(clinicId: string): Promise<SetupSteps> {
+  const { clinicSettings: settings, member, invitation, patients } = schema;
+  const [row] = await db.execute<{ clinic_info: boolean; team: boolean; patient: boolean; appointment: boolean }>(sql`
+    select
+      exists(select 1 from ${settings} where ${and(eq(settings.clinicId, clinicId), eq(settings.key, "clinic"))}) as clinic_info,
+      (select count(*) from ${member} where ${eq(member.organizationId, clinicId)}) > 1
+        or exists(select 1 from ${invitation} where ${and(eq(invitation.organizationId, clinicId), eq(invitation.status, "pending"))}) as team,
+      exists(select 1 from ${patients} where ${eq(patients.clinicId, clinicId)}) as patient,
+      exists(select 1 from ${appt} where ${eq(appt.clinicId, clinicId)}) as appointment`);
+  return { clinicInfo: row.clinic_info, team: row.team, patient: row.patient, appointment: row.appointment };
 }
 
 /** Setup progress of a clinic that has nothing to report on yet; null once it has any appointment, treatment or payment up to today. */

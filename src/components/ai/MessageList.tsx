@@ -102,7 +102,7 @@ function AnswerTable({ head, rows }: { head: string[]; rows: string[][] }) {
   return (
     <div className="overflow-x-auto rounded-xl border border-neutral-border">
       <table className="w-full text-left text-xs">
-        <thead className="bg-neutral-soft text-[11px] uppercase tracking-wider text-text-secondary">
+        <thead className="bg-neutral-soft text-xs text-text-secondary">
           <tr>
             {head.map((h, i) => (
               <th key={h} className={cn("px-2 py-2 font-semibold sm:px-3", i === last && "text-right")}>

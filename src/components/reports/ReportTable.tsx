@@ -13,11 +13,11 @@ export default function ReportTable({ head, rows, total }: ReportTableProps) {
   const align = (i: number) => (i ? "text-right tabular-nums" : "text-left");
   return (
     <div className="relative max-h-96 overflow-auto">
-      <table className="w-full text-xs">
+      <table className="w-full text-sm">
         <thead>
-          <tr className="border-b border-neutral-border bg-neutral-soft/60 text-[11px] font-semibold uppercase tracking-wider text-text-secondary">
+          <tr className="border-b border-neutral-border-strong text-xs font-semibold text-text-secondary">
             {head.map((h, i) => (
-              <th key={h} scope="col" className={cn("px-3 py-2.5 sm:px-4", align(i))}>
+              <th key={h} scope="col" className={cn("px-3 py-3 first:pl-0 last:pr-0", align(i))}>
                 {h}
               </th>
             ))}
@@ -25,9 +25,9 @@ export default function ReportTable({ head, rows, total }: ReportTableProps) {
         </thead>
         <tbody>
           {rows.map((row) => (
-            <tr key={row.key} className="border-b border-neutral-border text-text-primary hover:bg-neutral-bg">
+            <tr key={row.key} className="border-b border-neutral-border text-text-primary hover:bg-neutral-soft">
               {row.cells.map((cell, i) => (
-                <td key={i} className={cn("px-3 py-2.5 sm:px-4", align(i))}>
+                <td key={i} className={cn("px-3 py-3 first:pl-0 last:pr-0", align(i))}>
                   {cell}
                 </td>
               ))}
@@ -38,7 +38,7 @@ export default function ReportTable({ head, rows, total }: ReportTableProps) {
           <tfoot>
             <tr className="font-semibold text-text-primary">
               {total.map((cell, i) => (
-                <td key={i} className={cn("px-3 py-2.5 sm:px-4", align(i))}>
+                <td key={i} className={cn("px-3 py-3 first:pl-0 last:pr-0", align(i))}>
                   {cell}
                 </td>
               ))}

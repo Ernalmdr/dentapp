@@ -11,7 +11,7 @@ export default function PartialMonthNote({ report }: { report: ReportData }) {
     series[last].partial && `${series[last].title} için ${toTrDate(to)} ve öncesi`,
   ].filter(Boolean);
   return (
-    <p className="mt-3 text-[11px] leading-relaxed text-text-secondary">
+    <p className="mt-3 text-[13px] leading-relaxed text-text-secondary">
       * {parts.join(", ")} sayılır; kesik çizgi ve taralı sütun ayın tamamını kapsamadığını gösterir.
     </p>
   );

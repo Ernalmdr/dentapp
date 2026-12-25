@@ -130,7 +130,7 @@ export default function PaymentPlanCard({ patientId, balance, paymentsVersion }:
           </div>
           <div className="overflow-x-auto">
             <table className="w-full min-w-[520px] text-left text-xs">
-              <thead className="border-b border-neutral-border text-[11px] font-semibold uppercase tracking-wider text-text-secondary">
+              <thead className="border-b border-neutral-border text-xs font-semibold text-text-secondary">
                 <tr>
                   <th className="py-2.5 pr-3">Taksit</th>
                   <th className="py-2.5 px-3">Vade</th>

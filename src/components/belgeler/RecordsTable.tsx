@@ -26,7 +26,7 @@ export function RecordsTable({ records, onPrint }: { records: DocumentRecord[]; 
     <div className="relative overflow-x-auto">
       <table className="w-full text-left text-xs text-text-body">
         <thead>
-          <tr className="border-b border-neutral-border bg-neutral-soft/60 text-[11px] font-semibold tracking-wider text-text-secondary uppercase">
+          <tr className="border-b border-neutral-border bg-neutral-soft/60 text-xs font-semibold text-text-secondary">
             <th className="px-2.5 py-3 sm:px-4">Belge No</th>
             <th className="px-2.5 py-3 sm:px-4">Belge Türü</th>
             <th className="hidden px-2.5 py-3 sm:px-4 sm:table-cell">Hasta</th>

@@ -371,7 +371,7 @@ function SozlesmePageContent() {
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-neutral-border bg-neutral-track/60 text-xs uppercase tracking-wider text-text-secondary">
+                <tr className="border-b border-neutral-border bg-neutral-track/60 text-xs text-text-secondary">
                   <th className="py-3.5 px-4 font-semibold">Sözleşme No & Tarih</th>
                   <th className="py-3.5 px-4 font-semibold">Hasta Bilgisi</th>
                   <th className="py-3.5 px-4 font-semibold">Sözleşme Türü</th>

@@ -33,3 +33,10 @@ export const dangerOutlineButton =
 
 /** Text link in the brand green. */
 export const textLink = "font-semibold text-green-500 hover:underline dark:text-status-success-text cursor-pointer";
+
+/** Frame of a row of buttons of which one is chosen, and its buttons. */
+export const segmentedGroup = "rounded-xl bg-neutral-track p-1";
+export const segmentedButton = (active: boolean) =>
+  `inline-flex h-8 items-center justify-center gap-1.5 rounded-lg px-3.5 text-[13px] font-semibold transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-60 ${
+    active ? "bg-neutral-white text-text-primary shadow-2xs dark:bg-neutral-border-strong" : "text-text-secondary hover:text-text-primary"
+  }`;

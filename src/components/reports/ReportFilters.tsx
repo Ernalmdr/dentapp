@@ -1,6 +1,7 @@
 "use client";
 
 import { CalendarDays, Stethoscope } from "lucide-react";
+import { segmentedButton, segmentedGroup } from "@/components/ui/button-styles";
 import StaffSelect from "@/components/ui/StaffSelect";
 import { useAuth } from "@/lib/auth-context";
 import { toTrDate } from "@/lib/calendar-week";
@@ -49,7 +50,7 @@ export default function ReportFilters(props: ReportFiltersProps) {
   return (
     <div>
       <div className="flex flex-wrap items-center gap-2.5">
-        <div role="group" aria-label="Dönem" className="hidden rounded-xl bg-neutral-soft p-1 sm:flex">
+        <div role="group" aria-label="Dönem" className={cn("hidden sm:flex", segmentedGroup)}>
           {CHOICES.map((p) => (
             <button
               key={p}
@@ -57,12 +58,7 @@ export default function ReportFilters(props: ReportFiltersProps) {
               disabled={disabled}
               aria-pressed={period === p}
               onClick={() => onPeriodChange(p)}
-              className={cn(
-                "h-8 cursor-pointer rounded-lg px-3.5 text-xs transition-colors disabled:cursor-not-allowed disabled:opacity-60",
-                period === p
-                  ? "bg-neutral-surface font-semibold text-text-primary shadow-2xs"
-                  : "font-medium text-text-body hover:text-text-primary",
-              )}
+              className={segmentedButton(period === p)}
             >
               {PERIOD_LABELS[p]}
             </button>
@@ -114,8 +110,8 @@ export default function ReportFilters(props: ReportFiltersProps) {
           </div>
         ) : (
           range && (
-            <p className="flex w-full items-center gap-2 text-xs text-text-secondary sm:w-auto sm:text-sm sm:text-text-primary">
-              <CalendarDays className="hidden h-4 w-4 text-text-secondary sm:block" />
+            <p className="flex h-10 w-full items-center gap-2 rounded-xl border border-neutral-border bg-neutral-white px-3.5 text-sm tabular-nums text-text-primary sm:w-auto">
+              <CalendarDays className="h-4 w-4 text-text-secondary" />
               {rangeText(range)}
             </p>
           )
