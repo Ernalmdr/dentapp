@@ -3,15 +3,17 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Building2, Link2Off, Lock, Mail, Phone, TriangleAlert, User } from "lucide-react";
+import { Building2, FileText, Link2Off, Lock, Mail, Phone, TriangleAlert, User, UserPlus } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import { checkInboxPath } from "@/lib/email-verification";
 import { MIN_PASSWORD_LENGTH } from "@/lib/password";
 import { invitationPath, type InvitationPreview } from "@/lib/team";
 import { useInvitation } from "@/lib/use-invitation";
-import { AuthLayout } from "@/components/auth/AuthLayout";
-import { AuthField, AuthHeading, AuthNotice, AuthSubmit, PasswordStrength, authLink, authPrimaryButton } from "@/components/auth/AuthUI";
-import { InvitationCard, roleLabel } from "@/components/auth/InvitationCard";
+import { AuthLayout, type AuthStage } from "@/components/auth/AuthLayout";
+import { AuthField, AuthHeading, AuthNotice, AuthSubmit, PasswordStrengthLabel, authLink, authPrimaryButton } from "@/components/auth/AuthUI";
+import { InvitationCard } from "@/components/auth/InvitationCard";
+import { Letterhead, TeamCard } from "@/components/auth/stage-objects";
+import { roleLabel } from "@/lib/permissions";
 import { CLINIC_PANEL, TEAM_PANEL } from "@/components/auth/panels";
 import { SkeletonLines } from "@/components/ui/Skeleton";
 
@@ -105,9 +107,14 @@ export function RegisterForm({ invitationId }: { invitationId?: string }) {
 
   const errorCount = Object.values(errors).filter(Boolean).length;
 
+  // The stage follows the form: the staff card of an invited member, or the new clinic's letterhead.
+  const stage: AuthStage = invite
+    ? { chip: "Adınızı yazdıkça kartınız dolar", icon: UserPlus, object: <TeamCard invite={invite} name={values.name} state="Hazırlanıyor" tone="info" /> }
+    : { chip: "Belgeleriniz bu başlıkla çıkacak", icon: FileText, object: <Letterhead clinicName={values.clinicName} phone={values.phone} owner={values.name} /> };
+
   return (
-    <AuthLayout panel={panel}>
-      {invite && <InvitationCard invite={invite} className="mb-6" />}
+    <AuthLayout panel={panel} stage={stage} back={invite ? { href: invitationPath(invitationId!), label: "Davete Dön" } : undefined}>
+      {invite && <InvitationCard invite={invite} className="mb-6 md:hidden" />}
       <AuthHeading title={invite ? "Hesabınızı Oluşturun" : "Klinik Hesabı Oluşturun"}>
         {invite
           ? "Ekibe katılmak için adınızı girin ve bir şifre belirleyin."
@@ -130,11 +137,10 @@ export function RegisterForm({ invitationId }: { invitationId?: string }) {
         ) : (
           <AuthField label="E-posta" icon={Mail} type="email" required autoComplete="email" placeholder="ornek@klinik.com" hint="Giriş ve bildirimler için kullanılır." {...text("email")} />
         )}
-        <AuthField label="Şifre" icon={Lock} type="password" required autoComplete="new-password" placeholder={`En az ${MIN_PASSWORD_LENGTH} karakter`} {...text("password")} />
-        <PasswordStrength password={values.password} />
+        <AuthField label="Şifre" icon={Lock} type="password" required autoComplete="new-password" placeholder={`En az ${MIN_PASSWORD_LENGTH} karakter`} labelAside={<PasswordStrengthLabel password={values.password} />} {...text("password")} />
         {invite && <AuthField label="Şifre Tekrarı" icon={Lock} type="password" required autoComplete="new-password" placeholder="Şifreyi tekrar girin" {...text("confirm")} />}
 
-        <div className="text-xs leading-5 text-text-body">
+        <div className="text-xs leading-5 text-text-body md:text-[13px]">
           <label className="flex cursor-pointer items-start gap-2.5">
             <input
               type="checkbox"
@@ -167,7 +173,7 @@ export function RegisterForm({ invitationId }: { invitationId?: string }) {
           {invite ? "Hesabı Oluştur ve Katıl" : "Hesap Oluştur"}
         </AuthSubmit>
       </form>
-      <p className="mt-6 text-center text-xs text-text-secondary">
+      <p className="mt-6 text-center text-xs text-text-secondary md:text-left md:text-[13px]">
         {invite ? (
           "Sonraki adımda e-postanızı doğrulayıp iki adımlı doğrulamayı kuracaksınız."
         ) : (

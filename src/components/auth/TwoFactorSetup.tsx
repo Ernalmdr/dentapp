@@ -3,14 +3,14 @@
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowRight, Check, Copy, Download, ExternalLink, KeyRound, Lock, Mail, Printer, QrCode, ShieldCheck, Smartphone, TriangleAlert, type LucideIcon } from "lucide-react";
+import { ArrowRight, Check, Copy, Download, ExternalLink, KeyRound, Lock, Mail, MailCheck, Printer, QrCode, ScanLine, ShieldCheck, Smartphone, TriangleAlert, type LucideIcon } from "lucide-react";
 import { renderSVG } from "uqr";
 import { authClient, authErrorText, fetchTwoFactorStatus, onRateLimited, switchToEmailCodes } from "@/lib/auth-client";
 import { useAuth } from "@/lib/auth-context";
 import { saveBlob } from "@/lib/download";
 import { useCountdown } from "@/lib/use-countdown";
 import { cn } from "@/lib/utils";
-import { AuthLayout } from "@/components/auth/AuthLayout";
+import { AuthLayout, type AuthStage } from "@/components/auth/AuthLayout";
 import {
   AuthDetails,
   AuthField,
@@ -25,6 +25,7 @@ import {
   authPrimaryButton,
   authSecondaryButton,
 } from "@/components/auth/AuthUI";
+import { AuthenticatorCard, BackupCodeSheet, CodeMail, SignInSequence } from "@/components/auth/stage-objects";
 import { TWO_FACTOR_PANEL } from "@/components/auth/panels";
 
 type Enrollment = { totpURI: string; backupCodes: string[] };
@@ -160,10 +161,12 @@ export function TwoFactorSetup({ emailAvailable }: { emailAvailable: boolean }) 
     setCopied(true);
   };
 
+  const sequence: AuthStage = { chip: "Kurulumdan sonra girişiniz", icon: ShieldCheck, object: <SignInSequence /> };
+
   // Confirming a code reloads the session; keep the screens (and the backup codes) while it does.
   if (loadFailed) {
     return (
-      <AuthLayout panel={TWO_FACTOR_PANEL}>
+      <AuthLayout panel={TWO_FACTOR_PANEL} stage={sequence} back={null}>
         <AuthHeading title="Bilgiler Yüklenemedi" icon={ShieldCheck}>
           Doğrulama yönteminiz okunamadı. İnternet bağlantınızı kontrol edip yeniden deneyin.
         </AuthHeading>
@@ -176,7 +179,7 @@ export function TwoFactorSetup({ emailAvailable }: { emailAvailable: boolean }) 
   if ((isPending && !session) || (session && current === undefined)) return null;
   if (!session) {
     return (
-      <AuthLayout panel={TWO_FACTOR_PANEL}>
+      <AuthLayout panel={TWO_FACTOR_PANEL} stage={sequence} back={null}>
         <AuthHeading title="Önce Giriş Yapın" icon={ShieldCheck}>
           İki adımlı doğrulamayı kurmak için hesabınıza giriş yapın.
         </AuthHeading>
@@ -200,6 +203,75 @@ export function TwoFactorSetup({ emailAvailable }: { emailAvailable: boolean }) 
     </div>
   );
 
+  const secret = enrollment ? secretOf(enrollment.totpURI) : "";
+  const copyKeyButton = (label: string) => (
+    <button
+      type="button"
+      onClick={() => copy(secret.replace(/ /g, ""))}
+      className="inline-flex h-10 items-center gap-2 rounded-lg bg-status-success-bg px-3.5 text-xs font-semibold text-status-success-text cursor-pointer"
+    >
+      {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+      {copied ? "Kopyalandı" : label}
+    </button>
+  );
+  const keyCard = (copyLabel: string) => (
+    <div className="rounded-xl border border-neutral-border bg-neutral-surface p-4 md:hidden">
+      <p className="text-xs font-medium text-text-secondary">Kurulum Anahtarı</p>
+      <p className="my-3 break-words text-base text-text-primary">{secret}</p>
+      {copyKeyButton(copyLabel)}
+    </div>
+  );
+  const keyDetails: [string, string][] = [
+    ["Hesap Adı", `DentaSphere (${email})`],
+    ["Anahtar Türü", "Zamana Dayalı"],
+  ];
+
+  /** The step's object: the QR code, the key or the codes stand large beside the instructions. */
+  const stage = (): AuthStage => {
+    if (step === "scan" && scanView === "key") {
+      return {
+        chip: "Uygulamaya yazılacak bilgiler",
+        icon: KeyRound,
+        object: (
+          <div className="w-full max-w-[460px] rounded-2xl bg-neutral-surface p-6 text-text-primary shadow-2xl">
+            <p className="text-sm font-semibold">Kurulum Anahtarı</p>
+            <p className="my-5 grid grid-cols-[repeat(3,auto)] justify-start gap-x-5 gap-y-2.5 text-3xl font-semibold tracking-wide">
+              {secret.split(" ").map((part, i) => (
+                <span key={i}>{part}</span>
+              ))}
+            </p>
+            {copyKeyButton("Kopyala")}
+            <div className="mt-4">
+              <AuthDetails rows={keyDetails} />
+            </div>
+          </div>
+        ),
+      };
+    }
+    if (step === "scan" && qr) {
+      return {
+        chip: "Bu alanı telefonunuzla okutun",
+        icon: ScanLine,
+        object: (
+          // eslint-disable-next-line @next/next/no-img-element -- generated data URL, nothing to optimize
+          <img src={qr} alt="İki adımlı doğrulama karekodu" className="w-full max-w-[380px] rounded-3xl bg-white p-6 shadow-2xl" />
+        ),
+      };
+    }
+    if (step === "backup") return { chip: `Kaydedilecek ${enrollment!.backupCodes.length} kod`, icon: KeyRound, object: <BackupCodeSheet codes={enrollment!.backupCodes} /> };
+    if (step === "intro" || step === "done") return step === "done" ? { ...sequence, chip: "Bir sonraki girişiniz" } : sequence;
+    if (method === "email") {
+      return step === "code"
+        ? { chip: "Gelen kutunuza gönderildi", icon: MailCheck, object: <CodeMail /> }
+        : { chip: "Kodunuz bu e-postayla gelir", icon: Mail, object: <CodeMail faded /> };
+    }
+    return {
+      chip: step === "code" ? "Uygulamada bu satırı arayın" : "Kodunuz uygulamada böyle görünür",
+      icon: Smartphone,
+      object: <AuthenticatorCard account={email} />,
+    };
+  };
+
   const screens: Record<Step, () => React.ReactNode> = {
     intro: () => (
       <>
@@ -207,7 +279,7 @@ export function TwoFactorSetup({ emailAvailable }: { emailAvailable: boolean }) 
           Hasta verilerini korumak için iki adımlı doğrulama tüm kullanıcılar için zorunludur. Kurulumu tamamlamadan panele
           geçemezsiniz.
         </AuthHeading>
-        <ul className="mb-6 space-y-4 text-xs leading-5 text-text-body">
+        <ul className="mb-6 space-y-4 text-xs leading-5 text-text-body md:text-sm">
           {INTRO_POINTS.map(({ icon: Icon, text }) => (
             <li key={text} className="flex items-start gap-3">
               <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-green-50 text-green-500 dark:bg-status-success-bg dark:text-status-success-text">
@@ -310,21 +382,6 @@ export function TwoFactorSetup({ emailAvailable }: { emailAvailable: boolean }) 
     ),
 
     scan: () => {
-      const secret = secretOf(enrollment!.totpURI);
-      const keyCard = (copyLabel: string) => (
-        <div className="rounded-xl border border-neutral-border bg-neutral-surface p-4">
-          <p className="text-xs font-medium text-text-secondary">Kurulum Anahtarı</p>
-          <p className="my-3 break-words text-base text-text-primary">{secret}</p>
-          <button
-            type="button"
-            onClick={() => copy(secret.replace(/ /g, ""))}
-            className="inline-flex h-10 items-center gap-2 rounded-lg bg-status-success-bg px-3.5 text-xs font-semibold text-status-success-text cursor-pointer"
-          >
-            {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-            {copied ? "Kopyalandı" : copyLabel}
-          </button>
-        </div>
-      );
       const show = (view: ScanView, label: string) => (
         <button
           type="button"
@@ -373,30 +430,27 @@ export function TwoFactorSetup({ emailAvailable }: { emailAvailable: boolean }) 
           {scanView === "key" ? (
             <>
               <AuthHeading title="Anahtarı Elle Girin">
-                Doğrulayıcı uygulamada &quot;Kurulum anahtarı gir&quot; seçeneğini açın ve aşağıdaki bilgileri girin.
+                Doğrulayıcı uygulamada &quot;Kurulum anahtarı gir&quot; seçeneğini açın ve bu ekrandaki bilgileri girin.
               </AuthHeading>
               <div className="space-y-4">
                 {keyCard("Kopyala")}
-                <AuthDetails
-                  rows={[
-                    ["Hesap Adı", `DentaSphere (${email})`],
-                    ["Anahtar Türü", "Zamana Dayalı"],
-                  ]}
-                />
+                <div className="md:hidden">
+                  <AuthDetails rows={keyDetails} />
+                </div>
               </div>
               <p className="my-5 text-xs text-text-secondary">Karekoda geri dönmek için {show("qr", "Karekodu Göster")}</p>
               {navigation(authPrimaryButton)}
             </>
           ) : (
             <div className={scanView === "device" ? "hidden sm:block" : undefined}>
-              <AuthHeading title="Karekodu Okutun">Doğrulayıcı uygulamanızla aşağıdaki karekodu okutarak DentaSphere hesabınızı ekleyin.</AuthHeading>
+              <AuthHeading title="Karekodu Okutun">Doğrulayıcı uygulamanızla karekodu okutarak DentaSphere hesabınızı ekleyin.</AuthHeading>
               <div className="flex flex-col items-center gap-5 sm:flex-row sm:items-start">
                 {/* eslint-disable-next-line @next/next/no-img-element -- generated data URL, nothing to optimize */}
-                {qr && <img src={qr} alt="İki adımlı doğrulama karekodu" className="h-48 w-48 shrink-0 rounded-2xl border border-neutral-border bg-white p-1.5" />}
-                <ol className="space-y-3 text-xs leading-5 text-text-body">
+                {qr && <img src={qr} alt="İki adımlı doğrulama karekodu" className="md:hidden h-48 w-48 shrink-0 rounded-2xl border border-neutral-border bg-white p-1.5" />}
+                <ol className="space-y-3 text-xs leading-5 text-text-body md:space-y-4 md:text-sm md:leading-6">
                   {SCAN_STEPS.map((text, i) => (
                     <li key={text} className="flex items-start gap-3">
-                      <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-neutral-soft text-[11px] font-semibold text-text-primary">
+                      <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-neutral-soft text-[11px] font-semibold text-text-primary md:bg-transparent md:font-serif md:text-2xl md:font-normal md:text-green-500 md:dark:text-status-success-text">
                         {i + 1}
                       </span>
                       {text}
@@ -494,7 +548,7 @@ export function TwoFactorSetup({ emailAvailable }: { emailAvailable: boolean }) 
             <AuthNotice tone="warning" title="Bu kodlar yalnızca bir kez gösterilir.">
               Her kod tek kullanımlıktır. Güvenli bir yere kaydedin ve kimseyle paylaşmayın.
             </AuthNotice>
-            <ol className="grid grid-cols-2 gap-2 rounded-xl border border-neutral-border bg-neutral-surface p-3">
+            <ol className="grid grid-cols-2 gap-2 rounded-xl border border-neutral-border bg-neutral-surface p-3 md:hidden">
               {codes.map((c, i) => (
                 <li key={c} className="flex items-center gap-2 whitespace-nowrap rounded-lg bg-neutral-bg px-2.5 py-2.5 text-sm sm:gap-3 sm:px-3 text-text-primary">
                   <span className="w-3 text-[10px] text-text-secondary">{i + 1}</span>
@@ -546,13 +600,17 @@ export function TwoFactorSetup({ emailAvailable }: { emailAvailable: boolean }) 
           >
             <ArrowRight className="h-4 w-4" /> {current ? "Ayarlara Dön" : "Panele Geç"}
           </button>
-          <p className="text-center text-xs text-text-secondary">Yöntemi ve yedek kodları Ayarlar &gt; Güvenlik bölümünden yönetebilirsiniz.</p>
+          <p className="text-center text-xs text-text-secondary md:text-left md:text-[13px]">Yöntemi ve yedek kodları Ayarlar &gt; Güvenlik bölümünden yönetebilirsiniz.</p>
         </div>
       </>
     ),
   };
 
-  return <AuthLayout panel={TWO_FACTOR_PANEL}>{screens[step]()}</AuthLayout>;
+  return (
+    <AuthLayout panel={TWO_FACTOR_PANEL} stage={stage()} back={current ? { href: SETTINGS_PATH, label: "Ayarlara Dön" } : null}>
+      {screens[step]()}
+    </AuthLayout>
+  );
 }
 
 function MethodOption({ icon: Icon, title, badge, text, checked, disabled, onSelect }: { icon: LucideIcon; title: string; badge?: string; text: string; checked: boolean; disabled?: boolean; onSelect: () => void }) {

@@ -1,9 +1,7 @@
 import React from "react";
-import { ROLE_LABELS, isClinicRole } from "@/lib/permissions";
+import { roleLabel } from "@/lib/permissions";
 import type { InvitationPreview } from "@/lib/team";
 import { cn } from "@/lib/utils";
-
-export const roleLabel = (role: string) => (isClinicRole(role) ? ROLE_LABELS[role] : role);
 
 /** The clinic that sent an invitation, who sent it, and the offered role. */
 export function InvitationCard({ invite, muted, className, children }: { invite: InvitationPreview; muted?: boolean; className?: string; children?: React.ReactNode }) {

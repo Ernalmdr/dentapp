@@ -3,12 +3,13 @@
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { KeyRound, Mail, RefreshCw, Smartphone, TriangleAlert, type LucideIcon } from "lucide-react";
+import { Clock, KeyRound, Laptop, Mail, MailCheck, RefreshCw, Smartphone, TriangleAlert, type LucideIcon } from "lucide-react";
 import { authClient, authErrorText, onRateLimited } from "@/lib/auth-client";
 import { safeNext } from "@/lib/public-routes";
 import { useCountdown } from "@/lib/use-countdown";
-import { AuthLayout } from "@/components/auth/AuthLayout";
+import { AuthLayout, type AuthStage } from "@/components/auth/AuthLayout";
 import { AuthField, AuthHeading, AuthNotice, AuthSubmit, CODE_LENGTH, CodeInput, ResendRow, authLink, authPrimaryButton } from "@/components/auth/AuthUI";
+import { AuthenticatorCard, BackupCodeSheet, CodeMail, TrustedDevice } from "@/components/auth/stage-objects";
 import { TWO_FACTOR_PANEL } from "@/components/auth/panels";
 
 type Mode = "app" | "backup" | "email";
@@ -27,9 +28,7 @@ const RESEND_WAIT_SECONDS = 60;
 export default function TwoFactorVerifyPage() {
   return (
     <React.Suspense fallback={null}>
-      <AuthLayout panel={TWO_FACTOR_PANEL}>
-        <TwoFactorVerify />
-      </AuthLayout>
+      <TwoFactorVerify />
     </React.Suspense>
   );
 }
@@ -101,8 +100,21 @@ function TwoFactorVerify() {
     setError(null);
   };
 
+  /** Where the code is found, or what trusting this device means. */
+  const stage = (): AuthStage => {
+    if (trustDevice) return { chip: "Doğruladığınızda", icon: Laptop, object: <TrustedDevice /> };
+    if (mode === "backup") return { chip: "Kaydettiğiniz listeden birini seçin", icon: KeyRound, object: <BackupCodeSheet /> };
+    if (mode === "app") {
+      return error
+        ? { chip: "Kod yenilenmiş olabilir, güncel olanı yazın", icon: RefreshCw, object: <AuthenticatorCard /> }
+        : { chip: "Uygulamada bu satırı arayın", icon: Smartphone, object: <AuthenticatorCard /> };
+    }
+    if (error?.dead) return { chip: "Bu e-postadaki kod artık geçmiyor", icon: Clock, object: <CodeMail faded /> };
+    return { chip: resent ? "E-posta yeniden gönderildi" : "E-posta kutunuza gönderilen kod", icon: MailCheck, object: <CodeMail /> };
+  };
+
   return (
-    <>
+    <AuthLayout panel={TWO_FACTOR_PANEL} stage={stage()} back={null}>
       <AuthHeading title={intro.title} icon={intro.icon}>
         {intro.text}
       </AuthHeading>
@@ -167,7 +179,7 @@ function TwoFactorVerify() {
           </>
         )}
       </form>
-      <div className="mt-6 flex flex-col items-center gap-3 text-xs">
+      <div className="mt-6 flex flex-col items-center gap-3 text-xs md:flex-row md:justify-between md:text-sm">
         <button type="button" onClick={() => switchMode(isBackup ? method : "backup")} className={authLink}>
           {isBackup ? "Doğrulama Koduna Geri Dön" : method === "email" ? "Yedek Kod Kullan" : "Telefonuma Erişemiyorum"}
         </button>
@@ -175,6 +187,6 @@ function TwoFactorVerify() {
           Farklı Hesapla Giriş Yap
         </Link>
       </div>
-    </>
+    </AuthLayout>
   );
 }

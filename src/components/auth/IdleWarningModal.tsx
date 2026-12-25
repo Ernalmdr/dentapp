@@ -2,11 +2,8 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import { LoaderCircle, LogOut } from "lucide-react";
-import { AuthNotice, authPrimaryButton, authSecondaryButton } from "@/components/auth/AuthUI";
+import { authPrimaryButton, authSecondaryButton } from "@/components/auth/AuthUI";
 import { IDLE_WARNING_MS, formatCountdown } from "@/lib/idle-logout";
-
-const RADIUS = 42;
-const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 
 /** Countdown shown in the last minute before the inactivity sign-out. On phones it sits at the bottom edge. */
 export function IdleWarningModal({ secondsLeft, onStay, onSignOut }: { secondsLeft: number; onStay: () => void; onSignOut: () => void }) {
@@ -28,55 +25,49 @@ export function IdleWarningModal({ secondsLeft, onStay, onSignOut }: { secondsLe
         e.preventDefault();
         if (!leaving) onStay();
       }}
-      className="mx-auto mb-0 mt-auto w-full max-w-lg rounded-t-2xl border border-neutral-border bg-neutral-surface p-5 text-text-primary shadow-2xl backdrop:bg-black/50 backdrop:backdrop-blur-xs sm:my-auto sm:rounded-2xl sm:p-7"
+      className="mx-auto mb-0 mt-auto w-full max-w-lg overflow-hidden rounded-t-2xl border border-neutral-border bg-neutral-surface text-text-primary shadow-2xl backdrop:bg-black/50 backdrop:backdrop-blur-xs sm:my-auto sm:rounded-2xl"
     >
-      <div className="flex items-start gap-4 sm:gap-6">
-        <div className="relative h-24 w-24 shrink-0">
-          <svg viewBox="0 0 96 96" className="-rotate-90" fill="none" strokeWidth="7" aria-hidden="true">
-            <circle cx="48" cy="48" r={RADIUS} className="stroke-neutral-border" />
-            <circle
-              cx="48"
-              cy="48"
-              r={RADIUS}
-              strokeLinecap="round"
-              strokeDasharray={CIRCUMFERENCE}
-              strokeDashoffset={CIRCUMFERENCE * (1 - (secondsLeft * 1000) / IDLE_WARNING_MS)}
-              className="stroke-status-warning-dot transition-[stroke-dashoffset] duration-1000 ease-linear"
-            />
-          </svg>
-          <p role="timer" className="absolute inset-0 flex flex-col items-center justify-center text-xl font-bold leading-tight tabular-nums">
+      <div className="bg-green-800 px-5 pb-5 pt-6 text-white sm:px-7 sm:pb-6 sm:pt-7">
+        <div className="flex items-end justify-between">
+          <p role="timer" className="font-serif text-7xl leading-none tabular-nums sm:text-8xl">
             {formatCountdown(secondsLeft)}
-            <span className="text-[11px] font-normal text-text-secondary">saniye</span>
           </p>
+          <span className="text-sm text-green-200">kaldı</span>
         </div>
-        <div>
-          <h2 id="idle-title" className="font-serif text-2xl leading-tight sm:text-3xl">
-            Oturumunuz Kapanmak Üzere
-          </h2>
-          <p id="idle-text" className="mt-2 text-sm leading-6 text-text-body">
-            Bir süredir işlem yapılmadı. Hasta verilerinin korunması için süre dolunca otomatik olarak çıkış yapılacak.
-          </p>
+        <div className="mt-5 h-1.5 overflow-hidden rounded-full bg-green-600" aria-hidden="true">
+          <div
+            className="h-full rounded-full bg-green-200 transition-[width] duration-1000 ease-linear"
+            style={{ width: `${((secondsLeft * 1000) / IDLE_WARNING_MS) * 100}%` }}
+          />
         </div>
       </div>
-      <AuthNotice tone="info" title="Kaydetmediğiniz bilgiler olabilir." className="my-5">
-        Oturumda kalırsanız yazdıklarınız korunur.
-      </AuthNotice>
-      <div className="flex flex-col gap-3 sm:flex-row-reverse">
-        <button type="button" autoFocus onClick={onStay} disabled={leaving} className={authPrimaryButton}>
-          Oturumda Kal
-        </button>
-        <button
-          type="button"
-          disabled={leaving}
-          onClick={() => {
-            setLeaving(true);
-            onSignOut();
-          }}
-          className={authSecondaryButton}
-        >
-          {leaving ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <LogOut className="h-4 w-4" />}
-          {leaving ? "Çıkış Yapılıyor..." : "Çıkış Yap"}
-        </button>
+      <div className="p-5 sm:p-7">
+        <h2 id="idle-title" className="font-serif text-2xl leading-tight">
+          Oturumunuz Kapanmak Üzere
+        </h2>
+        <p id="idle-text" className="mt-2 text-sm leading-6 text-text-body">
+          Bir süredir işlem yapılmadı. Hasta verilerinin korunması için süre dolunca otomatik olarak çıkış yapılacak.
+        </p>
+        <p className="mb-6 mt-4 text-sm leading-6 text-text-secondary">
+          <strong className="font-semibold text-text-primary">Kaydetmediğiniz bilgiler olabilir.</strong> Oturumda kalırsanız yazdıklarınız korunur.
+        </p>
+        <div className="flex flex-col gap-3 sm:flex-row-reverse">
+          <button type="button" autoFocus onClick={onStay} disabled={leaving} className={authPrimaryButton}>
+            Oturumda Kal
+          </button>
+          <button
+            type="button"
+            disabled={leaving}
+            onClick={() => {
+              setLeaving(true);
+              onSignOut();
+            }}
+            className={authSecondaryButton}
+          >
+            {leaving ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <LogOut className="h-4 w-4" />}
+            {leaving ? "Çıkış Yapılıyor..." : "Çıkış Yap"}
+          </button>
+        </div>
       </div>
     </dialog>
   );

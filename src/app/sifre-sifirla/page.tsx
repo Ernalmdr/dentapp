@@ -3,12 +3,14 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Check, Clock, Lock, RefreshCw } from "lucide-react";
+import { Check, Clock, ListChecks, Lock, RefreshCw } from "lucide-react";
 import { authClient, authErrorText } from "@/lib/auth-client";
-import { MIN_PASSWORD_LENGTH } from "@/lib/password";
+import { MIN_PASSWORD_LENGTH, PASSWORD_RULES, passwordScore } from "@/lib/password";
+import { cn } from "@/lib/utils";
 import { AuthLayout } from "@/components/auth/AuthLayout";
 import { AuthField, AuthHeading, AuthNotice, AuthSubmit, PasswordRules, PasswordStrength, authPrimaryButton, authSecondaryButton } from "@/components/auth/AuthUI";
-import { NEW_PASSWORD_PANEL } from "@/components/auth/panels";
+import { NEW_PASSWORD_PANEL, PASSWORD_PANEL } from "@/components/auth/panels";
+import { ResetMail, RulesChecklist, rulesMetText } from "@/components/auth/stage-objects";
 
 const REDIRECT_SECONDS = 3;
 
@@ -16,9 +18,7 @@ const REDIRECT_SECONDS = 3;
 export default function ResetPasswordPage() {
   return (
     <React.Suspense fallback={null}>
-      <AuthLayout panel={NEW_PASSWORD_PANEL}>
-        <ResetPassword />
-      </AuthLayout>
+      <ResetPassword />
     </React.Suspense>
   );
 }
@@ -46,7 +46,7 @@ function ResetPassword() {
 
   if (linkInvalid) {
     return (
-      <>
+      <AuthLayout panel={PASSWORD_PANEL} stage={{ chip: "Bu e-postadaki bağlantı artık çalışmıyor", icon: Clock, object: <ResetMail faded /> }}>
         <AuthHeading title="Bağlantının Süresi Dolmuş" icon={Clock} tone="warning">
           Bu şifre sıfırlama bağlantısı artık geçerli değil. Güvenliğiniz için bağlantılar sınırlı bir süre ve yalnızca bir kez kullanılabilir.
         </AuthHeading>
@@ -57,18 +57,27 @@ function ResetPassword() {
           <Link href="/sifremi-unuttum" className={authPrimaryButton}>
             <RefreshCw className="h-4 w-4" /> Yeni Bağlantı İste
           </Link>
-          <Link href="/login" className={authSecondaryButton}>
+          <Link href="/login" className={cn(authSecondaryButton, "md:hidden")}>
             Girişe Dön
           </Link>
         </div>
-      </>
+      </AuthLayout>
     );
   }
 
-  if (done) return <PasswordChanged />;
+  const allMet = passwordScore(password) === PASSWORD_RULES.length;
+  const stage = { chip: rulesMetText(password), icon: allMet ? Check : ListChecks, object: <RulesChecklist password={password} /> };
+
+  if (done) {
+    return (
+      <AuthLayout panel={NEW_PASSWORD_PANEL} stage={{ ...stage, chip: "Yeni şifreniz geçerli", icon: Check }} back={null}>
+        <PasswordChanged />
+      </AuthLayout>
+    );
+  }
 
   return (
-    <>
+    <AuthLayout panel={NEW_PASSWORD_PANEL} stage={stage}>
       <AuthHeading title="Yeni Şifre Belirleyin">Hesabınız için yeni bir şifre belirleyin.</AuthHeading>
       <form onSubmit={submit} className="space-y-5">
         {error && <AuthNotice tone="danger">{error}</AuthNotice>}
@@ -83,6 +92,7 @@ function ResetPassword() {
           value={password}
           onChange={(e) => setPassword(e.target.value)}
         />
+        <PasswordStrength password={password} />
         <AuthField
           label="Yeni Şifre Tekrarı"
           icon={Lock}
@@ -94,13 +104,12 @@ function ResetPassword() {
           onChange={(e) => setConfirm(e.target.value)}
           error={mismatch ? "Şifreler eşleşmiyor." : null}
         />
-        <PasswordStrength password={password} />
         <PasswordRules password={password} />
         <AuthSubmit busy={saving} busyLabel="Kaydediliyor..." disabled={password.length < MIN_PASSWORD_LENGTH || password !== confirm}>
           Şifreyi Kaydet
         </AuthSubmit>
       </form>
-    </>
+    </AuthLayout>
   );
 }
 
@@ -119,7 +128,7 @@ function PasswordChanged() {
       <Link href="/login" className={authPrimaryButton}>
         Giriş Yap
       </Link>
-      <p className="mt-4 text-center text-xs text-text-secondary">{REDIRECT_SECONDS} saniye içinde giriş sayfasına yönlendirileceksiniz.</p>
+      <p className="mt-4 text-center text-xs text-text-secondary md:text-left md:text-[13px]">{REDIRECT_SECONDS} saniye içinde giriş sayfasına yönlendirileceksiniz.</p>
     </>
   );
 }

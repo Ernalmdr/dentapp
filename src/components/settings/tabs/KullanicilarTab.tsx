@@ -5,7 +5,7 @@ import { Check, Link2, Trash2, UserPlus, Users, KeyRound } from "lucide-react";
 import type { UserMember } from "@/lib/settings-types";
 import { useModal } from "@/components/modals/ModalContext";
 import { useAuth } from "@/lib/auth-context";
-import { AREA_LABELS, CLINIC_AREAS, ROLE_LABELS, canAccess, isClinicRole, type ClinicRole } from "@/lib/permissions";
+import { AREA_LABELS, CLINIC_AREAS, ROLE_LABELS, canAccess, isClinicRole, roleLabel, type ClinicRole } from "@/lib/permissions";
 import { useTeam } from "@/lib/team-client";
 import { invitationPath } from "@/lib/team";
 import { toTrDate } from "@/lib/account-client";
@@ -22,7 +22,6 @@ import LoadState from "@/components/ui/LoadState";
 
 const ROLES = Object.keys(ROLE_LABELS) as ClinicRole[];
 const INVITABLE_ROLES = ROLES.filter((r): r is Exclude<ClinicRole, "owner"> => r !== "owner");
-const roleLabel = (role: string) => (isClinicRole(role) ? ROLE_LABELS[role] : role);
 
 /** One row of the users table: a member, or an invitation that is not accepted yet. */
 interface Row {
