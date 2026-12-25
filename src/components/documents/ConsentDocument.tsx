@@ -56,19 +56,22 @@ export function ConsentDocument({ form, treatment = form?.treatmentType ?? "" }:
     {
       key: "treatment",
       node: (
-        <Section title="Uygulanacak Tedavi">
-          <div className="grid grid-cols-2 gap-6 pt-2 pb-4">
-            <Field label="Uygulanacak Tedavi" strong>{treatment || <WriteLine className="w-full" />}</Field>
+        <div className="flex items-end justify-between gap-7 pb-4">
+          <div className="min-w-0 flex-1">
+            <p className="mb-1 text-[12px] text-text-secondary">Uygulanacak Tedavi</p>
+            <p className="font-serif text-[26px] leading-[1.15] text-green-800">{treatment || <WriteLine className="w-full" />}</p>
+          </div>
+          <div className="w-[200px] shrink-0">
             <Field label="İlgili Diş / Bölge"><WriteLine className="w-full" /></Field>
           </div>
-        </Section>
+        </div>
       ),
     },
     {
       key: "description",
       node: (
         <Section title="Tedavi Açıklaması">
-          {text ? <p className="pt-2 text-[10.5px] leading-[1.55] text-text-body">{text.description}</p> : <HandLines count={4} />}
+          {text ? <p className="pt-2 text-[11.5px] leading-[1.55] text-text-body">{text.description}</p> : <HandLines count={4} />}
         </Section>
       ),
     },
@@ -85,7 +88,7 @@ export function ConsentDocument({ form, treatment = form?.treatmentType ?? "" }:
     gap("notes-gap"),
     ...(form?.notes
       ? [
-          { key: "notes", node: <Section title="Hastaya Özel Notlar"><p className="pt-2 text-[10.5px] leading-[1.55] text-text-body">{form.notes}</p></Section> },
+          { key: "notes", node: <Section title="Hastaya Özel Notlar"><p className="pt-2 text-[11.5px] leading-[1.55] text-text-body">{form.notes}</p></Section> },
           gap("statement-gap"),
         ]
       : []),
@@ -93,7 +96,7 @@ export function ConsentDocument({ form, treatment = form?.treatmentType ?? "" }:
       key: "statement",
       node: (
         <Section title="Hasta Beyanı">
-          <div className="space-y-2.5 pt-3 text-[10.5px] leading-[1.4]">
+          <div className="space-y-2.5 pt-3 text-[11.5px] leading-[1.45]">
             {PATIENT_STATEMENTS.map((s) => (
               <p key={s} className="flex items-start gap-2">
                 <span className="mt-px h-3 w-3 shrink-0 rounded-xs border border-text-primary" />

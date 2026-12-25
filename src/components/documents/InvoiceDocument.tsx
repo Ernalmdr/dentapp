@@ -7,7 +7,7 @@ import { cn, formatCurrency } from "@/lib/utils";
 import { invoiceTotals } from "@/lib/print/invoice-totals";
 import { DocumentSheet, type Block } from "./DocumentSheet";
 import { PageSkeletonSheet } from "./PageSkeletonSheet";
-import { PatientBox, StampClosing, gap, tableBlocks } from "./parts";
+import { Hero, PatientBox, SideFigure, StampClosing, gap, tableBlocks } from "./parts";
 import { birthText, useRecord } from "./use-print-data";
 
 interface InvoiceDocumentProps {
@@ -59,6 +59,20 @@ export function InvoiceDocument({ patient, number, cancelled, date, buyer, items
           },
         ]
       : []),
+    {
+      key: "hero",
+      node: (
+        // Payments and the balance belong to the patient's account, not to one invoice, so they are labelled that way.
+        <Hero label="Genel Toplam" value={money(totals.total)}>
+          {payments && account && (
+            <>
+              <SideFigure label="Hesaba Ödenen" value={money(payments.reduce((sum, p) => sum + p.amount, 0))} />
+              <SideFigure label={account.balance < 0 ? "Hesap Alacağı" : "Hesap Bakiyesi"} value={money(Math.abs(account.balance))} />
+            </>
+          )}
+        </Hero>
+      ),
+    },
     ...tableBlocks("items", {
       title: "Tedavi Kalemleri",
       rows: items,
@@ -77,10 +91,10 @@ export function InvoiceDocument({ patient, number, cancelled, date, buyer, items
       key: "totals",
       node: (
         <div className="grid grid-cols-[1fr_300px] items-start gap-7">
-          <p className="pt-1 text-[10px] leading-[1.5] text-text-secondary">
+          <p className="pt-1 text-[11px] leading-[1.5] text-text-secondary">
             Birim tutarlar KDV dahildir. İskonto KDV ayrılmadan önce uygulanır.
           </p>
-          <div className="text-[11px]">
+          <div className="text-[12px]">
             <Total label="Ara Toplam" value={money(totals.gross)} />
             {totals.discount > 0 && <Total label="İskonto" value={`−${money(totals.discount)}`} />}
             <Total label="KDV Matrahı" value={money(totals.net)} />
@@ -89,14 +103,13 @@ export function InvoiceDocument({ patient, number, cancelled, date, buyer, items
             ))}
             {totals.withholding > 0 && <Total label="Tevkifat" value={`−${money(totals.withholding)}`} />}
             <div className="mt-1 border-t-2 border-text-primary pt-1.5">
-              <Total label="Genel Toplam" value={money(totals.total)} className="text-[14px] font-bold text-text-primary" />
+              <Total label="Genel Toplam" value={money(totals.total)} className="text-[16px] font-bold text-text-primary" />
             </div>
           </div>
         </div>
       ),
     },
-    // Payments belong to the patient's account, not to one invoice, so they are labelled that way.
-    ...(payments && account ? accountBlocks(payments, account) : []),
+    ...(payments && account ? paymentBlocks(payments) : []),
   ];
 
   return (
@@ -119,7 +132,7 @@ const Total = ({ label, value, className }: { label: string; value: string; clas
   </div>
 );
 
-const accountBlocks = (payments: PaymentDto[], account: AccountSummaryDto): Block[] => [
+const paymentBlocks = (payments: PaymentDto[]): Block[] => [
   gap("payments-gap"),
   ...tableBlocks("payments", {
     title: "Hasta Hesabına Yapılan Ödemeler",
@@ -131,14 +144,4 @@ const accountBlocks = (payments: PaymentDto[], account: AccountSummaryDto): Bloc
       { label: "Tutar", width: "130px", align: "right", cell: (p) => money(p.amount) },
     ],
   }),
-  gap("balance-gap", 10),
-  {
-    key: "balance",
-    node: (
-      <div className="ml-auto flex w-[300px] justify-between rounded-lg border-2 border-text-primary px-3 py-2 text-[13px] font-bold">
-        <span>{account.balance < 0 ? "Hesap Alacağı" : "Hesap Bakiyesi"}</span>
-        <span>{money(Math.abs(account.balance))}</span>
-      </div>
-    ),
-  },
 ];

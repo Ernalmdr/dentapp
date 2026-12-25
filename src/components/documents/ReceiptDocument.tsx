@@ -7,7 +7,7 @@ import { amountToWords } from "@/lib/print/number-words";
 import type { Patient } from "@/lib/types";
 import { formatCurrency } from "@/lib/utils";
 import { DocumentHeader, LEGAL_NOTE, LegalNote } from "./DocumentSheet";
-import { Dot, Field, SignBox } from "./parts";
+import { Dot, Field, Hero, SignBox } from "./parts";
 import { A4, Sheets } from "./Sheets";
 
 interface ReceiptDocumentProps {
@@ -52,19 +52,15 @@ function ReceiptCopy({ patient, payment, balance, isLatest, copy }: ReceiptDocum
     <>
       <DocumentHeader
         title="Tahsilat Makbuzu"
-        subtitle={<span className="inline-block rounded-md border border-text-primary px-2 py-0.5 font-bold text-text-primary">{copy.toLocaleUpperCase("tr-TR")}</span>}
+        subtitle={<span className="inline-block rounded-md border border-text-primary px-2 py-0.5 font-bold text-text-primary">{copy}</span>}
         number={payment.number}
         date={[toTrDate(payment.paidAt), time].filter(Boolean).join(" | ")}
         dateLabel="Tahsilat Tarihi"
       />
-      <div className="flex items-center justify-between gap-6 rounded-xl border-2 border-text-primary px-4 py-3.5">
-        <div>
-          <p className="text-[8.5px] font-bold text-text-secondary">Alınan Tutar</p>
-          <p className="text-[12px]">Yalnız: {amountToWords(payment.amount)}</p>
-        </div>
-        <p className="shrink-0 font-serif text-[30px] leading-none">{money(payment.amount)}</p>
-      </div>
-      <div className="mt-3.5 grid grid-cols-4 gap-x-4 gap-y-2.5">
+      <Hero label="Alınan Tutar" value={money(payment.amount)}>
+        <p className="max-w-[300px] text-right text-[12.5px]">Yalnız: {amountToWords(payment.amount)}</p>
+      </Hero>
+      <div className="grid grid-cols-4 gap-x-4 gap-y-2.5 border-t border-neutral-border-strong pt-3">
         <Field label="Hasta Adı Soyadı" strong>{patient.firstName} {patient.lastName}</Field>
         <Field label="Protokol No">{patient.hsNo}</Field>
         <Field label="Ödeme Yöntemi" strong>{payment.method}</Field>
@@ -74,10 +70,10 @@ function ReceiptCopy({ patient, payment, balance, isLatest, copy }: ReceiptDocum
         <Field label={isLatest ? "Kalan Bakiye" : "Güncel Bakiye"} strong>{balanceText(balance)}</Field>
         <Field label="Tahsilatı Yapan" strong>{collector || "-"}</Field>
       </div>
-      <div className="mt-3.5 grid grid-cols-3 gap-6 text-center text-[9px] text-text-secondary">
-        <div><SignBox className="mb-1 h-[52px]" />Tahsil Eden{collector && <><Dot />{collector}</>}<Dot />İmza</div>
-        <div><SignBox className="mb-1 h-[52px]" />Ödeyen<Dot />İmza</div>
-        <div><SignBox className="mb-1 h-[52px]" />Klinik Kaşesi</div>
+      <div className="mt-1 grid grid-cols-3 gap-6 text-[10px] text-text-secondary">
+        <div><SignBox className="mb-1 h-[46px]" />Tahsil Eden{collector && <><Dot />{collector}</>}<Dot />İmza</div>
+        <div><SignBox className="mb-1 h-[46px]" />Ödeyen<Dot />İmza</div>
+        <div><SignBox className="mb-1 h-[46px]" />Klinik Kaşesi</div>
       </div>
     </>
   );

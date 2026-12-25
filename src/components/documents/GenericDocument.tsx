@@ -34,7 +34,7 @@ function genericBlocks(data: Omit<PrintDocumentData, "isOpen">): Block[] {
       key: "info",
       node: (
         <div className="pb-4">
-          <div className="grid grid-cols-2 gap-x-6 gap-y-2.5 rounded-xl border border-neutral-border-strong px-4 py-3.5">
+          <div className="grid grid-cols-2 gap-x-6 gap-y-2.5 border-b border-neutral-border-strong py-4">
             {info.map(([label, value]) => (
               <Field key={label} label={label}>{value || "-"}</Field>
             ))}
@@ -44,7 +44,7 @@ function genericBlocks(data: Omit<PrintDocumentData, "isOpen">): Block[] {
     },
     ...(data.paragraphs ?? []).map((text, i) => ({
       key: `p-${i}`,
-      node: <p className="pb-2.5 text-[11px] leading-[1.6] text-text-body">{text}</p>,
+      node: <p className="pb-2.5 text-[12.5px] leading-[1.6] text-text-body">{text}</p>,
     })),
     ...(items.length > 0
       ? tableBlocks("items", {
@@ -70,7 +70,7 @@ export function BookletDocument({ title, parts }: { title: string; parts: Omit<P
   const blocks = parts.flatMap((part, i): Block[] => [
     {
       key: `title-${i}`,
-      node: <h2 className="pb-3 font-serif text-[17px] font-bold">{part.title}</h2>,
+      node: <h2 className="pb-3 pt-4 font-serif text-[24px] leading-[1.2]">{part.title}</h2>,
       keepWithNext: true,
       breakBefore: i > 0,
     },
