@@ -55,3 +55,45 @@ export const stockStatus = (quantity: number, minThreshold: number): StockItem["
 /** True when a change takes an item from Normal into Kritik, so the alert goes out once, not on every later use. */
 export const becameCritical = (before: { quantity: number; minThreshold: number }, after: { quantity: number; minThreshold: number }) =>
   stockStatus(before.quantity, before.minThreshold) === "Normal" && stockStatus(after.quantity, after.minThreshold) === "Kritik";
+
+/** One change of an item's quantity. */
+export interface StockMovement {
+  id: string;
+  itemId: string;
+  itemName: string;
+  barcode: string;
+  unit: string;
+  type: (typeof STOCK_MOVEMENT_TYPES)[number];
+  delta: number;
+  quantityAfter: number;
+  note: string | null;
+  userName: string | null;
+  createdAt: string;
+}
+
+export interface StockMovementList {
+  /** Newest first. */
+  movements: StockMovement[];
+  /** Older ones in the period were left out. */
+  hasMore: boolean;
+}
+
+/** Periods of the movement history; 1 is today. */
+export const MOVEMENT_PERIODS = [
+  { days: 1, label: "Bugün" },
+  { days: 7, label: "Son 7 Gün" },
+  { days: 30, label: "Son 30 Gün" },
+  { days: 90, label: "Son 90 Gün" },
+  { days: 365, label: "Son 1 Yıl" },
+] as const;
+
+/** Stock levels over a period, from newest-first movements: the opening level, then the level after each movement. */
+export function stockLevels(movements: StockMovement[]) {
+  const oldestFirst = movements.toReversed();
+  const opening = oldestFirst.length ? round(oldestFirst[0].quantityAfter - oldestFirst[0].delta) : 0;
+  const sum = (sign: 1 | -1) => round(movements.reduce((total, m) => (m.delta * sign > 0 ? total + m.delta : total), 0));
+  return { opening, added: sum(1), removed: sum(-1), oldestFirst };
+}
+
+/** Quantities have two decimals in the database. */
+const round = (value: number) => Math.round(value * 100) / 100;

@@ -16,7 +16,7 @@ import EmptyState from "@/components/ui/EmptyState";
 import FilterSelect from "@/components/ui/FilterSelect";
 import SearchInput from "@/components/ui/SearchInput";
 import { SkeletonLines } from "@/components/ui/Skeleton";
-import { primaryButton } from "@/components/ui/button-styles";
+import { primaryButton, textLink } from "@/components/ui/button-styles";
 import { useAuth } from "@/lib/auth-context";
 import {
   DOCUMENT_CATEGORIES,
@@ -107,7 +107,7 @@ export default function BelgelerPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-7">
       <BannerHeader
         title="Belgeler"
         description="Şablonlar, kayıtlı belgeler ve yazdırma."
@@ -122,13 +122,13 @@ export default function BelgelerPage() {
         }
       />
 
-      <div className="flex flex-wrap items-center gap-2.5">
+      <div className="grid grid-cols-2 gap-2.5 sm:flex sm:flex-wrap sm:items-center">
         <SearchInput
           value={filters.search}
           onChange={(search) => update({ search })}
           label="Belge ara"
           placeholder="Belge adı, belge no veya hasta ara"
-          className="w-full sm:w-80 lg:w-96"
+          className="col-span-2 w-full xl:w-auto xl:flex-1"
         />
         <FilterSelect
           label="Kategori"
@@ -147,6 +147,7 @@ export default function BelgelerPage() {
           value={filters.createdBy}
           onChange={(createdBy) => update({ createdBy })}
           options={[{ value: "", label: "Herkes" }, ...registeredUsers.map((u) => ({ value: u.id, label: u.name }))]}
+          className="col-span-2"
         />
       </div>
 
@@ -160,24 +161,24 @@ export default function BelgelerPage() {
         />
       ) : (
         <>
-          <TemplateSections types={templates} counts={data?.counts} onCreate={createDocument} onShowRecords={showRecords} />
+          <TemplateSections types={templates} search={search} counts={data?.counts} onCreate={createDocument} onShowRecords={showRecords} />
 
-          <section ref={recordsRef} className="scroll-mt-20 rounded-2xl border border-neutral-border bg-neutral-surface p-5 shadow-xs sm:p-6">
-            <div className="mb-4 flex flex-wrap items-start justify-between gap-2">
+          <section ref={recordsRef} className="scroll-mt-20 pt-4">
+            <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
               <div>
-                <h2 className="text-base font-semibold text-text-primary">
+                <h2 className="font-serif text-2xl text-text-primary sm:text-[28px]">
                   {shownType ? `${shownType.label} Kayıtları` : filtered ? "Eşleşen Kayıtlar" : "Son Oluşturulan Belgeler"}
                 </h2>
-                <p className="mt-0.5 text-xs text-text-secondary">{DOCUMENT_PERIODS.find((p) => p.days === filters.days)?.label}</p>
+                <p className="mt-1 text-[13px] text-text-secondary">{DOCUMENT_PERIODS.find((p) => p.days === filters.days)?.label}</p>
               </div>
-              <div className="flex gap-4 text-xs font-semibold text-green-500 dark:text-status-success-text">
+              <div className="flex gap-4 text-[13px]">
                 {filtered && (
-                  <button type="button" onClick={() => setFilters(NO_FILTERS)} className="cursor-pointer hover:underline">
+                  <button type="button" onClick={() => setFilters(NO_FILTERS)} className={textLink}>
                     Filtreleri Temizle
                   </button>
                 )}
                 {data?.hasMore && !filters.expanded && (
-                  <button type="button" onClick={() => update({ expanded: true })} className="cursor-pointer hover:underline">
+                  <button type="button" onClick={() => update({ expanded: true })} className={textLink}>
                     Tümünü Gör
                   </button>
                 )}
