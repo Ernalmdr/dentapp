@@ -5,9 +5,11 @@ import { useRouter } from "next/navigation";
 import { ChevronLeft, ChevronRight, Info, type LucideIcon, Phone, RotateCcw, Save, UserCheck } from "lucide-react";
 import { useRecord } from "@/components/documents/use-print-data";
 import { useModal } from "@/components/modals/ModalContext";
+import { PatientBriefCard } from "@/components/patients/PatientBriefCard";
 import { PatientConsentsCard } from "@/components/patients/PatientConsentsCard";
 import StaffSelect from "@/components/ui/StaffSelect";
 import SuggestInput from "@/components/ui/SuggestInput";
+import { CONTROL_PERIOD_MONTHS } from "@/lib/recall";
 import { toTrDateWithWeekday, toDayAndTime, toTrDate } from "@/lib/calendar-week";
 import { PatientGate, useCurrentPatient } from "@/lib/current-patient";
 import { PATIENT_STATUSES, updatePatient, usePatients } from "@/lib/patients-client";
@@ -17,7 +19,7 @@ import type { Patient, PatientStatus, PatientSummary } from "@/lib/types";
 import { useClinicToday } from "@/lib/use-clinic-today";
 
 const BLOOD_GROUPS = ["A Rh(+)", "A Rh(-)", "B Rh(+)", "B Rh(-)", "AB Rh(+)", "AB Rh(-)", "0 Rh(+)", "0 Rh(-)"];
-const CONTROL_PERIODS = ["3 Ay", "6 Ay", "1 Yıl"];
+const CONTROL_PERIODS = Object.keys(CONTROL_PERIOD_MONTHS);
 const CURRENCIES = ["TRY", "EUR", "USD", "GBP"];
 const COUNTRIES = ["Türkiye", "Almanya", "İngiltere", "Fransa", "Hollanda", "Azerbaycan"];
 const INSTITUTIONS = ["Özel", "SGK", "Anlaşmalı Kurum"];
@@ -280,6 +282,7 @@ function PatientInfoForm() {
       </form>
 
       <div className="space-y-6 xl:col-span-3">
+        <PatientBriefCard patientId={patient.id} />
         <div className="rounded-xl border border-neutral-border bg-neutral-surface p-5 shadow-xs">
           <h2 className="mb-3 border-b border-neutral-border pb-3 text-xs font-bold uppercase tracking-wider text-text-primary">Tarihler</h2>
           <dl className="space-y-3 text-sm">

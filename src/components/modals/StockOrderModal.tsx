@@ -121,10 +121,10 @@ export function StockOrderModal({ items, suppliers, onClose }: StockOrderModalPr
                   </div>
                 </li>
               ))}
-              {listed.length === 0 && <li className="px-3 py-4 text-sm text-text-secondary">Bu firmaya ait kritik malzeme yok.</li>}
+              {listed.length === 0 && <li className="px-3 py-4 text-sm text-text-secondary">Bu firmadan sipariş gereken malzeme yok.</li>}
             </ul>
             {!single && listed.length < items.length && (
-              <p className="mt-1.5 text-xs text-text-secondary">Diğer {items.length - listed.length} kritik malzeme başka firmalardan alınıyor.</p>
+              <p className="mt-1.5 text-xs text-text-secondary">Diğer {items.length - listed.length} malzeme başka firmalardan alınıyor.</p>
             )}
           </div>
 

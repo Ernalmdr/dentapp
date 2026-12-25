@@ -197,6 +197,13 @@
       "when": 1797999510402,
       "tag": "0027_patient_card_fields",
       "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1798161117827,
+      "tag": "0028_patient_calls",
+      "breakpoints": true
     }
   ]
 }

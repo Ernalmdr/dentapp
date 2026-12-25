@@ -125,9 +125,11 @@ export function onAppointmentsChanged(fn: () => void) {
 
 /** Appointments in [from, to); defaults to the current clinic week. */
 export function fetchAppointments(range?: { from: Date; to: Date }) {
-  const qs = range ? `?from=${range.from.toISOString()}&to=${range.to.toISOString()}` : "";
-  return api<CalendarAppointment[]>(`/api/appointments${qs}`);
+  return api<CalendarAppointment[]>(range ? appointmentsUrl(range) : "/api/appointments");
 }
+
+/** The address that lists the appointments in [from, to). */
+export const appointmentsUrl = ({ from, to }: { from: Date; to: Date }) => `/api/appointments?from=${from.toISOString()}&to=${to.toISOString()}`;
 
 export type AppointmentDraft = Pick<CalendarAppointment, "patientName" | "treatment"> &
   Partial<Pick<CalendarAppointment, "dentistId" | "dentist" | "patientId" | "phone" | "notes" | "status" | "durationMinutes" | "day" | "time" | "startsAt">>;

@@ -11,13 +11,14 @@ interface Props {
   patientId: string;
   onPatientChange: (patientId: string) => void;
   onSend: (text: string) => void;
+  disabled: boolean;
 }
 
-export default function Composer({ placeholder, patientId, onPatientChange, onSend }: Props) {
+export default function Composer({ placeholder, patientId, onPatientChange, onSend, disabled }: Props) {
   const [text, setText] = useState("");
 
   const send = () => {
-    if (!text.trim()) return;
+    if (disabled || !text.trim()) return;
     onSend(text.trim());
     setText("");
   };
@@ -62,7 +63,7 @@ export default function Composer({ placeholder, patientId, onPatientChange, onSe
           />
           <button
             type="submit"
-            disabled={!text.trim()}
+            disabled={disabled || !text.trim()}
             aria-label="Gönder"
             className="ml-auto flex size-10 shrink-0 items-center justify-center rounded-xl bg-green-800 text-white transition-colors hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-green-400 dark:hover:bg-green-500 cursor-pointer"
           >
@@ -71,7 +72,7 @@ export default function Composer({ placeholder, patientId, onPatientChange, onSe
         </div>
       </form>
       <p className="mt-3 text-center text-xs text-text-secondary">
-        AI yanıtları yardımcı bilgidir; teşhis ve tedavi kararı her zaman hekime aittir.
+        Yanıtlar yardımcı bilgidir; teşhis ve tedavi kararı her zaman hekime aittir.
       </p>
     </div>
   );

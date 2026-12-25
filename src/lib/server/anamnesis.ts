@@ -83,9 +83,12 @@ export async function saveAnamnesis(clinicId: string, patientId: string, answers
   return getAnamnesis(clinicId, patientId);
 }
 
-/** Critical labels of every patient that has any, for the patient list. */
-export async function criticalInfoByPatient(clinicId: string): Promise<Map<string, string[]>> {
-  const rows = await db.select({ patientId: an.patientId, answers: an.answers }).from(an).where(eq(an.clinicId, clinicId));
+/** Critical labels of every patient that has any, for the patient list; or of one patient. */
+export async function criticalInfoByPatient(clinicId: string, patientId?: string): Promise<Map<string, string[]>> {
+  const rows = await db
+    .select({ patientId: an.patientId, answers: an.answers })
+    .from(an)
+    .where(and(eq(an.clinicId, clinicId), patientId ? eq(an.patientId, patientId) : undefined));
   const result = new Map<string, string[]>();
   for (const row of rows) {
     const labels = new Set(criticalItems(readAnswers(row.answers)).map((c) => c.label));

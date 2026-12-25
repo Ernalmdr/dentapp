@@ -727,6 +727,21 @@ export const patientConsents = pgTable(
   (t) => [index("patient_consents_patient_idx").on(t.clinicId, t.patientId, t.purpose, t.recordedAt)],
 );
 
+// Phone calls to patients on the "Aranacak Hastalar" list: who called and when.
+export const patientCalls = pgTable(
+  "patient_calls",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    clinicId: clinicId(),
+    patientId: uuid("patient_id")
+      .notNull()
+      .references(() => patients.id, { onDelete: "cascade" }),
+    calledBy: text("called_by").references(() => user.id, { onDelete: "set null" }),
+    calledAt: timestamp("called_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("patient_calls_patient_idx").on(t.clinicId, t.patientId, t.calledAt)],
+);
+
 // Prescriptions written for a patient. Items are a snapshot of what was printed.
 export const prescriptions = pgTable(
   "prescriptions",

@@ -6,7 +6,7 @@ import type { StockItem } from "./stock";
 import { useResource } from "./use-resource";
 
 /** The Stok Kartı form as the API takes it (see stockItemInput in src/lib/server/stock.ts). */
-export type StockItemDraft = Omit<StockItem, "id" | "status">;
+export type StockItemDraft = Omit<StockItem, "id" | "status" | "forecast">;
 
 /** Stok page data: items and known firms, with the actions that change them. */
 export function useStock() {

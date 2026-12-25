@@ -1,8 +1,7 @@
 "use client";
 
 import { SHOW_SIMULATIONS } from "@/lib/app-mode";
-import React, { useState } from "react";
-import Image from "next/image";
+import React, { useRef, useState } from "react";
 import {
   X,
   ZoomIn,
@@ -10,8 +9,30 @@ import {
   Sparkles,
   CheckCircle2,
   Activity,
+  Hand,
+  Pencil,
+  Ruler,
+  Undo2,
+  Trash2,
 } from "lucide-react";
+import { ImageViewport, type ImageView } from "@/components/images/ImageViewport";
+import { markLength, type Mark, type MarkKind } from "@/lib/image-marks";
+import { cn } from "@/lib/utils";
 import { useModal } from "./ModalContext";
+
+const INITIAL_VIEW: ImageView = { zoom: 1, pan: { x: 0, y: 0 }, contrast: 100, brightness: 100, inverted: false };
+
+const TOOLS: { id: "pan" | MarkKind; label: string; icon: typeof Hand }[] = [
+  { id: "pan", label: "Kaydır", icon: Hand },
+  { id: "pen", label: "Çiz", icon: Pencil },
+  { id: "measure", label: "Ölç", icon: Ruler },
+];
+
+const toolButton = (active: boolean) =>
+  cn(
+    "flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-40",
+    active ? "bg-neutral-surface text-green-900 border-white dark:text-text-primary" : "bg-green-800 text-sidebar-text border-green-600 hover:bg-green-600",
+  );
 
 export function ImageLightboxModal() {
   const { lightboxData } = useModal();
@@ -21,10 +42,14 @@ export function ImageLightboxModal() {
 
 function Lightbox() {
   const { lightboxData, closeLightbox, showToast } = useModal();
-  const [zoom, setZoom] = useState(1);
-  const [contrast, setContrast] = useState(100);
-  const [brightness, setBrightness] = useState(100);
-  const [isInverted, setIsInverted] = useState(false);
+  // A drawing that ends outside the window must not close it.
+  const pressedOutside = useRef(false);
+  const [view, setView] = useState(INITIAL_VIEW);
+  const [tool, setTool] = useState<"pan" | MarkKind>("pan");
+  // Marks and scales belong to one image; with two images open, `image` says which.
+  const [marks, setMarks] = useState<(Mark & { image: number })[]>([]);
+  const [scales, setScales] = useState<Record<number, number>>({});
+  const [realLength, setRealLength] = useState("");
   const [isAiAnalyzing, setIsAiAnalyzing] = useState(false);
   const [aiDetected, setAiDetected] = useState(false);
 
@@ -37,18 +62,41 @@ function Lightbox() {
     }, 1200);
   };
 
-  const resetFilters = () => {
-    setZoom(1);
-    setContrast(100);
-    setBrightness(100);
-    setIsInverted(false);
+  const { compareWith } = lightboxData;
+  const images = [{ imageSrc: lightboxData.imageSrc, date: lightboxData.date }, ...(compareWith ? [compareWith] : [])];
+
+  const changeView = (patch: Partial<ImageView>) => setView((v) => ({ ...v, ...patch }));
+
+  // The point in the middle of the screen stays there.
+  const zoomBy = (step: number) =>
+    setView((v) => {
+      const zoom = Math.min(5, Math.max(0.6, v.zoom + step));
+      const ratio = zoom / v.zoom;
+      return { ...v, zoom, pan: { x: v.pan.x * ratio, y: v.pan.y * ratio } };
+    });
+
+  const resetView = () => {
+    setView(INITIAL_VIEW);
     setAiDetected(false);
+  };
+
+  const lastMeasure = marks.findLast((m) => m.kind === "measure");
+  const mm = Number(realLength);
+
+  const applyScale = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!lastMeasure || !(mm > 0)) return;
+    setScales((s) => ({ ...s, [lastMeasure.image]: mm / markLength(lastMeasure) }));
+    setRealLength("");
   };
 
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/85 backdrop-blur-md animate-in fade-in duration-200"
-      onClick={closeLightbox}
+      onPointerDown={(e) => {
+        pressedOutside.current = e.target === e.currentTarget;
+      }}
+      onClick={() => pressedOutside.current && closeLightbox()}
     >
       <div
         className="relative flex flex-col w-[96%] sm:w-full max-w-5xl h-[92vh] sm:h-[88vh] rounded-2xl bg-sidebar-img-dark border border-green-800 text-white overflow-hidden shadow-2xl"
@@ -65,14 +113,14 @@ function Lightbox() {
                 {lightboxData.patientName} — {lightboxData.type}
               </h3>
               <p className="text-[10px] sm:text-[11px] text-text-icon-muted truncate">
-                Çekim Tarihi: {lightboxData.date}
+                Çekim Tarihi: {images.map((i) => i.date).join(" ve ")}
               </p>
             </div>
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
             {/* AI Diagnose Button (yalnızca demo) */}
-            {SHOW_SIMULATIONS && (
+            {SHOW_SIMULATIONS && !compareWith && (
             <button
               onClick={handleAiAnalysis}
               disabled={isAiAnalyzing}
@@ -109,23 +157,20 @@ function Lightbox() {
         {/* Viewport & AI Findings Layout */}
         <div className="relative flex-1 bg-black flex overflow-hidden select-none">
           {/* Main X-Ray Image Viewport */}
-          <div className="relative flex-1 flex items-center justify-center overflow-hidden">
-            <div
-              className="relative w-full h-full max-w-3xl max-h-[62vh] transition-transform duration-100"
-              style={{
-                transform: `scale(${zoom})`,
-                filter: `contrast(${contrast}%) brightness(${brightness}%) ${isInverted ? "invert(1)" : ""}`,
-              }}
+          <div className="flex min-w-0 flex-1 flex-col gap-1 sm:flex-row">
+            {images.map((img, index) => (
+            <ImageViewport
+              key={index}
+              src={img.imageSrc}
+              alt={`${lightboxData.title} ${img.date}`}
+              caption={compareWith && img.date}
+              view={view}
+              onPan={(pan) => changeView({ pan })}
+              tool={tool}
+              marks={marks.filter((m) => m.image === index)}
+              onAddMark={(mark) => setMarks((all) => [...all, { ...mark, image: index }])}
+              mmPerPixel={scales[index] ?? null}
             >
-              <Image
-                src={lightboxData.imageSrc}
-                alt={lightboxData.title}
-                fill
-                // Patient images are private and served by our own route; the optimizer cannot fetch them.
-                unoptimized
-                className="object-contain"
-              />
-
               {/* AI Diagnostic Highlights Simulation Overlay */}
               {aiDetected && (
                 <div className="absolute inset-0 pointer-events-none animate-in fade-in duration-300">
@@ -151,7 +196,8 @@ function Lightbox() {
                   </div>
                 </div>
               )}
-            </div>
+            </ImageViewport>
+            ))}
           </div>
 
           {/* AI Findings Sidebar (Visible when AI is active) */}
@@ -224,21 +270,69 @@ function Lightbox() {
           </div>
         )}
 
+        {/* Drawing and measuring */}
+        <div className="flex flex-wrap items-center gap-2 border-t border-green-800 bg-sidebar-bg/90 px-3.5 py-2.5 text-xs sm:px-6">
+          {TOOLS.map(({ id, label, icon: Icon }) => (
+            <button key={id} type="button" aria-pressed={tool === id} onClick={() => setTool(id)} className={toolButton(tool === id)}>
+              <Icon className="h-3.5 w-3.5" />
+              {label}
+            </button>
+          ))}
+          {marks.length > 0 && (
+            <>
+              <button type="button" onClick={() => setMarks((all) => all.slice(0, -1))} className={toolButton(false)}>
+                <Undo2 className="h-3.5 w-3.5" />
+                Geri Al
+              </button>
+              <button type="button" onClick={() => setMarks([])} className={toolButton(false)}>
+                <Trash2 className="h-3.5 w-3.5" />
+                Temizle
+              </button>
+            </>
+          )}
+          {tool === "measure" && lastMeasure && (
+            <form onSubmit={applyScale} className="flex items-center gap-1.5 text-sidebar-text">
+              <label htmlFor="real-length">Son çizginin gerçek uzunluğu:</label>
+              <input
+                id="real-length"
+                type="number"
+                min="0.1"
+                step="0.1"
+                value={realLength}
+                onChange={(e) => setRealLength(e.target.value)}
+                className="w-20 rounded-lg border border-green-600 bg-green-800 px-2 py-1 text-white outline-none focus:border-white"
+              />
+              <span>mm</span>
+              <button type="submit" disabled={!(mm > 0)} className={toolButton(false)}>
+                Uygula
+              </button>
+            </form>
+          )}
+          {tool !== "pan" && (
+            <p className="w-full text-[11px] text-sidebar-text">
+              {tool === "measure"
+                ? "Boyu bilinen bir şeyi (ör. implant) ölçüp uzunluğunu yazın; sonraki ölçümler mm olur. Panoramik filmde büyütme bölgeye göre değişir, sonuç yaklaşıktır. "
+                : ""}
+              Çizimler kaydedilmez, pencere kapanınca silinir.
+            </p>
+          )}
+        </div>
+
         {/* Controls Toolbar */}
-        <div className="flex flex-wrap items-center justify-between px-6 py-2.5 border-t border-green-800 bg-sidebar-bg/90 text-xs">
+        <div className="flex flex-wrap items-center justify-between px-3.5 sm:px-6 py-2.5 border-t border-green-800 bg-sidebar-bg/90 text-xs">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             {/* Zoom */}
             <div className="flex items-center gap-1.5">
               <button
-                onClick={() => setZoom((z) => Math.max(0.6, z - 0.2))}
+                onClick={() => zoomBy(-0.2)}
                 className="p-1.5 rounded-lg bg-green-800 hover:bg-green-600 text-sidebar-text"
                 title="Uzaklaştır"
               >
                 <ZoomOut className="h-4 w-4" />
               </button>
-              <span className="tabular-nums text-text-icon-muted w-10 text-center">{Math.round(zoom * 100)}%</span>
+              <span className="tabular-nums text-text-icon-muted w-10 text-center">{Math.round(view.zoom * 100)}%</span>
               <button
-                onClick={() => setZoom((z) => Math.min(3, z + 0.2))}
+                onClick={() => zoomBy(0.2)}
                 className="p-1.5 rounded-lg bg-green-800 hover:bg-green-600 text-sidebar-text"
                 title="Yakınlaştır"
               >
@@ -248,12 +342,10 @@ function Lightbox() {
 
             {/* Invert */}
             <button
-              onClick={() => setIsInverted((v) => !v)}
-              className={`px-3 py-1.5 rounded-lg border text-xs font-medium transition-colors cursor-pointer ${
-                isInverted
-                  ? "bg-neutral-surface text-green-900 border-white"
-                  : "bg-green-800 text-sidebar-text border-green-600 hover:bg-green-600"
-              }`}
+              type="button"
+              aria-pressed={view.inverted}
+              onClick={() => changeView({ inverted: !view.inverted })}
+              className={toolButton(view.inverted)}
             >
               Negatif / Pozitif
             </button>
@@ -266,8 +358,8 @@ function Lightbox() {
                 type="range"
                 min="50"
                 max="200"
-                value={contrast}
-                onChange={(e) => setContrast(Number(e.target.value))}
+                value={view.contrast}
+                onChange={(e) => changeView({ contrast: Number(e.target.value) })}
                 className="w-20 accent-status-success-dot cursor-pointer"
               />
             </div>
@@ -280,15 +372,15 @@ function Lightbox() {
                 type="range"
                 min="50"
                 max="180"
-                value={brightness}
-                onChange={(e) => setBrightness(Number(e.target.value))}
+                value={view.brightness}
+                onChange={(e) => changeView({ brightness: Number(e.target.value) })}
                 className="w-20 accent-status-success-dot cursor-pointer"
               />
             </div>
           </div>
 
           <button
-            onClick={resetFilters}
+            onClick={resetView}
             className="text-text-icon-muted hover:text-white text-xs underline cursor-pointer"
           >
             Sıfırla

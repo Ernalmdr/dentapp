@@ -1,15 +1,25 @@
 import { CalendarDays, FileText, ImageIcon, MessageSquare, Pill, Users, type LucideIcon } from "lucide-react";
 
 // Sample content of the AI Destek screens. No model is connected: the pages exist only in the demo
-// (SHOW_SIMULATIONS) and every answer below is written by hand.
+// (SHOW_SIMULATIONS) and every answer below is written by hand. Questions typed by the user are
+// answered from the clinic's records by fixed rules (src/lib/clinic-assistant.ts).
 
 export type AnswerBlock =
   | { type: "text"; text: string }
   | { type: "table"; head: string[]; rows: string[][] }
   /** Suggested appointment times; picking one opens the appointment form. */
-  | { type: "slots"; slots: string[] };
+  | { type: "slots"; slots: SlotChoice[] };
 
-export type ChatMessage = { role: "user"; text: string } | { role: "assistant"; blocks: AnswerBlock[] };
+export interface SlotChoice {
+  label: string;
+  /** Fills in the form; the hand-written samples have none. */
+  preset?: { date: string; time: string; dentistId: string };
+}
+
+export type ChatMessage =
+  | { role: "user"; text: string }
+  /** `live`: worked out from the clinic's records, not a sample. */
+  | { role: "assistant"; blocks: AnswerBlock[]; live?: boolean };
 
 export interface Conversation {
   id: string;
@@ -56,7 +66,7 @@ export const SAMPLE_CONVERSATIONS: Conversation[] = [
         role: "assistant",
         blocks: [
           { type: "text", text: "36 numaralı dişteki kanal tedavisinden sonra kontrol için uygun saatler:" },
-          { type: "slots", slots: ["Perşembe 11:30", "Cuma 11:00", "Cuma 14:30"] },
+          { type: "slots", slots: [{ label: "Perşembe 11:30" }, { label: "Cuma 11:00" }, { label: "Cuma 14:30" }] },
           { type: "text", text: "Saatlerden birini seçtiğinizde randevu formu açılır; kaydetmeden önce onayınız istenir." },
         ],
       },
@@ -102,7 +112,7 @@ export const SAMPLE_CONVERSATIONS: Conversation[] = [
             ],
           },
           { type: "text", text: "En yoğun gün çarşamba. Yeni randevular için uygun saatler:" },
-          { type: "slots", slots: ["Perşembe 14:00", "Cuma 10:00", "Cuma 15:30"] },
+          { type: "slots", slots: [{ label: "Perşembe 14:00" }, { label: "Cuma 10:00" }, { label: "Cuma 15:30" }] },
         ],
       },
     ],
@@ -164,18 +174,12 @@ export const QUICK_TASKS: QuickTask[] = [
   { title: "Randevu Planla", description: "Tedavi planına göre uygun randevu saatlerini önerir.", icon: CalendarDays, target: { conversationId: "randevu-ozeti" } },
 ];
 
-/** The answer to anything typed by the user. */
-export const DEMO_REPLY: ChatMessage = {
-  role: "assistant",
-  blocks: [{ type: "text", text: "Bu ekran bir demodur; yazdığınız sorular henüz bir yapay zekâ modeline gönderilmiyor. Örnek yanıtları görmek için sohbet listesinden birini açabilirsiniz." }],
-};
-
 const TITLE_LENGTH = 40;
 
 /** A new conversation started by the user's first message. */
 export function startConversation(id: string, text: string, hsNo?: string): Conversation {
   const title = text.length > TITLE_LENGTH ? `${text.slice(0, TITLE_LENGTH).trimEnd()}…` : text;
-  return { id, title, icon: MessageSquare, group: "Bugün", hsNo, messages: [{ role: "user", text }, DEMO_REPLY] };
+  return { id, title, icon: MessageSquare, group: "Bugün", hsNo, messages: [{ role: "user", text }] };
 }
 
 export interface XrayFinding {

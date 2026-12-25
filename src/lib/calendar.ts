@@ -39,7 +39,7 @@ export interface MonthCell {
 export const clinicMidnight = (iso: string): Date => new Date(`${iso}T00:00:00+03:00`);
 
 /** YYYY-MM-DD `days` days after `iso`. */
-const addDaysIso = (iso: string, days: number): string => toDayAndTime(addDays(clinicMidnight(iso), days)).date;
+export const addDaysIso = (iso: string, days: number): string => toDayAndTime(addDays(clinicMidnight(iso), days)).date;
 
 /** "27 Ekim" for a YYYY-MM-DD string. */
 export function shortDateLabel(iso: string): string {
@@ -132,10 +132,15 @@ export function buildMonthGrid(iso: string, todayIso: string): MonthCell[] {
   });
 }
 
+/** The clinic's hours on a date's weekday; undefined when nothing is known about it. */
+export function openingHours(workingHours: WorkingDayHours[], iso: string): WorkingDayHours | undefined {
+  const index = DAY_KEYS.indexOf(toDayAndTime(clinicMidnight(iso)).day);
+  return workingHours.find((h) => h.day === DAY_LABELS[index]);
+}
+
 /** Whether the clinic is open on a date, or at a time of it, by Ayarlar > Klinik Bilgileri. */
 export function isOpen(workingHours: WorkingDayHours[], iso: string, time?: string): boolean {
-  const index = DAY_KEYS.indexOf(toDayAndTime(clinicMidnight(iso)).day);
-  const hours = workingHours.find((h) => h.day === DAY_LABELS[index]);
+  const hours = openingHours(workingHours, iso);
   if (!hours) return true;
   return hours.enabled && (!time || (time >= hours.start && time < hours.end));
 }

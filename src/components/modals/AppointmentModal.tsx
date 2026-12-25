@@ -2,20 +2,29 @@
 
 import React, { useState } from "react";
 import { useDepsChanged } from "@/lib/use-deps-changed";
-import { X, Calendar, CheckCircle2 } from "lucide-react";
+import { X, Calendar, CheckCircle2, Sparkles } from "lucide-react";
 import { type AppointmentPreset, useModal } from "./ModalContext";
 import { usePatients } from "@/lib/patients-client";
-import { createAppointment } from "@/lib/appointments-data";
-import { toTrDate } from "@/lib/calendar-week";
+import { appointmentsUrl, createAppointment, type CalendarAppointment } from "@/lib/appointments-data";
+import { clinicMidnight, shortDateLabel } from "@/lib/calendar";
+import { addDays, toDayAndTime, toTrDate } from "@/lib/calendar-week";
+import { clashAt, nextFreeSlots, type Slot } from "@/lib/free-slots";
+import { useResource } from "@/lib/use-resource";
+import { cn } from "@/lib/utils";
 import { matchesPatient } from "@/lib/search-text";
-import { useClinicToday } from "@/lib/use-clinic-today";
+import { useClinicNow, useClinicToday } from "@/lib/use-clinic-today";
 import { useAppointmentSettings } from "@/lib/use-appointment-settings";
 import StaffSelect from "@/components/ui/StaffSelect";
 import { useAuth } from "@/lib/auth-context";
 import { LoadError } from "@/components/ui/LoadState";
+import { softButtonSmall } from "@/components/ui/button-styles";
+
+/** How far ahead of the chosen day free times are looked for. */
+const SEARCH_DAYS = 14;
+const SUGGESTION_COUNT = 3;
 
 export function AppointmentModal() {
-  const { defaultDentist } = useAuth();
+  const { dentists, defaultDentist } = useAuth();
   const { isAppointmentModalOpen, closeAppointmentModal, appointmentPreset, showToast } = useModal();
 
   const [patientQuery, setPatientQuery] = useState("");
@@ -30,9 +39,40 @@ export function AppointmentModal() {
   const { patients, status: patientsStatus } = usePatients(isAppointmentModalOpen);
   const [pickedTime, setTime] = useState<string | null>(null);
   const [note, setNote] = useState("");
-  const { timeSlots, defaultDuration, appointmentTypes } = useAppointmentSettings();
+  const { timeSlots, defaultDuration, appointmentTypes, preventOverlapping, workingHours, lunch } = useAppointmentSettings();
 
-  const time = pickedTime ?? timeSlots[0];
+  const dentist = dentists.find((d) => d.id === selectedDentist) ?? defaultDentist;
+  const durationMinutes = appointmentTypes.find((t) => t.name === treatment)?.duration ?? defaultDuration;
+  const { data: loaded, status: busyStatus } = useResource<[CalendarAppointment[]]>(
+    isAppointmentModalOpen && date ? [appointmentsUrl({ from: clinicMidnight(date), to: addDays(clinicMidnight(date), SEARCH_DAYS) })] : null,
+  );
+  const appointments = loaded?.[0];
+  const [nowDate, nowTime] = useClinicNow()?.split(" ") ?? [];
+  const suggestions =
+    appointments && nowDate
+      ? nextFreeSlots({
+          appointments,
+          dentist,
+          minutes: durationMinutes,
+          timeSlots,
+          workingHours,
+          lunch,
+          now: { date: nowDate, time: nowTime },
+          fromDate: date,
+          days: SEARCH_DAYS,
+          count: SUGGESTION_COUNT,
+        })
+      : [];
+
+  // Until a time is picked, the first free one of the chosen day.
+  const time = pickedTime ?? suggestions.find((s) => s.date === date)?.time ?? timeSlots[0];
+  const clashOf = (slot: string) => appointments && clashAt(appointments, dentist, { date, time: slot }, durationMinutes);
+  const clash = clashOf(time);
+
+  const pickSlot = (slot: Slot) => {
+    setDate(slot.date);
+    setTime(slot.time);
+  };
 
   // Start over whenever the modal opens
   if (useDepsChanged([appointmentPreset, isAppointmentModalOpen])) {
@@ -42,14 +82,14 @@ export function AppointmentModal() {
     setDate(appointmentPreset.date ?? null);
     setTime(appointmentPreset.time ?? null);
     setTreatment(appointmentTypes[0]?.name ?? "Kontrol");
-    setSelectedDentist("");
+    setSelectedDentist(appointmentPreset.dentistId ?? "");
     setNote("");
   }
 
   if (!isAppointmentModalOpen) return null;
 
   const query = patientQuery.trim();
-  const suggestions = query && !patient ? patients.filter((p) => matchesPatient(p, query)) : [];
+  const patientMatches = query && !patient ? patients.filter((p) => matchesPatient(p, query)) : [];
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -58,9 +98,9 @@ export function AppointmentModal() {
         patientId: patient?.id,
         patientName: patientQuery.trim(),
         phone: (patient ? patient.phone : phone.trim()) || undefined,
-        dentistId: selectedDentist || defaultDentist.id,
+        dentistId: dentist.id,
         treatment,
-        durationMinutes: appointmentTypes.find((t) => t.name === treatment)?.duration ?? defaultDuration,
+        durationMinutes,
         startsAt: `${date}T${time}:00+03:00`,
         notes: note.trim() || undefined,
         status: "Bekliyor",
@@ -119,9 +159,9 @@ export function AppointmentModal() {
                 className="w-full h-10 rounded-xl border border-neutral-border bg-neutral-surface/60 dark:bg-neutral-surface text-text-primary dark:placeholder-text-placeholder px-3 text-sm focus:border-status-success-dot focus:ring-1 focus:ring-status-success-dot outline-none"
                 required
               />
-              {suggestions.length > 0 && (
+              {patientMatches.length > 0 && (
                 <div className="absolute top-full left-0 right-0 mt-1 z-20 rounded-xl bg-neutral-white border border-neutral-border shadow-lg max-h-40 overflow-y-auto">
-                  {suggestions.map((p) => (
+                  {patientMatches.map((p) => (
                     <button
                       type="button"
                       key={p.id}
@@ -205,6 +245,26 @@ export function AppointmentModal() {
             />
           </div>
 
+          {/* Takvimden hesaplanan ilk boş saatler */}
+          {busyStatus.error && <LoadError {...busyStatus} error={busyStatus.error} size="row" title="Dolu Saatler Yüklenemedi" />}
+          {appointments && (
+            <div>
+              <p className="text-xs font-semibold text-text-body mb-1.5">Önerilen Saatler</p>
+              {suggestions.length > 0 ? (
+                <div className="flex flex-wrap gap-2">
+                  {suggestions.map((s) => (
+                    <button type="button" key={`${s.date} ${s.time}`} onClick={() => pickSlot(s)} className={cn(softButtonSmall, "tabular-nums")}>
+                      <Sparkles className="h-3.5 w-3.5" />
+                      {s.date === nowDate ? "Bugün" : `${shortDateLabel(s.date)} ${toDayAndTime(clinicMidnight(s.date)).day}`} {s.time}
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-xs text-text-secondary">Seçilen tarihten sonraki {SEARCH_DAYS} günde bu hekim için uygun saat bulunamadı.</p>
+              )}
+            </div>
+          )}
+
           {/* Saat Seçimi (Grid Slots) */}
           <div>
             <label className="block text-xs font-semibold text-text-body mb-1.5">
@@ -213,22 +273,33 @@ export function AppointmentModal() {
             <div className="grid grid-cols-4 sm:grid-cols-6 gap-2">
               {timeSlots.map((slot) => {
                 const isSelected = time === slot;
+                const taken = clashOf(slot);
                 return (
                   <button
                     type="button"
                     key={slot}
                     onClick={() => setTime(slot)}
-                    className={`py-1.5 px-2 rounded-lg text-xs font-medium border text-center transition-all ${
-                      isSelected
-                        ? "bg-green-600 text-white border-green-600 shadow-xs"
-                        : "border-neutral-border bg-neutral-white hover:bg-neutral-surface text-status-neutral-text"
-                    }`}
+                    disabled={Boolean(taken) && preventOverlapping}
+                    title={taken && `Dolu: ${taken.time} ${taken.patientName}`}
+                    aria-pressed={isSelected}
+                    className={cn(
+                      "py-1.5 px-2 rounded-lg text-xs font-medium border text-center transition-all disabled:cursor-not-allowed",
+                      isSelected && !taken && "bg-green-600 text-white border-green-600 shadow-xs",
+                      isSelected && taken && "border-status-danger-border bg-status-danger-bg text-status-danger-text",
+                      !isSelected && taken && "border-neutral-border bg-neutral-track text-text-secondary line-through",
+                      !isSelected && !taken && "border-neutral-border bg-neutral-white hover:bg-neutral-surface text-status-neutral-text",
+                    )}
                   >
                     {slot}
                   </button>
                 );
               })}
             </div>
+            {clash && (
+              <p role="status" className="mt-2 text-xs text-status-danger-text">
+                Hekimin saat {clash.time} için {clash.patientName} adına randevusu var.{preventOverlapping && " Başka bir saat ya da hekim seçiniz."}
+              </p>
+            )}
           </div>
 
           {/* Notlar */}

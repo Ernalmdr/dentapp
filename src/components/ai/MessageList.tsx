@@ -3,6 +3,7 @@
 import { CalendarDays, Copy, Sparkles } from "lucide-react";
 import { toAppointmentPatient } from "@/lib/patients-client";
 import type { Patient } from "@/lib/types";
+import { SkeletonLines } from "@/components/ui/Skeleton";
 import { useModal } from "@/components/modals/ModalContext";
 import type { AnswerBlock, ChatMessage } from "@/lib/ai-demo";
 import { cn } from "@/lib/utils";
@@ -11,7 +12,7 @@ const asText = (blocks: AnswerBlock[]) =>
   blocks
     .map((b) => {
       if (b.type === "text") return b.text;
-      if (b.type === "slots") return b.slots.join(", ");
+      if (b.type === "slots") return b.slots.map((s) => s.label).join(", ");
       return [b.head, ...b.rows].map((r) => r.join("\t")).join("\n");
     })
     .join("\n\n");
@@ -20,9 +21,11 @@ interface Props {
   messages: ChatMessage[];
   /** Fills in the appointment form when a suggested time is picked. */
   patient?: Patient;
+  /** An answer is being worked out. */
+  waiting?: boolean;
 }
 
-export default function MessageList({ messages, patient }: Props) {
+export default function MessageList({ messages, patient, waiting }: Props) {
   return (
     <ol className="space-y-5">
       {messages.map((message, i) =>
@@ -37,15 +40,20 @@ export default function MessageList({ messages, patient }: Props) {
             <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-green-800 text-white max-sm:hidden">
               <Sparkles className="h-4 w-4" />
             </span>
-            <Answer blocks={message.blocks} patient={patient} />
+            <Answer blocks={message.blocks} live={message.live} patient={patient} />
           </li>
         )
+      )}
+      {waiting && (
+        <li className="sm:pl-12">
+          <SkeletonLines />
+        </li>
       )}
     </ol>
   );
 }
 
-function Answer({ blocks, patient }: { blocks: AnswerBlock[]; patient?: Patient }) {
+function Answer({ blocks, live, patient }: { blocks: AnswerBlock[]; live?: boolean; patient?: Patient }) {
   const { openAppointmentModal, showToast } = useModal();
 
   const copy = () =>
@@ -64,13 +72,13 @@ function Answer({ blocks, patient }: { blocks: AnswerBlock[]; patient?: Patient 
               <div key={i} className="flex flex-wrap gap-2">
                 {block.slots.map((slot) => (
                   <button
-                    key={slot}
+                    key={`${slot.label}-${slot.preset?.dentistId ?? ""}`}
                     type="button"
-                    onClick={() => openAppointmentModal(patient && { patient: toAppointmentPatient(patient) })}
+                    onClick={() => openAppointmentModal({ ...slot.preset, ...(patient && { patient: toAppointmentPatient(patient) }) })}
                     className="inline-flex items-center gap-2 rounded-xl bg-neutral-soft px-3 py-2 text-xs font-medium text-text-primary transition-colors hover:bg-neutral-border cursor-pointer"
                   >
                     <CalendarDays className="h-3.5 w-3.5" />
-                    {slot}
+                    {slot.label}
                   </button>
                 ))}
               </div>
@@ -83,7 +91,7 @@ function Answer({ blocks, patient }: { blocks: AnswerBlock[]; patient?: Patient 
           <Copy className="h-3.5 w-3.5" />
           Kopyala
         </button>
-        <span className="rounded-full bg-status-info-bg px-2 py-0.5 text-[10px] font-semibold text-status-info-text">Örnek Yanıt</span>
+        <span className="rounded-full bg-status-info-bg px-2 py-0.5 text-[10px] font-semibold text-status-info-text">{live ? "Klinik Kayıtlarından" : "Örnek Yanıt"}</span>
       </div>
     </div>
   );
