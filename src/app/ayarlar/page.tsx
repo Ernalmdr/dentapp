@@ -29,6 +29,8 @@ import YedeklemeVeriTab from "@/components/settings/tabs/YedeklemeVeriTab";
 import SaveBar from "@/components/ui/SaveBar";
 import { settingsSelectClass } from "@/components/settings/SettingsUI";
 import LoadState from "@/components/ui/LoadState";
+import { PhoneSwitch } from "@/legacy-phone/PhoneSwitch";
+import LegacyAyarlarPage from "@/legacy-phone/app/ayarlar/page";
 
 interface NavTabItem {
   id: SettingsTabId;
@@ -253,7 +255,7 @@ function AyarlarContent() {
   );
 }
 
-export default function AyarlarPage() {
+function AyarlarPage() {
   return (
     <Suspense
       fallback={
@@ -264,5 +266,13 @@ export default function AyarlarPage() {
     >
       <AyarlarContent />
     </Suspense>
+  );
+}
+
+export default function AyarlarPageOrLegacy() {
+  return (
+    <PhoneSwitch legacy={<LegacyAyarlarPage />}>
+      <AyarlarPage />
+    </PhoneSwitch>
   );
 }

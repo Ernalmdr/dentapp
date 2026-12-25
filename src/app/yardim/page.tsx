@@ -5,6 +5,8 @@ import BannerHeader from "@/components/layout/BannerHeader";
 import { FAQS, SHORTCUTS, UPDATES, type UpdateType } from "@/lib/help-content";
 import { textLink } from "@/components/ui/button-styles";
 import { cn } from "@/lib/utils";
+import { PhoneSwitch } from "@/legacy-phone/PhoneSwitch";
+import LegacyHelpPage from "@/legacy-phone/app/yardim/page";
 
 export const metadata: Metadata = { title: "Yardım ve Yenilikler | DentaSphere" };
 
@@ -16,7 +18,7 @@ const TYPE_STYLES: Record<UpdateType, string> = {
 
 const dayMonth = (iso: string) => new Intl.DateTimeFormat("tr-TR", { day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(iso));
 
-export default function HelpPage() {
+function HelpPage() {
   return (
     <div>
       <BannerHeader
@@ -93,5 +95,13 @@ export default function HelpPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+export default function HelpPageOrLegacy() {
+  return (
+    <PhoneSwitch legacy={<LegacyHelpPage />}>
+      <HelpPage />
+    </PhoneSwitch>
   );
 }

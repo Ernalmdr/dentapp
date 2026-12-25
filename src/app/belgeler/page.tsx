@@ -30,6 +30,8 @@ import {
 } from "@/lib/document-library";
 import { useDocumentLibrary } from "@/lib/document-library-client";
 import type { Patient } from "@/lib/types";
+import { PhoneSwitch } from "@/legacy-phone/PhoneSwitch";
+import LegacyBelgelerPage from "@/legacy-phone/app/belgeler/page";
 
 const RECENT = 6;
 const ALL = 200;
@@ -45,7 +47,7 @@ interface Filters {
   expanded: boolean;
 }
 
-export default function BelgelerPage() {
+function BelgelerPage() {
   const router = useRouter();
   const { registeredUsers } = useAuth();
   const { openPrintDocument, openReportModal } = useModal();
@@ -216,5 +218,13 @@ export default function BelgelerPage() {
         <NewDocumentModal types={patientTypes} initialType={creating.type} onClose={() => setCreating(null)} onContinue={continueWithPatient} />
       )}
     </div>
+  );
+}
+
+export default function BelgelerPageOrLegacy() {
+  return (
+    <PhoneSwitch legacy={<LegacyBelgelerPage />}>
+      <BelgelerPage />
+    </PhoneSwitch>
   );
 }

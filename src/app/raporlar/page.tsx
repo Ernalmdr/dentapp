@@ -17,10 +17,12 @@ import { periodDays, rangeError, type DayRange } from "@/lib/reports";
 import { useReport } from "@/lib/reports-client";
 import { useClinicToday } from "@/lib/use-clinic-today";
 import { formatCount, formatLira } from "@/lib/utils";
+import { PhoneSwitch } from "@/legacy-phone/PhoneSwitch";
+import LegacyRaporlarPage from "@/legacy-phone/app/raporlar/page";
 
 const NO_DATES: DayRange = { from: "", to: "" };
 
-export default function RaporlarPage() {
+function RaporlarPage() {
   const { openPrintPreview } = useModal();
   const { dentists } = useAuth();
   const today = useClinicToday()?.iso;
@@ -147,5 +149,13 @@ export default function RaporlarPage() {
         </div>
       )}
     </div>
+  );
+}
+
+export default function RaporlarPageOrLegacy() {
+  return (
+    <PhoneSwitch legacy={<LegacyRaporlarPage />}>
+      <RaporlarPage />
+    </PhoneSwitch>
   );
 }
