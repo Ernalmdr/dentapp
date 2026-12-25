@@ -25,6 +25,7 @@ import {
   PencilLine,
   Image as ImageIcon,
 } from "lucide-react";
+import { NoteSummaryCard } from "@/components/patients/NoteSummaryCard";
 import EmptyState from "@/components/ui/EmptyState";
 import { toTrDate } from "@/lib/account-client";
 import { usePatientNotes } from "@/lib/notes-client";
@@ -261,6 +262,8 @@ export default function NotGoruntuPage() {
                 className="h-10 w-full rounded-xl border border-neutral-border bg-neutral-white pl-9 pr-3 text-xs sm:text-sm text-text-primary placeholder-text-placeholder outline-none transition focus:border-green-800"
               />
             </div>
+
+            {patientId && <NoteSummaryCard patientId={patientId} notes={notes} />}
 
             {/* Add Note Inline Form */}
             {isAddingNote && (

@@ -86,6 +86,7 @@ const RESOURCE_LABELS: Record<string, string> = {
   "/api/patients/:id/invoices/:id": "Fatura",
   "/api/patients/:id/invoices/billable": "Faturalanabilir tedaviler",
   "/api/patients/:id/notes": "Hasta notları",
+  "/api/patients/:id/notes/summary": "Hasta notu özeti (yapay zekâ)",
   "/api/patients/:id/notes/:id": "Hasta notu",
   "/api/patients/:id/payment-plan": "Ödeme planı",
   "/api/patients/:id/payments": "Tahsilatlar",
@@ -121,6 +122,8 @@ const RESOURCE_LABELS: Record<string, string> = {
   "/api/treatments/:id": "Tedavi kataloğu",
   "/api/treatments/reset": "Tedavi kataloğu",
   "/api/team": "Ekip",
+  "/api/ai/guide-draft": "Rehber taslağı (yapay zekâ)",
+  "/api/ai/question": "Soru anlama (yapay zekâ)",
   "/api/export": "Klinik verisi dışa aktarma",
 };
 

@@ -17,6 +17,7 @@
     "db:seed": "tsx --conditions=react-server src/db/seed.ts",
     "db:delete-clinic": "tsx --conditions=react-server src/db/delete-clinic.ts",
     "db:create-clinic": "tsx --conditions=react-server src/db/create-clinic.ts",
+    "ai:eval": "tsx src/lib/ai/eval.ts",
     "vercel-build": "node scripts/migrate.mjs && npm run db:seed && next build"
   },
   "dependencies": {

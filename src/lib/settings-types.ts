@@ -128,6 +128,7 @@ export interface TariffItem {
 export interface AiSupportSettings {
   xrayAnalysis: boolean;
   noteSummarization: boolean;
+  questionUnderstanding: boolean;
   appointmentSuggestions: boolean;
   patientInfoText: boolean;
   imageTypes: {
@@ -138,8 +139,6 @@ export interface AiSupportSettings {
     cbct: boolean;
     intraoral: boolean;
   };
-  anonymizePatientData: boolean;
-  requireDoctorApproval: boolean;
 }
 
 /** Minutes without activity before a browser signs out. One value for the whole clinic. */
@@ -246,8 +245,9 @@ export const DEFAULT_SETTINGS: AllClinicSettings = {
   ai: {
     xrayAnalysis: true,
     noteSummarization: true,
+    questionUnderstanding: true,
     appointmentSuggestions: true,
-    patientInfoText: false,
+    patientInfoText: true,
     imageTypes: {
       panoramic: true,
       bitewing: true,
@@ -256,8 +256,6 @@ export const DEFAULT_SETTINGS: AllClinicSettings = {
       cbct: true,
       intraoral: false,
     },
-    anonymizePatientData: true,
-    requireDoctorApproval: true,
   },
   idleLogout: { minutes: 30 },
   guides: [],

@@ -1,5 +1,6 @@
 "use client";
 
+import { readQuestion, useAiStatus } from "./ai-client";
 import type { AnswerBlock } from "./ai-demo";
 import { ApiError, api } from "./api-client";
 import { fetchAppointments } from "./appointments-data";
@@ -39,6 +40,7 @@ const HELP: AnswerBlock[] = [
 /** Answers a typed question from the clinic's records; the API applies the member's own access rights. */
 export function useClinicAssistant(patients: Patient[]) {
   const { dentists } = useAuth();
+  const { can } = useAiStatus();
   const { timeSlots, defaultDuration, workingHours, lunch } = useAppointmentSettings();
 
   const freeSlots = async ({ span }: Extract<ClinicQuestion, { kind: "freeSlots" }>): Promise<AnswerBlock[]> => {
@@ -114,9 +116,19 @@ export function useClinicAssistant(patients: Patient[]) {
     },
   };
 
+  /** Fixed patterns first, which cost nothing; the model only reads what they do not know. */
+  const understand = async (question: string, selectedId?: string): Promise<ClinicQuestion | null> => {
+    const known = parseQuestion(question, { today: toDayAndTime(new Date()).date, patients, selectedId });
+    if (known || !can("question")) return known;
+    // Without the model the box works as before, so its failure is not shown.
+    const read = await readQuestion(question).catch(() => null);
+    if (read?.kind !== "patient") return read;
+    return selectedId ? { kind: "patient", patientId: selectedId } : null;
+  };
+
   /** Never rejects: a failure becomes the answer. */
   return async (question: string, selectedId?: string): Promise<AnswerBlock[]> => {
-    const parsed = parseQuestion(question, { today: toDayAndTime(new Date()).date, patients, selectedId });
+    const parsed = await understand(question, selectedId);
     if (!parsed) return HELP;
     try {
       return await (answers[parsed.kind] as (q: ClinicQuestion) => Promise<AnswerBlock[]>)(parsed);
