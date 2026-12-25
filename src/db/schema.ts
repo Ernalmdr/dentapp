@@ -14,6 +14,7 @@ import {
   numeric,
   jsonb,
   bigint,
+  real,
 } from "drizzle-orm/pg-core";
 import type { AnamnesisAnswers, SectionKey } from "../lib/anamnesis";
 import type { HealthFormAnswers } from "../lib/health-form";
@@ -923,6 +924,56 @@ export const patientImages = pgTable(
   (t) => [index("patient_images_clinic_idx").on(t.clinicId, t.takenAt), index("patient_images_patient_idx").on(t.clinicId, t.patientId)],
 );
 
+// What an X-ray model found on an image. One row per image and model, so the same film is never
+// sent (and paid for) twice; also kept when nothing was found.
+export const xrayAnalyses = pgTable(
+  "xray_analyses",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    clinicId: clinicId(),
+    patientId: uuid("patient_id")
+      .notNull()
+      .references(() => patients.id, { onDelete: "cascade" }),
+    imageId: uuid("image_id")
+      .notNull()
+      .references(() => patientImages.id, { onDelete: "cascade" }),
+    model: text("model").notNull(),
+    createdBy: text("created_by").references(() => user.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("xray_analyses_image_idx").on(t.imageId, t.model), index("xray_analyses_patient_idx").on(t.clinicId, t.patientId)],
+);
+
+// Each finding with the dentist's decision. The model's own answer (type, model_tooth_no, box,
+// confidence) is never changed, so its accuracy can be measured against the decisions.
+export const xrayFindings = pgTable(
+  "xray_findings",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    clinicId: clinicId(),
+    patientId: uuid("patient_id")
+      .notNull()
+      .references(() => patients.id, { onDelete: "cascade" }),
+    analysisId: uuid("analysis_id")
+      .notNull()
+      .references(() => xrayAnalyses.id, { onDelete: "cascade" }),
+    /** One of XRAY_FINDINGS (src/lib/ai/xray.ts). */
+    type: text("type").notNull(),
+    modelToothNo: integer("model_tooth_no"),
+    /** Left, top, width and height as shares of the film. */
+    box: jsonb("box").$type<[number, number, number, number]>().notNull(),
+    confidence: real("confidence").notNull(),
+    decision: text("decision", { enum: ["approved", "rejected"] }),
+    /** The tooth the dentist approved it for. */
+    toothNo: integer("tooth_no"),
+    /** Rows this approval added to tooth_findings, to take back when the decision changes. */
+    chartedIds: uuid("charted_ids").array().notNull().default([]),
+    decidedBy: text("decided_by").references(() => user.id, { onDelete: "set null" }),
+    decidedAt: timestamp("decided_at", { withTimezone: true }),
+  },
+  (t) => [index("xray_findings_analysis_idx").on(t.analysisId), index("xray_findings_patient_idx").on(t.clinicId, t.patientId)],
+);
+
 export type PatientTreatmentRow = typeof patientTreatments.$inferSelect;
 export type PaymentRow = typeof payments.$inferSelect;
 export type SupplierRow = typeof suppliers.$inferSelect;
@@ -952,7 +1003,7 @@ export const notifications = pgTable(
 // Who read or changed which clinic data, for KVKK accountability: every
 // successful write through the API and every read of a patient's records.
 // Rows are never edited; only the owner and admins can list them.
-// Requests sent to a language model, for the monthly limit and the cost. Numbers only: never the text.
+// Requests sent to a model, for the monthly limit and the cost. Numbers only: never the text.
 export const aiRequests = pgTable(
   "ai_requests",
   {

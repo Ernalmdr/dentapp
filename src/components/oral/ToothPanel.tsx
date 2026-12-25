@@ -72,7 +72,9 @@ export default function ToothPanel({ tooth, onClearTooth, account, treatments, t
             <LoadState {...status} title="Diş Bulguları Yüklenemedi" size="row">
               {tooth ? (
                 <ToothFindingsForm
-                  key={tooth}
+                  // Starts again when the tooth's findings change elsewhere (an approved X-ray finding),
+                  // or saving would take the new one for removed.
+                  key={`${tooth} ${findings.filter((f) => f.toothNo === tooth && !f.removedAt).map((f) => f.id)}`}
                   tooth={tooth}
                   findings={findings}
                   dentistId={dentistId}

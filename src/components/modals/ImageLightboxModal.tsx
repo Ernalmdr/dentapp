@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { ImageViewport, type ImageView } from "@/components/images/ImageViewport";
 import { markLength, type Mark, type MarkKind } from "@/lib/image-marks";
+import { useAiStatus } from "@/lib/ai-client";
 import { cn } from "@/lib/utils";
 import { useModal } from "./ModalContext";
 
@@ -63,6 +64,9 @@ function Lightbox() {
   };
 
   const { compareWith } = lightboxData;
+  // The sample analysis steps aside once a real model is connected (Oral page).
+  const { ai } = useAiStatus();
+  const simulated = SHOW_SIMULATIONS && ai?.xrayModel === null;
   const images = [{ imageSrc: lightboxData.imageSrc, date: lightboxData.date }, ...(compareWith ? [compareWith] : [])];
 
   const changeView = (patch: Partial<ImageView>) => setView((v) => ({ ...v, ...patch }));
@@ -120,7 +124,7 @@ function Lightbox() {
 
           <div className="flex items-center gap-2 shrink-0">
             {/* AI Diagnose Button (yalnızca demo) */}
-            {SHOW_SIMULATIONS && !compareWith && (
+            {simulated && !compareWith && (
             <button
               onClick={handleAiAnalysis}
               disabled={isAiAnalyzing}

@@ -21,8 +21,9 @@ export type XrayFindingType = keyof typeof XRAY_FINDINGS;
 export const XRAY_FINDING_TYPES = Object.keys(XRAY_FINDINGS) as XrayFindingType[];
 
 /** Film types a model is asked about, by their name in the request format. */
-const FILM_TYPES: Partial<Record<ImageType, string>> = { Panoramik: "panoramic", Periapikal: "periapical", Bitewing: "bitewing" };
-export const filmTypeOf = (type: ImageType): string | null => FILM_TYPES[type] ?? null;
+const FILM_TYPES = { Panoramik: "panoramic", Periapikal: "periapical", Bitewing: "bitewing" } as const satisfies Partial<Record<ImageType, string>>;
+export type FilmType = (typeof FILM_TYPES)[keyof typeof FILM_TYPES];
+export const filmTypeOf = (type: string): FilmType | null => (FILM_TYPES as Record<string, FilmType>)[type] ?? null;
 
 /** Left, top, width and height as shares (0 to 1) of the film. */
 export type Box = [number, number, number, number];
@@ -100,6 +101,21 @@ export function checkXray({ findings }: XrayAnswer, filmType: ImageType, thresho
   return kept;
 }
 
+export type XrayDecision = "approved" | "rejected";
+export type ChartStatus = "new" | "known" | "conflict";
+
+export interface XrayFindingDto extends XrayFinding {
+  id: string;
+  chart: ChartStatus;
+  decision: XrayDecision | null;
+}
+
+export interface XrayAnalysisDto {
+  model: string;
+  createdAt: string;
+  findings: XrayFindingDto[];
+}
+
 /** Only a natural tooth in the mouth can have these. An impacted tooth may well be charted as missing. */
 const NATURAL_TOOTH: readonly XrayFindingType[] = ["caries", "root_canal"];
 
@@ -107,7 +123,7 @@ const NATURAL_TOOTH: readonly XrayFindingType[] = ["caries", "root_canal"];
  * How a finding stands against the tooth chart: `known` is already recorded, `conflict` cannot be
  * true together with it (caries on a tooth recorded as missing), so one of the two is wrong.
  */
-export function compareWithChart(finding: Pick<XrayFinding, "type" | "tooth">, chart: { toothNo: number; finding: ToothFinding; removedAt?: string }[]): "new" | "known" | "conflict" {
+export function compareWithChart(finding: Pick<XrayFinding, "type" | "tooth">, chart: { toothNo: number; finding: ToothFinding; removedAt?: string }[]): ChartStatus {
   const recorded = chart.filter((c) => c.toothNo === finding.tooth && !c.removedAt).map((c) => c.finding);
   const { chart: same } = XRAY_FINDINGS[finding.type];
   if (same && recorded.includes(same)) return "known";
