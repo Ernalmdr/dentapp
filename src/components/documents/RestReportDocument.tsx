@@ -1,5 +1,6 @@
 "use client";
 
+import { identityOf } from "@/lib/identity";
 import type { MedicalReport } from "@/lib/medical-records";
 import { numberToWords } from "@/lib/print/number-words";
 import { restPeriod, splitDiagnosis } from "@/lib/print/report-text";
@@ -22,7 +23,7 @@ export function RestReportDocument({ patientId, report }: { patientId: string; r
     {
       key: "patient",
       node: (
-        <PatientBox name={patientName} tcNo={patient?.tcNo ?? ""} birth={patient ? birthText(patient) : ""} protocolNo={patient?.hsNo ?? ""} />
+        <PatientBox name={patientName} identity={identityOf(patient ?? {})} birth={patient ? birthText(patient) : ""} protocolNo={patient?.hsNo ?? ""} />
       ),
     },
     {

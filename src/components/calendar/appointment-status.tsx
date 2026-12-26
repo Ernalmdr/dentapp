@@ -1,9 +1,6 @@
-import type { CalendarAppointment } from "@/lib/appointments-data";
+import { APPOINTMENT_STATUSES, type AppointmentStatus as Status } from "@/lib/appointment-status";
+import { ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
-
-type Status = CalendarAppointment["status"];
-
-export const APPOINTMENT_STATUSES: Status[] = ["Bekliyor", "Devam Ediyor", "Tamamlandı", "İptal"];
 
 /** Calendar colours per status (the designer's event palette). */
 const STYLES: Record<Status, { card: string; badge: string; dot: string; option: string; selected: string }> = {
@@ -28,6 +25,13 @@ const STYLES: Record<Status, { card: string; badge: string; dot: string; option:
     option: "bg-status-warning-bg border-highlight-price-border text-status-warning-text",
     selected: "bg-status-warning-text border-status-warning-text text-white dark:text-neutral-bg",
   },
+  Gelmedi: {
+    card: "bg-status-neutral-bg border-status-neutral-dot/40 text-status-neutral-text opacity-80",
+    badge: "bg-status-neutral-bg text-status-neutral-text border-status-neutral-dot/40",
+    dot: "bg-status-neutral-dot",
+    option: "bg-status-neutral-bg border-status-neutral-dot/40 text-status-neutral-text",
+    selected: "bg-status-neutral-text border-status-neutral-text text-white dark:text-neutral-bg",
+  },
   İptal: {
     card: "bg-event-red-bg border-event-red-border text-status-danger-text opacity-80",
     badge: "bg-status-danger-bg text-status-danger-text border-status-danger-border",
@@ -39,13 +43,14 @@ const STYLES: Record<Status, { card: string; badge: string; dot: string; option:
 
 export const appointmentCard = (status: Status) => STYLES[status].card;
 
-/** Small status pill that fits inside a calendar cell. */
-export function AppointmentStatusPill({ status }: { status: Status }) {
+/** Small status pill that fits inside a calendar cell; with `menu` it is larger and shows that it opens a list. */
+export function AppointmentStatusPill({ status, menu }: { status: Status; menu?: boolean }) {
   const { badge, dot } = STYLES[status];
   return (
-    <span className={cn("inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-bold shadow-2xs", badge)}>
+    <span className={cn("inline-flex shrink-0 items-center gap-1 rounded-full border shadow-2xs", menu ? "px-3 py-1 text-xs font-medium" : "px-2 py-0.5 text-[10px] font-bold", badge)}>
       <span className={cn("h-1.5 w-1.5 shrink-0 rounded-full", dot)} />
       {status}
+      {menu && <ChevronDown className="ml-0.5 h-3 w-3 opacity-60" />}
     </span>
   );
 }
@@ -53,7 +58,7 @@ export function AppointmentStatusPill({ status }: { status: Status }) {
 /** One-click status choice in the appointment's detail. */
 export function AppointmentStatusPicker({ value, onChange }: { value: Status; onChange: (status: Status) => void }) {
   return (
-    <div role="group" aria-label="Randevu durumu" className="grid grid-cols-2 gap-2">
+    <div role="group" aria-label="Randevu durumu" className="grid grid-cols-2 gap-2 sm:grid-cols-3">
       {APPOINTMENT_STATUSES.map((status) => {
         const { option, selected } = STYLES[status];
         return (

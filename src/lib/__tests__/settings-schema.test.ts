@@ -17,6 +17,6 @@ describe("clinic settings schemas", () => {
 
   it("rejects a malformed tab", () => {
     expect(CLINIC_SETTINGS_SCHEMAS.clinic.safeParse({ ...DEFAULT_SETTINGS.clinic, clinicName: "" }).success).toBe(false);
-    expect(CLINIC_SETTINGS_SCHEMAS.billing.safeParse({ invoiceType: "x" }).success).toBe(false);
+    expect(CLINIC_SETTINGS_SCHEMAS.billing.safeParse({ defaultVat: "%10" }).success).toBe(false);
   });
 });

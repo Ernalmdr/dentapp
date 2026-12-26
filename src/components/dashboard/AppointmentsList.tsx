@@ -15,7 +15,8 @@ import { useWeekAppointments } from "@/lib/use-appointments";
 import { useClinicToday } from "@/lib/use-clinic-today";
 import EmptyState from "@/components/ui/EmptyState";
 import AppointmentDetailModal from "@/components/calendar/AppointmentDetailModal";
-import { APPOINTMENT_STATUSES, AppointmentStatusPill } from "@/components/calendar/appointment-status";
+import { AppointmentStatusPill } from "@/components/calendar/appointment-status";
+import { APPOINTMENT_STATUSES } from "@/lib/appointment-status";
 import { LoadError } from "@/components/ui/LoadState";
 
 export default function AppointmentsList() {
@@ -196,32 +197,10 @@ export default function AppointmentsList() {
                       e.stopPropagation();
                       setActiveMenuId(activeMenuId === item.id ? null : item.id);
                     }}
-                    className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium transition-all hover:scale-105 cursor-pointer shadow-2xs border ${
-                      item.status === "Tamamlandı"
-                        ? "bg-status-success-bg text-status-success-text border-green-200 dark:border-green-500"
-                        : item.status === "Devam Ediyor"
-                        ? "bg-status-info-bg text-status-info-text border-event-purple-border"
-                        : item.status === "İptal"
-                        ? "bg-status-danger-bg text-status-danger-text border-status-danger-border"
-                        : "bg-status-warning-bg text-status-warning-text border-highlight-price-border"
-                    }`}
+                    className="cursor-pointer transition-transform hover:scale-105"
                     title="Durumu değiştirmek için tıklayın"
                   >
-                    <span
-                      className="h-1.5 w-1.5 rounded-full shrink-0"
-                      style={{
-                        backgroundColor:
-                          item.status === "Tamamlandı"
-                            ? "#3F8F55"
-                            : item.status === "Devam Ediyor"
-                            ? "#4A78B5"
-                            : item.status === "İptal"
-                            ? "#B3261E"
-                            : "#B07D47",
-                      }}
-                    />
-                    <span>{item.status}</span>
-                    <ChevronDown className="h-3 w-3 opacity-60 ml-0.5" />
+                    <AppointmentStatusPill status={item.status} menu />
                   </button>
                 )}
 

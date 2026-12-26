@@ -1,7 +1,8 @@
 import "server-only";
 import { after } from "next/server";
-import { and, asc, count, desc, eq, gte, inArray, isNull, lt, ne } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, inArray, isNull, lt, notInArray } from "drizzle-orm";
 import { db, schema } from "@/db";
+import { NOT_HELD_STATUSES } from "@/lib/appointment-status";
 import { toDayAndTime, toTrDate, toTrDateWithWeekday } from "@/lib/calendar-week";
 import { isDemoClinicSlug } from "@/lib/demo";
 import { dailySummaryEmail, notificationEmail } from "@/lib/email-templates";
@@ -170,7 +171,7 @@ export async function sendDailySummaries(now: Date = new Date()): Promise<{ clin
     const appointments = await db
       .select({ startsAt: a.startsAt, patientName: a.patientName, treatment: a.treatment, dentist: a.dentist })
       .from(a)
-      .where(and(eq(a.clinicId, clinic.id), gte(a.startsAt, today.from), lt(a.startsAt, today.to), ne(a.status, "İptal")))
+      .where(and(eq(a.clinicId, clinic.id), gte(a.startsAt, today.from), lt(a.startsAt, today.to), notInArray(a.status, NOT_HELD_STATUSES)))
       .orderBy(asc(a.startsAt));
 
     if (channels.inApp) {

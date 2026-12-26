@@ -35,13 +35,14 @@ async function assertRefs(clinicId: string, patientId: string, dentistId: string
   if (!(await memberInClinic(clinicId, dentistId))) throw new ForbiddenError("Seçilen hekim bu kliniğin üyesi değil.");
 }
 
-const patientColumns = { firstName: p.firstName, lastName: p.lastName, tcNo: p.tcNo, phone: p.phone, doctorName: u.name };
-type PatientColumns = { firstName: string; lastName: string; tcNo: string | null; phone: string | null; doctorName: string | null };
+const patientColumns = { firstName: p.firstName, lastName: p.lastName, tcNo: p.tcNo, passportNo: p.passportNo, phone: p.phone, doctorName: u.name };
+type PatientColumns = { firstName: string; lastName: string; tcNo: string | null; passportNo: string | null; phone: string | null; doctorName: string | null };
 
 const patientRef = (r: PatientColumns, patientId: string, dentistId: string | null) => ({
   patientId,
   patientName: `${r.firstName} ${r.lastName}`,
   patientTc: r.tcNo ?? "",
+  patientPassportNo: r.passportNo ?? "",
   patientPhone: r.phone ?? "",
   dentistId: dentistId ?? undefined,
   doctorName: r.doctorName ?? "",

@@ -112,7 +112,7 @@ export default function ActivitySection({ report }: { report: ReportData }) {
   return (
     <ReportSection
       title={daily ? "Günlük Hasta ve Randevu" : "Aylık Hasta ve Randevu"}
-      description="Tekil hasta ve randevu sayısı, iptaller hariç"
+      description="Tekil hasta ve randevu sayısı, iptal ve gelinmeyenler hariç"
     >
       {(view) => (
         <>

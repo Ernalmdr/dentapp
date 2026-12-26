@@ -24,6 +24,7 @@ import {
   updatePatientStatuses,
   usePatients,
 } from "@/lib/patients-client";
+import { identityOf } from "@/lib/identity";
 import { Patient, PatientStatus } from "@/lib/types";
 import { cn, formatDate, formatPhone } from "@/lib/utils";
 import StatusBadge from "@/components/ui/StatusBadge";
@@ -34,7 +35,7 @@ import { PageSkeleton } from "@/components/ui/Skeleton";
 import EmptyState from "@/components/ui/EmptyState";
 import BannerHeader from "@/components/layout/BannerHeader";
 import { useModal } from "@/components/modals/ModalContext";
-import { maskPhone, maskTcNo } from "@/lib/mask";
+import { maskPhone } from "@/lib/mask";
 import { foldSearch, matchesPatient } from "@/lib/search-text";
 import { usePatientMask } from "@/lib/use-patient-mask";
 import LoadState from "@/components/ui/LoadState";
@@ -97,6 +98,7 @@ function PatientList() {
   const openAddModal = () => router.push("/hastalar?yeni=1", { scroll: false });
   const { openAppointmentModal, confirm, showToast } = useModal();
   const [masked] = usePatientMask();
+  const identityText = (patient: Patient) => identityOf(patient)[masked ? "masked" : "value"];
   const { patients: patientList, status } = usePatients();
   const [changingStatus, setChangingStatus] = useState(false);
   const [activeTab, setActiveTab] = useState<TabKey>("all");
@@ -286,7 +288,7 @@ function PatientList() {
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Hasta adı, TC, telefon..."
+            placeholder="Hasta adı, TC, pasaport, telefon..."
             className="h-10 w-full rounded-lg border border-neutral-border bg-neutral-white pl-10 pr-9 text-sm text-text-body placeholder-text-secondary outline-none transition-colors focus:border-green-800 focus:ring-1 focus:ring-green-800"
           />
           {searchQuery && (
@@ -457,7 +459,7 @@ function PatientList() {
                     />
                   </th>
                   <th className="px-4 py-3.5">HASTA</th>
-                  <th className="px-4 py-3.5">TC KİMLİK NO</th>
+                  <th className="px-4 py-3.5">TC / PASAPORT NO</th>
                   <th className="px-4 py-3.5">TELEFON</th>
                   <th className="px-4 py-3.5">SON TEDAVİ</th>
                   <th className="px-4 py-3.5">DURUM</th>
@@ -520,7 +522,7 @@ function PatientList() {
 
                       {/* TC Kimlik No */}
                       <td className="px-4 py-3.5 tabular-nums text-xs text-text-body tracking-wide">
-                        {masked ? maskTcNo(patient.tcNo) : patient.tcNo}
+                        {identityText(patient)}
                       </td>
 
                       {/* Telefon */}
@@ -618,8 +620,8 @@ function PatientList() {
                     {/* Meta Info */}
                     <div className="mt-4 space-y-2 border-t border-neutral-border pt-3 text-xs text-text-body">
                       <div className="flex justify-between">
-                        <span className="text-text-secondary">TC Kimlik:</span>
-                        <span className="tabular-nums">{masked ? maskTcNo(patient.tcNo) : patient.tcNo}</span>
+                        <span className="text-text-secondary">{identityOf(patient).label}:</span>
+                        <span className="tabular-nums">{identityText(patient)}</span>
                       </div>
                       <div className="flex justify-between">
                         <span className="text-text-secondary">Telefon:</span>

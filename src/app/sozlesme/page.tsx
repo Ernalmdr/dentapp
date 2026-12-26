@@ -14,7 +14,7 @@ import PatientSelect from "@/components/ui/PatientSelect";
 import StaffSelect from "@/components/ui/StaffSelect";
 import { toTrDate } from "@/lib/account-client";
 import { amountInputProps, parseAmount } from "@/lib/amount";
-import { type ContractRecord } from "@/lib/documents";
+import { documentIdentity, type ContractRecord } from "@/lib/documents";
 import { useContracts } from "@/lib/documents-client";
 import { createPlanFromContract } from "@/lib/payment-plan-client";
 import {
@@ -33,7 +33,7 @@ import {
   Calendar,
   Lock,
 } from "lucide-react";
-import { maskPhone, maskTcNo } from "@/lib/mask";
+import { maskPhone } from "@/lib/mask";
 import EmptyState from "@/components/ui/EmptyState";
 import LoadState from "@/components/ui/LoadState";
 import { whenLoaded } from "@/lib/use-resource";
@@ -94,6 +94,7 @@ function SozlesmePageContent() {
       const matchSearch =
         c.patientName.toLocaleLowerCase("tr-TR").includes(searchQuery.toLocaleLowerCase("tr-TR")) ||
         c.patientTc.includes(searchQuery) ||
+        c.patientPassportNo.includes(searchQuery.trim().toUpperCase()) ||
         c.contractNo.toLocaleLowerCase("tr-TR").includes(searchQuery.toLocaleLowerCase("tr-TR")) ||
         c.treatmentScope.toLocaleLowerCase("tr-TR").includes(searchQuery.toLocaleLowerCase("tr-TR")) ||
         c.doctorName.toLocaleLowerCase("tr-TR").includes(searchQuery.toLocaleLowerCase("tr-TR"));
@@ -136,6 +137,7 @@ function SozlesmePageContent() {
       printKvkkTexts(c.patientName, toTrDate(c.startDate));
       return;
     }
+    const identity = documentIdentity(c);
     openPrintPreview({
       type: "consent",
       title: `${c.contractType} — ${c.contractNo}`,
@@ -144,7 +146,7 @@ function SozlesmePageContent() {
       doctorName: c.doctorName,
       extraInfo: {
         "Belge No": c.contractNo,
-        "T.C. Kimlik No": maskTcNo(c.patientTc),
+        [identity.label]: identity.masked,
         Telefon: maskPhone(c.patientPhone),
         "Garanti Süresi": c.warrantyPeriod || "-",
       },
@@ -441,7 +443,7 @@ function SozlesmePageContent() {
                           <div>
                             <div>{contract.patientName}</div>
                             <div className="text-xs text-text-secondary tabular-nums">
-                              TC: {contract.patientTc}
+                              {documentIdentity(contract).label}: {documentIdentity(contract).value}
                             </div>
                           </div>
                         </div>

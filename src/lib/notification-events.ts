@@ -42,8 +42,8 @@ export function appointmentChange(patch: { startsAt?: string; day?: string; time
 export function paymentMessage(p: { patientId: string; patientName: string; amount: number; method: string }): NotificationMessage {
   return {
     kind: "payment",
-    title: "Ödeme alındı",
-    body: `${p.patientName} · ${formatCurrency(p.amount)} ₺ · ${p.method}`,
+    title: p.amount < 0 ? "Para iadesi yapıldı" : "Ödeme alındı",
+    body: `${p.patientName} · ${formatCurrency(Math.abs(p.amount))} ₺ · ${p.method}`,
     link: `/hastalar/${p.patientId}/hesap`,
   };
 }

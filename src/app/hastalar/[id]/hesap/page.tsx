@@ -1,19 +1,19 @@
 "use client";
 
-import type { PaymentMethod } from "@/lib/finance";
-import { useBillingSettings } from "@/lib/use-billing-settings";
+import PaymentDialog, { type PaymentDraft } from "@/components/account/PaymentDialog";
 import PaymentPlanCard from "@/components/account/PaymentPlanCard";
 import React, { useContext, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useAuth } from "@/lib/auth-context";
-import { toTrDate, usePatientAccount } from "@/lib/account-client";
+import { toTrDate, usePatientAccount, type PaymentKind } from "@/lib/account-client";
 import { CurrentPatientContext } from "@/lib/current-patient";
 import { CHARGED_STATUSES, nextStatuses, type PatientTreatmentStatus } from "@/lib/patient-treatment-status";
 import StatusBadge from "@/components/ui/StatusBadge";
 import EmptyState from "@/components/ui/EmptyState";
 import {
   Trash2,
+  Undo2,
   Plus,
   CreditCard,
   Banknote,
@@ -24,7 +24,7 @@ import {
   Stethoscope,
   Wallet,
 } from "lucide-react";
-import { formatCurrency } from "@/lib/utils";
+import { cn, formatCurrency } from "@/lib/utils";
 import { TreatmentRecord, Payment } from "@/lib/types";
 import { ReceiptDocument } from "@/components/documents/ReceiptDocument";
 import { useModal } from "@/components/modals/ModalContext";
@@ -34,19 +34,12 @@ import SuggestInput from "@/components/ui/SuggestInput";
 import { softButtonSmall } from "@/components/ui/button-styles";
 import { amountInputProps, formatAmountInput } from "@/lib/amount";
 import {
-  defaultPaymentAmount,
   parsePositiveAmount,
   parseDiscount as parseDiscountInput,
   toggleSelection,
   toggleSelectAll as toggleSelectAllIds,
 } from "@/lib/account";
 import LoadState, { LoadError } from "@/components/ui/LoadState";
-
-const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
-  Nakit: "Nakit",
-  "Kredi Kartı": "Kredi Kartı / POS",
-  "Havale/EFT": "Havale / EFT",
-};
 
 /** Button label for moving a treatment to each status (İptal is the row's delete button). */
 const STATUS_ACTIONS: Record<PatientTreatmentStatus, string> = {
@@ -100,11 +93,7 @@ export default function PatientHesapPage() {
   const selectedTreatments = pickedTreatments.filter((id) => billableIds.has(id));
 
   // Modals state
-  const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
-  const [payAmount, setPayAmount] = useState("");
-  const [payMethod, setPayMethod] = useState<PaymentMethod>("Nakit");
-  const { paymentMethods } = useBillingSettings();
-  const [payDentist, setPayDentist] = useState("");
+  const [paymentKind, setPaymentKind] = useState<PaymentKind | null>(null);
 
   const [isTreatmentModalOpen, setIsTreatmentModalOpen] = useState(false);
   const [treatmentTooth, setTreatmentTooth] = useState("");
@@ -143,27 +132,13 @@ export default function PatientHesapPage() {
   // From the server; a negative balance means the patient has credit.
   const totalFee = account.summary.charged;
   const totalPaid = account.summary.paid;
+  const refunded = payments.reduce((sum, p) => sum + Math.max(0, -p.amount), 0);
   const remainingBalance = account.summary.balance;
 
   // Handlers
-  const handleOpenPayment = () => {
-    setPayMethod(paymentMethods[0]);
-    setPayAmount(defaultPaymentAmount(remainingBalance));
-    setIsPaymentModalOpen(true);
-  };
-
-  const handleAddPayment = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const amountVal = parsePositiveAmount(payAmount);
-    if (amountVal === null) return;
-    try {
-      await account.addPayment({ amount: amountVal, method: payMethod, dentistId: payDentist || defaultDentist.id });
-      setIsPaymentModalOpen(false);
-      setPayAmount("");
-      showToast(`Tahsilat kaydedildi: ${formatCurrency(amountVal)} TL (${payMethod})`, "success");
-    } catch (err) {
-      fail(err);
-    }
+  const savePayment = async (draft: PaymentDraft) => {
+    await account.addPayment(draft);
+    showToast(`${draft.kind === "İade" ? "İade" : "Tahsilat"} kaydedildi: ${formatCurrency(draft.amount)} TL (${draft.method})`, "success");
   };
 
   const handleAddTreatment = async (e: React.FormEvent) => {
@@ -238,17 +213,18 @@ export default function PatientHesapPage() {
   };
 
   const removePayment = async (id: string, amount: number, date: string) => {
+    const isRefund = amount < 0;
     const ok = await confirm({
-      title: "Tahsilat Silinsin mi?",
-      record: { name: `${formatCurrency(amount)} ₺`, detail: `${date} tarihli tahsilat` },
-      description: "Tahsilat silinir ve hastanın borcuna geri eklenir.",
+      title: isRefund ? "İade Silinsin mi?" : "Tahsilat Silinsin mi?",
+      record: { name: `${formatCurrency(Math.abs(amount))} ₺`, detail: `${date} tarihli ${isRefund ? "iade" : "tahsilat"}` },
+      description: isRefund ? "İade silinir ve tutar hastanın ödemelerine geri eklenir." : "Tahsilat silinir ve hastanın borcuna geri eklenir.",
       irreversible: true,
-      confirmLabel: "Tahsilatı Sil",
+      confirmLabel: isRefund ? "İadeyi Sil" : "Tahsilatı Sil",
     });
     if (!ok) return;
     try {
       await account.deletePayment(id);
-      showToast("Tahsilat kaydı silindi.", "info");
+      showToast(isRefund ? "İade kaydı silindi." : "Tahsilat kaydı silindi.", "info");
     } catch (err) {
       fail(err);
     }
@@ -284,14 +260,14 @@ export default function PatientHesapPage() {
           <div className="flex items-center justify-between text-xs font-medium text-text-secondary">
             <span>Ödenen Tutar</span>
             <span className="rounded-full bg-status-success-bg border border-event-green-border px-2.5 py-0.5 text-[11px] font-semibold text-status-success-text">
-              {payments.length} Tahsilat
+              {payments.filter((p) => p.amount > 0).length} Tahsilat
             </span>
           </div>
           <div className="mt-3">
             <div className="text-2xl lg:text-3xl font-serif font-bold text-status-success-text tracking-tight">
               {formatCurrency(totalPaid)} <span className="text-base font-normal font-sans text-text-secondary">TL</span>
             </div>
-            <p className="mt-1 text-xs text-text-secondary">Alınan nakit & kart tahsilatları</p>
+            <p className="mt-1 text-xs text-text-secondary">{refunded > 0 ? `${formatCurrency(refunded)} TL iade düşüldü` : "Alınan nakit & kart tahsilatları"}</p>
           </div>
         </div>
 
@@ -310,7 +286,7 @@ export default function PatientHesapPage() {
               {formatCurrency(remainingBalance)} <span className="text-base font-normal font-sans text-text-secondary">TL</span>
             </div>
             <p className="mt-1 text-xs text-text-secondary">
-              {remainingBalance > 0 ? "Ödenmesi gereken açık hesap bakiye" : "Hesap tamamen kapatılmıştır"}
+              {remainingBalance > 0 ? "Ödenmesi gereken açık hesap bakiye" : remainingBalance < 0 ? "Hastanın klinikten alacağı var" : "Hesap tamamen kapatılmıştır"}
             </p>
           </div>
         </div>
@@ -326,12 +302,23 @@ export default function PatientHesapPage() {
         <div className="flex flex-wrap items-center gap-2.5">
           <button
             type="button"
-            onClick={handleOpenPayment}
+            onClick={() => setPaymentKind("Tahsilat")}
             className="flex items-center gap-2 rounded-xl border border-neutral-border bg-neutral-white px-4 py-2 text-sm font-medium text-text-primary shadow-2xs transition-colors hover:bg-neutral-bg cursor-pointer"
           >
             <Banknote className="h-4 w-4 text-text-secondary" />
             <span>Tahsilat Al</span>
           </button>
+
+          {totalPaid > 0 && (
+            <button
+              type="button"
+              onClick={() => setPaymentKind("İade")}
+              className="flex items-center gap-2 rounded-xl border border-neutral-border bg-neutral-white px-4 py-2 text-sm font-medium text-text-primary shadow-2xs transition-colors hover:bg-neutral-bg cursor-pointer"
+            >
+              <Undo2 className="h-4 w-4 text-text-secondary" />
+              <span>Para İadesi</span>
+            </button>
+          )}
 
           {/* İndirim Yap */}
           <button
@@ -520,7 +507,7 @@ export default function PatientHesapPage() {
                       doctorName: user.name,
                       total: totalPaid,
                       items: payments.map((p) => ({
-                        name: `${p.paymentType} Tahsilatı`,
+                        name: `${p.paymentType} ${p.amount < 0 ? "İadesi" : "Tahsilatı"}`,
                         price: p.amount,
                         detail: `${p.date} - ${p.dentist}`,
                       })),
@@ -563,11 +550,11 @@ export default function PatientHesapPage() {
                             ) : (
                               <CreditCard className="h-3.5 w-3.5 text-green-800 dark:text-status-success-text" />
                             )}
-                            {p.paymentType}
+                            {p.amount < 0 ? `İade, ${p.paymentType}` : p.paymentType}
                           </span>
                         </td>
                         <td className="py-2.5 px-3 text-text-secondary">{p.dentist}</td>
-                        <td className="py-2.5 px-3 font-bold text-status-success-text text-right whitespace-nowrap">
+                        <td className={cn("py-2.5 px-3 font-bold text-right whitespace-nowrap tabular-nums", p.amount < 0 ? "text-status-danger-text" : "text-status-success-text")}>
                           {formatCurrency(p.amount)}
                         </td>
                         <td className="py-2.5 px-2 text-text-secondary">{p.currency}</td>
@@ -579,7 +566,7 @@ export default function PatientHesapPage() {
                               const payment = account.payments.find((x) => x.id === p.id);
                               if (!patient || !payment) return;
                               openPrintDocument({
-                                title: "Tahsilat Makbuzu",
+                                title: payment.amount < 0 ? "Para İade Makbuzu" : "Tahsilat Makbuzu",
                                 content: (
                                   <ReceiptDocument
                                     patient={patient}
@@ -598,8 +585,8 @@ export default function PatientHesapPage() {
                         <td className="py-2.5 px-2 text-center">
                           <button
                             type="button"
-                            title="Tahsilatı Sil"
-                            aria-label={`${p.date} tarihli tahsilatı sil`}
+                            title={p.amount < 0 ? "İadeyi Sil" : "Tahsilatı Sil"}
+                            aria-label={`${p.date} tarihli ${p.amount < 0 ? "iadeyi" : "tahsilatı"} sil`}
                             onClick={() => removePayment(p.id, p.amount, p.date)}
                             className="text-text-placeholder hover:text-status-danger-text transition-colors cursor-pointer"
                           >
@@ -628,9 +615,9 @@ export default function PatientHesapPage() {
           {/* Table Footer */}
           {payments.length > 0 && (
             <div className="mt-4 pt-3 border-t border-neutral-border flex items-center justify-between text-xs text-text-secondary">
-              <span>Toplam {payments.length} tahsilat kaydı</span>
+              <span>Toplam {payments.length} kayıt</span>
               <span className="font-bold text-status-success-text text-sm">
-                Tahsil Edilen: {formatCurrency(totalPaid)} TL
+                {refunded > 0 ? "Net Tahsilat" : "Tahsil Edilen"}: {formatCurrency(totalPaid)} TL
               </span>
             </div>
           )}
@@ -646,85 +633,16 @@ export default function PatientHesapPage() {
       {/* ========================================================= */}
       {/* MODALS */}
       {/* ========================================================= */}
-      {/* 1. Tahsilat Girişi Modalı */}
-      {isPaymentModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-          <div className="w-full max-w-md rounded-2xl bg-neutral-surface p-6 shadow-2xl border border-neutral-border text-text-primary">
-            <div className="flex items-center justify-between pb-3 border-b border-neutral-border">
-              <h3 className="text-lg font-serif font-bold text-text-primary">
-                Tahsilat Girişi
-              </h3>
-              <button
-                type="button"
-                aria-label="Kapat"
-                onClick={() => setIsPaymentModalOpen(false)}
-                className="text-text-secondary hover:text-text-primary cursor-pointer"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-
-            <form onSubmit={handleAddPayment} className="mt-4 space-y-4 text-xs sm:text-sm">
-              <div>
-                <label className="block font-semibold mb-1.5 text-text-secondary">Tahsil Edilen Tutar (₺)</label>
-                <input
-                  {...amountInputProps}
-                  value={payAmount}
-                  onChange={(e) => setPayAmount(e.target.value)}
-                  className="w-full h-11 rounded-xl border border-neutral-border bg-neutral-white px-3 tabular-nums font-bold text-base text-text-primary outline-none focus:border-green-800"
-                  autoFocus
-                  required
-                />
-              </div>
-
-              <div>
-                <label className="block font-semibold mb-1.5 text-text-secondary">Ödeme Yöntemi</label>
-                <select
-                  value={payMethod}
-                  onChange={(e) => setPayMethod(e.target.value as typeof payMethod)}
-                  className="w-full h-11 rounded-xl border border-neutral-border bg-neutral-white px-3 text-text-body outline-none focus:border-green-800"
-                >
-                  {paymentMethods.map((m) => (
-                    <option key={m} value={m}>
-                      {PAYMENT_METHOD_LABELS[m]}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="block font-semibold mb-1.5 text-text-secondary">Tahsilatı Alan Hekim</label>
-                <select
-                  value={payDentist || defaultDentist.id}
-                  onChange={(e) => setPayDentist(e.target.value)}
-                  className="w-full h-11 rounded-xl border border-neutral-border bg-neutral-white px-3 text-text-body outline-none focus:border-green-800"
-                >
-                  {staff.map((m) => (
-                    <option key={m.id} value={m.id}>
-                      {m.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="flex items-center justify-end gap-2.5 pt-3">
-                <button
-                  type="button"
-                  onClick={() => setIsPaymentModalOpen(false)}
-                  className="px-4 py-2.5 rounded-xl border border-neutral-border bg-neutral-white text-text-body hover:bg-neutral-bg font-medium cursor-pointer"
-                >
-                  İptal
-                </button>
-                <button
-                  type="submit"
-                  className="px-5 py-2.5 rounded-xl bg-green-800 hover:bg-green-700 text-white font-semibold cursor-pointer shadow-xs"
-                >
-                  Tahsilatı Onayla
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
+      {/* 1. Tahsilat ve İade */}
+      {paymentKind && (
+        <PaymentDialog
+          kind={paymentKind}
+          balance={remainingBalance}
+          paid={totalPaid}
+          dentistId={paymentKind === "İade" ? account.payments.find((p) => p.amount > 0)?.dentistId : undefined}
+          onClose={() => setPaymentKind(null)}
+          onSave={savePayment}
+        />
       )}
 
       {/* 2. Tedavi Ekleme Modalı */}

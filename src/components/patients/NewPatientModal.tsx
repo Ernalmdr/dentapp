@@ -6,6 +6,7 @@ import { useModal } from "@/components/modals/ModalContext";
 import { primaryButton, softButton } from "@/components/ui/button-styles";
 import { useAuth } from "@/lib/auth-context";
 import { PATIENT_STATUSES, createPatient } from "@/lib/patients-client";
+import { identityInputs } from "@/lib/identity-inputs";
 import type { Patient, PatientStatus } from "@/lib/types";
 import { useClinicToday } from "@/lib/use-clinic-today";
 
@@ -14,26 +15,32 @@ const field =
 const label = "block text-xs font-medium text-text-secondary";
 
 interface Props {
+  /** Known before the card is opened, e.g. from the person's appointment. */
+  initial?: { name: string; phone: string };
   onClose: () => void;
   onCreated: (patient: Patient) => void;
 }
 
 /** The few facts a new record needs; the rest is filled in on the patient's card. */
-export default function NewPatientModal({ onClose, onCreated }: Props) {
+export default function NewPatientModal({ initial, onClose, onCreated }: Props) {
   const { defaultDentist } = useAuth();
   const { showToast } = useModal();
   const today = useClinicToday();
   const [saving, setSaving] = useState(false);
+  const words = (initial?.name ?? "").trim().split(/\s+/).filter(Boolean);
   const [form, setForm] = useState({
-    firstName: "",
-    lastName: "",
+    firstName: words.length > 1 ? words.slice(0, -1).join(" ") : (words[0] ?? ""),
+    lastName: words.length > 1 ? words[words.length - 1] : "",
     tcNo: "",
-    phone: "+90",
+    passportNo: "",
+    phone: initial?.phone || "+90",
     gender: "Kadın" as Patient["gender"],
     birthDate: "",
     status: "Aktif Tedavi" as PatientStatus,
   });
   const set = (patch: Partial<typeof form>) => setForm((f) => ({ ...f, ...patch }));
+
+  const identity = identityInputs(form, set);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -91,18 +98,13 @@ export default function NewPatientModal({ onClose, onCreated }: Props) {
               <input type="text" required value={form.lastName} onChange={(e) => set({ lastName: e.target.value })} className={field} />
             </label>
             <label className={label}>
-              T.C. Kimlik No *
-              <input
-                type="text"
-                inputMode="numeric"
-                required
-                pattern="\d{11}"
-                maxLength={11}
-                title="11 haneli T.C. kimlik numarası"
-                value={form.tcNo}
-                onChange={(e) => set({ tcNo: e.target.value.replace(/\D/g, "") })}
-                className={field}
-              />
+              T.C. Kimlik No {!form.passportNo && "*"}
+              <input {...identity.tcNo} className={field} />
+              {identity.tcError && <span className="mt-1 block text-status-danger-text">{identity.tcError}</span>}
+            </label>
+            <label className={label}>
+              Pasaport No (T.C. Kimlik No Yoksa)
+              <input {...identity.passportNo} className={field} />
             </label>
             <label className={label}>
               Telefon *
