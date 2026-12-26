@@ -32,6 +32,9 @@ const field =
 const iconButton =
   "flex h-8 w-8 items-center justify-center rounded-lg border border-neutral-border text-text-body transition-colors hover:bg-neutral-track hover:text-text-primary disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer";
 
+/** Shown for a fact that was missing when the patient was imported. */
+const NOT_ENTERED = "Girilmemiş";
+
 /** The free-text columns: an empty box is saved as empty. */
 const TEXT_FIELDS = [
   "dentist", "bloodGroup", "profession", "address", "city", "district", "country", "postalCode", "nationality", "secondPhone",
@@ -44,8 +47,8 @@ function formFromPatient(p: Patient) {
   return {
     firstName: p.firstName,
     lastName: p.lastName,
-    gender: p.gender,
-    birthDate: p.birthDate,
+    gender: p.gender ?? ("" as const),
+    birthDate: p.birthDate ?? "",
     tcNo: p.tcNo ?? "",
     passportNo: p.passportNo ?? "",
     phone: p.phone,
@@ -108,12 +111,15 @@ function PatientInfoForm() {
 
   const identity = identityInputs(form, (patch) => setForm((f) => ({ ...f, ...patch })), saved.tcNo);
 
+  const hadIdentity = Boolean(saved.tcNo || saved.passportNo);
+
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
     setSaving(true);
     try {
       const values = trimmed(form);
-      await updatePatient(patient.id, values);
+      // Null, not empty text: these were missing when the patient was imported and still are.
+      await updatePatient(patient.id, { ...values, gender: values.gender || null, birthDate: values.birthDate || null });
       setForm(values);
       showToast("Hasta bilgileri kaydedildi.", "success");
     } catch (err) {
@@ -193,7 +199,7 @@ function PatientInfoForm() {
           </Row>
           <Row label="T.C. Kimlik No">
             <span className="min-w-0 flex-1">
-              <input {...identity.tcNo} className={field} />
+              <input {...identity.tcNo} placeholder={hadIdentity ? undefined : NOT_ENTERED} required={hadIdentity && identity.tcNo.required} className={field} />
               {identity.tcError && <span className="mt-1 block text-xs text-status-danger-text">{identity.tcError}</span>}
             </span>
           </Row>
@@ -204,13 +210,17 @@ function PatientInfoForm() {
             <SuggestInput {...suggest("nationality", ["T.C."])} />
           </Row>
           <Row label="Cinsiyet">
-            <select value={form.gender} onChange={(e) => set("gender", e.target.value as Patient["gender"])} className={field}>
+            <select value={form.gender} onChange={(e) => set("gender", e.target.value as PatientForm["gender"])} className={field}>
+              {!saved.gender && <option value="">{NOT_ENTERED}</option>}
               <option value="Kadın">Kadın</option>
               <option value="Erkek">Erkek</option>
             </select>
           </Row>
           <Row label="Doğum Tarihi">
-            <input type="date" required min="1900-01-01" max={today?.iso} {...text("birthDate")} />
+            <span className="min-w-0 flex-1">
+              <input type="date" required={Boolean(saved.birthDate)} min="1900-01-01" max={today?.iso} {...text("birthDate")} />
+              {!form.birthDate && <span className="mt-1 block text-xs text-text-secondary">{NOT_ENTERED}</span>}
+            </span>
           </Row>
           <Row label="Dişhekimi">
             <StaffSelect by="name" value={form.dentist} onChange={(name) => set("dentist", name)} className={field} />
@@ -228,7 +238,7 @@ function PatientInfoForm() {
 
         <Section title="İletişim Bilgileri" icon={Phone}>
           <Row label="Cep Telefonu">
-            <input type="tel" required minLength={5} {...text("phone")} />
+            <input type="tel" required={Boolean(saved.phone)} placeholder={NOT_ENTERED} minLength={5} {...text("phone")} />
           </Row>
           <Row label="İkinci Telefon">
             <input type="tel" {...text("secondPhone")} />

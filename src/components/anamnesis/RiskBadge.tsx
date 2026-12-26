@@ -16,7 +16,7 @@ const LEVELS: Record<RiskLevel, { icon: LucideIcon; title: string; text: string;
 };
 
 /** The patient's risk badge, shown in the patient header on every tab. Hidden from roles without clinical access. */
-export function PatientRiskBadge({ patientId, gender }: { patientId: string; gender: string }) {
+export function PatientRiskBadge({ patientId, gender }: { patientId: string; gender: string | undefined }) {
   const { anamnesis } = useAnamnesis();
   if (!anamnesis) return null;
   const { level, critical, isStale } = anamnesisRisk(anamnesis, gender, new Date());
