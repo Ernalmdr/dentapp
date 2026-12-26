@@ -43,7 +43,15 @@ export const patientInput = z.object({
   specialCode1: optionalText,
   specialCode2: optionalText,
 });
-export const patientUpdate = patientInput.partial();
+/** Facts an imported patient may lack (see patient-import.ts) can stay empty when the rest of the card is saved. */
+export const patientUpdate = patientInput
+  .extend({
+    gender: patientInput.shape.gender.nullable(),
+    birthDate: patientInput.shape.birthDate.nullable(),
+    tcNo: patientInput.shape.tcNo.nullable(),
+    phone: patientInput.shape.phone.or(z.literal("")),
+  })
+  .partial();
 
 function ageFrom(birthDate: string): number {
   const b = new Date(birthDate);
@@ -60,10 +68,10 @@ export function toPatient(row: PatientRow): Patient {
     hsNo: row.hsNo,
     firstName: row.firstName,
     lastName: row.lastName,
-    gender: row.gender,
-    age: ageFrom(row.birthDate),
-    birthDate: row.birthDate,
-    tcNo: row.tcNo,
+    gender: row.gender ?? undefined,
+    age: row.birthDate ? ageFrom(row.birthDate) : undefined,
+    birthDate: row.birthDate ?? undefined,
+    tcNo: row.tcNo ?? undefined,
     phone: row.phone,
     email: row.email ?? undefined,
     avatar: row.avatar ?? undefined,
@@ -148,15 +156,15 @@ export async function getPatientSummary(clinicId: string, patientId: string, wit
   };
 }
 
-async function nextHsNo(clinicId: string): Promise<string> {
-  const [row] = await db
+/** Number of the clinic's newest file ("HS-10248" → 10248). `executor`: a transaction, when the caller has one. */
+export async function lastHsNumber(clinicId: string, executor: Pick<typeof db, "select"> = db): Promise<number> {
+  const [row] = await executor
     .select({ hsNo: schema.patients.hsNo })
     .from(schema.patients)
     .where(eq(schema.patients.clinicId, clinicId))
     .orderBy(desc(schema.patients.hsNo))
     .limit(1);
-  const last = row ? Number(row.hsNo.replace(/\D/g, "")) : 10247;
-  return `HS-${last + 1}`;
+  return row ? Number(row.hsNo.replace(/\D/g, "")) : 10247;
 }
 
 export async function createPatient(
@@ -166,7 +174,7 @@ export async function createPatient(
 ): Promise<Patient> {
   const [row] = await db
     .insert(schema.patients)
-    .values({ ...input, email: input.email || null, clinicId, hsNo: await nextHsNo(clinicId), createdBy: userId })
+    .values({ ...input, email: input.email || null, clinicId, hsNo: `HS-${(await lastHsNumber(clinicId)) + 1}`, createdBy: userId })
     .returning();
   return toPatient(row);
 }

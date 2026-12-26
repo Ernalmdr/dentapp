@@ -7,7 +7,7 @@ interface SettingsSectionProps {
   title: string;
   description?: string;
   action?: React.ReactNode;
-  children: React.ReactNode;
+  children?: React.ReactNode;
 }
 
 /** A titled part of a settings page. Sections are parted by a rule, not by cards. */

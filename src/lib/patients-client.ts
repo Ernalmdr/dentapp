@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect } from "react";
-import { ApiError, api } from "./api-client";
+import { ApiError, api, json } from "./api-client";
 import type { AppointmentPreset } from "@/components/modals/ModalContext";
+import { IMPORT_BATCH, type ImportedPatient } from "./patient-import";
 import type { Patient, PatientStatus } from "./types";
 import { useResource } from "./use-resource";
 
@@ -12,6 +13,9 @@ const UPDATED_EVENT = "dentapp_patients_updated";
 const notify = () => window.dispatchEvent(new Event(UPDATED_EVENT));
 
 export type PatientDraft = Omit<Patient, "id" | "hsNo" | "age" | "registrationDate" | "avatar">;
+/** Changes to a card; null keeps a fact that was never entered empty. */
+type PatientPatch = Partial<Omit<PatientDraft, MissingFact>> & { [K in MissingFact]?: Patient[K] | null };
+type MissingFact = "gender" | "birthDate" | "tcNo";
 
 export async function createPatient(draft: PatientDraft) {
   const created = await api<Patient>("/api/patients", { method: "POST", body: JSON.stringify(draft) });
@@ -19,7 +23,7 @@ export async function createPatient(draft: PatientDraft) {
   return created;
 }
 
-export async function updatePatient(id: string, patch: Partial<PatientDraft>) {
+export async function updatePatient(id: string, patch: PatientPatch) {
   const updated = await api<Patient>(`/api/patients/${id}`, { method: "PATCH", body: JSON.stringify(patch) });
   notify();
   return updated;
@@ -37,6 +41,27 @@ export async function updatePatientStatuses(ids: string[], status: PatientStatus
   );
   notify();
   return results.filter((r) => r.status === "rejected").length;
+}
+
+/**
+ * Adds patients from another program's list, one batch after the other, and reports after each one.
+ * Throws when a batch fails; the batches before it are saved, and `from` continues at the one that failed.
+ */
+export async function importPatients(
+  patients: ImportedPatient[],
+  status: PatientStatus,
+  onBatch: (result: { done: number; created: number; skipped: number[] }) => void,
+  from = 0,
+) {
+  try {
+    for (let start = from; start < patients.length; start += IMPORT_BATCH) {
+      const batch = patients.slice(start, start + IMPORT_BATCH);
+      const { created, skipped } = await api<{ created: number; skipped: number[] }>("/api/patients/import", json("POST", { status, patients: batch }));
+      onBatch({ done: start + batch.length, created, skipped: skipped.map((i) => start + i) });
+    }
+  } finally {
+    notify();
+  }
 }
 
 /** The patient as the new appointment form takes it. */

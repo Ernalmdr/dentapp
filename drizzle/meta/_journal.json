@@ -225,6 +225,13 @@
       "when": 1798312320133,
       "tag": "0031_xray_agents",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1798326721084,
+      "tag": "0032_optional_patient_facts",
+      "breakpoints": true
     }
   ]
 }

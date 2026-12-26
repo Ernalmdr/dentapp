@@ -207,9 +207,11 @@ export const patients = pgTable(
     hsNo: text("hs_no").notNull(),
     firstName: text("first_name").notNull(),
     lastName: text("last_name").notNull(),
-    gender: genderEnum("gender").notNull(),
-    birthDate: date("birth_date").notNull(),
-    tcNo: text("tc_no").notNull(),
+    // Unknown for some patients imported from another program; the forms ask for them.
+    gender: genderEnum("gender"),
+    birthDate: date("birth_date"),
+    tcNo: text("tc_no"),
+    // Empty when an imported patient has none.
     phone: text("phone").notNull(),
     email: text("email"),
     avatar: text("avatar"),

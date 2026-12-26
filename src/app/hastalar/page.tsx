@@ -15,6 +15,7 @@ import {
   CalendarPlus,
   UserPlus,
   PhoneCall,
+  FileUp,
 } from "lucide-react";
 import { softButton } from "@/components/ui/button-styles";
 import {
@@ -33,6 +34,8 @@ import ActionMenu from "@/components/ui/ActionMenu";
 import { PageSkeleton } from "@/components/ui/Skeleton";
 import EmptyState from "@/components/ui/EmptyState";
 import BannerHeader from "@/components/layout/BannerHeader";
+import { useAuth } from "@/lib/auth-context";
+import { isManagerLabel } from "@/lib/permissions";
 import { useModal } from "@/components/modals/ModalContext";
 import { maskPhone, maskTcNo } from "@/lib/mask";
 import { foldSearch, matchesPatient } from "@/lib/search-text";
@@ -96,6 +99,7 @@ function PatientList() {
   const isAddModalOpen = useSearchParams().get("yeni") !== null;
   const openAddModal = () => router.push("/hastalar?yeni=1", { scroll: false });
   const { openAppointmentModal, confirm, showToast } = useModal();
+  const { user } = useAuth();
   const [masked] = usePatientMask();
   const { patients: patientList, status } = usePatients();
   const [changingStatus, setChangingStatus] = useState(false);
@@ -225,10 +229,18 @@ function PatientList() {
           { label: "Hastalar" },
         ]}
         actions={
-          <Link href="/hastalar/aranacaklar" className={softButton}>
-            <PhoneCall className="h-4 w-4" />
-            Aranacak Hastalar
-          </Link>
+          <>
+            {isManagerLabel(user.role) && (
+              <Link href="/hastalar/aktar" className={softButton}>
+                <FileUp className="h-4 w-4" />
+                Hasta Aktar
+              </Link>
+            )}
+            <Link href="/hastalar/aranacaklar" className={softButton}>
+              <PhoneCall className="h-4 w-4" />
+              Aranacak Hastalar
+            </Link>
+          </>
         }
       />
 
@@ -511,7 +523,7 @@ function PatientList() {
                               {patient.firstName} {patient.lastName}
                             </Link>
                             <div className="text-xs text-text-secondary">
-                              {patient.gender} · {patient.age}
+                              {[patient.gender, patient.age].filter((v) => v !== undefined).join(" · ")}
                             </div>
                             {patient.criticalInfo && <CriticalBadge labels={patient.criticalInfo} />}
                           </div>
@@ -520,12 +532,12 @@ function PatientList() {
 
                       {/* TC Kimlik No */}
                       <td className="px-4 py-3.5 tabular-nums text-xs text-text-body tracking-wide">
-                        {masked ? maskTcNo(patient.tcNo) : patient.tcNo}
+                        {(masked ? maskTcNo(patient.tcNo) : patient.tcNo) || "—"}
                       </td>
 
                       {/* Telefon */}
                       <td className="px-4 py-3.5 text-text-body whitespace-nowrap text-sm">
-                        {masked ? maskPhone(patient.phone) : formatPhone(patient.phone)}
+                        {(masked ? maskPhone(patient.phone) : formatPhone(patient.phone)) || "—"}
                       </td>
 
                       {/* Son Tedavi */}
@@ -607,7 +619,7 @@ function PatientList() {
                             {patient.firstName} {patient.lastName}
                           </h3>
                           <p className="text-xs text-text-secondary">
-                            {patient.gender} · {patient.age} Yaş
+                            {[patient.gender, patient.age !== undefined && `${patient.age} Yaş`].filter(Boolean).join(" · ")}
                           </p>
                           {patient.criticalInfo && <CriticalBadge labels={patient.criticalInfo} />}
                         </div>
@@ -619,11 +631,11 @@ function PatientList() {
                     <div className="mt-4 space-y-2 border-t border-neutral-border pt-3 text-xs text-text-body">
                       <div className="flex justify-between">
                         <span className="text-text-secondary">TC Kimlik:</span>
-                        <span className="tabular-nums">{masked ? maskTcNo(patient.tcNo) : patient.tcNo}</span>
+                        <span className="tabular-nums">{(masked ? maskTcNo(patient.tcNo) : patient.tcNo) || "—"}</span>
                       </div>
                       <div className="flex justify-between">
                         <span className="text-text-secondary">Telefon:</span>
-                        <span>{masked ? maskPhone(patient.phone) : formatPhone(patient.phone)}</span>
+                        <span>{(masked ? maskPhone(patient.phone) : formatPhone(patient.phone)) || "—"}</span>
                       </div>
                       <div className="flex justify-between">
                         <span className="text-text-secondary">Son Tedavi:</span>

@@ -42,9 +42,9 @@ function formFromPatient(p: Patient) {
   return {
     firstName: p.firstName,
     lastName: p.lastName,
-    gender: p.gender,
-    birthDate: p.birthDate,
-    tcNo: p.tcNo,
+    gender: p.gender ?? ("" as const),
+    birthDate: p.birthDate ?? "",
+    tcNo: p.tcNo ?? "",
     phone: p.phone,
     email: p.email ?? "",
     status: p.status,
@@ -108,7 +108,8 @@ function PatientInfoForm() {
     setSaving(true);
     try {
       const values = trimmed(form);
-      await updatePatient(patient.id, values);
+      // Null, not empty text: these were missing when the patient was imported and still are.
+      await updatePatient(patient.id, { ...values, gender: values.gender || null, birthDate: values.birthDate || null, tcNo: values.tcNo || null });
       setForm(values);
       showToast("Hasta bilgileri kaydedildi.", "success");
     } catch (err) {
@@ -187,19 +188,20 @@ function PatientInfoForm() {
             <input type="text" required {...text("lastName")} />
           </Row>
           <Row label="T.C. Kimlik No">
-            <input type="text" inputMode="numeric" required pattern="\d{11}" maxLength={11} title="11 haneli T.C. kimlik numarası" {...text("tcNo")} />
+            <input type="text" inputMode="numeric" required={Boolean(saved.tcNo)} pattern="\d{11}" maxLength={11} title="11 haneli T.C. kimlik numarası" {...text("tcNo")} />
           </Row>
           <Row label="Uyruk">
             <SuggestInput {...suggest("nationality", ["T.C."])} />
           </Row>
           <Row label="Cinsiyet">
-            <select value={form.gender} onChange={(e) => set("gender", e.target.value as Patient["gender"])} className={field}>
+            <select value={form.gender} onChange={(e) => set("gender", e.target.value as PatientForm["gender"])} className={field}>
+              {!saved.gender && <option value="">Girilmemiş</option>}
               <option value="Kadın">Kadın</option>
               <option value="Erkek">Erkek</option>
             </select>
           </Row>
           <Row label="Doğum Tarihi">
-            <input type="date" required min="1900-01-01" max={today?.iso} {...text("birthDate")} />
+            <input type="date" required={Boolean(saved.birthDate)} min="1900-01-01" max={today?.iso} {...text("birthDate")} />
           </Row>
           <Row label="Dişhekimi">
             <StaffSelect by="name" value={form.dentist} onChange={(name) => set("dentist", name)} className={field} />
@@ -217,7 +219,7 @@ function PatientInfoForm() {
 
         <Section title="İletişim Bilgileri" icon={Phone}>
           <Row label="Cep Telefonu">
-            <input type="tel" required minLength={5} {...text("phone")} />
+            <input type="tel" required={Boolean(saved.phone)} minLength={5} {...text("phone")} />
           </Row>
           <Row label="İkinci Telefon">
             <input type="tel" {...text("secondPhone")} />

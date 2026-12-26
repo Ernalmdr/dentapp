@@ -108,6 +108,24 @@ const statusConfig: Record<string, { bg: string; text: string; dot: string; bord
     dot: "bg-status-warning-dot",
     border: "border-status-warning-dot/40",
   },
+  "Aktarılacak": {
+    bg: "bg-status-success-bg",
+    text: "text-status-success-text",
+    dot: "bg-green-400",
+    border: "border-green-400/40",
+  },
+  "Kontrol Ediniz": {
+    bg: "bg-status-warning-bg",
+    text: "text-status-warning-text",
+    dot: "bg-status-warning-dot",
+    border: "border-status-warning-dot/40",
+  },
+  "Ad Soyad Yok": {
+    bg: "bg-status-danger-bg",
+    text: "text-status-danger-text",
+    dot: "bg-status-danger-text",
+    border: "border-status-danger-text/40",
+  },
   "Arşiv": {
     bg: "bg-status-neutral-bg",
     text: "text-status-neutral-text",

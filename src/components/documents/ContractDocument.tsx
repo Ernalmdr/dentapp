@@ -70,7 +70,7 @@ export function ContractDocument({ contract }: { contract: ContractRecord }) {
             <Party role="Hasta" name={contract.patientName}>
               <p>
                 T.C. {maskTcNo(contract.patientTc) || "-"}
-                {patient && <><Dot />Doğum Tarihi {toTrDate(patient.birthDate)}</>}
+                {patient?.birthDate && <><Dot />Doğum Tarihi {toTrDate(patient.birthDate)}</>}
               </p>
               <p>
                 {patient && <>Protokol No {patient.hsNo}<Dot /></>}

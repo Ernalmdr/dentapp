@@ -34,7 +34,7 @@ const dateTime = (iso: string) => `${toTrDate(iso)} ${toDayAndTime(new Date(iso)
 
 interface AnamnesisFormProps {
   anamnesis: Anamnesis;
-  gender: string;
+  gender: string | undefined;
   patientId: string;
   onSave: (answers: AnamnesisAnswers, reviewedForm: boolean) => Promise<Anamnesis>;
   onDiscardPatientForm: () => Promise<void>;
@@ -264,7 +264,7 @@ function CriticalSummary({ items, onOpen }: { items: CriticalItem[]; onOpen: (se
 
 interface SectionIndexProps {
   answers: AnamnesisAnswers;
-  gender: string;
+  gender: string | undefined;
   critical: CriticalItem[];
   active: SectionKey;
   onSelect: (section: SectionKey) => void;

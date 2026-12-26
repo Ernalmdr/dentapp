@@ -56,7 +56,7 @@ const buyerFromPatient = (p: Patient): Required<Omit<InvoiceBuyerDto, "invoiceTy
   buyerDistrict: p.district ?? "",
   buyerCountry: p.country ?? "",
   buyerTaxOffice: "",
-  buyerTaxNo: p.tcNo,
+  buyerTaxNo: p.tcNo ?? "",
   buyerEmail: p.email ?? "",
 });
 

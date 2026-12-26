@@ -1,8 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { Check, Download } from "lucide-react";
+import Link from "next/link";
+import { Check, Download, FileUp } from "lucide-react";
 import { SettingsSection } from "@/components/settings/SettingsUI";
+import { outlineButton } from "@/components/ui/button-styles";
 import { cn } from "@/lib/utils";
 import { downloadFromApi } from "@/lib/download";
 
@@ -116,6 +118,17 @@ export default function YedeklemeVeriTab({
           </button>
         </div>
       </SettingsSection>
+
+      <SettingsSection
+        title="Hasta Aktar"
+        description="Önceki programınızdan aldığınız Excel ya da CSV hasta listesini yükleyiniz. Kaydetmeden önce her satırı kontrol edebilirsiniz."
+        action={
+          <Link href="/hastalar/aktar" className={outlineButton}>
+            <FileUp className="h-4 w-4" />
+            Hasta Aktar
+          </Link>
+        }
+      />
     </div>
   );
 }

@@ -40,7 +40,7 @@ export function InvoiceDocument({ patient, number, cancelled, date, buyer, items
       node: (
         <PatientBox
           name={patientName}
-          tcNo={otherBuyer ? patient.tcNo : buyer.taxNo}
+          tcNo={otherBuyer ? (patient.tcNo ?? "") : buyer.taxNo}
           tcLabel="T.C. / Vergi No"
           birth={birthText(patient)}
           protocolNo={patient.hsNo}

@@ -176,7 +176,7 @@ function PatientLayoutLoaded({
             <StatusBadge status={patient.status} size="md" />
           </div>
           <p className="mt-2.5 text-sm text-text-secondary">
-            <Divided items={[patient.hsNo, `${patient.age} Yaş`, patient.gender, formatPhone(patient.phone)]} />
+            <Divided items={[patient.hsNo, patient.age !== undefined ? `${patient.age} Yaş` : "", patient.gender ?? "", formatPhone(patient.phone)].filter(Boolean)} />
           </p>
         </div>
 
