@@ -1,0 +1,33 @@
+// SMS rules shared by the server (sending) and the settings page (preview). Pure, so they can be tested.
+
+/** The clinic's SMS account as the settings page shows it; the password never leaves the server. */
+export interface SmsAccount {
+  username: string;
+  header: string;
+  /** Last run that had a reminder to send, and what came of it. */
+  lastRunAt: string | null;
+  lastSentCount: number;
+  lastError: string | null;
+}
+
+export interface SmsAccountState {
+  /** False in the shared demo clinic, which can never send. */
+  available: boolean;
+  account: SmsAccount | null;
+}
+
+/** A Turkish mobile number as "5XXXXXXXXX"; null for landlines, foreign and mistyped numbers. */
+export function toMobileNumber(phone: string): string | null {
+  return /^(?:(?:00)?90|0)?(5\d{9})$/.exec(phone.replace(/\D/g, ""))?.[1] ?? null;
+}
+
+/** These letters take two places in a Turkish SMS. */
+const DOUBLE_LETTERS = /[çğışĞİŞ]/g;
+const SINGLE_SMS_LENGTH = 150;
+const PART_LENGTH = 148;
+
+/** About how many SMS a text is billed as. Providers add their own code at the end, so the limits are below 160. */
+export function smsCount(text: string): number {
+  const length = text.length + (text.match(DOUBLE_LETTERS)?.length ?? 0);
+  return length <= SINGLE_SMS_LENGTH ? 1 : Math.ceil(length / PART_LENGTH);
+}

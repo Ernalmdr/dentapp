@@ -267,6 +267,8 @@ export const appointments = pgTable(
     notes: text("notes"),
     // Set when the e-mail reminder went out, so a re-run never sends it twice.
     reminderSentAt: timestamp("reminder_sent_at", { withTimezone: true }),
+    // The same for the SMS reminder: a patient can get both.
+    smsReminderSentAt: timestamp("sms_reminder_sent_at", { withTimezone: true }),
     createdBy: text("created_by").references(() => user.id, { onDelete: "set null" }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
@@ -659,6 +661,23 @@ export const clinicSettings = pgTable(
   },
   (t) => [primaryKey({ columns: [t.clinicId, t.key] })],
 );
+
+// The clinic's own Netgsm account for SMS reminders. Kept out of clinic_settings, which every member
+// can read and the clinic export includes.
+export const smsAccounts = pgTable("sms_accounts", {
+  clinicId: clinicId().primaryKey(),
+  username: text("username").notNull(),
+  /** Encrypted, see src/lib/server/secret-box.ts. */
+  passwordEncrypted: text("password_encrypted").notNull(),
+  /** The approved sender name ("başlık") patients see. */
+  header: text("header").notNull(),
+  // Outcome of the last run that had something to send.
+  lastRunAt: timestamp("last_run_at", { withTimezone: true }),
+  lastSentCount: integer("last_sent_count").notNull().default(0),
+  lastError: text("last_error"),
+  connectedBy: text("connected_by").references(() => user.id, { onDelete: "set null" }),
+  connectedAt: timestamp("connected_at", { withTimezone: true }).notNull().defaultNow(),
+});
 
 // Free-text clinical notes on a patient (Not & Görüntü).
 export const patientNotes = pgTable(
