@@ -1,0 +1,76 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import BannerHeader from "@/components/layout/BannerHeader";
+import { useModal } from "@/components/modals/ModalContext";
+import EarningsLinesDialog from "@/components/earnings/EarningsLinesDialog";
+import EarningsTable from "@/components/earnings/EarningsTable";
+import RateDialog from "@/components/earnings/RateDialog";
+import FilterSelect from "@/components/ui/FilterSelect";
+import LoadState from "@/components/ui/LoadState";
+import { textLink } from "@/components/ui/button-styles";
+import { monthLabel, recentMonths, type DentistEarnings, type EarningsData } from "@/lib/earnings";
+import { useEarnings } from "@/lib/earnings-client";
+import { useClinicToday } from "@/lib/use-clinic-today";
+
+const MONTHS_BACK = 24;
+
+/** The clinic's rule in words, as the figures were worked out. */
+function ruleText({ basis, deductVat }: EarningsData): string {
+  const from = basis === "collected" ? "Hekimin o ay tahsil edilen ödemelerinden" : "Hekimin o ay tamamladığı tedavilerin indirimli tutarından";
+  return `${from} ${deductVat ? "KDV düşülür, kalana hekimin oranı uygulanır." : "KDV düşülmeden, hekimin oranıyla hesaplanır."}`;
+}
+
+export default function HakedisPage() {
+  const { showToast } = useModal();
+  const today = useClinicToday()?.iso;
+  const [picked, setPicked] = useState<string | null>(null);
+  const month = picked ?? today?.slice(0, 7) ?? null;
+  const { earnings, status, setRate } = useEarnings(month);
+  const [rateFor, setRateFor] = useState<(DentistEarnings & { id: string }) | null>(null);
+  const [linesOf, setLinesOf] = useState<DentistEarnings | null>(null);
+
+  const saveRate = async (percent: number) => {
+    if (!rateFor || !month) return;
+    await setRate({ dentistId: rateFor.id, percent, month });
+    showToast(`${rateFor.name} için hakediş oranı kaydedildi.`, "success");
+  };
+
+  return (
+    <div className="flex flex-col gap-6 pb-10">
+      <BannerHeader
+        title="Hakediş"
+        description="Hekimlere ay ay ödenecek tutar."
+        breadcrumbs={[{ label: "Ana Sayfa", href: "/" }, { label: "Hakediş" }]}
+      />
+      {today && month && (
+        <FilterSelect
+          label="Ay"
+          value={month}
+          options={recentMonths(today, MONTHS_BACK).map((m) => ({ value: m, label: monthLabel(m) }))}
+          onChange={setPicked}
+          className="self-start"
+        />
+      )}
+      <LoadState {...status} title="Hakedişler Yüklenemedi" size="page">
+        {earnings && (
+          <div className="space-y-4">
+            <EarningsTable earnings={earnings} onShowLines={setLinesOf} onEditRate={setRateFor} />
+            <p className="max-w-3xl text-[13px] text-text-secondary">
+              {ruleText(earnings)} Laboratuvar gideri henüz düşülmüyor.{" "}
+              {earnings.canManage && (
+                <Link href="/ayarlar?tab=fatura" className={textLink}>
+                  Hesap Kuralını Değiştir
+                </Link>
+              )}
+            </p>
+          </div>
+        )}
+      </LoadState>
+
+      {rateFor && month && <RateDialog dentist={rateFor} month={month} onSave={saveRate} onClose={() => setRateFor(null)} />}
+      {linesOf && earnings && <EarningsLinesDialog dentist={linesOf} earnings={earnings} onClose={() => setLinesOf(null)} />}
+    </div>
+  );
+}

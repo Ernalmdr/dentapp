@@ -17,6 +17,22 @@ export interface UpdateGroup {
 
 export const UPDATES: UpdateGroup[] = [
   {
+    date: "2026-12-27",
+    items: [
+      {
+        type: "Yeni",
+        title: "Hekim Hakedişi",
+        description: "Hekimlere ay ay ödenecek tutar Hakediş sayfasında hesaplanır. Yönetici herkesi, hekim yalnızca kendini görür. Hesap kuralı Ayarlar > Fatura ve Ödeme bölümünden seçilir.",
+        href: "/hakedis",
+      },
+      {
+        type: "İyileştirme",
+        title: "Tahsilatta Hekim Seçimi",
+        description: "Birden çok hekimi olan klinikte tahsilat girerken hekim seçmek zorunlu oldu. Böylece ödeme yanlış hekime yazılmaz.",
+      },
+    ],
+  },
+  {
     date: "2026-12-26",
     items: [
       {

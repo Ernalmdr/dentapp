@@ -147,6 +147,8 @@ export default function PatientHesapPage() {
 
   // Handlers
   const handleOpenPayment = () => {
+    // Hakediş is worked out from this, so nobody is picked silently unless there is only one dentist.
+    setPayDentist(staff.length === 1 ? staff[0].id : "");
     setPayMethod(paymentMethods[0]);
     setPayAmount(defaultPaymentAmount(remainingBalance));
     setIsPaymentModalOpen(true);
@@ -157,7 +159,7 @@ export default function PatientHesapPage() {
     const amountVal = parsePositiveAmount(payAmount);
     if (amountVal === null) return;
     try {
-      await account.addPayment({ amount: amountVal, method: payMethod, dentistId: payDentist || defaultDentist.id });
+      await account.addPayment({ amount: amountVal, method: payMethod, dentistId: payDentist });
       setIsPaymentModalOpen(false);
       setPayAmount("");
       showToast(`Tahsilat kaydedildi: ${formatCurrency(amountVal)} TL (${payMethod})`, "success");
@@ -695,10 +697,14 @@ export default function PatientHesapPage() {
               <div>
                 <label className="block font-semibold mb-1.5 text-text-secondary">Tahsilatı Alan Hekim</label>
                 <select
-                  value={payDentist || defaultDentist.id}
+                  required
+                  value={payDentist}
                   onChange={(e) => setPayDentist(e.target.value)}
                   className="w-full h-11 rounded-xl border border-neutral-border bg-neutral-white px-3 text-text-body outline-none focus:border-green-800"
                 >
+                  <option value="" disabled>
+                    Hekim seçiniz
+                  </option>
                   {staff.map((m) => (
                     <option key={m.id} value={m.id}>
                       {m.name}

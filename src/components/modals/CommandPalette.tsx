@@ -22,6 +22,7 @@ const PAGES = [
   { name: "Hastalar", href: "/hastalar" },
   { name: "Randevu Takvimi", href: "/randevular" },
   { name: "Finans ve Giderler", href: "/finans" },
+  { name: "Hakediş", href: "/hakedis" },
   { name: "Stok", href: "/stok" },
   { name: "Raporlar", href: "/raporlar" },
   { name: "Görüntü Arşivi", href: "/goruntuler" },
