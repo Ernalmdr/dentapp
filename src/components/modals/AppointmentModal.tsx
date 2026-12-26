@@ -11,7 +11,7 @@ import { addDays, toDayAndTime, toTrDate } from "@/lib/calendar-week";
 import { clashAt, nextFreeSlots, type Slot } from "@/lib/free-slots";
 import { useResource } from "@/lib/use-resource";
 import { cn } from "@/lib/utils";
-import { matchesPatient } from "@/lib/search-text";
+import PatientPicker from "@/components/patients/PatientPicker";
 import { useClinicNow, useClinicToday } from "@/lib/use-clinic-today";
 import { useAppointmentSettings } from "@/lib/use-appointment-settings";
 import { LabVisitNotice } from "@/components/lab/LabVisitNotice";
@@ -90,7 +90,6 @@ export function AppointmentModal() {
   if (!isAppointmentModalOpen) return null;
 
   const query = patientQuery.trim();
-  const patientMatches = query && !patient ? patients.filter((p) => matchesPatient(p, query)) : [];
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -148,38 +147,22 @@ export function AppointmentModal() {
             <label className="block text-xs font-semibold text-text-body mb-1.5">
               Hasta Adı / Telefon No
             </label>
-            <div className="relative">
-              <input
-                type="text"
-                placeholder="Örn: Ayşe Demir veya +90 532..."
-                value={patientQuery}
-                onChange={(e) => {
-                  setPatientQuery(e.target.value);
-                  setPatient(null);
-                }}
-                className="w-full h-10 rounded-xl border border-neutral-border bg-neutral-surface/60 dark:bg-neutral-surface text-text-primary dark:placeholder-text-placeholder px-3 text-sm focus:border-status-success-dot focus:ring-1 focus:ring-status-success-dot outline-none"
-                required
-              />
-              {patientMatches.length > 0 && (
-                <div className="absolute top-full left-0 right-0 mt-1 z-20 rounded-xl bg-neutral-white border border-neutral-border shadow-lg max-h-40 overflow-y-auto">
-                  {patientMatches.map((p) => (
-                    <button
-                      type="button"
-                      key={p.id}
-                      onClick={() => {
-                        const name = `${p.firstName} ${p.lastName}`;
-                        setPatient({ id: p.id, name, phone: p.phone });
-                        setPatientQuery(name);
-                      }}
-                      className="w-full flex items-center justify-between px-3 py-2 text-xs text-left hover:bg-neutral-surface transition-colors"
-                    >
-                      <span className="font-semibold text-text-primary">{p.firstName} {p.lastName}</span>
-                      <span className="text-text-icon-muted dark:text-text-secondary">{p.phone}</span>
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
+            <PatientPicker
+              value={patientQuery}
+              picked={Boolean(patient)}
+              patients={patients}
+              onType={(text) => {
+                setPatientQuery(text);
+                setPatient(null);
+              }}
+              onPick={(p) => {
+                const name = `${p.firstName} ${p.lastName}`;
+                setPatient({ id: p.id, name, phone: p.phone });
+                setPatientQuery(name);
+              }}
+              placeholder="Örn: Ayşe Demir veya +90 532..."
+              className="w-full h-10 rounded-xl border border-neutral-border bg-neutral-surface/60 dark:bg-neutral-surface text-text-primary dark:placeholder-text-placeholder px-3 text-sm focus:border-status-success-dot focus:ring-1 focus:ring-status-success-dot outline-none"
+            />
           </div>
 
           {/* Kayıtlı olmayan hastanın telefonu; kayıtlı hastanınki kartından gelir */}

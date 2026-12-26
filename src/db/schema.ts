@@ -21,6 +21,7 @@ import type { HealthFormAnswers } from "../lib/health-form";
 import type { UnitConversion } from "../lib/stock";
 import type { ToothSurface } from "../lib/teeth";
 import type { PrescriptionLine } from "../lib/prescription";
+import { APPOINTMENT_STATUSES } from "../lib/appointment-status";
 import { CONSENT_STATUSES, CONTRACT_STATUSES } from "../lib/documents";
 
 // ============================================================
@@ -192,12 +193,7 @@ export const patientStatusEnum = pgEnum("patient_status", [
   "Tamamlandı",
   "Arşiv",
 ]);
-export const appointmentStatusEnum = pgEnum("appointment_status", [
-  "Bekliyor",
-  "Devam Ediyor",
-  "Tamamlandı",
-  "İptal",
-]);
+export const appointmentStatusEnum = pgEnum("appointment_status", APPOINTMENT_STATUSES);
 
 export const patients = pgTable(
   "patients",
@@ -209,7 +205,9 @@ export const patients = pgTable(
     lastName: text("last_name").notNull(),
     gender: genderEnum("gender").notNull(),
     birthDate: date("birth_date").notNull(),
-    tcNo: text("tc_no").notNull(),
+    // One of the two is asked for on the form; a patient without a T.C. number has a passport or other foreign document.
+    tcNo: text("tc_no"),
+    passportNo: text("passport_no"),
     phone: text("phone").notNull(),
     email: text("email"),
     avatar: text("avatar"),
@@ -245,6 +243,7 @@ export const patients = pgTable(
   (t) => [
     uniqueIndex("patients_clinic_hs_no_idx").on(t.clinicId, t.hsNo),
     uniqueIndex("patients_clinic_tc_no_idx").on(t.clinicId, t.tcNo),
+    uniqueIndex("patients_clinic_passport_no_idx").on(t.clinicId, t.passportNo),
     index("patients_clinic_last_name_idx").on(t.clinicId, t.lastName),
   ],
 );
@@ -268,6 +267,8 @@ export const appointments = pgTable(
     notes: text("notes"),
     // Set when the e-mail reminder went out, so a re-run never sends it twice.
     reminderSentAt: timestamp("reminder_sent_at", { withTimezone: true }),
+    // The same for the SMS reminder: a patient can get both.
+    smsReminderSentAt: timestamp("sms_reminder_sent_at", { withTimezone: true }),
     createdBy: text("created_by").references(() => user.id, { onDelete: "set null" }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
@@ -391,8 +392,9 @@ export const payments = pgTable(
     patientId: uuid("patient_id")
       .notNull()
       .references(() => patients.id, { onDelete: "cascade" }),
-    // Receipt number (TM-2026-0001). Nullable: the previous app version may still insert rows while a deploy runs.
+    // Receipt number (TM-2026-0001, or IM-2026-0001 for a refund). Nullable: the previous app version may still insert rows while a deploy runs.
     number: text("number"),
+    // Negative for money given back to the patient (İade), so every sum is already net.
     amountKurus: integer("amount_kurus").notNull(),
     method: paymentMethodEnum("method").notNull(),
     dentistId: text("dentist_id").references(() => user.id, { onDelete: "set null" }),
@@ -477,6 +479,7 @@ export const invoices = pgTable(
     issuedAt: date("issued_at").notNull(),
     totalKurus: integer("total_kurus").notNull(),
     // Buyer details as printed on the invoice (snapshot, editable per invoice).
+    // Written until December 2026; no longer asked for or shown, because nothing was ever sent as an e-Fatura.
     invoiceType: text("invoice_type"),
     buyerName: text("buyer_name").notNull(),
     buyerAddress: text("buyer_address"),
@@ -707,6 +710,23 @@ export const clinicSettings = pgTable(
   },
   (t) => [primaryKey({ columns: [t.clinicId, t.key] })],
 );
+
+// The clinic's own Netgsm account for SMS reminders. Kept out of clinic_settings, which every member
+// can read and the clinic export includes.
+export const smsAccounts = pgTable("sms_accounts", {
+  clinicId: clinicId().primaryKey(),
+  username: text("username").notNull(),
+  /** Encrypted, see src/lib/server/secret-box.ts. */
+  passwordEncrypted: text("password_encrypted").notNull(),
+  /** The approved sender name ("başlık") patients see. */
+  header: text("header").notNull(),
+  // Outcome of the last run that had something to send.
+  lastRunAt: timestamp("last_run_at", { withTimezone: true }),
+  lastSentCount: integer("last_sent_count").notNull().default(0),
+  lastError: text("last_error"),
+  connectedBy: text("connected_by").references(() => user.id, { onDelete: "set null" }),
+  connectedAt: timestamp("connected_at", { withTimezone: true }).notNull().defaultNow(),
+});
 
 // Free-text clinical notes on a patient (Not & Görüntü).
 export const patientNotes = pgTable(

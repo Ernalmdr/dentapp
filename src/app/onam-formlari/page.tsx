@@ -13,7 +13,7 @@ import { useTreatments } from "@/lib/treatments-client";
 import { useModal } from "@/components/modals/ModalContext";
 import PatientSelect from "@/components/ui/PatientSelect";
 import StaffSelect from "@/components/ui/StaffSelect";
-import { SIGNATURE_TYPES, formatDateTime, type ConsentForm } from "@/lib/documents";
+import { documentIdentity, SIGNATURE_TYPES, formatDateTime, type ConsentForm } from "@/lib/documents";
 import { useConsentForms } from "@/lib/documents-client";
 import {
   FileCheck2,
@@ -73,6 +73,7 @@ function OnamFormlariPageContent() {
       const matchSearch =
         form.patientName.toLocaleLowerCase("tr-TR").includes(searchQuery.toLocaleLowerCase("tr-TR")) ||
         form.patientTc.includes(searchQuery) ||
+        form.patientPassportNo.includes(searchQuery.trim().toUpperCase()) ||
         form.protocolNo.toLocaleLowerCase("tr-TR").includes(searchQuery.toLocaleLowerCase("tr-TR")) ||
         form.doctorName.toLocaleLowerCase("tr-TR").includes(searchQuery.toLocaleLowerCase("tr-TR")) ||
         form.treatmentType.toLocaleLowerCase("tr-TR").includes(searchQuery.toLocaleLowerCase("tr-TR"));
@@ -400,7 +401,7 @@ function OnamFormlariPageContent() {
                           <div>
                             <div>{form.patientName}</div>
                             <div className="text-xs text-text-secondary tabular-nums">
-                              TC: {form.patientTc}
+                              {documentIdentity(form).label}: {documentIdentity(form).value}
                             </div>
                           </div>
                         </div>

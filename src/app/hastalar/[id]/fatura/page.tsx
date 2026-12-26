@@ -16,11 +16,8 @@ import { type BillableTreatmentDto, type InvoiceBuyerDto, savedLines, usePatient
 import { fromKurus, toKurus } from "@/lib/money";
 import { PROVINCES, districtsOf } from "@/lib/provinces";
 import type { InvoiceItem, Patient } from "@/lib/types";
-import { useBillingSettings } from "@/lib/use-billing-settings";
 import { cn, formatCurrency } from "@/lib/utils";
 import LoadState from "@/components/ui/LoadState";
-
-const INVOICE_TYPES = ["Eski Tip / Basılı", "E-Fatura", "E-Arşiv Fatura"];
 
 interface LineRates {
   included: boolean;
@@ -49,14 +46,14 @@ function draftLine(t: BillableTreatmentDto, { discountPercent, withholdingPercen
   };
 }
 
-const buyerFromPatient = (p: Patient): Required<Omit<InvoiceBuyerDto, "invoiceType">> => ({
+const buyerFromPatient = (p: Patient): Required<InvoiceBuyerDto> => ({
   buyerName: `${p.firstName} ${p.lastName}`,
   buyerAddress: p.address ?? "",
   buyerCity: p.city ?? "",
   buyerDistrict: p.district ?? "",
   buyerCountry: p.country ?? "",
   buyerTaxOffice: "",
-  buyerTaxNo: p.tcNo,
+  buyerTaxNo: p.tcNo ?? p.passportNo ?? "",
   buyerEmail: p.email ?? "",
 });
 
@@ -78,13 +75,11 @@ function PatientInvoice() {
   const { showToast, openPrintDocument, confirm } = useModal();
   const patient = useCurrentPatient();
   const { invoices, billable, status, create, cancel } = usePatientInvoices(patient.id);
-  const { invoiceType: defaultType } = useBillingSettings();
   // "?tedaviler=id,id": the treatments ticked on the Hesap tab; without it every one is on the draft.
   const requested = useSearchParams().get("tedaviler")?.split(",");
 
   // The draft, kept while an issued invoice is looked at.
   const [date, setDate] = useState(() => toDayAndTime(new Date()).date);
-  const [pickedType, setType] = useState<string | null>(null);
   const [draftBuyer, setDraftBuyer] = useState(() => buyerFromPatient(patient));
   const [rates, setRates] = useState<Record<string, Partial<LineRates>>>({});
   const [saving, setSaving] = useState(false);
@@ -106,7 +101,6 @@ function PatientInvoice() {
   const total = items.reduce((sum, i) => sum + i.total, 0);
 
   const buyer: InvoiceBuyerDto = viewing ?? draftBuyer;
-  const type = viewing ? (viewing.invoiceType ?? "") : (pickedType ?? defaultType);
   const buyerField = (key: keyof typeof draftBuyer) => ({
     disabled: Boolean(viewing),
     value: buyer[key] ?? "",
@@ -120,7 +114,6 @@ function PatientInvoice() {
       const created = await create({
         ...draftBuyer,
         issuedAt: date,
-        invoiceType: type,
         items: items.map((i) => ({
           patientTreatmentId: i.id,
           discountPercent: i.discountPercent,
@@ -235,15 +228,6 @@ function PatientInvoice() {
         <Labelled label="Tarih">
           <input type="date" disabled={Boolean(viewing)} value={viewing?.issuedAt ?? date} onChange={(e) => setDate(e.target.value)} className={field} />
         </Labelled>
-        <Labelled label="Fatura Türü">
-          <select disabled={Boolean(viewing)} value={type} onChange={(e) => setType(e.target.value)} className={field}>
-            {[...new Set([...INVOICE_TYPES, type])].map((t) => (
-              <option key={t} value={t}>
-                {t}
-              </option>
-            ))}
-          </select>
-        </Labelled>
         <Labelled label="Alıcı">
           <input type="text" {...buyerField("buyerName")} />
         </Labelled>
@@ -253,7 +237,7 @@ function PatientInvoice() {
         <Labelled label="Vergi Dairesi">
           <input type="text" {...buyerField("buyerTaxOffice")} />
         </Labelled>
-        <Labelled label="Vergi / T.C. Kimlik No">
+        <Labelled label="Vergi / T.C. Kimlik / Pasaport No">
           <input type="text" inputMode="numeric" {...buyerField("buyerTaxNo")} />
         </Labelled>
         <Labelled label="Adres" className="lg:col-span-2">

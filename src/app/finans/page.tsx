@@ -58,6 +58,9 @@ const toRow = (m: FinanceMovement): Transaction => ({
   invoiceNo: m.invoiceNo,
 });
 
+/** Money in; a refund is listed under Gelir but went out. */
+const isIncome = (t: Transaction) => t.type === "Gelir" && t.amount >= 0;
+
 const clinicToday = () => toDayAndTime(new Date()).date;
 
 export default function FinansPage() {
@@ -1172,12 +1175,12 @@ export default function FinansPage() {
                           <span
                             className={cn(
                               "inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold",
-                              t.type === "Gelir"
+                              isIncome(t)
                                 ? "bg-status-success-bg text-status-success-text"
                                 : "bg-status-danger-bg text-status-danger-text"
                             )}
                           >
-                            {t.type === "Gelir" ? "+ Gelir" : "- Gider"}
+                            {t.amount < 0 ? "- İade" : t.type === "Gelir" ? "+ Gelir" : "- Gider"}
                           </span>
                         </td>
                         <td className="py-3 px-4 text-text-primary font-medium">
@@ -1192,11 +1195,11 @@ export default function FinansPage() {
                         <td
                           className={cn(
                             "py-3 px-4 text-right tabular-nums font-bold whitespace-nowrap text-sm",
-                            t.type === "Gelir" ? "text-status-success-text" : "text-status-danger-text"
+                            isIncome(t) ? "text-status-success-text" : "text-status-danger-text"
                           )}
                         >
-                          {t.type === "Gelir" ? "+" : "-"}
-                          {formatCurrency(t.amount)} ₺
+                          {isIncome(t) ? "+" : "-"}
+                          {formatCurrency(Math.abs(t.amount))} ₺
                         </td>
                         <td className="py-3 px-4 text-center whitespace-nowrap">
                           {t.type === "Gider" && (

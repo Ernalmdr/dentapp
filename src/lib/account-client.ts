@@ -22,9 +22,12 @@ export interface PatientTreatmentDto {
   createdAt: string;
 }
 
+export type PaymentKind = "Tahsilat" | "İade";
+
 export interface PaymentDto {
   id: string;
   number?: string;
+  /** Negative for a refund (İade). */
   amount: number;
   method: "Nakit" | "Kredi Kartı" | "Havale/EFT";
   dentistId?: string;
@@ -66,7 +69,7 @@ export function usePatientAccount(patientId: string | undefined) {
     updateTreatment: (id: string, body: Record<string, unknown>) =>
       run(api<PatientTreatmentDto>(`${base}/treatments/${id}`, json("PATCH", body))),
     deleteTreatment: (id: string) => run(api<void>(`${base}/treatments/${id}`, json("DELETE"))),
-    addPayment: (body: { amount: number; method: PaymentDto["method"]; dentistId?: string }) =>
+    addPayment: (body: { kind: PaymentKind; amount: number; method: PaymentDto["method"]; dentistId?: string; paidAt: string; notes?: string }) =>
       run(api<PaymentDto>(`${base}/payments`, json("POST", body))),
     deletePayment: (id: string) => run(api<void>(`${base}/payments/${id}`, json("DELETE"))),
     setDiscount: (discount: number) => run(api<AccountSummaryDto>(`${base}/account`, json("PATCH", { discount }))),

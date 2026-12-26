@@ -13,6 +13,10 @@ import {
   settingsInputClass,
   settingsSelectClass,
 } from "@/components/settings/SettingsUI";
+import SmsAccountSection from "@/components/settings/SmsAccountSection";
+import { fillTemplate } from "@/lib/email-templates";
+import { smsCount, type SmsAccountState } from "@/lib/sms";
+import { useResource } from "@/lib/use-resource";
 import { cn } from "@/lib/utils";
 
 interface RandevuAyarlariTabProps {
@@ -26,6 +30,9 @@ const TEMPLATE_VARIABLES = [
   "{saat}",
   "{hekim}",
 ] as const;
+
+/** Values of ordinary length, to estimate how many SMS a reminder takes. */
+const TEMPLATE_SAMPLE = { hasta_adi: "Ayşe Yılmaz", tarih: "15.01.2027", saat: "14:30", hekim: "Dt. Mehmet Demir" };
 
 const PRESET_COLORS = [
   "#3F8F55",
@@ -47,6 +54,11 @@ export default function RandevuAyarlariTab({
   const [draftName, setDraftName] = useState("");
   const [draftDuration, setDraftDuration] = useState("30");
   const [draftColor, setDraftColor] = useState("#3F8F55");
+
+  const sms = useResource<[SmsAccountState]>(["/api/sms-account"]);
+  const smsState = sms.data?.[0] ?? null;
+  const smsConnected = Boolean(smsState?.account);
+  const smsParts = smsCount(fillTemplate(value.reminderTemplate, TEMPLATE_SAMPLE));
 
   const openAddForm = () => {
     setFormMode("add");
@@ -208,7 +220,7 @@ export default function RandevuAyarlariTab({
 
       <SettingsSection
         title="Hatırlatmalar"
-        description="Randevudan bir gün önce hastaya e-posta gönderin."
+        description="Randevudan bir gün önce hastaya e-posta veya SMS gönderin."
       >
         <SettingsToggleRow
           title="E-posta ile randevu hatırlatma"
@@ -218,11 +230,23 @@ export default function RandevuAyarlariTab({
             onChange({ ...value, emailReminderEnabled: checked })
           }
         />
+        <SettingsToggleRow
+          title="SMS ile randevu hatırlatma"
+          description={
+            sms.status.ready && !smsConnected
+              ? "Önce aşağıdaki SMS Hesabı bölümünden kliniğin Netgsm hesabını bağlayın."
+              : "Aynı saatte, cep telefonu kayıtlı ve hatırlatma rızası işaretli hastalara gönderilir. E-posta da açıksa hasta ikisini de alır."
+          }
+          checked={value.smsReminderEnabled}
+          // It can always be turned off, but only turned on with an account.
+          disabled={!smsConnected && !value.smsReminderEnabled}
+          onChange={(checked) => onChange({ ...value, smsReminderEnabled: checked })}
+        />
 
         <div
           className={cn(
             "space-y-4 pt-4 transition-opacity",
-            !value.emailReminderEnabled && "opacity-55"
+            !value.emailReminderEnabled && !value.smsReminderEnabled && "opacity-55"
           )}
         >
           <SettingsField label="Mesaj Şablonu">
@@ -252,8 +276,15 @@ export default function RandevuAyarlariTab({
               </button>
             ))}
           </div>
+          {value.smsReminderEnabled && (
+            <p className="text-[13px] text-text-secondary">
+              Bu mesaj hasta başına yaklaşık {smsParts} SMS tutar. Kampanya veya tanıtım eklemeyin; reklam içeren mesaj için hastanın İYS&apos;de kayıtlı izni gerekir.
+            </p>
+          )}
         </div>
       </SettingsSection>
+
+      <SmsAccountSection state={smsState} status={sms.status} onChange={(next) => sms.setData(() => [next])} />
 
       <SettingsSection
         title="Randevu Türleri"

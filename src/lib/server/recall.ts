@@ -1,6 +1,7 @@
 import "server-only";
-import { and, desc, eq, exists, gte, inArray, isNotNull, isNull, lt, max, ne, notExists, or, sql } from "drizzle-orm";
+import { and, desc, eq, exists, gte, inArray, isNotNull, isNull, lt, max, ne, notExists, notInArray, or, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
+import { ATTENDED_STATUSES, NOT_HELD_STATUSES } from "@/lib/appointment-status";
 import { toDayAndTime } from "@/lib/calendar-week";
 import { dayRangeInstants } from "@/lib/reports";
 import { recallList, type LastCall, type OpenTreatment, type RecallEntry } from "@/lib/recall";
@@ -10,13 +11,13 @@ const { patients: p, appointments: a, patientTreatments: t, patientCalls: c } = 
 
 export const OPEN_STATUSES: OpenTreatment["status"][] = ["Planlandı", "Onaylandı", "Devam Ediyor"];
 
-/** The day (YYYY-MM-DD) each patient last came: their last appointment that was not cancelled or completed treatment. */
+/** The day (YYYY-MM-DD) each patient last came: their last appointment marked as attended, or completed treatment. */
 export async function lastVisits(clinicId: string, patientIds: string[]): Promise<Map<string, string>> {
   const [visits, completed] = await Promise.all([
     db
       .select({ patientId: a.patientId, at: max(a.startsAt) })
       .from(a)
-      .where(and(eq(a.clinicId, clinicId), inArray(a.patientId, patientIds), lt(a.startsAt, new Date()), ne(a.status, "İptal")))
+      .where(and(eq(a.clinicId, clinicId), inArray(a.patientId, patientIds), lt(a.startsAt, new Date()), inArray(a.status, ATTENDED_STATUSES)))
       .groupBy(a.patientId),
     db
       .select({ patientId: t.patientId, at: max(t.completedAt) })
@@ -71,7 +72,8 @@ export async function undoTodaysCall(clinicId: string, patientId: string, userId
 
 /** Patients of the clinic to call for an appointment, most urgent first, as seen by the member `userId`. */
 export async function listRecalls(clinicId: string, userId: string): Promise<RecallEntry[]> {
-  const now = new Date();
+  const today = todayInClinic();
+  const startOfToday = dayRangeInstants({ from: today, to: today }).from;
   const fullName = sql`${p.firstName} || ' ' || ${p.lastName}`;
   const openTreatment = and(eq(t.clinicId, clinicId), inArray(t.status, OPEN_STATUSES));
 
@@ -90,8 +92,9 @@ export async function listRecalls(clinicId: string, userId: string): Promise<Rec
             .where(
               and(
                 eq(a.clinicId, clinicId),
-                gte(a.startsAt, now),
-                ne(a.status, "İptal"),
+                // Today's appointments count all day: the patient may be in the waiting room.
+                gte(a.startsAt, startOfToday),
+                notInArray(a.status, NOT_HELD_STATUSES),
                 // The calendar also takes a typed name without a patient record.
                 or(eq(a.patientId, p.id), and(isNull(a.patientId), eq(a.patientName, fullName))),
               ),

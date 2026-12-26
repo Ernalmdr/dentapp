@@ -12,6 +12,7 @@ import { useModal } from "@/components/modals/ModalContext";
 import StaffSelect from "@/components/ui/StaffSelect";
 import { PageSkeleton } from "@/components/ui/Skeleton";
 import { primaryButton } from "@/components/ui/button-styles";
+import { APPOINTMENT_STATUSES } from "@/lib/appointment-status";
 import { type CalendarAppointment, fetchAppointments, onAppointmentsChanged } from "@/lib/appointments-data";
 import {
   ALL_DENTISTS,
@@ -200,10 +201,11 @@ function RandevularCalendar({ today, settings, initialDate }: CalendarProps) {
             Durum
             <select value={status} onChange={(e) => setStatus(e.target.value)} className={filterSelect}>
               <option value={ALL_STATUSES}>Tüm Durumlar</option>
-              <option value="Bekliyor">Bekliyor</option>
-              <option value="Devam Ediyor">Devam Ediyor</option>
-              <option value="Tamamlandı">Tamamlandı</option>
-              <option value="İptal">İptal Edildi</option>
+              {APPOINTMENT_STATUSES.map((s) => (
+                <option key={s} value={s}>
+                  {s}
+                </option>
+              ))}
             </select>
           </label>
         </div>

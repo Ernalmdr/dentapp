@@ -33,7 +33,6 @@ export interface InvoiceLineDto {
 }
 
 export interface InvoiceBuyerDto {
-  invoiceType?: string;
   buyerName: string;
   buyerAddress?: string;
   buyerCity?: string;

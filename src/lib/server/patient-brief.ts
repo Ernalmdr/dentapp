@@ -1,6 +1,7 @@
 import "server-only";
-import { and, asc, eq, gte, inArray, ne } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, notInArray } from "drizzle-orm";
 import { db, schema } from "@/db";
+import { NOT_HELD_STATUSES } from "@/lib/appointment-status";
 import { patientBrief, type BriefLine } from "@/lib/patient-brief";
 import { canAccess } from "@/lib/permissions";
 import { controlDue, type OpenTreatment } from "@/lib/recall";
@@ -22,7 +23,7 @@ export async function getPatientBrief(clinicId: string, patientId: string, role:
     db
       .select({ at: a.startsAt, dentist: a.dentist, treatment: a.treatment })
       .from(a)
-      .where(and(eq(a.clinicId, clinicId), eq(a.patientId, patientId), gte(a.startsAt, new Date()), ne(a.status, "İptal")))
+      .where(and(eq(a.clinicId, clinicId), eq(a.patientId, patientId), gte(a.startsAt, new Date()), notInArray(a.status, NOT_HELD_STATUSES)))
       .orderBy(asc(a.startsAt))
       .limit(1),
     lastVisits(clinicId, [patientId]),

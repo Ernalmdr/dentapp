@@ -1,8 +1,8 @@
 "use client";
 
 import { toTrDate } from "@/lib/calendar-week";
-import type { ContractRecord } from "@/lib/documents";
-import { maskPhone, maskTcNo } from "@/lib/mask";
+import { documentIdentity, type ContractRecord } from "@/lib/documents";
+import { maskPhone } from "@/lib/mask";
 import { fromKurus, toKurus } from "@/lib/money";
 import { addMonths, buildInstallments, type PaymentPlanDto } from "@/lib/payment-plan";
 import type { Patient } from "@/lib/types";
@@ -58,6 +58,7 @@ export function ContractDocument({ contract }: { contract: ContractRecord }) {
   const downPayment = all.find((i) => i.seq === 0);
   const installments = all.filter((i) => i.seq > 0);
 
+  const identity = documentIdentity(contract);
   const blocks: Block[] = [
     {
       key: "parties",
@@ -69,7 +70,7 @@ export function ContractDocument({ contract }: { contract: ContractRecord }) {
             </Party>
             <Party role="Hasta" name={contract.patientName}>
               <p>
-                T.C. {maskTcNo(contract.patientTc) || "-"}
+                {identity.label} {identity.masked || "-"}
                 {patient && <><Dot />Doğum Tarihi {toTrDate(patient.birthDate)}</>}
               </p>
               <p>

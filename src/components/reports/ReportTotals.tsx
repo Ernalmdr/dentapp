@@ -2,7 +2,7 @@ import type { ReportData } from "@/lib/reports";
 import { formatCount, formatLira } from "@/lib/utils";
 
 const TOTALS: { title: string; caption: string; value: (r: ReportData) => string }[] = [
-  { title: "Toplam Randevu", caption: "İptaller hariç", value: (r) => formatCount(r.appointments) },
+  { title: "Toplam Randevu", caption: "İptal ve gelinmeyenler hariç", value: (r) => formatCount(r.appointments) },
   { title: "Toplam Tedavi", caption: "Tamamlanan tedavi işlemi", value: (r) => formatCount(r.treatments) },
   { title: "Toplam Hasta", caption: "Tekil hasta, dönem içinde", value: (r) => formatCount(r.patients) },
 ];
