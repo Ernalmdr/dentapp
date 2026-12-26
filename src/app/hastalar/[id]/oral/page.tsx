@@ -1,9 +1,11 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
-import { useParams } from "next/navigation";
+import { Suspense, useMemo, useRef, useState } from "react";
+import { useParams, useSearchParams } from "next/navigation";
+import { ImageIcon } from "lucide-react";
 import { useModal } from "@/components/modals/ModalContext";
 import AnatomicOdontogram, { ToothLegend } from "@/components/oral/AnatomicOdontogram";
+import FilmPanel from "@/components/oral/FilmPanel";
 import OralTreatmentTable from "@/components/oral/OralTreatmentTable";
 import SegmentedTabs from "@/components/oral/SegmentedTabs";
 import ToothPanel from "@/components/oral/ToothPanel";
@@ -11,6 +13,8 @@ import { usePatientAccount, type PatientTreatmentDto } from "@/lib/account-clien
 import { toothViews } from "@/lib/odontogram";
 import { useToothFindings } from "@/lib/tooth-findings-client";
 import LoadState, { LoadError } from "@/components/ui/LoadState";
+import { outlineButtonSmall } from "@/components/ui/button-styles";
+import { cn } from "@/lib/utils";
 
 const DENTITIONS = [
   { value: "daimi", label: "Daimi Dişler" },
@@ -19,6 +23,14 @@ const DENTITIONS = [
 type Dentition = (typeof DENTITIONS)[number]["value"];
 
 export default function OralOdontogramPage() {
+  return (
+    <Suspense>
+      <OralOdontogram />
+    </Suspense>
+  );
+}
+
+function OralOdontogram() {
   const params = useParams();
   const patientId = params?.id as string | undefined;
   const { confirm, showToast } = useModal();
@@ -27,6 +39,9 @@ export default function OralOdontogramPage() {
   const [selectedTooth, setSelectedTooth] = useState<number | null>(null);
   const [dentition, setDentition] = useState<Dentition>("daimi");
   const [editingId, setEditingId] = useState<string>();
+  // "?film=<image>" opens the page with that film beside the chart.
+  const requestedFilm = useSearchParams().get("film") ?? undefined;
+  const [filmOpen, setFilmOpen] = useState(requestedFilm !== undefined);
   const panelRef = useRef<HTMLDivElement>(null);
 
   // The patient's treatment plan and history (cancelled ones hidden).
@@ -42,6 +57,12 @@ export default function OralOdontogramPage() {
     setSelectedTooth(tooth);
     setEditingId(undefined);
     if (tooth) showPanel();
+  };
+  /** From a finding on the film: shows its tooth on the chart without leaving the film. */
+  const showTooth = (tooth: number) => {
+    setDentition(tooth > 50 ? "sut" : "daimi");
+    setSelectedTooth(tooth);
+    setEditingId(undefined);
   };
   const changeDentition = (next: Dentition) => {
     setDentition(next);
@@ -71,9 +92,30 @@ export default function OralOdontogramPage() {
 
   return (
     // The panel follows the chart on phones and stands beside chart and table on wide screens.
-    <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12 lg:grid-rows-[auto_1fr]">
-      <section className="min-w-0 rounded-2xl border border-neutral-border bg-neutral-surface p-4 shadow-xs sm:p-5 lg:col-span-8">
-        <SegmentedTabs options={DENTITIONS} value={dentition} onChange={changeDentition} />
+    // With a film open, the film takes one half and everything else follows in the other.
+    <div className={cn("grid grid-cols-1 items-start gap-6", filmOpen ? "lg:grid-cols-2" : "lg:grid-cols-12 lg:grid-rows-[auto_1fr]")}>
+      {filmOpen && patientId && (
+        <div className="contents lg:row-span-3 lg:block lg:h-full lg:min-w-0">
+          <FilmPanel
+            patientId={patientId}
+            imageId={requestedFilm}
+            selectedTooth={selectedTooth}
+            onToothSelect={showTooth}
+            onCharted={toothFindings.reload}
+            onClose={() => setFilmOpen(false)}
+          />
+        </div>
+      )}
+      <section className={cn("min-w-0 rounded-2xl border border-neutral-border bg-neutral-surface p-4 shadow-xs sm:p-5", !filmOpen && "lg:col-span-8")}>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <SegmentedTabs options={DENTITIONS} value={dentition} onChange={changeDentition} />
+          {!filmOpen && (
+            <button type="button" onClick={() => setFilmOpen(true)} className={outlineButtonSmall}>
+              <ImageIcon className="h-3.5 w-3.5" />
+              Röntgeni Yanda Aç
+            </button>
+          )}
+        </div>
         <div className="mt-4 space-y-3">
           {findingsError && (
             <LoadError {...toothFindings.status} error={findingsError} size="row" title="Diş Bulguları Yüklenemedi, Şemada Eksik" />
@@ -81,6 +123,7 @@ export default function OralOdontogramPage() {
           <AnatomicOdontogram
             dentition={dentition}
             views={views}
+            compact={filmOpen}
             selectedTooth={selectedTooth}
             onToothSelect={(tooth) => selectTooth(tooth === selectedTooth ? null : tooth)}
           />
@@ -88,7 +131,7 @@ export default function OralOdontogramPage() {
         </div>
       </section>
 
-      <div ref={panelRef} className="min-w-0 scroll-mt-20 lg:col-span-4 lg:row-span-2">
+      <div ref={panelRef} className={cn("min-w-0", filmOpen ? "scroll-mt-[calc(26vh+12rem)] md:scroll-mt-[calc(36vh+9rem)]" : "scroll-mt-20 lg:col-span-4 lg:row-span-2")}>
         <ToothPanel
           tooth={selectedTooth}
           onClearTooth={() => selectTooth(null)}
@@ -100,7 +143,7 @@ export default function OralOdontogramPage() {
         />
       </div>
 
-      <div className="min-w-0 lg:col-span-8">
+      <div className={cn("min-w-0", !filmOpen && "lg:col-span-8")}>
         <OralTreatmentTable
           treatments={treatments}
           editingId={editingId}

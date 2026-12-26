@@ -100,6 +100,7 @@ const RESOURCE_LABELS: Record<string, string> = {
   "/api/images": "Görüntüler",
   "/api/images/:id": "Görüntü",
   "/api/images/:id/file": "Görüntü dosyası",
+  "/api/images/:id/xray": "Röntgen analizi (yapay zekâ)",
   "/api/consent-forms": "Onam formları",
   "/api/consent-forms/:id": "Onam formu",
   "/api/contracts": "Sözleşmeler",

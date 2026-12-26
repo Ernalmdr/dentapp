@@ -76,7 +76,8 @@ export async function listImages(clinicId: string, opts: { patientId?: string; l
   return rows.map(toImage);
 }
 
-async function getImage(clinicId: string, id: string): Promise<PatientImage | null> {
+export async function getImage(clinicId: string, id: string): Promise<PatientImage | null> {
+  if (!z.uuid().safeParse(id).success) return null;
   const [row] = await selectImages().where(and(eq(img.clinicId, clinicId), eq(img.id, id)));
   return row ? toImage(row) : null;
 }

@@ -2,6 +2,7 @@
 
 import { SHOW_SIMULATIONS } from "@/lib/app-mode";
 import React, { useState } from "react";
+import Link from "next/link";
 import { useParams } from "next/navigation";
 import {
   Sparkles,
@@ -22,11 +23,13 @@ import {
   Check,
   X,
   FileText,
+  Smile,
   PencilLine,
   Image as ImageIcon,
 } from "lucide-react";
 import { NoteSummaryCard } from "@/components/patients/NoteSummaryCard";
 import EmptyState from "@/components/ui/EmptyState";
+import { useAiStatus } from "@/lib/ai-client";
 import { toTrDate } from "@/lib/account-client";
 import { usePatientNotes } from "@/lib/notes-client";
 import { cn } from "@/lib/utils";
@@ -66,7 +69,11 @@ export default function NotGoruntuPage() {
   const older = images[imageIndex + 1] ?? images[imageIndex];
   const newer = images[imageIndex + 1] ? images[imageIndex] : images[imageIndex - 1];
   const [viewMode, setViewMode] = useState<"single" | "compare" | "grid">("single");
-  const [showAiBoxes, setShowAiBoxes] = useState(SHOW_SIMULATIONS);
+  // The sample analysis steps aside once a real model is connected; that one works beside the tooth chart.
+  const { ai } = useAiStatus();
+  const simulated = SHOW_SIMULATIONS && ai?.xrayModel === null;
+  const [pickedAiBoxes, setShowAiBoxes] = useState(SHOW_SIMULATIONS);
+  const showAiBoxes = simulated && pickedAiBoxes;
   const [zoomLevel, setZoomLevel] = useState(1);
 
 
@@ -167,7 +174,7 @@ export default function NotGoruntuPage() {
       {/* ============================================================ */}
       {/* 1. ÜST KISIM: AI Analiz Bilgilendirme Banner'ı (yalnızca demo) */}
       {/* ============================================================ */}
-      {SHOW_SIMULATIONS && (
+      {simulated && (
       <div className="rounded-[16px] border border-event-green-border bg-status-success-bg p-5 shadow-2xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div className="flex items-start gap-4">
           <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-status-success-text text-neutral-white shadow-xs">
@@ -436,6 +443,17 @@ export default function NotGoruntuPage() {
                   <Upload className="h-3.5 w-3.5 text-text-secondary" />
                   <span>Görüntü Yükle</span>
                 </button>
+
+                {current && (
+                  <Link
+                    href={`/hastalar/${patientId}/oral?film=${current.id}`}
+                    title="Oral ile Yan Yana Aç"
+                    className="flex items-center gap-1.5 rounded-lg border border-neutral-border bg-neutral-white px-2.5 py-1.5 text-xs font-medium text-text-body shadow-2xs hover:bg-neutral-bg transition-colors"
+                  >
+                    <Smile className="h-3.5 w-3.5 text-text-secondary" />
+                    <span>Oral ile Aç</span>
+                  </Link>
+                )}
 
                 <button
                   type="button"

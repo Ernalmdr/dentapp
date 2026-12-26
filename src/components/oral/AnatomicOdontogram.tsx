@@ -38,14 +38,16 @@ interface AnatomicOdontogramProps {
   views: Map<number, ToothView>;
   selectedTooth: number | null;
   onToothSelect: (tooth: number) => void;
+  /** Fits a narrow column on wide screens instead of scrolling sideways. */
+  compact?: boolean;
 }
 
 /** Anatomic tooth chart; each tooth is drawn with the work done and planned on it. */
-export default function AnatomicOdontogram({ dentition, views, selectedTooth, onToothSelect }: AnatomicOdontogramProps) {
+export default function AnatomicOdontogram({ dentition, views, selectedTooth, onToothSelect, compact }: AnatomicOdontogramProps) {
   const rows = dentition === "daimi" ? PERMANENT : MILK;
   return (
     <div className="overflow-x-auto rounded-xl bg-neutral-bg">
-      <svg viewBox={`0 0 ${VIEW.width} ${VIEW.height}`} className="block w-full min-w-[560px]" role="group" aria-label="Diş şeması">
+      <svg viewBox={`0 0 ${VIEW.width} ${VIEW.height}`} className={cn("block w-full min-w-[560px]", compact && "lg:min-w-0")} role="group" aria-label="Diş şeması">
         <ToothGradients />
         <line x1="8" x2={VIEW.width - 8} y1={(UPPER_EDGE + LOWER_EDGE) / 2} y2={(UPPER_EDGE + LOWER_EDGE) / 2} className="stroke-neutral-border-strong" strokeWidth="0.6" />
         {[rows.upper, rows.lower].map((row) =>

@@ -24,13 +24,11 @@ const IMAGE_TYPE_OPTIONS: {
   { key: "panoramic", label: "Panoramik" },
   { key: "bitewing", label: "Bitewing" },
   { key: "periapical", label: "Periapikal" },
-  { key: "cephalometric", label: "Sefalometrik" },
-  { key: "cbct", label: "CBCT" },
-  { key: "intraoral", label: "Ağız içi fotoğraf" },
 ];
 
 export default function AiDestekTab({ value, onChange }: AiDestekTabProps) {
   const { ai, status } = useAiStatus();
+  const models = [ai?.model, ai?.xrayModel].filter(Boolean);
 
   const toggleImageType = (key: keyof AiSupportSettings["imageTypes"]) => {
     onChange({
@@ -47,14 +45,14 @@ export default function AiDestekTab({ value, onChange }: AiDestekTabProps) {
       <SettingsSection title="Bağlantı" description="Bu ayki kullanım ve sınır.">
         {!ai || !status.ready ? (
           <LoadState {...status} title="Bağlantı Durumu Yüklenemedi" size="row" skeleton={<SkeletonLines />} />
-        ) : ai.model ? (
+        ) : models.length ? (
           <p className="text-sm leading-relaxed text-text-body">
-            <span className="font-semibold text-text-primary">{ai.model}</span> bağlı. Bu ay{" "}
+            <span className="font-semibold text-text-primary">{models.join(" ve ")}</span> bağlı. Bu ay{" "}
             <span className="tabular-nums">{formatCount(ai.used)} / {formatCount(ai.limit)}</span> istek kullanıldı.
           </p>
         ) : (
           <p className="text-sm leading-relaxed text-text-body">
-            Yapay zekâ modeli bağlı değil. Not özetleme, soru anlama ve bilgilendirme metni bağlantı kurulunca görünür.
+            Yapay zekâ modeli bağlı değil. Not özetleme, soru anlama, bilgilendirme metni ve röntgen analizi bağlantı kurulunca görünür.
           </p>
         )}
       </SettingsSection>
@@ -66,7 +64,7 @@ export default function AiDestekTab({ value, onChange }: AiDestekTabProps) {
         <div>
           <SettingsToggleRow
             title="Röntgen ve film analizi"
-            description="Panoramik ve periapikal görüntülerde çürük, lezyon ve kök ucu ön değerlendirmesi yapar."
+            description="Oral sayfasında açılan filmde çürük, kök ucu lezyonu, gömülü diş ve eski işlemleri işaretler."
             checked={value.xrayAnalysis}
             onChange={(checked) => onChange({ ...value, xrayAnalysis: checked })}
           />
@@ -153,8 +151,8 @@ export default function AiDestekTab({ value, onChange }: AiDestekTabProps) {
       >
         <ul className="list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-text-body">
           <li>Hastanın adı, T.C. kimlik numarası, telefonu ve e-postası metinden çıkarılmadan hiçbir not gönderilmez.</li>
-          <li>Görüntüler hiçbir modele gönderilmez.</li>
-          <li>Hiçbir sonuç kendiliğinden hasta kartına yazılmaz.</li>
+          <li>Film, dosyasındaki hasta bilgileri silinerek gönderilir. Filmin üzerine yazılmış ad silinemez.</li>
+          <li>Hiçbir sonuç hekim onaylamadan hasta kartına yazılmaz.</li>
         </ul>
 
         <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-neutral-border bg-neutral-track px-3.5 py-3">

@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, eq, isNull } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { db, schema } from "@/db";
 import { TOOTH_SURFACES } from "@/lib/teeth";
@@ -16,7 +16,7 @@ const toothNo = z.number().int().refine((n) => {
   return (q >= 1 && q <= 4 && p >= 1 && p <= 8) || (q >= 5 && q <= 8 && p >= 1 && p <= 5);
 }, "Geçersiz diş numarası.");
 
-const findingKey = z
+export const findingKey = z
   .object({
     toothNo,
     surface: z.enum(TOOTH_SURFACES).nullable(),
@@ -51,6 +51,17 @@ export async function listToothFindings(clinicId: string, patientId: string): Pr
   }));
 }
 
+type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+/** Marks findings of the patient as no longer true; the rows stay as history. */
+export async function removeFindings(tx: Tx, clinicId: string, patientId: string, ids: string[], userId: string) {
+  if (!ids.length) return;
+  await tx
+    .update(f)
+    .set({ removedAt: new Date(), removedBy: userId })
+    .where(and(eq(f.clinicId, clinicId), eq(f.patientId, patientId), inArray(f.id, ids), isNull(f.removedAt)));
+}
+
 /** Records an examination's changes in one transaction; removed findings stay as history. */
 export async function changeToothFindings(
   clinicId: string,
@@ -67,12 +78,7 @@ export async function changeToothFindings(
   const foundOn = input.foundOn ?? todayInClinic();
 
   await db.transaction(async (tx) => {
-    for (const id of input.remove) {
-      await tx
-        .update(f)
-        .set({ removedAt: new Date(), removedBy: userId })
-        .where(and(eq(f.clinicId, clinicId), eq(f.patientId, patientId), eq(f.id, id), isNull(f.removedAt)));
-    }
+    await removeFindings(tx, clinicId, patientId, input.remove, userId);
     if (input.add.length) {
       await tx.insert(f).values(
         input.add.map((k) => ({ ...k, clinicId, patientId, foundOn, dentistId, createdBy: userId })),

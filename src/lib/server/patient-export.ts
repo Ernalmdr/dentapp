@@ -24,6 +24,8 @@ export const PATIENT_TABLES = {
   onamFormlari: schema.consentForms,
   sozlesmeler: schema.contracts,
   goruntuler: schema.patientImages,
+  rontgenAnalizleri: schema.xrayAnalyses,
+  rontgenBulgulari: schema.xrayFindings,
 } as const;
 
 /** Internal columns left out of the export. */
