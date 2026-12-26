@@ -2,7 +2,8 @@
 
 import React from "react";
 
-import type { BillingSettings } from "@/lib/settings-types";
+import { EARNINGS_BASES, EARNINGS_BASIS_LABELS, type EarningsBasis } from "@/lib/earnings";
+import type { BillingSettings, EarningsSettings } from "@/lib/settings-types";
 import {
   SettingsSection,
   SettingsField,
@@ -13,6 +14,8 @@ import {
 interface FaturaOdemeTabProps {
   value: BillingSettings;
   onChange: (val: BillingSettings) => void;
+  earnings: EarningsSettings;
+  onEarningsChange: (val: EarningsSettings) => void;
 }
 
 const VAT_OPTIONS = ["%0", "%1", "%10", "%20"];
@@ -26,7 +29,7 @@ const PAYMENT_METHOD_ITEMS: Array<{
   { key: "bankTransfer", title: "Havale / EFT" },
 ];
 
-export default function FaturaOdemeTab({ value, onChange }: FaturaOdemeTabProps) {
+export default function FaturaOdemeTab({ value, onChange, earnings, onEarningsChange }: FaturaOdemeTabProps) {
   const updateField = <K extends keyof BillingSettings>(
     key: K,
     fieldValue: BillingSettings[K]
@@ -86,6 +89,37 @@ export default function FaturaOdemeTab({ value, onChange }: FaturaOdemeTabProps)
             />
           ))}
         </div>
+      </SettingsSection>
+
+      <SettingsSection
+        title="Hekim Hakedişi"
+        description="Hakediş sayfasındaki hesabın kuralı. Değişiklik geçmiş ayların hesabına da uygulanır. Hekimlerin oranı Hakediş sayfasından girilir."
+      >
+        <SettingsField label="Hesaplanacak Tutar" className="sm:max-w-xs">
+          <select
+            value={earnings.basis}
+            onChange={(e) => onEarningsChange({ ...earnings, basis: e.target.value as EarningsBasis })}
+            className={settingsSelectClass}
+          >
+            {EARNINGS_BASES.map((basis) => (
+              <option key={basis} value={basis}>
+                {EARNINGS_BASIS_LABELS[basis]}
+              </option>
+            ))}
+          </select>
+        </SettingsField>
+        <SettingsToggleRow
+          title="KDV Düşülsün"
+          description="Oran, KDV çıktıktan sonra kalan tutara uygulanır. Tahsilatta varsayılan KDV oranı, tedavide tedavinin kendi oranı kullanılır."
+          checked={earnings.deductVat}
+          onChange={(deductVat) => onEarningsChange({ ...earnings, deductVat })}
+        />
+        <SettingsToggleRow
+          title="Laboratuvar Ücreti Düşülsün"
+          description="Hekimin o ay tamamlanan laboratuvar işlerinin ücreti, oran uygulanmadan önce düşülür. Ücret Laboratuvar sayfasındaki iş kaydından okunur."
+          checked={earnings.deductLab}
+          onChange={(deductLab) => onEarningsChange({ ...earnings, deductLab })}
+        />
       </SettingsSection>
 
       <SettingsSection title="Laboratuvar Ücretleri" description="Dış laboratuvara ödenen ücretin gidere nasıl yazılacağı.">

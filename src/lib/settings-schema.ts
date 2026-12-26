@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { PROTOCOL_CATEGORIES, PROTOCOL_ROLES, type AssistantProtocol } from "./assistant-protocols";
+import { EARNINGS_BASES } from "./earnings";
 import { GUIDE_CATEGORIES, type EducationGuide } from "./education-guides";
 import { MEDICINE_CATEGORIES, type Medicine } from "./medicines";
 import { IDLE_MINUTES } from "./settings-types";
@@ -10,6 +11,7 @@ import type {
   AppointmentSettings,
   BillingSettings,
   ClinicInfoSettings,
+  EarningsSettings,
   IdleLogoutSettings,
   NotificationSettings,
 } from "./settings-types";
@@ -69,6 +71,8 @@ const billing = z.object({
   paymentMethods: z.object({ cash: z.boolean(), card: z.boolean(), bankTransfer: z.boolean() }),
   labFeeAsExpense: z.boolean(),
 }) satisfies z.ZodType<BillingSettings>;
+
+const earnings = z.object({ basis: z.enum(EARNINGS_BASES), deductVat: z.boolean(), deductLab: z.boolean() }) satisfies z.ZodType<EarningsSettings>;
 
 const ai = z.object({
   xrayAnalysis: z.boolean(),
@@ -130,7 +134,7 @@ const protocols = z
   )
   .max(100) satisfies z.ZodType<AssistantProtocol[]>;
 
-export const CLINIC_SETTINGS_SCHEMAS = { access, clinic, notifications, appointments, billing, ai, idleLogout, guides, protocols, medicines };
+export const CLINIC_SETTINGS_SCHEMAS = { access, clinic, notifications, appointments, billing, earnings, ai, idleLogout, guides, protocols, medicines };
 
 /** Blank, or an address that mail can be sent to; it is printed on every document. */
 const clinicEmail = z.string().trim().max(200).pipe(z.union([z.literal(""), z.email()]));

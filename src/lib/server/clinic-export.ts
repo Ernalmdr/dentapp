@@ -51,6 +51,7 @@ export const CLINIC_EXPORT: Record<ExportModule, Record<string, Section>> = {
     faturalar: { table: s.invoices },
     faturaKalemleri: { table: s.invoiceItems, parent: s.invoices, column: s.invoiceItems.invoiceId },
     giderler: { table: s.expenses },
+    hakedisOranlari: { table: s.dentistRates },
     firmalar: { table: s.suppliers },
   },
   stock: {

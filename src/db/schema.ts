@@ -411,6 +411,23 @@ export const payments = pgTable(
   ],
 );
 
+// A dentist's share (hakediş) in percent from a month on. A new rate is a new row, so past months keep theirs.
+export const dentistRates = pgTable(
+  "dentist_rates",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    clinicId: clinicId(),
+    dentistId: text("dentist_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    percent: numeric("percent", { precision: 5, scale: 2, mode: "number" }).notNull(),
+    validFrom: date("valid_from").notNull(),
+    createdBy: text("created_by").references(() => user.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("dentist_rates_clinic_dentist_idx").on(t.clinicId, t.dentistId, t.validFrom)],
+);
+
 // Payment plan (taksit planı) of a patient, made by hand or from a contract. One active plan per
 // patient. Installments are fixed when the plan is made; payments made from start_date on are
 // spread over them oldest due first (src/lib/payment-plan.ts), so paid/overdue is not stored.

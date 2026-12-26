@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { enabledPaymentMethods, percentFrom } from "../use-billing-settings";
+import { percentFrom } from "../percent";
+import { enabledPaymentMethods } from "../use-billing-settings";
 
 describe("enabledPaymentMethods", () => {
   it("keeps only the methods turned on", () => {

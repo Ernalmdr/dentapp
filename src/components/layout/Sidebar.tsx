@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 import {
   CircleHelp,
   FlaskConical,
+  HandCoins,
   Pencil,
   LogOut,
   PanelLeftClose,
@@ -15,7 +16,8 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { SHOW_SIMULATIONS } from "@/lib/app-mode";
-import { useAuth } from "@/lib/auth-context";
+import { useAuth, type AuthUser } from "@/lib/auth-context";
+import { isManagerLabel } from "@/lib/permissions";
 import { useSidebar } from "@/lib/sidebar-context";
 
 interface NavItem {
@@ -23,6 +25,8 @@ interface NavItem {
   href: string;
   iconSrc?: string;
   lucideIcon?: LucideIcon;
+  /** Shown only to these members; everyone when not given. */
+  onlyFor?: (user: AuthUser) => boolean;
 }
 
 const navItems: NavItem[] = [
@@ -33,6 +37,7 @@ const navItems: NavItem[] = [
   { name: "Randevu", href: "/randevular", iconSrc: "/images/figma/nav-randevu.svg" },
   { name: "Laboratuvar", href: "/laboratuvar", lucideIcon: FlaskConical },
   { name: "Gider", href: "/finans", iconSrc: "/images/figma/nav-gider.svg" },
+  { name: "Hakediş", href: "/hakedis", lucideIcon: HandCoins, onlyFor: (u) => Boolean(u.isDentist) || isManagerLabel(u.role) },
   { name: "Stok", href: "/stok", iconSrc: "/images/figma/nav-stok.svg" },
   { name: "Rapor", href: "/raporlar", iconSrc: "/images/figma/nav-rapor.svg" },
   { name: "Belgeler", href: "/belgeler", iconSrc: "/images/figma/nav-belgeler.svg" },
@@ -141,7 +146,7 @@ export default function Sidebar() {
 
         {/* Navigation Items (#11:7794) */}
         <nav className={cn("space-y-1 py-2", isCollapsed ? "px-2" : "px-4")}>
-          {navItems.map((item) => {
+          {navItems.filter((item) => !item.onlyFor || item.onlyFor(user)).map((item) => {
             const isBelgelerChild = [
               "/belgeler",
               "/onam-formlari",

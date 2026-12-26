@@ -21,6 +21,17 @@ export const UPDATES: UpdateGroup[] = [
     items: [
       {
         type: "Yeni",
+        title: "Hekim Hakedişi",
+        description: "Hekimlere ay ay ödenecek tutar Hakediş sayfasında hesaplanır. Yönetici herkesi, hekim yalnızca kendini görür. Hesap kuralı Ayarlar > Fatura ve Ödeme bölümünden seçilir.",
+        href: "/hakedis",
+      },
+      {
+        type: "İyileştirme",
+        title: "Tahsilatta Hekim Seçimi",
+        description: "Birden çok hekimi olan klinikte tahsilat girerken hekim seçmek zorunlu oldu. Böylece ödeme yanlış hekime yazılmaz.",
+      },
+      {
+        type: "Yeni",
         title: "Laboratuvar İş Takibi",
         description: "Dış laboratuvara giden kron, köprü ve protezleri kaydedin; her gidiş gelişi, beklenen tarihi ve hastanın randevusuna yetişip yetişmeyeceğini görün.",
         href: "/laboratuvar",

@@ -253,6 +253,13 @@
       "when": 1798328077123,
       "tag": "0035_optional_patient_facts",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1798328438986,
+      "tag": "0036_dentist_rates",
+      "breakpoints": true
     }
   ]
 }

@@ -1,3 +1,4 @@
+import type { EarningsBasis } from "./earnings";
 import type { AssistantProtocol } from "./assistant-protocols";
 import type { EducationGuide } from "./education-guides";
 import type { Medicine } from "./medicines";
@@ -158,12 +159,22 @@ export interface AccessSettings {
   dentistReports: boolean;
 }
 
+/** How the dentists' share (hakediş) is worked out. Rates are in dentist_rates, which only managers read. */
+export interface EarningsSettings {
+  basis: EarningsBasis;
+  /** Take KDV off before applying the rate. */
+  deductVat: boolean;
+  /** Take the fees of the dentist's finished lab jobs off as well. */
+  deductLab: boolean;
+}
+
 export interface AllClinicSettings {
   access: AccessSettings;
   clinic: ClinicInfoSettings;
   notifications: NotificationSettings;
   appointments: AppointmentSettings;
   billing: BillingSettings;
+  earnings: EarningsSettings;
   ai: AiSupportSettings;
   idleLogout: IdleLogoutSettings;
   /** The clinic's own guides on Hasta Eğitimi, next to the built-in ones. */
@@ -249,6 +260,7 @@ export const DEFAULT_SETTINGS: AllClinicSettings = {
     },
     labFeeAsExpense: false,
   },
+  earnings: { basis: "collected", deductVat: true, deductLab: true },
   ai: {
     xrayAnalysis: true,
     noteSummarization: true,

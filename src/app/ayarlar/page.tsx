@@ -43,7 +43,7 @@ const SETTINGS_TABS: NavTabItem[] = [
   { id: "kullanicilar", label: "Kullanıcılar ve Yetkiler", description: "Ekibinizi yönetin, kimin neyi görebileceğini belirleyin." },
   { id: "bildirimler", label: "Bildirimler", description: "Hangi olayların hangi kanaldan bildirileceğini klinik genelinde belirleyin." },
   { id: "randevu", label: "Randevu Ayarları", description: "Randevu süreleri, hatırlatmalar ve randevu türleri." },
-  { id: "fatura", label: "Fatura ve Ödeme", description: "Yeni faturaların varsayılanları ve ödeme yöntemleri." },
+  { id: "fatura", label: "Fatura ve Ödeme", description: "Yeni faturaların varsayılanları, ödeme yöntemleri ve hekim hakedişi." },
   { id: "tedavi", label: "Tedavi ve Fiyat Listesi", description: "Tedavileriniz, fiyatları ve tarifeler." },
   { id: "rontgen", label: "Röntgen Bağlantısı", description: "Klinikteki röntgen bilgisayarından gelen filmler." },
   ...(SHOW_SIMULATIONS ? [{ id: "ai", label: "AI Destek", description: "Yapay zeka özelliklerini kliniğinize göre açıp kapatın." } satisfies NavTabItem] : []),
@@ -218,6 +218,8 @@ function AyarlarContent() {
             <FaturaOdemeTab
               value={settings.billing}
               onChange={(val) => updateSettings("billing", val)}
+              earnings={settings.earnings}
+              onEarningsChange={(val) => updateSettings("earnings", val)}
             />
           )}
           {shownTab === "tedavi" && (

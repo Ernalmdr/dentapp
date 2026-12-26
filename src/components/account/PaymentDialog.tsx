@@ -42,14 +42,15 @@ interface Props {
 /** Takes a payment from the patient, or gives money back (İade). */
 export default function PaymentDialog({ kind, balance, paid, dentistId, onClose, onSave }: Props) {
   const isRefund = kind === "İade";
-  const { dentists, defaultDentist } = useAuth();
+  const { dentists } = useAuth();
   const { paymentMethods } = useBillingSettings();
   const [today] = useState(() => toDayAndTime(new Date()).date);
   // A patient with credit is usually given exactly that back.
   const [amount, setAmount] = useState(() => defaultPaymentAmount(isRefund ? Math.min(paid, -balance) : balance));
   const [paidAt, setPaidAt] = useState(today);
   const [method, setMethod] = useState(paymentMethods[0]);
-  const [dentist, setDentist] = useState(dentists.some((d) => d.id === dentistId) ? dentistId! : defaultDentist.id);
+  // Hakediş is worked out from this, so nobody is picked silently unless there is only one dentist.
+  const [dentist, setDentist] = useState(() => dentists.find((d) => d.id === dentistId || dentists.length === 1)?.id ?? "");
   const [notes, setNotes] = useState("");
 
   const save = () => {
@@ -90,7 +91,10 @@ export default function PaymentDialog({ kind, balance, paid, dentistId, onClose,
           </select>
         </LabelledField>
         <LabelledField label={isRefund ? "Tahsilatından Düşülecek Hekim" : "Tahsilatı Alan Hekim"}>
-          <select value={dentist} onChange={(e) => setDentist(e.target.value)} className={field}>
+          <select required value={dentist} onChange={(e) => setDentist(e.target.value)} className={field}>
+            <option value="" disabled>
+              Hekim seçiniz
+            </option>
             {dentists.map((m) => (
               <option key={m.id} value={m.id}>
                 {m.name}
