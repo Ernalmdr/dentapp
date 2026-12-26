@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { unstable_rethrow } from "next/navigation";
 import { notifyOverdueInstallments, purgeOldNotifications, sendDailySummaries } from "@/lib/server/notifications";
-import { sendAppointmentReminders } from "@/lib/server/reminders";
+import { sendAppointmentReminders, sendSmsReminders } from "@/lib/server/reminders";
 import { refreshDemoCalendar } from "@/lib/server/demo-calendar";
 import { purgeAuditLog } from "@/lib/server/audit";
 
@@ -12,7 +12,7 @@ export async function GET(req: Request) {
   if (!secret || req.headers.get("authorization") !== `Bearer ${secret}`) {
     return NextResponse.json({ error: "Yetkisiz." }, { status: 401 });
   }
-  const jobs = { demoCalendar: refreshDemoCalendar, reminders: sendAppointmentReminders, summaries: sendDailySummaries, overdue: notifyOverdueInstallments, purgedNotifications: purgeOldNotifications, purgedAuditLog: purgeAuditLog };
+  const jobs = { demoCalendar: refreshDemoCalendar, reminders: sendAppointmentReminders, smsReminders: sendSmsReminders, summaries: sendDailySummaries, overdue: notifyOverdueInstallments, purgedNotifications: purgeOldNotifications, purgedAuditLog: purgeAuditLog };
   const result: Record<string, unknown> = {};
   let failed = false;
   for (const [name, job] of Object.entries(jobs)) {

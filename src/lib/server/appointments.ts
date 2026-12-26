@@ -189,7 +189,7 @@ export async function updateAppointment(clinicId: string, id: string, input: z.i
   const [row] = await db
     .update(schema.appointments)
     // A moved appointment gets a fresh reminder for its new day.
-    .set({ ...rest, ...dentist, ...(startsAt ? { startsAt, reminderSentAt: null } : {}), updatedAt: new Date() })
+    .set({ ...rest, ...dentist, ...(startsAt ? { startsAt, reminderSentAt: null, smsReminderSentAt: null } : {}), updatedAt: new Date() })
     .where(inClinic(clinicId, id))
     .returning();
   return row ? toCalendarAppointment(row) : null;
