@@ -96,6 +96,8 @@ export interface AppointmentSettings {
   preventOverlapping: boolean;
   /** Daily e-mail to patients with an appointment tomorrow (needs a patient e-mail address). */
   emailReminderEnabled: boolean;
+  /** Daily SMS to the same patients (needs the clinic's own SMS account, see sms_accounts). */
+  smsReminderEnabled: boolean;
   reminderTemplate: string;
   appointmentTypes: AppointmentTypeItem[];
 }
@@ -107,6 +109,8 @@ export interface BillingSettings {
     card: boolean;
     bankTransfer: boolean;
   };
+  /** Writes a lab job's fee as an unpaid expense when the job is completed; off: the lab's invoice is entered by hand. */
+  labFeeAsExpense: boolean;
 }
 
 export interface TreatmentPriceItem {
@@ -225,6 +229,7 @@ export const DEFAULT_SETTINGS: AllClinicSettings = {
     calendarView: "Hafta",
     preventOverlapping: true,
     emailReminderEnabled: false,
+    smsReminderEnabled: false,
     reminderTemplate:
       "Sayın {hasta_adi}, {tarih} {saat} tarihli {hekim} ile randevunuzu hatırlatırız.",
     appointmentTypes: [
@@ -242,6 +247,7 @@ export const DEFAULT_SETTINGS: AllClinicSettings = {
       card: true,
       bankTransfer: true,
     },
+    labFeeAsExpense: false,
   },
   ai: {
     xrayAnalysis: true,

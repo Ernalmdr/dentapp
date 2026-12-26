@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Calendar, Trash2, UserPlus, UserRound, X } from "lucide-react";
+import { LabVisitNotice } from "@/components/lab/LabVisitNotice";
 import { useModal } from "@/components/modals/ModalContext";
 import NewPatientModal from "@/components/patients/NewPatientModal";
 import PatientPicker from "@/components/patients/PatientPicker";
@@ -144,6 +145,8 @@ export default function AppointmentDetailModal({ appointment, onClose }: Props) 
             <X className="h-4 w-4" />
           </button>
         </div>
+
+        {status === "Bekliyor" && <LabVisitNotice patientId={form.patientId ?? undefined} date={form.date} />}
 
         <AppointmentStatusPicker value={status} onChange={changeStatus} />
 

@@ -42,6 +42,7 @@ const ID_SOURCES: Record<string, string> = {
   tariffs: "tariffs",
   stock: "stock_items",
   expenses: "expenses",
+  "lab-jobs": "lab_jobs",
   images: "patient_images",
   "incoming-images": "incoming_images",
   "xray-agents": "xray_agents",

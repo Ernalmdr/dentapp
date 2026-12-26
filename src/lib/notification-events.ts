@@ -66,6 +66,17 @@ export function imageMessage(img: { patientId: string; patientName: string; type
   };
 }
 
+/** The day before the visit, while there is still time to call the lab or the patient. */
+export function labMessage(patientNames: string[]): NotificationMessage {
+  const names = patientNames.slice(0, 3).join(", ") + (patientNames.length > 3 ? ` ve ${patientNames.length - 3} hasta daha` : "");
+  return {
+    kind: "lab",
+    title: "Laboratuvar işi henüz gelmedi",
+    body: `Yarın randevusu olan hastaların işi hâlâ laboratuvarda: ${names}.`,
+    link: "/laboratuvar",
+  };
+}
+
 /** Sent for the first film that waits for its patient; names no one, because the patient is not confirmed yet. */
 export const INCOMING_MESSAGE: NotificationMessage = {
   kind: "image",

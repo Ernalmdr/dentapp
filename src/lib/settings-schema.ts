@@ -59,6 +59,7 @@ const appointments = z.object({
   calendarView: str(20),
   preventOverlapping: z.boolean(),
   emailReminderEnabled: z.boolean(),
+  smsReminderEnabled: z.boolean(),
   reminderTemplate: str(1000),
   appointmentTypes: z.array(z.object({ id: str(50), name: str(), duration: z.number().int().min(5).max(480), color: str(30) })).max(50),
 }) satisfies z.ZodType<AppointmentSettings>;
@@ -66,6 +67,7 @@ const appointments = z.object({
 const billing = z.object({
   defaultVat: str(50),
   paymentMethods: z.object({ cash: z.boolean(), card: z.boolean(), bankTransfer: z.boolean() }),
+  labFeeAsExpense: z.boolean(),
 }) satisfies z.ZodType<BillingSettings>;
 
 const ai = z.object({
