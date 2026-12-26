@@ -10,7 +10,9 @@ export interface Patient {
   gender: "Erkek" | "Kadın";
   age: number;
   birthDate: string;
-  tcNo: string;
+  /** A patient without one is identified by `passportNo` (see identityOf in identity.ts). */
+  tcNo?: string;
+  passportNo?: string;
   phone: string;
   email?: string;
   avatar?: string;

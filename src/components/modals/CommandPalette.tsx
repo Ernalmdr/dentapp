@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { CornerDownLeft, FileText, Search } from "lucide-react";
 import { SHOW_SIMULATIONS } from "@/lib/app-mode";
+import { isHeld } from "@/lib/appointment-status";
 import { usePatients } from "@/lib/patients-client";
 import { useTreatments } from "@/lib/treatments-client";
 import { fetchAppointments, type CalendarAppointment } from "@/lib/appointments-data";
@@ -77,7 +78,7 @@ function Palette({ pick }: { pick: PatientPick | null }) {
 
   const searching = !pick && text.length >= 2;
   const upcoming = searching
-    ? appointments.filter((a) => a.status !== "İptal" && foldSearch(`${a.patientName} ${a.treatment} ${a.dentist}`).includes(text)).slice(0, MAX_OTHER)
+    ? appointments.filter((a) => isHeld(a.status) && foldSearch(`${a.patientName} ${a.treatment} ${a.dentist}`).includes(text)).slice(0, MAX_OTHER)
     : [];
   const catalog = searching ? treatments.filter((t) => foldSearch(`${t.name} ${t.tdbCode}`).includes(text)).slice(0, MAX_OTHER) : [];
 

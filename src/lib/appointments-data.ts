@@ -1,4 +1,5 @@
 import { api } from "./api-client";
+import type { AppointmentStatus } from "./appointment-status";
 
 export interface CalendarAppointment {
   id: string;
@@ -13,7 +14,7 @@ export interface CalendarAppointment {
   treatment: string;
   time: string;
   day: string; // "Pzt", "Sal", "Çar", "Per", "Cum", "Cmt"
-  status: "Bekliyor" | "Devam Ediyor" | "Tamamlandı" | "İptal";
+  status: AppointmentStatus;
   phone?: string;
   notes?: string;
 }
@@ -131,8 +132,8 @@ export function fetchAppointments(range?: { from: Date; to: Date }) {
 /** The address that lists the appointments in [from, to). */
 export const appointmentsUrl = ({ from, to }: { from: Date; to: Date }) => `/api/appointments?from=${from.toISOString()}&to=${to.toISOString()}`;
 
-export type AppointmentDraft = Pick<CalendarAppointment, "patientName" | "treatment"> &
-  Partial<Pick<CalendarAppointment, "dentistId" | "dentist" | "patientId" | "phone" | "notes" | "status" | "durationMinutes" | "day" | "time" | "startsAt">>;
+export type AppointmentDraft = Pick<CalendarAppointment, "patientName" | "treatment"> & { patientId?: string | null } &
+  Partial<Pick<CalendarAppointment, "dentistId" | "dentist" | "phone" | "notes" | "status" | "durationMinutes" | "day" | "time" | "startsAt">>;
 
 export async function createAppointment(draft: AppointmentDraft) {
   const created = await api<CalendarAppointment>("/api/appointments", {

@@ -41,6 +41,7 @@ function CashDaySheet({ day }: { day: CashDay }) {
   const { settings } = useClinicSettings();
   const totals = cashTotals(day.movements);
   const incomeCount = day.movements.filter((m) => m.type === "Gelir").length;
+  const refundCount = day.movements.filter((m) => m.amount < 0).length;
   const date = toTrDate(day.date);
 
   const byMethod = [
@@ -55,7 +56,7 @@ function CashDaySheet({ day }: { day: CashDay }) {
       node: (
         <div className="pb-2">
           <Hero label="Net Kasa Durumu, Gelir − Gider" value={money(totals.net)}>
-            <SideFigure label="Toplam Gelir" value={money(totals.income)} note={`${incomeCount} tahsilat`} />
+            <SideFigure label="Toplam Gelir" value={money(totals.income)} note={refundCount > 0 ? `${incomeCount - refundCount} tahsilat, ${refundCount} iade` : `${incomeCount} tahsilat`} />
             <SideFigure label="Toplam Gider" value={money(totals.expense)} note={`${totals.count - incomeCount} ödeme`} />
           </Hero>
           <div className="grid grid-cols-4 gap-4 border-y border-neutral-border-strong py-3">
@@ -91,7 +92,7 @@ function CashDaySheet({ day }: { day: CashDay }) {
       empty: "Bu gün için kasa hareketi yok.",
       columns: [
         { label: "Saat", width: "58px", cell: (m) => m.time ?? "-" },
-        { label: "Tür", width: "72px", cell: (m) => <span className={m.type === "Gelir" ? "font-bold" : undefined}>{m.type === "Gelir" ? "+ Gelir" : "− Gider"}</span> },
+        { label: "Tür", width: "72px", cell: (m) => <span className={m.type === "Gelir" ? "font-bold" : undefined}>{m.amount < 0 ? "− İade" : m.type === "Gelir" ? "+ Gelir" : "− Gider"}</span> },
         { label: "Açıklama", width: "1.4fr", cell: (m) => m.description },
         { label: "Hasta / Firma", width: "1fr", cell: (m) => m.party },
         { label: "Yöntem", width: "90px", cell: (m) => m.method },
@@ -99,7 +100,7 @@ function CashDaySheet({ day }: { day: CashDay }) {
           label: "Tutar",
           width: "110px",
           align: "right",
-          cell: (m) => <span className={m.type === "Gelir" ? "font-bold" : undefined}>{m.type === "Gelir" ? "+" : "−"}{money(m.amount)}</span>,
+          cell: (m) => <span className={m.type === "Gelir" ? "font-bold" : undefined}>{m.type === "Gelir" && m.amount >= 0 ? "+" : "−"}{money(Math.abs(m.amount))}</span>,
         },
       ],
     }),

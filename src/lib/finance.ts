@@ -47,7 +47,10 @@ export interface Expense {
   notes?: string;
 }
 
-/** One row of Finans > Hareketler: a patient payment (Gelir) or an expense (Gider). */
+/** What a patient payment is called in the cash lists; a negative one is money given back. */
+export const paymentLabel = (amount: number) => (amount < 0 ? "Hastaya Para İadesi" : "Hasta Tahsilatı");
+
+/** One row of Finans > Hareketler: a patient payment (Gelir, negative for a refund) or an expense (Gider). */
 export interface FinanceMovement {
   id: string;
   type: "Gelir" | "Gider";

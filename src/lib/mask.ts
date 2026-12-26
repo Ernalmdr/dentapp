@@ -9,6 +9,13 @@ export function maskTcNo(value: string | null | undefined): string {
   return digits.length === 11 ? `${digits.slice(0, 3)}******${digits.slice(-2)}` : "***********";
 }
 
+/** "U12345678" → "U1*****78". Short numbers are fully hidden. */
+export function maskPassportNo(value: string | null | undefined): string {
+  const number = (value ?? "").trim();
+  if (!number) return "";
+  return number.length > 5 ? `${number.slice(0, 2)}${"*".repeat(number.length - 4)}${number.slice(-2)}` : "*****";
+}
+
 /** "0555 123 45 67" or "+90 555 123 45 67" → "0555 *** ** 67". Short or odd numbers are fully hidden. */
 export function maskPhone(value: string | null | undefined): string {
   let digits = (value ?? "").replace(/\D/g, "");

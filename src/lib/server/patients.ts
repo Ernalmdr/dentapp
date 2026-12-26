@@ -1,21 +1,32 @@
 import "server-only";
-import { and, asc, desc, eq, getTableColumns, gte, max, min, ne, sql } from "drizzle-orm";
+import { and, asc, desc, eq, getTableColumns, gte, max, min, notInArray, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db, schema } from "@/db";
+import { NOT_HELD_STATUSES } from "@/lib/appointment-status";
 import type { PatientRow } from "@/db/schema";
 import type { Patient, PatientSummary } from "@/lib/types";
+import { INVALID_TC_MESSAGE, isValidTcNo } from "@/lib/identity";
 import { ConflictError } from "./errors";
 import { deleteFiles } from "./image-storage";
 import { patientImagePathnames } from "./images";
 
+const emptyToNull = (v: string | null | undefined) => (v === undefined ? undefined : v || null);
 const optionalText = z.string().trim().max(200).optional().nullable();
 
-export const patientInput = z.object({
+const patientFields = z.object({
   firstName: z.string().trim().min(1).max(100),
   lastName: z.string().trim().min(1).max(100),
   gender: z.enum(["Erkek", "Kadın"]),
   birthDate: z.iso.date(),
-  tcNo: z.string().trim().regex(/^\d{11}$/, "TC Kimlik No 11 haneli olmalıdır"),
+  // An emptied field is stored as null, so several patients can be without one.
+  tcNo: z.string().trim().regex(/^(\d{11})?$/, "T.C. kimlik no 11 haneli olmalıdır").nullable().optional().transform(emptyToNull),
+  passportNo: z
+    .string()
+    .transform((v) => v.replace(/\s/g, "").toUpperCase())
+    .pipe(z.string().regex(/^([A-Z0-9]{5,20})?$/, "Pasaport no 5-20 harf ve rakamdan oluşmalıdır"))
+    .nullable()
+    .optional()
+    .transform(emptyToNull),
   phone: z.string().trim().min(5).max(30),
   email: z.string().trim().email().max(200).optional().nullable().or(z.literal("")),
   status: z.enum(["Aktif Tedavi", "Takip", "Tamamlandı", "Arşiv"]).optional(),
@@ -43,7 +54,9 @@ export const patientInput = z.object({
   specialCode1: optionalText,
   specialCode2: optionalText,
 });
-export const patientUpdate = patientInput.partial();
+const NO_IDENTITY = "T.C. kimlik no ya da pasaport no giriniz.";
+export const patientInput = patientFields.refine((v) => v.tcNo || v.passportNo, { message: NO_IDENTITY });
+export const patientUpdate = patientFields.partial();
 
 function ageFrom(birthDate: string): number {
   const b = new Date(birthDate);
@@ -63,7 +76,8 @@ export function toPatient(row: PatientRow): Patient {
     gender: row.gender,
     age: ageFrom(row.birthDate),
     birthDate: row.birthDate,
-    tcNo: row.tcNo,
+    tcNo: row.tcNo ?? undefined,
+    passportNo: row.passportNo ?? undefined,
     phone: row.phone,
     email: row.email ?? undefined,
     avatar: row.avatar ?? undefined,
@@ -132,7 +146,7 @@ export async function getPatientSummary(clinicId: string, patientId: string, wit
     db
       .select({ at: min(a.startsAt) })
       .from(a)
-      .where(and(eq(a.clinicId, clinicId), eq(a.patientId, patientId), gte(a.startsAt, new Date()), ne(a.status, "İptal"))),
+      .where(and(eq(a.clinicId, clinicId), eq(a.patientId, patientId), gte(a.startsAt, new Date()), notInArray(a.status, NOT_HELD_STATUSES))),
     db
       .select({ at: max(t.completedAt) })
       .from(t)
@@ -164,6 +178,7 @@ export async function createPatient(
   input: z.infer<typeof patientInput>,
   userId: string,
 ): Promise<Patient> {
+  if (input.tcNo && !isValidTcNo(input.tcNo)) throw new ConflictError(INVALID_TC_MESSAGE);
   const [row] = await db
     .insert(schema.patients)
     .values({ ...input, email: input.email || null, clinicId, hsNo: await nextHsNo(clinicId), createdBy: userId })
@@ -173,6 +188,16 @@ export async function createPatient(
 
 export async function updatePatient(clinicId: string, id: string, input: z.infer<typeof patientUpdate>): Promise<Patient | null> {
   if (!z.uuid().safeParse(id).success) return null;
+  if (input.tcNo !== undefined || input.passportNo !== undefined) {
+    const { tcNo, passportNo } = schema.patients;
+    const [current] = await db.select({ tcNo, passportNo }).from(schema.patients).where(inClinic(clinicId, id));
+    if (!current) return null;
+    // A number stored before the check digits were looked at stays until someone changes it.
+    if (input.tcNo && input.tcNo !== current.tcNo && !isValidTcNo(input.tcNo)) throw new ConflictError(INVALID_TC_MESSAGE);
+    const next = { ...current, ...input };
+    const hadIdentity = current.tcNo || current.passportNo;
+    if (hadIdentity && !next.tcNo && !next.passportNo) throw new ConflictError(NO_IDENTITY);
+  }
   const [row] = await db
     .update(schema.patients)
     .set({ ...input, ...(input.email !== undefined ? { email: input.email || null } : {}), updatedAt: new Date() })

@@ -1,5 +1,6 @@
 // Onam formları and sözleşmeler: shapes shared by the pages and the server.
 // Patient name, TC and phone come from the patient record; dates are ISO strings.
+import { identityOf } from "./identity";
 
 export const CONSENT_CATEGORIES = ["İmplantoloji", "Endodonti", "Çene Cerrahisi", "Anestezi", "Ortodonti", "Pedodonti"] as const;
 export const CONSENT_STATUSES = ["Bekliyor", "İmzalandı", "İptal Edildi"] as const;
@@ -13,6 +14,8 @@ interface PatientRef {
   patientId: string;
   patientName: string;
   patientTc: string;
+  /** Of a patient without a T.C. number. */
+  patientPassportNo: string;
   patientPhone: string;
   dentistId?: string;
   doctorName: string;
@@ -52,3 +55,7 @@ export function formatDateTime(iso: string): string {
   const local = new Date(new Date(iso).getTime() + 3 * 60 * 60 * 1000).toISOString();
   return `${local.slice(8, 10)}.${local.slice(5, 7)}.${local.slice(0, 4)} ${local.slice(11, 16)}`;
 }
+
+/** The number of the patient a consent form or contract belongs to. */
+export const documentIdentity = (doc: { patientTc: string; patientPassportNo: string }) =>
+  identityOf({ tcNo: doc.patientTc, passportNo: doc.patientPassportNo });

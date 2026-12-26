@@ -26,7 +26,6 @@ export interface InvoiceLine {
 }
 
 export interface InvoiceBuyer {
-  invoiceType?: string;
   buyerName: string;
   buyerAddress?: string;
   buyerCity?: string;
@@ -55,7 +54,6 @@ const buyerText = z.string().trim().max(300).optional();
 
 export const invoiceInput = z.object({
   issuedAt: z.iso.date().optional(),
-  invoiceType: buyerText,
   buyerName: z.string().trim().min(1).max(200),
   buyerAddress: z.string().trim().max(500).optional(),
   buyerCity: buyerText,
@@ -159,7 +157,6 @@ export async function listInvoices(clinicId: string, patientId: string): Promise
     createdAt: i.createdAt.toISOString(),
     createdByName: opt(createdByName),
     total: fromKurus(i.totalKurus),
-    invoiceType: opt(i.invoiceType),
     buyerName: i.buyerName,
     buyerAddress: opt(i.buyerAddress),
     buyerCity: opt(i.buyerCity),

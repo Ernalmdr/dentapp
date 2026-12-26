@@ -18,7 +18,6 @@ interface FaturaOdemeTabProps {
   onEarningsChange: (val: EarningsSettings) => void;
 }
 
-const INVOICE_TYPES = ["Eski Tip / Basılı", "e-Fatura", "e-Arşiv"];
 const VAT_OPTIONS = ["%0", "%1", "%10", "%20"];
 
 const PAYMENT_METHOD_ITEMS: Array<{
@@ -58,20 +57,6 @@ export default function FaturaOdemeTab({ value, onChange, earnings, onEarningsCh
         description="Yeni faturalar için varsayılan değerler."
       >
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <SettingsField label="Fatura Türü">
-            <select
-              value={value.invoiceType}
-              onChange={(e) => updateField("invoiceType", e.target.value)}
-              className={settingsSelectClass}
-            >
-              {INVOICE_TYPES.map((type) => (
-                <option key={type} value={type}>
-                  {type}
-                </option>
-              ))}
-            </select>
-          </SettingsField>
-
           <SettingsField label="Varsayılan KDV">
             <select
               value={value.defaultVat}

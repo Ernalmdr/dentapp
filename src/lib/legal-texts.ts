@@ -28,6 +28,7 @@ const PROVIDERS = [
   "Vercel Inc. (uygulama barındırma ve dosya deposu; AB bölgesi, ABD şirketi)",
   "Neon / Databricks (veritabanı; Frankfurt, Almanya)",
   "Brevo / Sendinblue SAS (e-posta gönderimi; Fransa)",
+  "Netgsm (SMS hatırlatması; yalnızca klinik kendi hesabını bağlarsa; Türkiye)",
 ];
 
 export const PRIVACY_POLICY: LegalText = {

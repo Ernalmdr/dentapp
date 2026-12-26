@@ -35,7 +35,7 @@ interface NumberedPatient {
   id: string;
   name: string;
   hsNo: string;
-  tcNo: string;
+  tcNo: string | null;
 }
 
 /**
@@ -44,6 +44,6 @@ interface NumberedPatient {
  */
 export function suggestPatient(fileName: string, patients: NumberedPatient[]): IncomingImage["suggestion"] {
   const numbers = new Set(numbersIn(fileName));
-  const matches = patients.filter((p) => numbers.has(p.hsNo.replace(/\D/g, "")) || numbers.has(p.tcNo));
+  const matches = patients.filter((p) => numbers.has(p.hsNo.replace(/\D/g, "")) || (p.tcNo !== null && numbers.has(p.tcNo)));
   return matches.length === 1 ? { patientId: matches[0].id, patientName: matches[0].name } : null;
 }
