@@ -22,6 +22,9 @@ export interface ImageView {
   inverted: boolean;
 }
 
+/** The whole image, fitted to its box. */
+export const INITIAL_VIEW: ImageView = { zoom: 1, pan: { x: 0, y: 0 }, contrast: 100, brightness: 100, inverted: false };
+
 interface ImageViewportProps {
   src: string;
   alt: string;
@@ -33,6 +36,8 @@ interface ImageViewportProps {
   marks: Mark[];
   onAddMark: (mark: Mark) => void;
   mmPerPixel: number | null;
+  /** The natural size of the image, once it is loaded. */
+  onSize?: (size: Size) => void;
   /** Extra layer that moves with the image. */
   children?: React.ReactNode;
 }
@@ -41,7 +46,7 @@ interface ImageViewportProps {
 const MIN_MARK = 4;
 
 /** One zoomable image with its drawings. The parent owns the view, so two images can move together. */
-export function ImageViewport({ src, alt, caption, view, onPan, tool, marks, onAddMark, mmPerPixel, children }: ImageViewportProps) {
+export function ImageViewport({ src, alt, caption, view, onPan, tool, marks, onAddMark, mmPerPixel, onSize, children }: ImageViewportProps) {
   const [image, setImage] = useState<Size | null>(null);
   const [box, setBox] = useState<Size | null>(null);
   const [draft, setDraft] = useState<Mark | null>(null);
@@ -95,6 +100,9 @@ export function ImageViewport({ src, alt, caption, view, onPan, tool, marks, onA
     setDraft(null);
   };
 
+  // With the whole image in view, a vertical swipe on it still scrolls the page.
+  const touch = tool === "pan" && view.zoom <= 1 ? "touch-pan-y" : "touch-none";
+
   return (
     <div
       ref={watchBox}
@@ -102,7 +110,7 @@ export function ImageViewport({ src, alt, caption, view, onPan, tool, marks, onA
       onPointerMove={move}
       onPointerUp={finish}
       onPointerCancel={cancel}
-      className={`relative min-h-0 min-w-0 flex-1 touch-none overflow-hidden ${tool === "pan" ? "cursor-grab active:cursor-grabbing" : "cursor-crosshair"}`}
+      className={`relative min-h-0 min-w-0 flex-1 overflow-hidden ${touch} ${tool === "pan" ? "cursor-grab active:cursor-grabbing" : "cursor-crosshair"}`}
     >
       <div
         ref={layer}
@@ -120,7 +128,11 @@ export function ImageViewport({ src, alt, caption, view, onPan, tool, marks, onA
           src={src}
           alt={alt}
           draggable={false}
-          onLoad={(e) => setImage({ width: e.currentTarget.naturalWidth, height: e.currentTarget.naturalHeight })}
+          onLoad={(e) => {
+            const size = { width: e.currentTarget.naturalWidth, height: e.currentTarget.naturalHeight };
+            setImage(size);
+            onSize?.(size);
+          }}
           className="h-full w-full max-w-none"
           style={{ filter: `contrast(${view.contrast}%) brightness(${view.brightness}%) ${view.inverted ? "invert(1)" : ""}` }}
         />

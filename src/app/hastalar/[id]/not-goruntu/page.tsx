@@ -35,12 +35,17 @@ import { usePatientNotes } from "@/lib/notes-client";
 import { cn } from "@/lib/utils";
 import { useModal } from "@/components/modals/ModalContext";
 import { ImageUploadModal } from "@/components/modals/ImageUploadModal";
+import { ImageViewport, INITIAL_VIEW } from "@/components/images/ImageViewport";
 import { useImages } from "@/lib/images-client";
+import { zoomBy, type Size } from "@/lib/image-marks";
 import type { PatientImage } from "@/lib/images";
 import { usePatient } from "@/lib/patients-client";
 import LoadState from "@/components/ui/LoadState";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { whenLoaded } from "@/lib/use-resource";
+
+const ZOOM = { min: 1, max: 5, step: 0.5 };
+const NO_MARKS: never[] = [];
 
 export default function NotGoruntuPage() {
   const { openLightbox, showToast, confirm } = useModal();
@@ -74,9 +79,14 @@ export default function NotGoruntuPage() {
   const simulated = SHOW_SIMULATIONS && ai?.xrayModel === null;
   const [pickedAiBoxes, setShowAiBoxes] = useState(SHOW_SIMULATIONS);
   const showAiBoxes = simulated && pickedAiBoxes;
-  const [zoomLevel, setZoomLevel] = useState(1);
+  const [view, setView] = useState(INITIAL_VIEW);
+  // Until the first film loads, the box has the shape of a panoramic one.
+  const [filmSize, setFilmSize] = useState<Size>({ width: 2, height: 1 });
 
-
+  const showImage = (index: number) => {
+    setImageIndex(index);
+    setView(INITIAL_VIEW);
+  };
 
   // Handlers
   const fail = (err: unknown) => showToast(err instanceof Error ? err.message : "İşlem başarısız.", "error");
@@ -136,7 +146,7 @@ export default function NotGoruntuPage() {
   const handleUpload = async (file: File | null, draft: Parameters<typeof upload>[1]) => {
     if (!file) return;
     await upload(file, draft);
-    setImageIndex(0);
+    showImage(0);
     showToast("Radyolojik görüntü yüklendi.", "success");
   };
 
@@ -502,18 +512,18 @@ export default function NotGoruntuPage() {
               <div className="flex items-center gap-1.5">
                 <button
                   type="button"
-                  onClick={() => setZoomLevel((z) => Math.max(0.75, z - 0.25))}
+                  onClick={() => setView((v) => zoomBy(v, -ZOOM.step, ZOOM))}
                   title="Küçült"
-                  disabled={!current || viewMode !== "single"}
+                  disabled={!current || viewMode !== "single" || view.zoom === ZOOM.min}
                   className="disabled:cursor-not-allowed disabled:opacity-40 rounded-lg border border-neutral-border bg-neutral-white p-1.5 text-text-secondary hover:bg-neutral-bg cursor-pointer"
                 >
                   <ZoomOut className="h-3.5 w-3.5" />
                 </button>
                 <button
                   type="button"
-                  onClick={() => setZoomLevel((z) => Math.min(2, z + 0.25))}
+                  onClick={() => setView((v) => zoomBy(v, ZOOM.step, ZOOM))}
                   title="Büyüt"
-                  disabled={!current || viewMode !== "single"}
+                  disabled={!current || viewMode !== "single" || view.zoom === ZOOM.max}
                   className="disabled:cursor-not-allowed disabled:opacity-40 rounded-lg border border-neutral-border bg-neutral-white p-1.5 text-text-secondary hover:bg-neutral-bg cursor-pointer"
                 >
                   <ZoomIn className="h-3.5 w-3.5" />
@@ -522,7 +532,7 @@ export default function NotGoruntuPage() {
                 <div className="flex items-center gap-1 pl-1 border-l border-neutral-border">
                   <button
                     type="button"
-                    onClick={() => setImageIndex(Math.max(0, imageIndex - 1))}
+                    onClick={() => showImage(Math.max(0, imageIndex - 1))}
                     disabled={imageIndex === 0}
                     aria-label="Önceki Görüntü"
                     className="flex h-7 w-7 items-center justify-center rounded-lg border border-neutral-border bg-neutral-white text-text-secondary hover:bg-neutral-bg disabled:opacity-30 cursor-pointer"
@@ -536,7 +546,7 @@ export default function NotGoruntuPage() {
 
                   <button
                     type="button"
-                    onClick={() => setImageIndex(Math.min(images.length - 1, imageIndex + 1))}
+                    onClick={() => showImage(Math.min(images.length - 1, imageIndex + 1))}
                     disabled={imageIndex >= images.length - 1}
                     aria-label="Sonraki Görüntü"
                     className="flex h-7 w-7 items-center justify-center rounded-lg border border-neutral-border bg-neutral-white text-text-secondary hover:bg-neutral-bg disabled:opacity-30 cursor-pointer"
@@ -564,41 +574,49 @@ export default function NotGoruntuPage() {
                 className="mt-4 min-h-[360px]"
               />
             ) : (
-              <div className="mt-4 relative overflow-hidden rounded-xl border border-neutral-border bg-green-900 min-h-[360px] flex items-center justify-center p-4">
+              <div className="mt-4 relative overflow-hidden rounded-xl border border-neutral-border bg-green-900">
                 {viewMode === "single" && (
+                  // As tall as the film needs at full width, but never taller than the screen.
                   <div
-                    className="relative transition-transform duration-200"
-                    style={{ transform: `scale(${zoomLevel})` }}
+                    className="flex max-h-[75vh] w-full"
+                    style={{ aspectRatio: filmSize.width / filmSize.height }}
                   >
-                    <img
+                    <ImageViewport
+                      key={current.id}
                       src={current.src}
                       alt={`${current.type} ${toTrDate(current.takenAt)}`}
-                      className="max-h-[340px] w-auto rounded-lg object-contain select-none shadow-md"
-                    />
-
-                    {/* AI Detection Overlays if active */}
-                    {showAiBoxes && (
-                      <>
-                        {/* Detection Box 1: Tooth 11 */}
-                        <div className="absolute top-[35%] left-[45%] w-12 h-16 border-2 border-dashed border-event-yellow-border rounded bg-event-yellow-border/20 pointer-events-none flex flex-col justify-between p-0.5">
-                          <span className="bg-event-yellow-border text-black font-bold text-[9px] px-1 rounded-xs self-start">
-                            11: Kanal İhtiyacı
-                          </span>
-                        </div>
-
-                        {/* Detection Box 2: Tooth 36 */}
-                        <div className="absolute top-[50%] left-[25%] w-14 h-16 border-2 border-dashed border-status-success-dot rounded bg-status-success-dot/20 pointer-events-none flex flex-col justify-between p-0.5">
-                          <span className="bg-status-success-dot text-white font-bold text-[9px] px-1 rounded-xs self-start dark:text-neutral-bg">
-                            36: Başarılı Dolgu
-                          </span>
-                        </div>
-                      </>
-                    )}
+                      view={view}
+                      onPan={(pan) => setView((v) => (v.zoom > 1 ? { ...v, pan } : v))}
+                      tool="pan"
+                      marks={NO_MARKS}
+                      onAddMark={() => {}}
+                      mmPerPixel={null}
+                      onSize={setFilmSize}
+                    >
+                      {/* AI Detection Overlays if active */}
+                      {showAiBoxes && (
+                        <>
+                          {/* Detection Box 1: Tooth 11 */}
+                          <div className="absolute top-[35%] left-[45%] w-12 h-16 border-2 border-dashed border-event-yellow-border rounded bg-event-yellow-border/20 pointer-events-none flex flex-col justify-between p-0.5">
+                            <span className="bg-event-yellow-border text-black font-bold text-[9px] px-1 rounded-xs self-start">
+                              11: Kanal İhtiyacı
+                            </span>
+                          </div>
+  
+                          {/* Detection Box 2: Tooth 36 */}
+                          <div className="absolute top-[50%] left-[25%] w-14 h-16 border-2 border-dashed border-status-success-dot rounded bg-status-success-dot/20 pointer-events-none flex flex-col justify-between p-0.5">
+                            <span className="bg-status-success-dot text-white font-bold text-[9px] px-1 rounded-xs self-start dark:text-neutral-bg">
+                              36: Başarılı Dolgu
+                            </span>
+                          </div>
+                        </>
+                      )}
+                    </ImageViewport>
                   </div>
                 )}
 
                 {viewMode === "compare" && older && newer && (
-                  <div className="grid grid-cols-2 gap-3 w-full">
+                  <div className="grid grid-cols-2 gap-3 p-4">
                     <div className="flex flex-col items-center">
                       <span className="text-[11px] font-semibold text-text-placeholder mb-1">
                         Önceki Film ({toTrDate(older.takenAt)})
@@ -606,7 +624,7 @@ export default function NotGoruntuPage() {
                       <img
                         src={older.src}
                         alt="Önceki Film"
-                        className="max-h-[280px] rounded-lg object-contain border border-green-600"
+                        className="max-h-[60vh] w-full object-contain"
                       />
                     </div>
                     <div className="flex flex-col items-center">
@@ -614,19 +632,19 @@ export default function NotGoruntuPage() {
                       <img
                         src={newer.src}
                         alt="Sonraki Film"
-                        className="max-h-[280px] rounded-lg object-contain border border-green-600"
+                        className="max-h-[60vh] w-full object-contain"
                       />
                     </div>
                   </div>
                 )}
 
                 {viewMode === "grid" && (
-                  <div className="grid grid-cols-2 gap-3 w-full max-h-[340px] overflow-y-auto">
+                  <div className="grid grid-cols-2 gap-3 max-h-[75vh] overflow-y-auto p-4">
                     {images.map((img, idx) => (
                       <div
                         key={img.id}
                         onClick={() => {
-                          setImageIndex(idx);
+                          showImage(idx);
                           setViewMode("single");
                         }}
                         className={cn(
