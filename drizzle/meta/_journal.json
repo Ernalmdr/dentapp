@@ -246,6 +246,13 @@
       "when": 1798327772369,
       "tag": "0034_lab_jobs",
       "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1798328077123,
+      "tag": "0035_optional_patient_facts",
+      "breakpoints": true
     }
   ]
 }

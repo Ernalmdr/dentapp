@@ -56,7 +56,13 @@ const patientFields = z.object({
 });
 const NO_IDENTITY = "T.C. kimlik no ya da pasaport no giriniz.";
 export const patientInput = patientFields.refine((v) => v.tcNo || v.passportNo, { message: NO_IDENTITY });
-export const patientUpdate = patientFields.partial();
+/** What an imported patient may lack (see patient-import.ts): saving the rest of the card keeps it empty. */
+export const patientWithGaps = patientFields.extend({
+  gender: patientFields.shape.gender.nullable(),
+  birthDate: patientFields.shape.birthDate.nullable(),
+  phone: patientFields.shape.phone.or(z.literal("")),
+});
+export const patientUpdate = patientWithGaps.partial();
 
 function ageFrom(birthDate: string): number {
   const b = new Date(birthDate);
@@ -73,9 +79,9 @@ export function toPatient(row: PatientRow): Patient {
     hsNo: row.hsNo,
     firstName: row.firstName,
     lastName: row.lastName,
-    gender: row.gender,
-    age: ageFrom(row.birthDate),
-    birthDate: row.birthDate,
+    gender: row.gender ?? undefined,
+    age: row.birthDate ? ageFrom(row.birthDate) : undefined,
+    birthDate: row.birthDate ?? undefined,
     tcNo: row.tcNo ?? undefined,
     passportNo: row.passportNo ?? undefined,
     phone: row.phone,
@@ -162,15 +168,15 @@ export async function getPatientSummary(clinicId: string, patientId: string, wit
   };
 }
 
-async function nextHsNo(clinicId: string): Promise<string> {
-  const [row] = await db
+/** Number of the clinic's newest file ("HS-10248" → 10248). `executor`: a transaction, when the caller has one. */
+export async function lastHsNumber(clinicId: string, executor: Pick<typeof db, "select"> = db): Promise<number> {
+  const [row] = await executor
     .select({ hsNo: schema.patients.hsNo })
     .from(schema.patients)
     .where(eq(schema.patients.clinicId, clinicId))
     .orderBy(desc(schema.patients.hsNo))
     .limit(1);
-  const last = row ? Number(row.hsNo.replace(/\D/g, "")) : 10247;
-  return `HS-${last + 1}`;
+  return row ? Number(row.hsNo.replace(/\D/g, "")) : 10247;
 }
 
 export async function createPatient(
@@ -181,7 +187,7 @@ export async function createPatient(
   if (input.tcNo && !isValidTcNo(input.tcNo)) throw new ConflictError(INVALID_TC_MESSAGE);
   const [row] = await db
     .insert(schema.patients)
-    .values({ ...input, email: input.email || null, clinicId, hsNo: await nextHsNo(clinicId), createdBy: userId })
+    .values({ ...input, email: input.email || null, clinicId, hsNo: `HS-${(await lastHsNumber(clinicId)) + 1}`, createdBy: userId })
     .returning();
   return toPatient(row);
 }

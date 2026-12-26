@@ -28,7 +28,7 @@ export function useRecord<T>(url: string | null): T | null | undefined {
   return state?.url === url ? state.value : undefined;
 }
 
-export const birthText = (p: Pick<Patient, "birthDate" | "age">) => `${toTrDate(p.birthDate)} (${p.age} yaş)`;
+export const birthText = (p: Pick<Patient, "birthDate" | "age">) => (p.birthDate ? `${toTrDate(p.birthDate)} (${p.age} yaş)` : "");
 
 /** The patient's card and allergy line for documents opened outside the patient pages. */
 export function usePrintPatient(patientId: string | null) {

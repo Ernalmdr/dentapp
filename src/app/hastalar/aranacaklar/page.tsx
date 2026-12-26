@@ -118,10 +118,14 @@ export default function RecallPage() {
                       </Link>
                     </td>
                     <td className="whitespace-nowrap px-4 py-3 text-text-body">
-                      <a href={`tel:${entry.phone.replace(/[^\d+]/g, "")}`} className="inline-flex items-center gap-1.5 hover:underline">
-                        <Phone className="h-3.5 w-3.5 text-text-secondary" />
-                        {masked ? maskPhone(entry.phone) : formatPhone(entry.phone)}
-                      </a>
+                      {entry.phone ? (
+                        <a href={`tel:${entry.phone.replace(/[^\d+]/g, "")}`} className="inline-flex items-center gap-1.5 hover:underline">
+                          <Phone className="h-3.5 w-3.5 text-text-secondary" />
+                          {masked ? maskPhone(entry.phone) : formatPhone(entry.phone)}
+                        </a>
+                      ) : (
+                        "—"
+                      )}
                     </td>
                     <td className="px-4 py-3">
                       <StatusBadge status={RECALL_REASONS[entry.reason]} />

@@ -39,7 +39,7 @@ export default function ContextPanel({ patient, sources, onOpen }: Props) {
               <span className="min-w-0 text-xs text-text-secondary">
                 <span className="block truncate text-sm font-semibold text-text-primary">{name}</span>
                 <span className="block">
-                  {patient.hsNo}, {patient.age} yaş, {patient.gender}
+                  {[patient.hsNo, patient.age !== undefined && `${patient.age} yaş`, patient.gender].filter(Boolean).join(", ")}
                 </span>
                 <span className="block tabular-nums">{formatPhone(patient.phone)}</span>
               </span>

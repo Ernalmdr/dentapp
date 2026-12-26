@@ -203,11 +203,13 @@ export const patients = pgTable(
     hsNo: text("hs_no").notNull(),
     firstName: text("first_name").notNull(),
     lastName: text("last_name").notNull(),
-    gender: genderEnum("gender").notNull(),
-    birthDate: date("birth_date").notNull(),
+    // Gender, birth date and both numbers can be missing on patients imported from another program.
+    gender: genderEnum("gender"),
+    birthDate: date("birth_date"),
     // One of the two is asked for on the form; a patient without a T.C. number has a passport or other foreign document.
     tcNo: text("tc_no"),
     passportNo: text("passport_no"),
+    // Empty when an imported patient has none.
     phone: text("phone").notNull(),
     email: text("email"),
     avatar: text("avatar"),

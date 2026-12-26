@@ -44,8 +44,8 @@ export function PatientCardDocument({ patient }: { patient: Patient }) {
           <div className="grid grid-cols-4 gap-x-4 gap-y-2.5 pt-2">
             <Field label="Ad Soyad" strong>{name}</Field>
             <Field label={identity.label}>{identity.masked || "-"}</Field>
-            <Field label="Doğum Tarihi">{birthText(patient)}</Field>
-            <Field label="Cinsiyet">{patient.gender}</Field>
+            <Field label="Doğum Tarihi">{birthText(patient) || "-"}</Field>
+            <Field label="Cinsiyet">{patient.gender ?? "-"}</Field>
             <Field label="Protokol No">{patient.hsNo}</Field>
             <Field label="Kayıt Tarihi">{toTrDate(patient.registrationDate)}</Field>
             <Field label="Sorumlu Hekim">{patient.dentist || "-"}</Field>
