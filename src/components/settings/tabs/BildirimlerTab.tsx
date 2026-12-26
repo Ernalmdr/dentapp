@@ -12,7 +12,7 @@ type Channel = keyof NotificationSettings["channels"];
 const CHANNELS: { id: Channel; label: string; title: string; description: string; icon: LucideIcon; soon?: boolean }[] = [
   { id: "inApp", label: "Uygulama", title: "Uygulama İçi", description: "Zil menüsünde görünür.", icon: Bell },
   { id: "email", label: "E-posta", title: "E-posta", description: "Bildirimi alacak ekip üyelerinin hesap e-postasına gönderilir.", icon: Mail },
-  { id: "sms", label: "SMS", title: "SMS", description: "SMS sağlayıcısı bağlandığında kullanılabilecek.", icon: MessageSquare, soon: true },
+  { id: "sms", label: "SMS", title: "SMS", description: "Ekibe SMS bildirimi henüz yok. Hasta hatırlatmaları Randevu Ayarları bölümünde.", icon: MessageSquare, soon: true },
 ];
 
 const EVENTS: { kind: NotificationKind; description: string }[] = [

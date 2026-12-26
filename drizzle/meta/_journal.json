@@ -225,6 +225,13 @@
       "when": 1798312320133,
       "tag": "0031_xray_agents",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1798326571390,
+      "tag": "0032_sms_reminders",
+      "breakpoints": true
     }
   ]
 }

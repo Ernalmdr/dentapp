@@ -114,7 +114,7 @@ export function PatientConsentsCard({ patientId, patientName }: { patientId: str
             );
           })}
           <p className="pt-3 text-[11px] text-text-secondary">
-            Tedavi için rıza gerekmez. Hatırlatma e-postaları yalnızca rıza veren hastalara gider.
+            Tedavi için rıza gerekmez. Hatırlatma e-postaları ve SMS mesajları yalnızca rıza veren hastalara gider.
           </p>
         </>
       )}
