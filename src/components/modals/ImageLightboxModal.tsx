@@ -15,13 +15,13 @@ import {
   Undo2,
   Trash2,
 } from "lucide-react";
-import { ImageViewport, type ImageView } from "@/components/images/ImageViewport";
-import { markLength, type Mark, type MarkKind } from "@/lib/image-marks";
+import { ImageViewport, INITIAL_VIEW, type ImageView } from "@/components/images/ImageViewport";
+import { markLength, zoomBy, type Mark, type MarkKind } from "@/lib/image-marks";
 import { useAiStatus } from "@/lib/ai-client";
 import { cn } from "@/lib/utils";
 import { useModal } from "./ModalContext";
 
-const INITIAL_VIEW: ImageView = { zoom: 1, pan: { x: 0, y: 0 }, contrast: 100, brightness: 100, inverted: false };
+const ZOOM = { min: 0.6, max: 5, step: 0.2 };
 
 const TOOLS: { id: "pan" | MarkKind; label: string; icon: typeof Hand }[] = [
   { id: "pan", label: "Kaydır", icon: Hand },
@@ -70,14 +70,6 @@ function Lightbox() {
   const images = [{ imageSrc: lightboxData.imageSrc, date: lightboxData.date }, ...(compareWith ? [compareWith] : [])];
 
   const changeView = (patch: Partial<ImageView>) => setView((v) => ({ ...v, ...patch }));
-
-  // The point in the middle of the screen stays there.
-  const zoomBy = (step: number) =>
-    setView((v) => {
-      const zoom = Math.min(5, Math.max(0.6, v.zoom + step));
-      const ratio = zoom / v.zoom;
-      return { ...v, zoom, pan: { x: v.pan.x * ratio, y: v.pan.y * ratio } };
-    });
 
   const resetView = () => {
     setView(INITIAL_VIEW);
@@ -328,7 +320,7 @@ function Lightbox() {
             {/* Zoom */}
             <div className="flex items-center gap-1.5">
               <button
-                onClick={() => zoomBy(-0.2)}
+                onClick={() => setView((v) => zoomBy(v, -ZOOM.step, ZOOM))}
                 className="p-1.5 rounded-lg bg-green-800 hover:bg-green-600 text-sidebar-text"
                 title="Uzaklaştır"
               >
@@ -336,7 +328,7 @@ function Lightbox() {
               </button>
               <span className="tabular-nums text-text-icon-muted w-10 text-center">{Math.round(view.zoom * 100)}%</span>
               <button
-                onClick={() => zoomBy(0.2)}
+                onClick={() => setView((v) => zoomBy(v, ZOOM.step, ZOOM))}
                 className="p-1.5 rounded-lg bg-green-800 hover:bg-green-600 text-sidebar-text"
                 title="Yakınlaştır"
               >

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Contrast, ImageIcon, Maximize2, Minus, Plus, X, type LucideIcon } from "lucide-react";
-import { ImageViewport, type ImageView } from "@/components/images/ImageViewport";
+import { ImageViewport, INITIAL_VIEW } from "@/components/images/ImageViewport";
 import { useModal } from "@/components/modals/ModalContext";
 import XrayFindings, { XrayBoxes } from "@/components/oral/XrayFindings";
 import EmptyState from "@/components/ui/EmptyState";
@@ -10,12 +10,12 @@ import FilterSelect from "@/components/ui/FilterSelect";
 import LoadState from "@/components/ui/LoadState";
 import { toTrDate } from "@/lib/account-client";
 import { useXrayAnalysis } from "@/lib/ai-client";
+import { zoomBy } from "@/lib/image-marks";
 import type { PatientImage } from "@/lib/images";
 import { useImages } from "@/lib/images-client";
 import { cn } from "@/lib/utils";
 
 const ZOOM = { min: 1, max: 5, step: 0.5 };
-const START_VIEW: ImageView = { zoom: ZOOM.min, pan: { x: 0, y: 0 }, contrast: 100, brightness: 100, inverted: false };
 const NO_MARKS: never[] = [];
 
 interface FilmPanelProps {
@@ -65,18 +65,10 @@ interface FilmProps extends Pick<FilmPanelProps, "selectedTooth" | "onToothSelec
 
 function Film({ image, images, onPick, selectedTooth, onToothSelect, onCharted, onClose }: FilmProps) {
   const { openLightbox } = useModal();
-  const [view, setView] = useState(START_VIEW);
+  const [view, setView] = useState(INITIAL_VIEW);
   const [findingId, setFindingId] = useState<string | null>(null);
   const xray = useXrayAnalysis(image.id);
   const findings = xray.analysis?.findings ?? [];
-
-  const zoomBy = (step: number) =>
-    setView((v) => {
-      const zoom = Math.min(ZOOM.max, Math.max(ZOOM.min, v.zoom + step));
-      // The point in the middle stays there; the whole film is centred again.
-      const ratio = zoom === ZOOM.min ? 0 : zoom / v.zoom;
-      return { ...v, zoom, pan: { x: v.pan.x * ratio, y: v.pan.y * ratio } };
-    });
 
   const selectFinding = (id: string | null) => {
     setFindingId(id);
@@ -97,8 +89,8 @@ function Film({ image, images, onPick, selectedTooth, onToothSelect, onCharted, 
             onChange={onPick}
             className="mr-auto min-w-0 max-sm:w-full"
           />
-          <IconButton icon={Minus} label="Uzaklaştır" disabled={view.zoom === ZOOM.min} onClick={() => zoomBy(-ZOOM.step)} />
-          <IconButton icon={Plus} label="Yakınlaştır" disabled={view.zoom === ZOOM.max} onClick={() => zoomBy(ZOOM.step)} />
+          <IconButton icon={Minus} label="Uzaklaştır" disabled={view.zoom === ZOOM.min} onClick={() => setView((v) => zoomBy(v, -ZOOM.step, ZOOM))} />
+          <IconButton icon={Plus} label="Yakınlaştır" disabled={view.zoom === ZOOM.max} onClick={() => setView((v) => zoomBy(v, ZOOM.step, ZOOM))} />
           <IconButton icon={Contrast} label="Negatif" pressed={view.inverted} onClick={() => setView((v) => ({ ...v, inverted: !v.inverted }))} />
           <IconButton
             icon={Maximize2}

@@ -24,6 +24,14 @@ export function fitScale(image: Size, box: Size): number {
   return Math.min(box.width / image.width, box.height / image.height);
 }
 
+/** Zooms by one step. The point in the middle stays there; once the whole image fits, it is centred again. */
+export function zoomBy<V extends { zoom: number; pan: Point }>(view: V, step: number, limits: { min: number; max: number }): V {
+  const zoom = Math.min(limits.max, Math.max(limits.min, view.zoom + step));
+  if (zoom <= 1) return { ...view, zoom, pan: { x: 0, y: 0 } };
+  const ratio = zoom / view.zoom;
+  return { ...view, zoom, pan: { x: view.pan.x * ratio, y: view.pan.y * ratio } };
+}
+
 /** The image point under the cursor, kept inside the image. `rect` is where the image is on screen. */
 export function toImagePoint(client: Point, rect: Size & { left: number; top: number }, image: Size): Point {
   const inside = (value: number, max: number) => Math.min(max, Math.max(0, value));

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { extendMark, fitScale, lengthLabel, markLength, toImagePoint, type Mark } from "../image-marks";
+import { extendMark, fitScale, lengthLabel, markLength, toImagePoint, zoomBy, type Mark } from "../image-marks";
 
 const image = { width: 2000, height: 1000 };
 
@@ -7,6 +7,13 @@ describe("image marks", () => {
   it("fits the image by its tighter side", () => {
     expect(fitScale(image, { width: 1000, height: 1000 })).toBe(0.5);
     expect(fitScale(image, { width: 4000, height: 500 })).toBe(0.5);
+  });
+
+  it("zooms around the middle and centres the image once it fits again", () => {
+    const limits = { min: 1, max: 3 };
+    expect(zoomBy({ zoom: 2, pan: { x: 40, y: -20 } }, 1, limits)).toEqual({ zoom: 3, pan: { x: 60, y: -30 } });
+    expect(zoomBy({ zoom: 3, pan: { x: 60, y: -30 } }, 1, limits)).toEqual({ zoom: 3, pan: { x: 60, y: -30 } });
+    expect(zoomBy({ zoom: 1.5, pan: { x: 40, y: -20 } }, -1, limits)).toEqual({ zoom: 1, pan: { x: 0, y: 0 } });
   });
 
   it("finds the same image point at every zoom level", () => {
