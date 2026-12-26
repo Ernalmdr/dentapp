@@ -21,6 +21,12 @@ export const UPDATES: UpdateGroup[] = [
     items: [
       {
         type: "Yeni",
+        title: "Laboratuvar İş Takibi",
+        description: "Dış laboratuvara giden kron, köprü ve protezleri kaydedin; her gidiş gelişi, beklenen tarihi ve hastanın randevusuna yetişip yetişmeyeceğini görün.",
+        href: "/laboratuvar",
+      },
+      {
+        type: "Yeni",
         title: "Para İadesi ve Geçmiş Tarihli Tahsilat",
         description: "Hastanın Hesap sekmesinden para iadesi girip makbuzunu yazdırabilirsiniz. İade; bakiyeden, kasadan ve raporlardan düşer. Tahsilatın tarihini de artık kendiniz seçebilirsiniz.",
       },

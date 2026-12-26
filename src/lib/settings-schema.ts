@@ -67,6 +67,7 @@ const appointments = z.object({
 const billing = z.object({
   defaultVat: str(50),
   paymentMethods: z.object({ cash: z.boolean(), card: z.boolean(), bankTransfer: z.boolean() }),
+  labFeeAsExpense: z.boolean(),
 }) satisfies z.ZodType<BillingSettings>;
 
 const ai = z.object({

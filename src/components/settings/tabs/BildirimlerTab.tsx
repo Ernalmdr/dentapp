@@ -23,6 +23,7 @@ const EVENTS: { kind: NotificationKind; description: string }[] = [
   { kind: "overdue", description: "Taksit veya ödeme vadesi geçtiğinde." },
   { kind: "stock", description: "Bir ürün kritik seviyenin altına indiğinde." },
   { kind: "image", description: "Hasta kartına görüntü yüklendiğinde." },
+  { kind: "lab", description: "Yarın randevusu olan hastanın işi laboratuvardan gelmediyse." },
   { kind: "summary", description: "Her sabah 09:00'da günün randevu listesi." },
 ];
 

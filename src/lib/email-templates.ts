@@ -88,6 +88,7 @@ const KIND_LABELS: Record<NotificationKind, string> = {
   overdue: "Ödeme",
   stock: "Stok",
   image: "Görüntü",
+  lab: "Laboratuvar",
   summary: "Randevu",
 };
 
