@@ -37,9 +37,11 @@ async function main() {
     : [];
   const orphanUserIds = memberIds.filter((id) => !elsewhere.some((e) => e.userId === id));
 
-  const files = (await db.select({ pathname: s.patientImages.pathname }).from(s.patientImages).where(eq(s.patientImages.clinicId, clinic.id))).map(
-    (f) => f.pathname,
-  );
+  const files = (
+    await Promise.all([s.patientImages, s.incomingImages].map((t) => db.select({ pathname: t.pathname }).from(t).where(eq(t.clinicId, clinic.id))))
+  )
+    .flat()
+    .map((f) => f.pathname);
   const [{ patients }] = await db.select({ patients: count() }).from(s.patients).where(eq(s.patients.clinicId, clinic.id));
 
   console.log(`Klinik: ${clinic.name} (${clinic.slug}, ${clinic.id})`);

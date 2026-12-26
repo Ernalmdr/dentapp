@@ -43,6 +43,8 @@ const ID_SOURCES: Record<string, string> = {
   stock: "stock_items",
   expenses: "expenses",
   images: "patient_images",
+  "incoming-images": "incoming_images",
+  "xray-agents": "xray_agents",
   "consent-forms": "consent_forms",
   contracts: "contracts",
   "team/members": "member",
@@ -58,6 +60,7 @@ const otherUserId = randomUUID();
 // Rows the demo seed may not have; created for the test and removed after it.
 const fixtureImageId = randomUUID();
 const fixtureTariffId = randomUUID();
+const fixtureAgentId = randomUUID();
 const demoIds = new Map<string, string>();
 let demoPatientNames: string[] = [];
 
@@ -106,6 +109,18 @@ beforeAll(async () => {
       sizeBytes: 1,
     });
   }
+
+  await db.insert(schema.xrayAgents).values({ id: fixtureAgentId, clinicId: demoClinicId, name: "İzolasyon testi", keyHash: fixtureAgentId });
+  await db.insert(schema.incomingImages).values({
+    clinicId: demoClinicId,
+    agentId: fixtureAgentId,
+    fileName: "test.png",
+    takenAt: "2026-01-01",
+    contentHash: fixtureAgentId,
+    pathname: `isolation-test/${fixtureAgentId}.png`,
+    contentType: "image/png",
+    sizeBytes: 1,
+  });
 
   const [tariff] = await db.select({ id: schema.tariffs.id }).from(schema.tariffs).where(eq(schema.tariffs.clinicId, demoClinicId)).limit(1);
   if (!tariff) await db.insert(schema.tariffs).values({ id: fixtureTariffId, clinicId: demoClinicId, name: `İzolasyon testi ${fixtureTariffId.slice(0, 8)}` });
@@ -162,6 +177,7 @@ afterAll(async () => {
   await db.delete(schema.organization).where(eq(schema.organization.id, otherClinicId));
   await db.delete(schema.user).where(eq(schema.user.id, otherUserId));
   await db.delete(schema.patientImages).where(eq(schema.patientImages.id, fixtureImageId));
+  await db.delete(schema.xrayAgents).where(eq(schema.xrayAgents.id, fixtureAgentId));
   await db.delete(schema.tariffs).where(eq(schema.tariffs.id, fixtureTariffId));
 });
 

@@ -17,6 +17,7 @@ import {
   Image as ImageIcon,
 } from "lucide-react";
 import { useModal } from "@/components/modals/ModalContext";
+import IncomingImages from "@/components/images/IncomingImages";
 import { ImageUploadModal } from "@/components/modals/ImageUploadModal";
 import { toTrDate } from "@/lib/account-client";
 import { IMAGE_TYPES, type PatientImage } from "@/lib/images";
@@ -37,7 +38,7 @@ function ImageArchive() {
   // "?yeni=1" opens the upload form, for the shortcuts on other pages.
   const isUploading = useSearchParams().get("yeni") !== null;
   const { openLightbox, showToast, confirm } = useModal();
-  const { images, status, upload, update, remove } = useImages();
+  const { images, status, reload, upload, update, remove } = useImages();
 
   const [filterType, setFilterType] = useState("Tümü");
   const [searchQuery, setSearchQuery] = useState("");
@@ -126,6 +127,8 @@ function ImageArchive() {
           </div>
         }
       />
+
+      <IncomingImages onMatched={reload} />
 
       {/* Filter and Search Bar */}
       <div className="flex flex-col gap-3 rounded-2xl bg-neutral-surface p-4 border border-neutral-border shadow-xs">

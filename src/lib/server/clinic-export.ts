@@ -31,6 +31,7 @@ export const CLINIC_EXPORT: Record<ExportModule, Record<string, Section>> = {
     raporlar: { table: s.medicalReports },
     receteler: { table: s.prescriptions },
     goruntuler: { table: s.patientImages },
+    eslesmeyenGoruntuler: { table: s.incomingImages },
     rontgenAnalizleri: { table: s.xrayAnalyses },
     rontgenBulgulari: { table: s.xrayFindings },
   },

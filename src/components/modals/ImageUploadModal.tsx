@@ -4,13 +4,16 @@ import { FileImage, X } from "lucide-react";
 import ImageForm from "@/components/images/ImageForm";
 import type { PatientImage } from "@/lib/images";
 import type { ImageDraft } from "@/lib/images-client";
+import type { IncomingImage } from "@/lib/xray-agents";
 
 interface ImageUploadModalProps {
   isOpen: boolean;
   onClose: () => void;
-  /** Saves the record; `file` is null when editing. Throws to keep the modal open with the error. */
+  /** Saves the record; `file` is null when editing or matching. Throws to keep the modal open with the error. */
   onSave: (file: File | null, draft: ImageDraft) => Promise<void>;
   initialData?: PatientImage | null;
+  /** A film from the X-ray computer to match with a patient. */
+  incoming?: IncomingImage | null;
   /** Fixes the patient (upload from the patient's page). */
   patientId?: string;
   patientName?: string;
@@ -18,7 +21,7 @@ interface ImageUploadModalProps {
   camera?: boolean;
 }
 
-export function ImageUploadModal({ isOpen, onClose, onSave, initialData, patientId, patientName, camera }: ImageUploadModalProps) {
+export function ImageUploadModal({ isOpen, onClose, onSave, initialData, incoming, patientId, patientName, camera }: ImageUploadModalProps) {
   if (!isOpen) return null;
   const isEditing = Boolean(initialData);
 
@@ -32,9 +35,9 @@ export function ImageUploadModal({ isOpen, onClose, onSave, initialData, patient
             </div>
             <div>
               <h2 className="text-sm font-bold text-text-primary">
-                {isEditing ? "Röntgen Kaydını Düzenle" : camera ? "Fotoğraf Çek" : "Yeni Röntgen & Görüntü Yükle"}
+                {isEditing ? "Röntgen Kaydını Düzenle" : incoming ? "Filmi Hastayla Eşleştir" : camera ? "Fotoğraf Çek" : "Yeni Röntgen & Görüntü Yükle"}
               </h2>
-              <p className="text-xs text-text-secondary">JPEG, PNG veya WebP formatında klinik radyoloji arşivi</p>
+              <p className="break-all text-xs text-text-secondary">{incoming ? incoming.fileName : "JPEG, PNG veya WebP formatında klinik radyoloji arşivi"}</p>
             </div>
           </div>
           <button
@@ -48,8 +51,9 @@ export function ImageUploadModal({ isOpen, onClose, onSave, initialData, patient
 
         <div className="p-6">
           <ImageForm
-            key={initialData?.id ?? "new"}
+            key={initialData?.id ?? incoming?.id ?? "new"}
             initial={initialData}
+            incoming={incoming}
             patientId={patientId}
             patientName={patientName}
             camera={camera}

@@ -22,6 +22,7 @@ import RandevuAyarlariTab from "@/components/settings/tabs/RandevuAyarlariTab";
 import FaturaOdemeTab from "@/components/settings/tabs/FaturaOdemeTab";
 import TedaviFiyatTab from "@/components/settings/tabs/TedaviFiyatTab";
 import AiDestekTab from "@/components/settings/tabs/AiDestekTab";
+import RontgenTab from "@/components/settings/tabs/RontgenTab";
 import GorunumTab from "@/components/settings/tabs/GorunumTab";
 import { IDLE_MINUTES_KEY } from "@/lib/idle-logout";
 import GuvenlikTab from "@/components/settings/tabs/GuvenlikTab";
@@ -44,6 +45,7 @@ const SETTINGS_TABS: NavTabItem[] = [
   { id: "randevu", label: "Randevu Ayarları", description: "Randevu süreleri, hatırlatmalar ve randevu türleri." },
   { id: "fatura", label: "Fatura ve Ödeme", description: "Yeni faturaların varsayılanları ve ödeme yöntemleri." },
   { id: "tedavi", label: "Tedavi ve Fiyat Listesi", description: "Tedavileriniz, fiyatları ve tarifeler." },
+  { id: "rontgen", label: "Röntgen Bağlantısı", description: "Klinikteki röntgen bilgisayarından gelen filmler." },
   ...(SHOW_SIMULATIONS ? [{ id: "ai", label: "AI Destek", description: "Yapay zeka özelliklerini kliniğinize göre açıp kapatın." } satisfies NavTabItem] : []),
   { id: "gorunum", label: "Görünüm", description: "Bu tarayıcıdaki tema ve görünüm tercihleriniz." },
   { id: "guvenlik", label: "Güvenlik", description: "Hesabınızın ve kliniğinizin güvenlik ayarları." },
@@ -221,6 +223,7 @@ function AyarlarContent() {
           {shownTab === "tedavi" && (
             <TedaviFiyatTab />
           )}
+          {shownTab === "rontgen" && <RontgenTab />}
           {shownTab === "ai" && (
             <AiDestekTab
               value={settings.ai}

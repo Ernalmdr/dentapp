@@ -14,7 +14,7 @@ export const AUDIT_ACTION_LABELS: Record<AuditAction, string> = {
 const METHOD_ACTIONS: Record<string, AuditAction> = { GET: "view", POST: "create", PUT: "update", PATCH: "update", DELETE: "delete" };
 
 /** Reads that open patient records. Other reads (calendar, stock, reports) are not logged. */
-const LOGGED_READS = [/^\/api\/patients(\/|$)/, /^\/api\/export$/, /^\/api\/images(\/|$)/, /^\/api\/consent-forms(\/|$)/, /^\/api\/contracts(\/|$)/];
+const LOGGED_READS = [/^\/api\/patients(\/|$)/, /^\/api\/export$/, /^\/api\/images(\/|$)/, /^\/api\/incoming-images\/[^/]+\/file$/, /^\/api\/consent-forms(\/|$)/, /^\/api\/contracts(\/|$)/];
 
 /** Routes never logged: the bell's own bookkeeping would drown out real access. */
 const NEVER_LOGGED = [/^\/api\/notifications(\/|$)/];
@@ -101,6 +101,11 @@ const RESOURCE_LABELS: Record<string, string> = {
   "/api/images/:id": "Görüntü",
   "/api/images/:id/file": "Görüntü dosyası",
   "/api/images/:id/xray": "Röntgen analizi (yapay zekâ)",
+  "/api/incoming-images/:id": "Eşleşmeyi bekleyen film",
+  "/api/incoming-images/:id/file": "Eşleşmeyi bekleyen film",
+  "/api/incoming-images/:id/match": "Filmi hastayla eşleştirme",
+  "/api/xray-agents": "Röntgen bağlantısı",
+  "/api/xray-agents/:id": "Röntgen bağlantısı",
   "/api/consent-forms": "Onam formları",
   "/api/consent-forms/:id": "Onam formu",
   "/api/contracts": "Sözleşmeler",

@@ -65,3 +65,11 @@ export function imageMessage(img: { patientId: string; patientName: string; type
     link: `/hastalar/${img.patientId}/not-goruntu`,
   };
 }
+
+/** Sent for the first film that waits for its patient; names no one, because the patient is not confirmed yet. */
+export const INCOMING_MESSAGE: NotificationMessage = {
+  kind: "image",
+  title: "Eşleşmeyi bekleyen film var",
+  body: "Röntgen cihazından film geldi. Hastasını onaylayınız.",
+  link: "/goruntuler",
+};

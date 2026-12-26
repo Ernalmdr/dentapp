@@ -17,6 +17,17 @@ export interface UpdateGroup {
 
 export const UPDATES: UpdateGroup[] = [
   {
+    date: "2026-12-26",
+    items: [
+      {
+        type: "Yeni",
+        title: "Röntgen Bilgisayarı Bağlantısı",
+        description: "Klinikteki röntgen bilgisayarına kurulan küçük bir program, filmleri kendiliğinden gönderir. Gelen filmler, siz hastayı onaylayana kadar Görüntüler sayfasında bekler.",
+        href: "/ayarlar?tab=rontgen",
+      },
+    ],
+  },
+  {
     date: "2026-12-25",
     items: [
       {
