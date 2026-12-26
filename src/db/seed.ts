@@ -221,6 +221,22 @@ const DEMO_IMAGES = [
   { file: "xray-4.png", type: "Bitewing", region: "Bilateral Premolar", daysAgo: 45, notes: "Arayüz başlangıç çürükleri taraması." },
 ] as const;
 
+/** Lab jobs, one per patient; dates in days before today (negative: ahead). */
+const LAB_JOBS: { hsNo: string; description: string; lab: string; fee: number; trips: { stage: string; sent: number; due: number; received?: number }[] }[] = [
+  {
+    hsNo: "HS-10250",
+    description: "Zirkonyum kron, 46, A2",
+    lab: "Estetik Diş Laboratuvarı",
+    fee: 2400,
+    trips: [
+      { stage: "Altyapı Provası", sent: 12, due: 6, received: 6 },
+      { stage: "Bitim", sent: 4, due: -5 },
+    ],
+  },
+  { hsNo: "HS-10248", description: "İmplant üstü kron, 25, A3", lab: "Estetik Diş Laboratuvarı", fee: 3200, trips: [{ stage: "Altyapı Provası", sent: 9, due: 2, received: 1 }] },
+  { hsNo: "HS-10252", description: "Gece plağı, üst çene", lab: "Merkez Dental Laboratuvar", fee: 900, trips: [{ stage: "Bitim", sent: 10, due: 2 }] },
+];
+
 async function main() {
   const { IS_LIVE } = await import("@/lib/app-mode");
   if (IS_LIVE) {
@@ -406,6 +422,23 @@ async function main() {
   if (expenseCount === 0) {
     for (const { daysAgo: ago, ...x } of EXPENSES) {
       await createExpense(clinicId, expenseInput.parse({ ...x, expenseDate: daysAgo(ago) }), doctor.id);
+    }
+  }
+
+  // Work at the dental lab, only while the clinic has none: one that misses its visit, one back at the clinic, one late.
+  const [{ value: labCount }] = await db.select({ value: count() }).from(schema.labJobs).where(eq(schema.labJobs.clinicId, clinicId));
+  if (labCount === 0) {
+    const lab = await import("../lib/server/lab-jobs");
+    for (const { hsNo, trips, ...job } of LAB_JOBS) {
+      const patient = patients.find((p) => p.hsNo === hsNo);
+      if (!patient) continue;
+      const [first, ...next] = trips.map((t) => ({ stage: t.stage, sentOn: daysAgo(t.sent), dueOn: daysAgo(t.due) }));
+      await lab.createLabJob(clinicId, lab.labJobInput.parse({ ...job, patientId: patient.id, dentistId: doctor.id, ...first }), doctor.id);
+      const [row] = await db.select({ id: schema.labJobs.id }).from(schema.labJobs).where(and(eq(schema.labJobs.clinicId, clinicId), eq(schema.labJobs.patientId, patient.id)));
+      for (const [i, { received }] of trips.entries()) {
+        if (i > 0) await lab.sendLabJobAgain(clinicId, row.id, next[i - 1]);
+        if (received !== undefined) await lab.updateLabJob(clinicId, row.id, { receivedOn: daysAgo(received) }, doctor.id);
+      }
     }
   }
 

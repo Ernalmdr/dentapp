@@ -17,6 +17,17 @@ export interface UpdateGroup {
 
 export const UPDATES: UpdateGroup[] = [
   {
+    date: "2026-12-27",
+    items: [
+      {
+        type: "Yeni",
+        title: "Laboratuvar İş Takibi",
+        description: "Dış laboratuvara giden kron, köprü ve protezleri kaydedin; her gidiş gelişi, beklenen tarihi ve hastanın randevusuna yetişip yetişmeyeceğini görün.",
+        href: "/laboratuvar",
+      },
+    ],
+  },
+  {
     date: "2026-12-26",
     items: [
       {

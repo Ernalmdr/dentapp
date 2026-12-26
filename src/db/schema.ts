@@ -646,6 +646,55 @@ export const stockMovements = pgTable(
   (t) => [index("stock_movements_item_idx").on(t.itemId, t.createdAt)],
 );
 
+// Work made by an outside dental lab for a patient (kron, köprü, protez...). The lab is one of the clinic's firms.
+// The fee becomes an expense only if the clinic chose so (BillingSettings.labFeeAsExpense).
+export const labJobs = pgTable(
+  "lab_jobs",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    clinicId: clinicId(),
+    patientId: uuid("patient_id")
+      .notNull()
+      .references(() => patients.id, { onDelete: "cascade" }),
+    supplierId: uuid("supplier_id")
+      .notNull()
+      .references(() => suppliers.id), // no action, like expenses
+    dentistId: text("dentist_id").references(() => user.id, { onDelete: "set null" }),
+    description: text("description").notNull(),
+    feeKurus: integer("fee_kurus"),
+    /** The expense written for the fee when the job was completed. */
+    expenseId: uuid("expense_id").references(() => expenses.id, { onDelete: "set null" }),
+    notes: text("notes"),
+    /** The day the finished work was fitted; null while the job is open. */
+    completedOn: date("completed_on"),
+    createdBy: text("created_by").references(() => user.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("lab_jobs_clinic_idx").on(t.clinicId, t.completedOn), index("lab_jobs_patient_idx").on(t.clinicId, t.patientId)],
+);
+
+// Each trip of a job to the lab (altyapı provası, dentin provası, bitim...). At most one is out at a time.
+export const labShipments = pgTable(
+  "lab_shipments",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    clinicId: clinicId(),
+    jobId: uuid("job_id")
+      .notNull()
+      .references(() => labJobs.id, { onDelete: "cascade" }),
+    seq: integer("seq").notNull(),
+    stage: text("stage").notNull(),
+    sentOn: date("sent_on").notNull(),
+    dueOn: date("due_on").notNull(),
+    receivedOn: date("received_on"),
+  },
+  (t) => [
+    uniqueIndex("lab_shipments_job_seq_idx").on(t.jobId, t.seq),
+    uniqueIndex("lab_shipments_one_out_idx").on(t.jobId).where(sql`received_on is null`),
+  ],
+);
+
 // Clinic-wide settings, one JSON row per Ayarlar tab (validated by src/lib/settings-schema.ts).
 export const clinicSettings = pgTable(
   "clinic_settings",

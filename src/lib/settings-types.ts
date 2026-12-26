@@ -108,6 +108,8 @@ export interface BillingSettings {
     card: boolean;
     bankTransfer: boolean;
   };
+  /** Writes a lab job's fee as an unpaid expense when the job is completed; off: the lab's invoice is entered by hand. */
+  labFeeAsExpense: boolean;
 }
 
 export interface TreatmentPriceItem {
@@ -242,6 +244,7 @@ export const DEFAULT_SETTINGS: AllClinicSettings = {
       card: true,
       bankTransfer: true,
     },
+    labFeeAsExpense: false,
   },
   ai: {
     xrayAnalysis: true,

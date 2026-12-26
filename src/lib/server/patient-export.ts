@@ -9,6 +9,7 @@ import { db, schema } from "@/db";
 export const PATIENT_TABLES = {
   randevular: schema.appointments,
   tedaviler: schema.patientTreatments,
+  laboratuvarIsleri: schema.labJobs,
   odemeler: schema.payments,
   odemePlanlari: schema.paymentPlans,
   faturalar: schema.invoices,
@@ -62,6 +63,16 @@ export async function exportPatient(clinicId: string, patientId: string) {
   const planIds = (sections.odemePlanlari as { id: string }[]).map((p) => p.id);
   sections.odemePlanTaksitleri = planIds.length
     ? (await db.select().from(schema.paymentPlanInstallments).where(inArray(schema.paymentPlanInstallments.planId, planIds))).map(omit)
+    : [];
+
+  // What the lab charges the clinic is the clinic's own business, not the patient's record.
+  for (const job of sections.laboratuvarIsleri as Record<string, unknown>[]) {
+    delete job.feeKurus;
+    delete job.expenseId;
+  }
+  const labJobIds = (sections.laboratuvarIsleri as { id: string }[]).map((j) => j.id);
+  sections.laboratuvarGonderimleri = labJobIds.length
+    ? (await db.select().from(schema.labShipments).where(inArray(schema.labShipments.jobId, labJobIds))).map(omit)
     : [];
 
   return { disaAktarimTarihi: new Date().toISOString(), hasta: { ...omit(patient), hsNo: patient.hsNo }, ...sections };

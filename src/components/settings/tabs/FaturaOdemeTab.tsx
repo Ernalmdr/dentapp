@@ -102,6 +102,16 @@ export default function FaturaOdemeTab({ value, onChange }: FaturaOdemeTabProps)
           ))}
         </div>
       </SettingsSection>
+
+      <SettingsSection title="Laboratuvar Ücretleri" description="Dış laboratuvara ödenen ücretin gidere nasıl yazılacağı.">
+        <SettingsToggleRow
+          title="İş tamamlanınca gideri otomatik oluştur"
+          description="Açıkken, ücreti yazılmış her iş tamamlandığında ödeme bekleyen bir gider açılır. Laboratuvar ay sonunda toplu fatura kesiyorsa kapalı bırakınız ve faturayı Gider Kartı'ndan giriniz; ikisi birlikte yapılırsa aynı tutar iki kez yazılır."
+          checked={value.labFeeAsExpense}
+          onChange={(checked) => updateField("labFeeAsExpense", checked)}
+          noBorder
+        />
+      </SettingsSection>
     </div>
   );
 }
