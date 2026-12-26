@@ -7,17 +7,20 @@ import StaffSelect from "@/components/ui/StaffSelect";
 import { toDayAndTime } from "@/lib/calendar-week";
 import { IMAGE_CONTENT_TYPES, IMAGE_TYPES, MAX_IMAGE_BYTES, type ImageType, type PatientImage } from "@/lib/images";
 import type { ImageDraft } from "@/lib/images-client";
+import type { IncomingImage } from "@/lib/xray-agents";
 import { useHydrated } from "@/lib/use-local-storage";
 
 interface ImageFormProps {
   /** The record being edited; a new upload when missing. */
   initial?: PatientImage | null;
+  /** A film from the X-ray computer to match: the file is already there, the patient is only suggested. */
+  incoming?: IncomingImage | null;
   /** Fixes the patient (e.g. on the patient's own page). */
   patientId?: string;
   patientName?: string;
   /** Opens the device camera (phone or tablet) instead of the file picker. */
   camera?: boolean;
-  /** Called with the chosen file (null when editing) and the fields. Throws to show an error. */
+  /** Called with the chosen file (null when editing or matching) and the fields. Throws to show an error. */
   onSubmit: (file: File | null, draft: ImageDraft) => Promise<void>;
   onCancel: () => void;
 }
@@ -27,11 +30,11 @@ const field =
 const label = "block text-xs font-semibold text-text-primary mb-1.5";
 
 /** Fields of a radiology image, in the upload modal. */
-export default function ImageForm({ initial, patientId: fixedPatientId, patientName, camera, onSubmit, onCancel }: ImageFormProps) {
+export default function ImageForm({ initial, incoming, patientId: fixedPatientId, patientName, camera, onSubmit, onCancel }: ImageFormProps) {
   const isEditing = Boolean(initial);
-  const [patientId, setPatientId] = useState(initial?.patientId ?? fixedPatientId ?? "");
+  const [patientId, setPatientId] = useState(initial?.patientId ?? fixedPatientId ?? incoming?.suggestion?.patientId ?? "");
   const [type, setType] = useState<ImageType>(initial?.type ?? (camera ? "Ağız İçi Fotoğraf" : "Panoramik"));
-  const [pickedDate, setTakenAt] = useState(initial?.takenAt ?? "");
+  const [pickedDate, setTakenAt] = useState(initial?.takenAt ?? incoming?.takenAt ?? "");
   // Today (clinic time) is only known in the browser, so the date fills in after hydration.
   const hydrated = useHydrated();
   const takenAt = pickedDate || (hydrated ? toDayAndTime(new Date()).date : "");
@@ -44,7 +47,7 @@ export default function ImageForm({ initial, patientId: fixedPatientId, patientN
 
   const previewUrl = useMemo(() => (file ? URL.createObjectURL(file) : null), [file]);
   useEffect(() => () => void (previewUrl && URL.revokeObjectURL(previewUrl)), [previewUrl]);
-  const preview = previewUrl ?? initial?.src ?? null;
+  const preview = previewUrl ?? initial?.src ?? incoming?.src ?? null;
 
   const handleFile = (e: React.ChangeEvent<HTMLInputElement>) => {
     const picked = e.target.files?.[0];
@@ -64,7 +67,7 @@ export default function ImageForm({ initial, patientId: fixedPatientId, patientN
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!patientId) return setError("Lütfen hasta seçiniz.");
-    if (!isEditing && !file) return setError("Lütfen bir görüntü dosyası seçiniz.");
+    if (!isEditing && !incoming && !file) return setError("Lütfen bir görüntü dosyası seçiniz.");
     setSaving(true);
     setError(null);
     try {
@@ -123,10 +126,10 @@ export default function ImageForm({ initial, patientId: fixedPatientId, patientN
       </div>
 
       <div>
-        <label className={label}>Görüntü Dosyası {!isEditing && <span className="text-status-danger-text">*</span>}</label>
+        <label className={label}>Görüntü Dosyası {!isEditing && !incoming && <span className="text-status-danger-text">*</span>}</label>
         {isEditing ? (
           <p className="text-[11px] text-text-secondary mb-2">Kayıtlı dosya değiştirilemez; yanlış dosya için kaydı silip yeniden yükleyin.</p>
-        ) : (
+        ) : incoming ? null : (
           <div className="relative border-2 border-dashed border-neutral-border rounded-xl p-4 text-center hover:bg-neutral-soft/40 dark:hover:bg-neutral-soft transition-colors mb-3">
             <input
               type="file"

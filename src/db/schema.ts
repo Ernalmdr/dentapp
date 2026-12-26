@@ -924,6 +924,49 @@ export const patientImages = pgTable(
   (t) => [index("patient_images_clinic_idx").on(t.clinicId, t.takenAt), index("patient_images_patient_idx").on(t.clinicId, t.patientId)],
 );
 
+// Clinic computers that send films with the connection agent (agent/). A row starts with a one-time
+// code; pairing replaces the code with the computer's own key. Only SHA-256 hashes are stored.
+export const xrayAgents = pgTable(
+  "xray_agents",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    clinicId: clinicId(),
+    /** The computer's name, known after pairing. */
+    name: text("name"),
+    codeHash: text("code_hash").unique(),
+    codeExpiresAt: timestamp("code_expires_at", { withTimezone: true }),
+    keyHash: text("key_hash").unique(),
+    lastSeenAt: timestamp("last_seen_at", { withTimezone: true }),
+    revokedAt: timestamp("revoked_at", { withTimezone: true }),
+    createdBy: text("created_by").references(() => user.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("xray_agents_clinic_idx").on(t.clinicId)],
+);
+
+// Films an agent sent that nobody has matched to a patient yet. Matching moves the row to
+// patient_images; the file stays where it is.
+export const incomingImages = pgTable(
+  "incoming_images",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    clinicId: clinicId(),
+    agentId: uuid("agent_id")
+      .notNull()
+      .references(() => xrayAgents.id, { onDelete: "cascade" }),
+    /** Path under the watched folder; often holds the patient's number. */
+    fileName: text("file_name").notNull(),
+    takenAt: date("taken_at").notNull(),
+    /** SHA-256 of the file: an upload repeated after a lost answer is not stored twice. */
+    contentHash: text("content_hash").notNull(),
+    pathname: text("pathname").notNull().unique(),
+    contentType: text("content_type").notNull(),
+    sizeBytes: integer("size_bytes").notNull(),
+    receivedAt: timestamp("received_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("incoming_images_hash_idx").on(t.clinicId, t.contentHash)],
+);
+
 // What an X-ray model found on an image. One row per image and model, so the same film is never
 // sent (and paid for) twice; also kept when nothing was found.
 export const xrayAnalyses = pgTable(

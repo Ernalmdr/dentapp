@@ -7,8 +7,8 @@ import { getTableName, sql } from "drizzle-orm";
 
 /** Always in the export, outside the modules. */
 const ALWAYS = new Set(["clinic_settings", "member"]);
-/** Bookkeeping, not clinic records: access log, bell notifications, number counters, open invitations, AI request counts. */
-const NOT_EXPORTED = new Set(["audit_log", "notifications", "document_counters", "invitation", "ai_requests"]);
+/** Bookkeeping, not clinic records: access log, bell notifications, number counters, open invitations, AI request counts, computers connected for X-rays (key hashes). */
+const NOT_EXPORTED = new Set(["audit_log", "notifications", "document_counters", "invitation", "ai_requests", "xray_agents"]);
 
 describe("clinic export", () => {
   it("covers every table with a clinic column", async () => {

@@ -2,7 +2,7 @@ import "server-only";
 import { and, desc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { db, schema } from "@/db";
-import { IMAGE_CONTENT_TYPES, IMAGE_TYPES, MAX_IMAGE_BYTES, imageSrc, type PatientImage } from "@/lib/images";
+import { IMAGE_CONTENT_TYPES, IMAGE_TYPES, MAX_IMAGE_BYTES, detectImageType, imageSrc, type PatientImage } from "@/lib/images";
 import { ForbiddenError } from "./errors";
 import { deleteFiles, saveFile } from "./image-storage";
 import { memberInClinic, patientInClinic, todayInClinic } from "./scope";
@@ -29,20 +29,38 @@ export const imageMeta = z.object({
 export const imageInput = imageMeta.extend({ patientId: z.uuid() });
 export const imageUpdate = imageMeta.partial();
 
-type ImageContentType = (typeof IMAGE_CONTENT_TYPES)[number];
-const EXTENSIONS: Record<ImageContentType, string> = {
+export type ImageContentType = (typeof IMAGE_CONTENT_TYPES)[number];
+export const EXTENSIONS: Record<ImageContentType, string> = {
   "image/jpeg": "jpg",
   "image/png": "png",
   "image/webp": "webp",
 };
 
 /** Checks an uploaded file: not empty, under the size limit, and a browser-viewable image. */
-export const imageFile = z
+const imageFile = z
   .instanceof(File, { message: "Dosya seçilmedi." })
   .refine((f) => f.size > 0, "Dosya boş.")
   .refine((f) => f.size <= MAX_IMAGE_BYTES, "Dosya en fazla 4 MB olabilir.")
   .refine((f) => (IMAGE_CONTENT_TYPES as readonly string[]).includes(f.type), "Yalnızca JPEG, PNG veya WebP yüklenebilir.")
   .transform((f) => ({ file: f, contentType: f.type as ImageContentType, size: f.size }));
+
+/** Reads a multipart upload: its `file`, checked, and its other filled-in text fields. */
+export async function readImageUpload(
+  req: Request,
+): Promise<{ error: string } | { file: { body: Buffer; contentType: ImageContentType; size: number }; fields: Record<string, unknown> }> {
+  const form = await req.formData().catch(() => null);
+  if (!form) return { error: "Dosya yüklenemedi: istek multipart/form-data olmalı." };
+  const parsed = imageFile.safeParse(form.get("file"));
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
+
+  // Read into memory (at most 4 MB) so the upload has a known length.
+  const { file, contentType, size } = parsed.data;
+  const body = Buffer.from(await file.arrayBuffer());
+  // The declared type comes from the file name; the bytes must match it.
+  if (detectImageType(body) !== contentType) return { error: "Dosya içeriği bir JPEG, PNG veya WebP görüntüsü değil." };
+  const fields = Object.fromEntries([...form.entries()].filter(([k, v]) => k !== "file" && typeof v === "string" && v !== ""));
+  return { file: { body, contentType, size }, fields };
+}
 
 const columns = { row: img, firstName: p.firstName, lastName: p.lastName, doctorName: u.name };
 type Row = { row: typeof img.$inferSelect; firstName: string; lastName: string; doctorName: string | null };
@@ -93,16 +111,22 @@ async function assertDentist(clinicId: string, dentistId: string | undefined) {
   if (dentistId && !(await memberInClinic(clinicId, dentistId))) throw new ForbiddenError("Seçilen hekim bu kliniğin üyesi değil.");
 }
 
-/** Stores the file in the private store, then records it. The uploader is the dentist unless another member is chosen. */
+/** Checks the patient and the dentist of a new image. The user is the dentist unless another member is chosen. */
+export async function resolveImageOwners(clinicId: string, input: { patientId: string; dentistId?: string }, userId: string) {
+  if (!(await patientInClinic(clinicId, input.patientId))) throw new ForbiddenError("Hasta bu kliniğe ait değil.");
+  const dentistId = input.dentistId ?? userId;
+  await assertDentist(clinicId, dentistId);
+  return { patientId: input.patientId, dentistId };
+}
+
+/** Stores the file in the private store, then records it. */
 export async function createImage(
   clinicId: string,
   input: z.infer<typeof imageInput>,
   file: { body: Blob | Buffer; contentType: ImageContentType; size: number },
   userId: string,
 ): Promise<PatientImage> {
-  if (!(await patientInClinic(clinicId, input.patientId))) throw new ForbiddenError("Hasta bu kliniğe ait değil.");
-  const dentistId = input.dentistId ?? userId;
-  await assertDentist(clinicId, dentistId);
+  const owners = await resolveImageOwners(clinicId, input, userId);
 
   const id = crypto.randomUUID();
   const pathname = `clinics/${clinicId}/patients/${input.patientId}/${id}.${EXTENSIONS[file.contentType]}`;
@@ -111,10 +135,9 @@ export async function createImage(
     await db.insert(img).values({
       id,
       clinicId,
-      patientId: input.patientId,
+      ...owners,
       type: input.type,
       takenAt: input.takenAt ?? todayInClinic(),
-      dentistId,
       region: input.region,
       notes: input.notes,
       pathname,

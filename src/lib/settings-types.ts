@@ -9,6 +9,7 @@ export type SettingsTabId =
   | "randevu"
   | "fatura"
   | "tedavi"
+  | "rontgen"
   | "ai"
   | "gorunum"
   | "guvenlik"

@@ -29,11 +29,12 @@ function listUrl({ patientId, limit }: { patientId?: string; limit?: number }) {
  * or the latest few (`limit`).
  */
 export function useImages(opts: { patientId?: string; limit?: number } = {}) {
-  const { data, status, run } = useResource<[PatientImage[]]>([listUrl(opts)]);
+  const { data, status, run, reload } = useResource<[PatientImage[]]>([listUrl(opts)]);
 
   return {
     images: data?.[0] ?? NO_IMAGES,
     status,
+    reload,
     upload: (file: File, draft: ImageDraft) => run(uploadImage(file, draft)),
     update: (id: string, patch: ImagePatch) => run(api<PatientImage>(`/api/images/${id}`, json("PATCH", patch))),
     remove: (id: string) => run(api<void>(`/api/images/${id}`, json("DELETE"))),
