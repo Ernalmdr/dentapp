@@ -10,16 +10,17 @@ import RateDialog from "@/components/earnings/RateDialog";
 import FilterSelect from "@/components/ui/FilterSelect";
 import LoadState from "@/components/ui/LoadState";
 import { textLink } from "@/components/ui/button-styles";
-import { monthLabel, recentMonths, type DentistEarnings, type EarningsData } from "@/lib/earnings";
+import { monthLabel, recentMonths, type DentistEarnings, type EarningsData, type EarningsPart } from "@/lib/earnings";
 import { useEarnings } from "@/lib/earnings-client";
 import { useClinicToday } from "@/lib/use-clinic-today";
 
 const MONTHS_BACK = 24;
 
 /** The clinic's rule in words, as the figures were worked out. */
-function ruleText({ basis, deductVat }: EarningsData): string {
+function ruleText({ basis, deductVat, deductLab }: EarningsData): string {
   const from = basis === "collected" ? "Hekimin o ay tahsil edilen ödemelerinden" : "Hekimin o ay tamamladığı tedavilerin indirimli tutarından";
-  return `${from} ${deductVat ? "KDV düşülür, kalana hekimin oranı uygulanır." : "KDV düşülmeden, hekimin oranıyla hesaplanır."}`;
+  const deducted = [deductVat && "KDV", deductLab && "o ay tamamlanan laboratuvar işlerinin ücreti"].filter(Boolean).join(" ve ");
+  return `${from} ${deducted ? `${deducted} düşülür, kalana hekimin oranı uygulanır.` : "kesinti yapılmadan, hekimin oranıyla hesaplanır."}`;
 }
 
 export default function HakedisPage() {
@@ -29,7 +30,7 @@ export default function HakedisPage() {
   const month = picked ?? today?.slice(0, 7) ?? null;
   const { earnings, status, setRate } = useEarnings(month);
   const [rateFor, setRateFor] = useState<(DentistEarnings & { id: string }) | null>(null);
-  const [linesOf, setLinesOf] = useState<DentistEarnings | null>(null);
+  const [linesOf, setLinesOf] = useState<{ dentist: DentistEarnings; part: EarningsPart } | null>(null);
 
   const saveRate = async (percent: number) => {
     if (!rateFor || !month) return;
@@ -56,9 +57,9 @@ export default function HakedisPage() {
       <LoadState {...status} title="Hakedişler Yüklenemedi" size="page">
         {earnings && (
           <div className="space-y-4">
-            <EarningsTable earnings={earnings} onShowLines={setLinesOf} onEditRate={setRateFor} />
+            <EarningsTable earnings={earnings} onShowLines={(dentist, part) => setLinesOf({ dentist, part })} onEditRate={setRateFor} />
             <p className="max-w-3xl text-[13px] text-text-secondary">
-              {ruleText(earnings)} Laboratuvar gideri henüz düşülmüyor.{" "}
+              {ruleText(earnings)}{" "}
               {earnings.canManage && (
                 <Link href="/ayarlar?tab=fatura" className={textLink}>
                   Hesap Kuralını Değiştir
@@ -70,7 +71,7 @@ export default function HakedisPage() {
       </LoadState>
 
       {rateFor && month && <RateDialog dentist={rateFor} month={month} onSave={saveRate} onClose={() => setRateFor(null)} />}
-      {linesOf && earnings && <EarningsLinesDialog dentist={linesOf} earnings={earnings} onClose={() => setLinesOf(null)} />}
+      {linesOf && earnings && <EarningsLinesDialog {...linesOf} earnings={earnings} onClose={() => setLinesOf(null)} />}
     </div>
   );
 }

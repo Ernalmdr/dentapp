@@ -68,6 +68,14 @@ beforeAll(async () => {
       withholdingKurus: 0, netKurus: 100_000, vatPercent: 10, vatKurus: 10_000, totalKurus: 110_000,
     })),
   );
+  const [lab] = await db.insert(schema.suppliers).values({ clinicId: CLINIC, name: "Lab" }).returning();
+  const labJob = (completedOn: string | null, feeKurus: number | null, dentistId: string) => ({ clinicId: CLINIC, patientId: patient.id, supplierId: lab.id, dentistId, description: "Kron", feeKurus, completedOn });
+  await db.insert(schema.labJobs).values([
+    labJob("2026-02-28", 20_000, BORA),
+    labJob("2026-02-20", null, BORA), // fee not known yet
+    labJob(null, 70_000, BORA), // still open
+    labJob("2026-03-01", 30_000, BORA),
+  ]);
   // 10% of the 4.000 ₺ charged in total (1.100 + 1.000 + 1.900).
   await db.insert(schema.patientAccounts).values({ patientId: patient.id, discountKurus: 40_000 });
 });
@@ -75,35 +83,35 @@ beforeAll(async () => {
 afterAll(cleanUp);
 
 describe("getEarnings", () => {
-  it("shares what was collected, net of refunds and KDV, at the month's rate", async () => {
+  it("shares what was collected, net of refunds, KDV and lab fees, at the month's rate", async () => {
     const { getEarnings, setDentistRate } = await load();
     await setDentistRate(CLINIC, { dentistId: BORA, percent: 30, month: "2026-01" }, OWNER);
     await setDentistRate(CLINIC, { dentistId: BORA, percent: 40, month: "2026-01" }, OWNER); // corrects the same month
     await setDentistRate(CLINIC, { dentistId: BORA, percent: 37.5, month: "2026-03" }, OWNER);
 
     const feb = await getEarnings(manager, "2026-02");
-    expect(feb).toMatchObject({ basis: "collected", deductVat: true, canManage: true });
+    expect(feb).toMatchObject({ basis: "collected", deductVat: true, deductLab: true, canManage: true });
     expect(feb.dentists).toEqual([
-      { id: OWNER, name: "Ana", amount: 0, vat: 0, base: 0, percent: null, earned: null },
-      { id: BORA, name: "Bora", amount: 990, vat: 90, base: 900, percent: 40, earned: 360 },
-      { id: null, name: "Hekim Belirtilmemiş", amount: 500, vat: 45.45, base: 454.55, percent: null, earned: null },
+      { id: OWNER, name: "Ana", amount: 0, vat: 0, lab: 0, base: 0, percent: null, earned: null },
+      { id: BORA, name: "Bora", amount: 990, vat: 90, lab: 200, base: 700, percent: 40, earned: 280 },
+      { id: null, name: "Hekim Belirtilmemiş", amount: 500, vat: 45.45, lab: 0, base: 454.55, percent: null, earned: null },
     ]);
     // The raise in March leaves February as it was, and there is no rate before January.
     const boraIn = async (month: string) => (await getEarnings(manager, month)).dentists.find((d) => d.id === BORA);
-    expect(await boraIn("2026-03")).toMatchObject({ amount: 2200, percent: 37.5, earned: 750 });
+    expect(await boraIn("2026-03")).toMatchObject({ amount: 2200, lab: 300, base: 1700, percent: 37.5, earned: 637.5 });
     expect(await boraIn("2025-12")).toMatchObject({ percent: null, earned: null });
   });
 
   it("shares completed treatments after both discounts when the clinic chooses so", async () => {
     const { getEarnings, listEarningsLines, saveClinicSettings } = await load();
-    await saveClinicSettings(CLINIC, "earnings", { basis: "completed", deductVat: false }, OWNER);
+    await saveClinicSettings(CLINIC, "earnings", { basis: "completed", deductVat: false, deductLab: false }, OWNER);
     const { dentists } = await getEarnings(manager, "2026-02");
     expect(dentists).toEqual([
-      { id: OWNER, name: "Ana", amount: 900, vat: 0, base: 900, percent: null, earned: null },
-      { id: BORA, name: "Bora", amount: 990, vat: 0, base: 990, percent: 40, earned: 396 },
+      { id: OWNER, name: "Ana", amount: 900, vat: 0, lab: 0, base: 900, percent: null, earned: null },
+      { id: BORA, name: "Bora", amount: 990, vat: 0, lab: 0, base: 990, percent: 40, earned: 396 },
     ]);
-    expect(await listEarningsLines(manager, "2026-02", BORA)).toMatchObject([{ day: "2026-02-01", patientName: "Pelin Er", description: "Dolgu", amount: 990 }]);
-    await saveClinicSettings(CLINIC, "earnings", { basis: "collected", deductVat: true }, OWNER);
+    expect(await listEarningsLines(manager, "2026-02", BORA, "income")).toMatchObject([{ day: "2026-02-01", patientName: "Pelin Er", description: "Dolgu", amount: 990 }]);
+    await saveClinicSettings(CLINIC, "earnings", { basis: "collected", deductVat: true, deductLab: true }, OWNER);
   });
 
   it("shows a dentist only themselves and other staff nothing", async () => {
@@ -111,15 +119,21 @@ describe("getEarnings", () => {
     const own = await getEarnings(bora, "2026-02");
     expect(own.canManage).toBe(false);
     expect(own.dentists.map((d) => d.id)).toEqual([BORA]);
-    expect(await listEarningsLines(bora, "2026-02", BORA)).toHaveLength(2);
-    await expect(listEarningsLines(bora, "2026-02", OWNER)).rejects.toThrow("kendi");
-    await expect(listEarningsLines(bora, "2026-02", "")).rejects.toThrow("kendi");
+    expect(await listEarningsLines(bora, "2026-02", BORA, "income")).toHaveLength(2);
+    await expect(listEarningsLines(bora, "2026-02", OWNER, "income")).rejects.toThrow("kendi");
+    await expect(listEarningsLines(bora, "2026-02", "", "income")).rejects.toThrow("kendi");
     await expect(getEarnings(viewer(SEK, "sekreter"), "2026-02")).rejects.toThrow();
   });
 
   it("lists the records without a dentist for managers", async () => {
     const { listEarningsLines } = await load();
-    expect(await listEarningsLines(manager, "2026-02", "")).toMatchObject([{ dentistId: null, amount: 500 }]);
+    expect(await listEarningsLines(manager, "2026-02", "", "income")).toMatchObject([{ dentistId: null, amount: 500 }]);
+  });
+
+  it("lists the lab jobs behind the deduction, only to their dentist", async () => {
+    const { listEarningsLines } = await load();
+    expect(await listEarningsLines(bora, "2026-02", BORA, "lab")).toMatchObject([{ day: "2026-02-28", description: "Kron", amount: 200 }]);
+    await expect(listEarningsLines(bora, "2026-02", OWNER, "lab")).rejects.toThrow("kendi");
   });
 
   it("refuses a rate for someone outside the clinic", async () => {

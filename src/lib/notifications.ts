@@ -3,7 +3,7 @@ import { toDayAndTime } from "./calendar-week";
 import { canAccess, type ClinicArea } from "./permissions";
 import type { NotificationPreferenceRow, NotificationSettings } from "./settings-types";
 
-export type NotificationKind = "appointment" | "appointment-moved" | "appointment-cancelled" | "payment" | "overdue" | "stock" | "image" | "summary";
+export type NotificationKind = "appointment" | "appointment-moved" | "appointment-cancelled" | "payment" | "overdue" | "stock" | "image" | "lab" | "summary";
 
 interface EventDefinition {
   /** Name of the event in Ayarlar > Bildirimler and in the footer of its e-mails. */
@@ -24,11 +24,12 @@ export const NOTIFICATION_EVENTS: Record<NotificationKind, EventDefinition> = {
   overdue: { title: "Vadesi Geçen Ödeme", preferenceId: "n4", area: "billing", skipActor: false },
   stock: { title: "Kritik Stok", preferenceId: "n5", area: "stock", skipActor: false },
   image: { title: "Yeni Görüntü", preferenceId: "n6", area: "clinical", skipActor: true },
+  lab: { title: "Randevuya Yetişmeyen Laboratuvar İşi", preferenceId: "lab", area: "appointment", skipActor: false },
   summary: { title: "Günlük Randevu Özeti", preferenceId: "n7", area: "appointment", skipActor: false },
 };
 
-// Added later: clinics that saved their preferences before have one row (n2) for all appointment events.
-const FALLBACK_PREFERENCE: Record<string, string> = { n8: "n2", n9: "n2" };
+// Added later: clinics that saved their preferences before have one row (n2) for everything about appointments.
+const FALLBACK_PREFERENCE: Record<string, string> = { n8: "n2", n9: "n2", lab: "n2" };
 
 /** The clinic's saved choice for an event, by preference id. */
 export function preferenceRow(settings: Pick<NotificationSettings, "preferences">, id: string): NotificationPreferenceRow | undefined {

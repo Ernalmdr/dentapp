@@ -2,7 +2,7 @@
 
 import { Pencil } from "lucide-react";
 import { ghostButtonSmall, textLink } from "@/components/ui/button-styles";
-import type { DentistEarnings, EarningsData } from "@/lib/earnings";
+import type { DentistEarnings, EarningsData, EarningsPart } from "@/lib/earnings";
 import { cn, formatLira } from "@/lib/utils";
 
 const HEAD = "px-4 py-2.5 text-right";
@@ -16,14 +16,15 @@ const earnedText = (d: DentistEarnings) => (d.id === null ? "–" : d.earned ===
 
 interface EarningsTableProps {
   earnings: EarningsData;
-  onShowLines: (dentist: DentistEarnings) => void;
+  onShowLines: (dentist: DentistEarnings, part: EarningsPart) => void;
   onEditRate: (dentist: DentistEarnings & { id: string }) => void;
 }
 
 export default function EarningsTable({ earnings, onShowLines, onEditRate }: EarningsTableProps) {
-  const { dentists, deductVat, canManage } = earnings;
+  const { dentists, deductVat, deductLab, canManage } = earnings;
+  const hasDeductions = deductVat || deductLab;
   const amountLabel = earnings.basis === "collected" ? "Tahsilat" : "Tamamlanan Tedavi";
-  const total = (key: "amount" | "vat" | "base" | "earned") => dentists.reduce((sum, d) => sum + Math.round((d[key] ?? 0) * 100), 0) / 100;
+  const total = (key: "amount" | "vat" | "lab" | "base" | "earned") => dentists.reduce((sum, d) => sum + Math.round((d[key] ?? 0) * 100), 0) / 100;
 
   const rate = (d: DentistEarnings) => {
     const { id } = d;
@@ -37,14 +38,16 @@ export default function EarningsTable({ earnings, onShowLines, onEditRate }: Ear
       </button>
     );
   };
-  const amount = (d: DentistEarnings) =>
-    d.amount === 0 ? (
-      formatLira(0)
-    ) : (
-      <button type="button" onClick={() => onShowLines(d)} title="Kayıtları göster" className={textLink}>
-        {formatLira(d.amount)}
+  /** A figure that opens the records behind it. */
+  const traced = (d: DentistEarnings, part: EarningsPart) => {
+    const value = part === "lab" ? d.lab : d.amount;
+    if (value === 0) return formatLira(0);
+    return (
+      <button type="button" onClick={() => onShowLines(d, part)} title="Kayıtları göster" className={textLink}>
+        {formatLira(value)}
       </button>
     );
+  };
 
   return (
     <>
@@ -55,7 +58,8 @@ export default function EarningsTable({ earnings, onShowLines, onEditRate }: Ear
               <th scope="col" className="py-2.5 pr-4 text-left">Hekim</th>
               <th scope="col" className={HEAD}>{amountLabel}</th>
               {deductVat && <th scope="col" className={HEAD}>KDV</th>}
-              {deductVat && <th scope="col" className={HEAD}>Kalan</th>}
+              {deductLab && <th scope="col" className={HEAD}>Laboratuvar</th>}
+              {hasDeductions && <th scope="col" className={HEAD}>Kalan</th>}
               <th scope="col" className={HEAD}>Oran</th>
               <th scope="col" className={HEAD}>Hakediş</th>
             </tr>
@@ -64,9 +68,10 @@ export default function EarningsTable({ earnings, onShowLines, onEditRate }: Ear
             {dentists.map((d) => (
               <tr key={rowKey(d)} className="border-b border-neutral-border text-text-primary hover:bg-neutral-soft">
                 <td className="py-3 pr-4 font-semibold">{d.name}</td>
-                <td className={CELL}>{amount(d)}</td>
+                <td className={CELL}>{traced(d, "income")}</td>
                 {deductVat && <td className={CELL}>{formatLira(d.vat)}</td>}
-                {deductVat && <td className={CELL}>{formatLira(d.base)}</td>}
+                {deductLab && <td className={CELL}>{traced(d, "lab")}</td>}
+                {hasDeductions && <td className={CELL}>{formatLira(d.base)}</td>}
                 <td className={CELL}>{rate(d)}</td>
                 <td className={cn(CELL, d.earned === null ? "text-text-secondary" : "font-semibold")}>{earnedText(d)}</td>
               </tr>
@@ -78,7 +83,8 @@ export default function EarningsTable({ earnings, onShowLines, onEditRate }: Ear
                 <td className="py-3 pr-4">Toplam</td>
                 <td className={CELL}>{formatLira(total("amount"))}</td>
                 {deductVat && <td className={CELL}>{formatLira(total("vat"))}</td>}
-                {deductVat && <td className={CELL}>{formatLira(total("base"))}</td>}
+                {deductLab && <td className={CELL}>{formatLira(total("lab"))}</td>}
+                {hasDeductions && <td className={CELL}>{formatLira(total("base"))}</td>}
                 <td />
                 <td className={CELL}>{formatLira(total("earned"))}</td>
               </tr>
@@ -96,9 +102,10 @@ export default function EarningsTable({ earnings, onShowLines, onEditRate }: Ear
               <p className={cn("shrink-0 tabular-nums", d.earned === null ? "text-text-secondary" : "font-semibold text-text-primary")}>{earnedText(d)}</p>
             </div>
             <dl className="space-y-1 text-[13px] tabular-nums text-text-body">
-              <Step label={amountLabel}>{amount(d)}</Step>
+              <Step label={amountLabel}>{traced(d, "income")}</Step>
               {deductVat && <Step label="KDV">{formatLira(d.vat)}</Step>}
-              {deductVat && <Step label="Kalan">{formatLira(d.base)}</Step>}
+              {deductLab && <Step label="Laboratuvar">{traced(d, "lab")}</Step>}
+              {hasDeductions && <Step label="Kalan">{formatLira(d.base)}</Step>}
               <Step label="Oran">{rate(d)}</Step>
             </dl>
           </li>

@@ -41,6 +41,8 @@ export const CLINIC_EXPORT: Record<ExportModule, Record<string, Section>> = {
     tarifeler: { table: s.tariffs },
     tarifeFiyatlari: { table: s.treatmentPrices, parent: s.tariffs, column: s.treatmentPrices.tariffId },
     hastaTedavileri: { table: s.patientTreatments },
+    laboratuvarIsleri: { table: s.labJobs },
+    laboratuvarGonderimleri: { table: s.labShipments },
   },
   billing: {
     tahsilatlar: { table: s.payments },

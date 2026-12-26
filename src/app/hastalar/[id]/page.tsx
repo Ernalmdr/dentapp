@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ChevronLeft, ChevronRight, Info, type LucideIcon, Phone, RotateCcw, Save, UserCheck } from "lucide-react";
 import { useRecord } from "@/components/documents/use-print-data";
+import { PatientLabJobsCard } from "@/components/lab/PatientLabJobsCard";
 import { useModal } from "@/components/modals/ModalContext";
 import { PatientBriefCard } from "@/components/patients/PatientBriefCard";
 import { PatientConsentsCard } from "@/components/patients/PatientConsentsCard";
@@ -308,6 +309,7 @@ function PatientInfoForm() {
             )}
           </dl>
         </div>
+        <PatientLabJobsCard patientId={patient.id} />
         <PatientConsentsCard patientId={patient.id} patientName={`${patient.firstName} ${patient.lastName}`} />
       </div>
     </div>

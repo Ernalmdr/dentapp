@@ -9,7 +9,9 @@ import { dailySummaryEmail, notificationEmail } from "@/lib/email-templates";
 import { channelsFor, pickRecipients, type NotificationFeed, type NotificationKind } from "@/lib/notifications";
 import { todayRange } from "@/lib/reports";
 import { appUrl, emailEnabled, sendEmail } from "./email";
+import { labMessage } from "@/lib/notification-events";
 import { getClinicSettings } from "./settings";
+import { patientsWaitingForLab } from "./lab-jobs";
 import { listOverdue } from "./payment-plans";
 import { formatCurrency } from "@/lib/utils";
 
@@ -226,4 +228,11 @@ export async function notifyOverdueInstallments(now: Date = new Date()): Promise
     notified++;
   }
   return { clinics: notified };
+}
+
+/** Daily: tells each clinic which patients come tomorrow while their work is still at the lab. */
+export async function notifyLabDelays(now: Date = new Date()): Promise<{ clinics: number }> {
+  const byClinic = await patientsWaitingForLab(todayRange(new Date(now.getTime() + 24 * 60 * 60 * 1000)));
+  for (const [clinicId, names] of byClinic) await notify(clinicId, labMessage(names), now);
+  return { clinics: byClinic.size };
 }

@@ -1,8 +1,9 @@
 import "server-only";
-import { and, asc, desc, eq, gte, inArray, lt, lte, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, gte, inArray, lt, lte, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db, schema } from "@/db";
 import {
+  EARNINGS_PARTS,
   afterAccountDiscount,
   monthDays,
   sumEarnings,
@@ -10,6 +11,7 @@ import {
   type EarningsData,
   type EarningsLine,
   type EarningsLineDto,
+  type EarningsPart,
 } from "@/lib/earnings";
 import { fromKurus } from "@/lib/money";
 import { CHARGED_STATUSES } from "@/lib/patient-treatment-status";
@@ -26,7 +28,7 @@ const month = z.string().regex(/^20\d{2}-(0[1-9]|1[0-2])$/);
 
 export const earningsQuery = z.object({ month });
 /** `dentistId` is empty for records without a dentist. */
-export const earningsLinesQuery = z.object({ month, dentistId: z.string().max(100) });
+export const earningsLinesQuery = z.object({ month, dentistId: z.string().max(100), part: z.enum(EARNINGS_PARTS) });
 export const dentistRateInput = z.object({
   dentistId: z.string().min(1).max(100),
   percent: z.number().min(0).max(100).multipleOf(0.01),
@@ -132,6 +134,29 @@ async function completedLines(clinicId: string, month: string, dentistId: string
   }));
 }
 
+/** Fees of the lab jobs fitted in the month. Read from the job, not from expenses: writing the expense is optional. */
+async function labLines(clinicId: string, month: string, dentistId: string | null): Promise<EarningsLine[]> {
+  const j = schema.labJobs;
+  const { from, to } = monthDays(month);
+  const rows = await db
+    .select({
+      id: j.id,
+      dentistId: j.dentistId,
+      day: sql<string>`${j.completedOn}`,
+      patientId: j.patientId,
+      patientName,
+      description: j.description,
+      amountKurus: sql<number>`${j.feeKurus}`,
+    })
+    .from(j)
+    .innerJoin(schema.patients, eq(schema.patients.id, j.patientId))
+    .where(
+      and(eq(j.clinicId, clinicId), gte(j.completedOn, from), lte(j.completedOn, to), gt(j.feeKurus, 0), dentistId ? eq(j.dentistId, dentistId) : undefined),
+    )
+    .orderBy(asc(j.completedOn), asc(j.createdAt));
+  return rows.map((r) => ({ ...r, vatPercent: 0 }));
+}
+
 const LINES: Record<EarningsBasis, typeof collectedLines> = { collected: collectedLines, completed: completedLines };
 
 /** Each dentist's rate in the month: the latest one that started by then. */
@@ -151,17 +176,20 @@ export async function getEarnings(viewer: Viewer, month: string): Promise<Earnin
   const onlyDentist = await visibleDentist(viewer);
   const rule = await getClinicSetting(clinicId, "earnings");
   const m = schema.member;
-  const [lines, rates, members] = await Promise.all([
+  const [lines, labs, rates, members] = await Promise.all([
     LINES[rule.basis](clinicId, month, onlyDentist),
+    rule.deductLab ? labLines(clinicId, month, onlyDentist) : [],
     ratesIn(clinicId, month),
     db.select({ id: m.userId, role: m.role, isDentist: m.isDentist }).from(m).where(eq(m.organizationId, clinicId)),
   ]);
 
   const byDentist = Map.groupBy(lines, (l) => l.dentistId);
+  const labOf = new Map<string | null, number>();
+  for (const l of labs) labOf.set(l.dentistId, (labOf.get(l.dentistId) ?? 0) + l.amountKurus);
   // Someone who left the team or is no longer marked "Hekim" still shows for the months they worked.
   const ids = onlyDentist
     ? [onlyDentist]
-    : [...new Set([...members.filter((x) => isDentistMember(x.role, x.isDentist)).map((x) => x.id), ...byDentist.keys()])];
+    : [...new Set([...members.filter((x) => isDentistMember(x.role, x.isDentist)).map((x) => x.id), ...byDentist.keys(), ...labOf.keys()])];
   const userIds = ids.filter((id) => id !== null);
   const u = schema.user;
   const users = userIds.length ? await db.select({ id: u.id, name: u.name }).from(u).where(inArray(u.id, userIds)) : [];
@@ -169,12 +197,13 @@ export async function getEarnings(viewer: Viewer, month: string): Promise<Earnin
 
   const dentists = ids.map((id) => {
     const percent = id ? (rates.get(id) ?? null) : null;
-    const t = sumEarnings(byDentist.get(id) ?? [], percent, rule.deductVat);
+    const t = sumEarnings(byDentist.get(id) ?? [], labOf.get(id) ?? 0, percent, rule.deductVat);
     return {
       id,
       name: (id && names.get(id)) || "Hekim Belirtilmemiş",
       amount: fromKurus(t.amount),
       vat: fromKurus(t.vat),
+      lab: fromKurus(t.lab),
       base: fromKurus(t.base),
       percent,
       earned: t.earned === null ? null : fromKurus(t.earned),
@@ -184,12 +213,13 @@ export async function getEarnings(viewer: Viewer, month: string): Promise<Earnin
   return { month, ...rule, canManage: onlyDentist === null, dentists };
 }
 
-/** The payments or treatments behind one dentist's month. */
-export async function listEarningsLines(viewer: Viewer, month: string, dentistId: string): Promise<EarningsLineDto[]> {
+/** The payments or treatments, or the lab jobs, behind one dentist's month. */
+export async function listEarningsLines(viewer: Viewer, month: string, dentistId: string, part: EarningsPart): Promise<EarningsLineDto[]> {
   const onlyDentist = await visibleDentist(viewer);
   if (onlyDentist && onlyDentist !== dentistId) throw new ForbiddenError("Yalnızca kendi hakedişinizi görebilirsiniz.");
   const { basis } = await getClinicSetting(viewer.clinicId, "earnings");
-  const lines = await LINES[basis](viewer.clinicId, month, dentistId || null);
+  const read = part === "lab" ? labLines : LINES[basis];
+  const lines = await read(viewer.clinicId, month, dentistId || null);
   return lines
     .filter((l) => (l.dentistId ?? "") === dentistId)
     .map(({ amountKurus, ...l }) => ({ ...l, amount: fromKurus(amountKurus) }));

@@ -2,6 +2,7 @@ import {
   CalendarClock,
   CalendarPlus,
   CalendarX,
+  FlaskConical,
   Image as ImageIcon,
   ListChecks,
   Package,
@@ -22,5 +23,6 @@ export const KIND_STYLES: Record<NotificationKind, { icon: LucideIcon; tile: str
   overdue: { icon: WalletCards, tile: "bg-event-red-bg text-status-danger-text" },
   stock: { icon: Package, tile: "bg-status-warning-bg text-status-warning-text" },
   image: { icon: ImageIcon, tile: "bg-event-purple-bg text-text-body" },
+  lab: { icon: FlaskConical, tile: "bg-status-warning-bg text-status-warning-text" },
   summary: { icon: ListChecks, tile: "bg-status-info-bg text-status-info-text" },
 };

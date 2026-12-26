@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
 import {
   CircleHelp,
+  FlaskConical,
   HandCoins,
   Pencil,
   LogOut,
@@ -34,6 +35,7 @@ const navItems: NavItem[] = [
   ...(SHOW_SIMULATIONS ? [{ name: "AI Destek", href: "/ai-destek", lucideIcon: Sparkles }] : []),
   { name: "Hastalar", href: "/hastalar", iconSrc: "/images/figma/nav-hastalar.svg" },
   { name: "Randevu", href: "/randevular", iconSrc: "/images/figma/nav-randevu.svg" },
+  { name: "Laboratuvar", href: "/laboratuvar", lucideIcon: FlaskConical },
   { name: "Gider", href: "/finans", iconSrc: "/images/figma/nav-gider.svg" },
   { name: "Hakediş", href: "/hakedis", lucideIcon: HandCoins, onlyFor: (u) => Boolean(u.isDentist) || isManagerLabel(u.role) },
   { name: "Stok", href: "/stok", iconSrc: "/images/figma/nav-stok.svg" },

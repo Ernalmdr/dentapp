@@ -110,6 +110,8 @@ export interface BillingSettings {
     card: boolean;
     bankTransfer: boolean;
   };
+  /** Writes a lab job's fee as an unpaid expense when the job is completed; off: the lab's invoice is entered by hand. */
+  labFeeAsExpense: boolean;
 }
 
 export interface TreatmentPriceItem {
@@ -162,6 +164,8 @@ export interface EarningsSettings {
   basis: EarningsBasis;
   /** Take KDV off before applying the rate. */
   deductVat: boolean;
+  /** Take the fees of the dentist's finished lab jobs off as well. */
+  deductLab: boolean;
 }
 
 export interface AllClinicSettings {
@@ -254,8 +258,9 @@ export const DEFAULT_SETTINGS: AllClinicSettings = {
       card: true,
       bankTransfer: true,
     },
+    labFeeAsExpense: false,
   },
-  earnings: { basis: "collected", deductVat: true },
+  earnings: { basis: "collected", deductVat: true, deductLab: true },
   ai: {
     xrayAnalysis: true,
     noteSummarization: true,

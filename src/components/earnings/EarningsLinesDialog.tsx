@@ -5,24 +5,25 @@ import { DetailDialog } from "@/components/ui/DetailDialog";
 import EmptyState from "@/components/ui/EmptyState";
 import LoadState from "@/components/ui/LoadState";
 import { softButtonSmall, textLink } from "@/components/ui/button-styles";
-import { monthLabel, type DentistEarnings, type EarningsData } from "@/lib/earnings";
+import { monthLabel, type DentistEarnings, type EarningsData, type EarningsPart } from "@/lib/earnings";
 import { useEarningsLines } from "@/lib/earnings-client";
 import { formatDate, formatLira } from "@/lib/utils";
 
 interface EarningsLinesDialogProps {
   dentist: DentistEarnings;
+  part: EarningsPart;
   earnings: EarningsData;
   onClose: () => void;
 }
 
 /** The records behind a dentist's month, so the figure can be checked. */
-export default function EarningsLinesDialog({ dentist, earnings, onClose }: EarningsLinesDialogProps) {
-  const { lines, status } = useEarningsLines(earnings.month, dentist.id);
-  const isCollected = earnings.basis === "collected";
+export default function EarningsLinesDialog({ dentist, part, earnings, onClose }: EarningsLinesDialogProps) {
+  const { lines, status } = useEarningsLines(earnings.month, dentist.id, part);
+  const title = part === "lab" ? "Laboratuvar İşleri" : earnings.basis === "collected" ? "Tahsilatlar" : "Tamamlanan Tedaviler";
 
   return (
     <DetailDialog
-      title={isCollected ? "Tahsilatlar" : "Tamamlanan Tedaviler"}
+      title={title}
       subtitle={`${dentist.name}, ${monthLabel(earnings.month)}`}
       onClose={onClose}
       footer={
@@ -52,7 +53,7 @@ export default function EarningsLinesDialog({ dentist, earnings, onClose }: Earn
             ))}
             <li className="flex justify-between gap-4 py-3 font-semibold text-text-primary">
               <span>Toplam</span>
-              <span className="tabular-nums">{formatLira(dentist.amount)}</span>
+              <span className="tabular-nums">{formatLira(part === "lab" ? dentist.lab : dentist.amount)}</span>
             </li>
           </ul>
         )}

@@ -69,9 +69,10 @@ const appointments = z.object({
 const billing = z.object({
   defaultVat: str(50),
   paymentMethods: z.object({ cash: z.boolean(), card: z.boolean(), bankTransfer: z.boolean() }),
+  labFeeAsExpense: z.boolean(),
 }) satisfies z.ZodType<BillingSettings>;
 
-const earnings = z.object({ basis: z.enum(EARNINGS_BASES), deductVat: z.boolean() }) satisfies z.ZodType<EarningsSettings>;
+const earnings = z.object({ basis: z.enum(EARNINGS_BASES), deductVat: z.boolean(), deductLab: z.boolean() }) satisfies z.ZodType<EarningsSettings>;
 
 const ai = z.object({
   xrayAnalysis: z.boolean(),

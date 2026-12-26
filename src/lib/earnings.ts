@@ -9,7 +9,11 @@ export const EARNINGS_BASIS_LABELS: Record<EarningsBasis, string> = {
   completed: "Tamamlanan Tedavi",
 };
 
-/** One payment or completed treatment, in kuruş. Refunds are negative. */
+/** What a listed record does to the month: brings money in, or is a lab fee taken off it. */
+export const EARNINGS_PARTS = ["income", "lab"] as const;
+export type EarningsPart = (typeof EARNINGS_PARTS)[number];
+
+/** One payment, completed treatment or lab job, in kuruş. Refunds are negative. */
 export interface EarningsLine {
   id: string;
   dentistId: string | null;
@@ -17,7 +21,7 @@ export interface EarningsLine {
   day: string;
   patientId: string;
   patientName: string;
-  /** Payment method or treatment name. */
+  /** Payment method, treatment name or lab work. */
   description: string;
   /** KDV dahil, after discounts. */
   amountKurus: number;
@@ -36,6 +40,9 @@ export interface DentistEarnings {
   amount: number;
   /** KDV taken off before the share; 0 when the clinic does not deduct it. */
   vat: number;
+  /** Lab fees taken off; 0 when the clinic does not deduct them. */
+  lab: number;
+  /** Can go below zero in a month with more lab fees than income. */
   base: number;
   /** null until a rate is entered. */
   percent: number | null;
@@ -47,6 +54,7 @@ export interface EarningsData {
   month: string;
   basis: EarningsBasis;
   deductVat: boolean;
+  deductLab: boolean;
   /** Whether the member may see everyone and change rates. */
   canManage: boolean;
   dentists: DentistEarnings[];
@@ -57,15 +65,15 @@ export const vatInside = (amountKurus: number, vatPercent: number): number =>
   amountKurus - Math.round((amountKurus * 100) / (100 + vatPercent));
 
 /** Totals of one dentist's lines and the share of what remains, in kuruş. */
-export function sumEarnings(lines: Pick<EarningsLine, "amountKurus" | "vatPercent">[], percent: number | null, deductVat: boolean) {
+export function sumEarnings(lines: Pick<EarningsLine, "amountKurus" | "vatPercent">[], labKurus: number, percent: number | null, deductVat: boolean) {
   let amount = 0;
   let vat = 0;
   for (const line of lines) {
     amount += line.amountKurus;
     if (deductVat) vat += vatInside(line.amountKurus, line.vatPercent);
   }
-  const base = amount - vat;
-  return { amount, vat, base, earned: percent === null ? null : Math.round((base * percent) / 100) };
+  const base = amount - vat - labKurus;
+  return { amount, vat, lab: labKurus, base, earned: percent === null ? null : Math.round((base * percent) / 100) };
 }
 
 /** A treatment's part of the discount given on the patient's whole account, shared by price. */

@@ -14,6 +14,7 @@ import { cn } from "@/lib/utils";
 import PatientPicker from "@/components/patients/PatientPicker";
 import { useClinicNow, useClinicToday } from "@/lib/use-clinic-today";
 import { useAppointmentSettings } from "@/lib/use-appointment-settings";
+import { LabVisitNotice } from "@/components/lab/LabVisitNotice";
 import StaffSelect from "@/components/ui/StaffSelect";
 import { useAuth } from "@/lib/auth-context";
 import { LoadError } from "@/components/ui/LoadState";
@@ -227,6 +228,8 @@ export function AppointmentModal() {
               required
             />
           </div>
+
+          <LabVisitNotice patientId={patient?.id} date={date} />
 
           {/* Takvimden hesaplanan ilk boş saatler */}
           {busyStatus.error && <LoadError {...busyStatus} error={busyStatus.error} size="row" title="Dolu Saatler Yüklenemedi" />}
