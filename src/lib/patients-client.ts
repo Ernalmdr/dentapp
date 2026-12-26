@@ -15,7 +15,7 @@ const notify = () => window.dispatchEvent(new Event(UPDATED_EVENT));
 export type PatientDraft = Omit<Patient, "id" | "hsNo" | "age" | "registrationDate" | "avatar">;
 /** Changes to a card; null keeps a fact that was never entered empty. */
 type PatientPatch = Partial<Omit<PatientDraft, MissingFact>> & { [K in MissingFact]?: Patient[K] | null };
-type MissingFact = "gender" | "birthDate" | "tcNo";
+type MissingFact = "gender" | "birthDate";
 
 export async function createPatient(draft: PatientDraft) {
   const created = await api<Patient>("/api/patients", { method: "POST", body: JSON.stringify(draft) });

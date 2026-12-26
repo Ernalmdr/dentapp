@@ -2,20 +2,19 @@ import "server-only";
 import { eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db, schema } from "@/db";
-import { IMPORT_BATCH, PersonIndex } from "@/lib/patient-import";
-import { lastHsNumber, patientInput } from "./patients";
+import { INVALID_TC_MESSAGE, isValidTcNo } from "@/lib/identity";
+import { IMPORT_BATCH, PersonIndex, type PersonKey } from "@/lib/patient-import";
+import { lastHsNumber, patientWithGaps } from "./patients";
 
 /** Only the name is required: the lists of old programs have gaps, which are filled in later on the patient's card. */
-const importedPatient = patientInput.omit({ status: true }).extend({
-  tcNo: patientInput.shape.tcNo.nullable(),
-  birthDate: patientInput.shape.birthDate.nullable(),
-  gender: patientInput.shape.gender.nullable(),
-  phone: patientInput.shape.phone.nullable(),
+const importedPatient = patientWithGaps.omit({ status: true }).extend({
+  tcNo: patientWithGaps.shape.tcNo.refine((v) => !v || isValidTcNo(v), INVALID_TC_MESSAGE),
+  phone: patientWithGaps.shape.phone.nullable(),
   registrationDate: z.iso.date().nullable(),
 });
 
 export const patientImportInput = z.object({
-  status: patientInput.shape.status.unwrap(),
+  status: patientWithGaps.shape.status.unwrap(),
   patients: z.array(importedPatient).min(1).max(IMPORT_BATCH),
 });
 
@@ -32,9 +31,9 @@ export async function importPatients(
   return db.transaction(async (tx) => {
     // One import at a time per clinic, so two of them cannot add the same patient or take the same number.
     await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`patient-import:${clinicId}`}))`);
-    const known = new PersonIndex(
+    const known = new PersonIndex<PersonKey>(
       await tx
-        .select({ firstName: patients.firstName, lastName: patients.lastName, tcNo: patients.tcNo, birthDate: patients.birthDate, phone: patients.phone })
+        .select({ firstName: patients.firstName, lastName: patients.lastName, tcNo: patients.tcNo, passportNo: patients.passportNo, birthDate: patients.birthDate, phone: patients.phone })
         .from(patients)
         .where(eq(patients.clinicId, clinicId)),
     );

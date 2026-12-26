@@ -1,4 +1,5 @@
 import { toMinutes } from "./appointment-slots";
+import { isHeld } from "./appointment-status";
 import type { CalendarAppointment } from "./appointments-data";
 import { addDaysIso, isOpen, openingHours } from "./calendar";
 import type { WorkingDayHours } from "./settings-types";
@@ -26,11 +27,11 @@ export interface SlotDentist {
 /** Older appointments only have the dentist's name, so they are matched by it. */
 const isWith = (a: CalendarAppointment, dentist: SlotDentist) => (a.dentistId ? a.dentistId === dentist.id : a.dentist === dentist.name);
 
-/** The appointment of the dentist that overlaps [time, time + minutes). Cancelled ones do not count. */
+/** The appointment of the dentist that overlaps [time, time + minutes). Cancelled ones and no-shows do not count. */
 export function clashAt(appointments: CalendarAppointment[], dentist: SlotDentist, { date, time }: Slot, minutes: number): CalendarAppointment | undefined {
   const start = toMinutes(time);
   return appointments.find((a) => {
-    if (a.date !== date || !isWith(a, dentist) || a.status === "İptal") return false;
+    if (a.date !== date || !isWith(a, dentist) || !isHeld(a.status)) return false;
     const other = toMinutes(a.time);
     return other < start + minutes && other + (a.durationMinutes ?? DEFAULT_MINUTES) > start;
   });

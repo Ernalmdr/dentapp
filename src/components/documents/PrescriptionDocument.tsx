@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { PageSkeletonSheet } from "./PageSkeletonSheet";
 import { segmentedButton, segmentedGroup } from "@/components/ui/button-styles";
-import { maskTcNo } from "@/lib/mask";
+import { maskedIdentity } from "@/lib/identity";
 import type { PrescriptionLine } from "@/lib/prescription";
 import { useClinicSettings } from "@/lib/settings-client";
 import type { Patient } from "@/lib/types";
@@ -42,7 +42,7 @@ export function PrescriptionDocument({ patient, number, date, dentistName, indic
       node: (
         <PatientBox
           name={`${patient.firstName} ${patient.lastName}`}
-          tcNo={maskTcNo(patient.tcNo)}
+          identity={maskedIdentity(patient)}
           birth={birthText(patient)}
           protocolNo={patient.hsNo}
           allergy={allergy}

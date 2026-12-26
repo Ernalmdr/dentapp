@@ -8,7 +8,7 @@ const [clinicId, otherClinicId, userId] = [randomUUID(), randomUUID(), randomUUI
 const load = async () => ({ ...(await import("@/db")), ...(await import("@/lib/server/patient-import")), ...(await import("@/lib/server/patients")) });
 
 const person = (firstName: string, facts: Record<string, string> = {}) => ({
-  firstName, lastName: "Aktarma", tcNo: null, birthDate: null, gender: null, phone: null, email: null, bloodGroup: null, registrationDate: null, ...facts,
+  firstName, lastName: "Aktarma", tcNo: null, passportNo: null, birthDate: null, gender: null, phone: null, email: null, bloodGroup: null, registrationDate: null, ...facts,
 });
 
 beforeAll(async () => {

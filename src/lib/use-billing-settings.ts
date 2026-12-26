@@ -28,7 +28,6 @@ export function useBillingSettings() {
   const billing = settings?.billing ?? DEFAULT_SETTINGS.billing;
   return {
     paymentMethods: enabledPaymentMethods(billing.paymentMethods),
-    invoiceType: billing.invoiceType,
     defaultVat: percentFrom(billing.defaultVat, 10),
   };
 }

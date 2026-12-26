@@ -2,12 +2,17 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Calendar, Trash2, UserRound, X } from "lucide-react";
+import { Calendar, Trash2, UserPlus, UserRound, X } from "lucide-react";
 import { useModal } from "@/components/modals/ModalContext";
+import NewPatientModal from "@/components/patients/NewPatientModal";
+import PatientPicker from "@/components/patients/PatientPicker";
+import { LoadError } from "@/components/ui/LoadState";
 import StaffSelect from "@/components/ui/StaffSelect";
-import { primaryButton, softButton } from "@/components/ui/button-styles";
+import { primaryButton, softButton, softButtonSmall } from "@/components/ui/button-styles";
 import { type CalendarAppointment, deleteAppointment, updateAppointment } from "@/lib/appointments-data";
 import { toTrDate } from "@/lib/calendar-week";
+import { usePatients } from "@/lib/patients-client";
+import type { Patient } from "@/lib/types";
 import { useAppointmentSettings } from "@/lib/use-appointment-settings";
 import { AppointmentStatusPicker } from "./appointment-status";
 
@@ -25,7 +30,10 @@ export default function AppointmentDetailModal({ appointment, onClose }: Props) 
   const { showToast, confirm } = useModal();
   const { timeSlots } = useAppointmentSettings();
   const [status, setStatus] = useState(appointment.status);
+  const { patients, status: patientsStatus } = usePatients();
+  const [registering, setRegistering] = useState(false);
   const [form, setForm] = useState({
+    patientId: appointment.patientId ?? null,
     patientName: appointment.patientName,
     treatment: appointment.treatment,
     dentistId: appointment.dentistId ?? "",
@@ -35,6 +43,20 @@ export default function AppointmentDetailModal({ appointment, onClose }: Props) 
     notes: appointment.notes ?? "",
   });
   const set = (patch: Partial<typeof form>) => setForm((f) => ({ ...f, ...patch }));
+
+  const cardOf = (p: Patient) => ({ patientId: p.id, patientName: `${p.firstName} ${p.lastName}`, phone: p.phone });
+
+  /** A card opened from here is linked at once, so it is not lost if the form is closed without saving. */
+  const linkNewPatient = async (created: Patient) => {
+    setRegistering(false);
+    set(cardOf(created));
+    try {
+      await updateAppointment(appointment.id, cardOf(created));
+      showToast("Randevu yeni hasta kartına bağlandı.", "success");
+    } catch (err) {
+      showToast(`Randevu karta bağlanamadı: ${(err as Error).message}`, "error");
+    }
+  };
 
   const changeStatus = async (next: CalendarAppointment["status"]) => {
     try {
@@ -51,6 +73,7 @@ export default function AppointmentDetailModal({ appointment, onClose }: Props) 
     const moved = form.date !== appointment.date || form.time !== appointment.time;
     try {
       await updateAppointment(appointment.id, {
+        patientId: form.patientId,
         patientName: form.patientName.trim(),
         treatment: form.treatment.trim(),
         // Unchanged when an older, unlinked appointment's dentist was not picked again.
@@ -86,6 +109,7 @@ export default function AppointmentDetailModal({ appointment, onClose }: Props) 
   };
 
   return (
+    <>
     <div
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs animate-in fade-in duration-200"
       onClick={onClose}
@@ -127,7 +151,14 @@ export default function AppointmentDetailModal({ appointment, onClose }: Props) 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <label>
               <span className={label}>Hasta Adı Soyadı</span>
-              <input type="text" required value={form.patientName} onChange={(e) => set({ patientName: e.target.value })} className={field} />
+              <PatientPicker
+                value={form.patientName}
+                picked={form.patientId !== null}
+                patients={patients}
+                onType={(patientName) => set({ patientName, patientId: null })}
+                onPick={(p) => set(cardOf(p))}
+                className={field}
+              />
             </label>
             <label>
               <span className={label}>Telefon</span>
@@ -156,6 +187,17 @@ export default function AppointmentDetailModal({ appointment, onClose }: Props) 
               </select>
             </label>
           </div>
+          {patientsStatus.error && <LoadError {...patientsStatus} error={patientsStatus.error} size="row" title="Kayıtlı Hastalar Yüklenemedi" />}
+          {!form.patientId && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-highlight-price-border bg-status-warning-bg px-3 py-2">
+              <p className="min-w-0 flex-1 text-xs text-status-warning-text">
+                Bu randevu bir hasta kartına bağlı değil. Kayıtlı hastayı ad kutusundaki listeden seçiniz ya da yeni kart açınız.
+              </p>
+              <button type="button" onClick={() => setRegistering(true)} className={softButtonSmall}>
+                <UserPlus className="h-3.5 w-3.5" /> Yeni Hasta Kartı
+              </button>
+            </div>
+          )}
           <label className="block">
             <span className={label}>Not</span>
             <input type="text" value={form.notes} onChange={(e) => set({ notes: e.target.value })} className={field} />
@@ -170,9 +212,9 @@ export default function AppointmentDetailModal({ appointment, onClose }: Props) 
               >
                 <Trash2 className="h-3.5 w-3.5" /> Sil
               </button>
-              {appointment.patientId && (
+              {form.patientId && (
                 <Link
-                  href={`/hastalar/${appointment.patientId}`}
+                  href={`/hastalar/${form.patientId}`}
                   className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-text-body transition-colors hover:bg-neutral-soft"
                 >
                   <UserRound className="h-3.5 w-3.5" /> Hasta Kartı
@@ -191,5 +233,13 @@ export default function AppointmentDetailModal({ appointment, onClose }: Props) 
         </form>
       </div>
     </div>
+    {registering && (
+      <NewPatientModal
+        initial={{ name: form.patientName, phone: form.phone }}
+        onClose={() => setRegistering(false)}
+        onCreated={linkNewPatient}
+      />
+    )}
+    </>
   );
 }

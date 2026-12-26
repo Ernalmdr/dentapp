@@ -1,5 +1,5 @@
 {
-  "id": "534559d1-5652-478d-a5e8-2267981715b4",
+  "id": "ce792c24-1e93-4d8f-a506-64475df7fc5b",
   "prevId": "1b65d440-b7c0-4259-be2d-c8d64912a849",
   "version": "7",
   "dialect": "postgresql",
@@ -3684,16 +3684,22 @@
           "type": "gender",
           "typeSchema": "public",
           "primaryKey": false,
-          "notNull": false
+          "notNull": true
         },
         "birth_date": {
           "name": "birth_date",
           "type": "date",
           "primaryKey": false,
-          "notNull": false
+          "notNull": true
         },
         "tc_no": {
           "name": "tc_no",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "passport_no": {
+          "name": "passport_no",
           "type": "text",
           "primaryKey": false,
           "notNull": false
@@ -3916,6 +3922,27 @@
             },
             {
               "expression": "tc_no",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "patients_clinic_passport_no_idx": {
+          "name": "patients_clinic_passport_no_idx",
+          "columns": [
+            {
+              "expression": "clinic_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "passport_no",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -6574,6 +6601,7 @@
         "Bekliyor",
         "Devam Ediyor",
         "Tamamlandı",
+        "Gelmedi",
         "İptal"
       ]
     },

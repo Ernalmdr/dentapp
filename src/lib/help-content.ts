@@ -17,6 +17,34 @@ export interface UpdateGroup {
 
 export const UPDATES: UpdateGroup[] = [
   {
+    date: "2026-12-27",
+    items: [
+      {
+        type: "Yeni",
+        title: "Para İadesi ve Geçmiş Tarihli Tahsilat",
+        description: "Hastanın Hesap sekmesinden para iadesi girip makbuzunu yazdırabilirsiniz. İade; bakiyeden, kasadan ve raporlardan düşer. Tahsilatın tarihini de artık kendiniz seçebilirsiniz.",
+      },
+      {
+        type: "Yeni",
+        title: "Gelmedi Durumu",
+        description: "Gelmeyen hastanın randevusunu Gelmedi olarak işaretleyebilirsiniz. Yalnızca Devam Ediyor ya da Tamamlandı işaretli randevular geliş sayılır.",
+        href: "/randevular",
+      },
+      {
+        type: "Yeni",
+        title: "Pasaportla Hasta Kaydı",
+        description: "T.C. kimlik numarası olmayan hastayı pasaport numarasıyla kaydedebilirsiniz. Hatalı yazılan T.C. kimlik numarası kaydedilmeden uyarı verilir.",
+        href: "/hastalar",
+      },
+      {
+        type: "İyileştirme",
+        title: "Randevuyu Hasta Kartına Bağlama",
+        description: "Kayıtlı olmayan bir kişinin randevusunu, randevu detayından kayıtlı bir hastaya bağlayabilir ya da oradan yeni hasta kartı açabilirsiniz.",
+        href: "/randevular",
+      },
+    ],
+  },
+  {
     date: "2026-12-26",
     items: [
       {

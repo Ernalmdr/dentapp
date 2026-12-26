@@ -7,11 +7,13 @@ export interface Patient {
   hsNo: string;
   firstName: string;
   lastName: string;
-  /** Gender, birth date (so age) and T.C. number can be missing on patients imported from another program. */
+  /** Gender, birth date (so age) and both numbers can be missing on patients imported from another program. */
   gender?: "Erkek" | "Kadın";
   age?: number;
   birthDate?: string;
+  /** A patient without one is identified by `passportNo` (see identityOf in identity.ts). */
   tcNo?: string;
+  passportNo?: string;
   /** Empty when unknown. */
   phone: string;
   email?: string;

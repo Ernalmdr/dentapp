@@ -10,6 +10,7 @@ import {
   EXPENSE_STATUSES,
   PAID_EXPENSE_STATUSES,
   PAYMENT_METHODS,
+  paymentLabel,
   type CashDay,
   type Expense,
   type FinanceMovement,
@@ -146,7 +147,7 @@ export async function getFinanceOverview(clinicId: string): Promise<FinanceOverv
       id: r.id,
       type: "Gelir" as const,
       party: r.patient,
-      category: r.notes || "Hasta Tahsilatı",
+      category: r.notes || paymentLabel(r.amountKurus),
       method: r.method,
       amount: fromKurus(r.amountKurus),
       date: r.date,
@@ -197,7 +198,7 @@ export async function getCashDay(clinicId: string, date: string): Promise<CashDa
     return recorded.date === date ? recorded.time : undefined;
   };
   const movements = [
-    ...payments.map(({ row, patient }) => ({ row, type: "Gelir" as const, description: row.notes || "Hasta Tahsilatı", party: patient })),
+    ...payments.map(({ row, patient }) => ({ row, type: "Gelir" as const, description: row.notes || paymentLabel(row.amountKurus), party: patient })),
     ...tryExpenses.map(({ row, firm }) => ({ row, type: "Gider" as const, description: row.category, party: firm })),
   ]
     .sort((a, b) => a.row.createdAt.getTime() - b.row.createdAt.getTime())

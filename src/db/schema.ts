@@ -21,6 +21,7 @@ import type { HealthFormAnswers } from "../lib/health-form";
 import type { UnitConversion } from "../lib/stock";
 import type { ToothSurface } from "../lib/teeth";
 import type { PrescriptionLine } from "../lib/prescription";
+import { APPOINTMENT_STATUSES } from "../lib/appointment-status";
 import { CONSENT_STATUSES, CONTRACT_STATUSES } from "../lib/documents";
 
 // ============================================================
@@ -192,12 +193,7 @@ export const patientStatusEnum = pgEnum("patient_status", [
   "Tamamlandı",
   "Arşiv",
 ]);
-export const appointmentStatusEnum = pgEnum("appointment_status", [
-  "Bekliyor",
-  "Devam Ediyor",
-  "Tamamlandı",
-  "İptal",
-]);
+export const appointmentStatusEnum = pgEnum("appointment_status", APPOINTMENT_STATUSES);
 
 export const patients = pgTable(
   "patients",
@@ -207,10 +203,12 @@ export const patients = pgTable(
     hsNo: text("hs_no").notNull(),
     firstName: text("first_name").notNull(),
     lastName: text("last_name").notNull(),
-    // Unknown for some patients imported from another program; the forms ask for them.
+    // Gender, birth date and both numbers can be missing on patients imported from another program.
     gender: genderEnum("gender"),
     birthDate: date("birth_date"),
+    // One of the two is asked for on the form; a patient without a T.C. number has a passport or other foreign document.
     tcNo: text("tc_no"),
+    passportNo: text("passport_no"),
     // Empty when an imported patient has none.
     phone: text("phone").notNull(),
     email: text("email"),
@@ -247,6 +245,7 @@ export const patients = pgTable(
   (t) => [
     uniqueIndex("patients_clinic_hs_no_idx").on(t.clinicId, t.hsNo),
     uniqueIndex("patients_clinic_tc_no_idx").on(t.clinicId, t.tcNo),
+    uniqueIndex("patients_clinic_passport_no_idx").on(t.clinicId, t.passportNo),
     index("patients_clinic_last_name_idx").on(t.clinicId, t.lastName),
   ],
 );
@@ -393,8 +392,9 @@ export const payments = pgTable(
     patientId: uuid("patient_id")
       .notNull()
       .references(() => patients.id, { onDelete: "cascade" }),
-    // Receipt number (TM-2026-0001). Nullable: the previous app version may still insert rows while a deploy runs.
+    // Receipt number (TM-2026-0001, or IM-2026-0001 for a refund). Nullable: the previous app version may still insert rows while a deploy runs.
     number: text("number"),
+    // Negative for money given back to the patient (İade), so every sum is already net.
     amountKurus: integer("amount_kurus").notNull(),
     method: paymentMethodEnum("method").notNull(),
     dentistId: text("dentist_id").references(() => user.id, { onDelete: "set null" }),
@@ -479,6 +479,7 @@ export const invoices = pgTable(
     issuedAt: date("issued_at").notNull(),
     totalKurus: integer("total_kurus").notNull(),
     // Buyer details as printed on the invoice (snapshot, editable per invoice).
+    // Written until December 2026; no longer asked for or shown, because nothing was ever sent as an e-Fatura.
     invoiceType: text("invoice_type"),
     buyerName: text("buyer_name").notNull(),
     buyerAddress: text("buyer_address"),

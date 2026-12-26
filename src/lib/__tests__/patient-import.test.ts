@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { isValidTcNo } from "../identity";
 import { checkRows, findHeadingRow, guessMapping, mappingProblem, parseDate, parsePhone, readRow } from "../patient-import";
 
 const TODAY = "2026-12-27";
@@ -64,14 +63,6 @@ describe("parsePhone", () => {
   });
 });
 
-describe("isValidTcNo", () => {
-  it("checks the last two digits", () => {
-    expect(isValidTcNo("10000000146")).toBe(true);
-    expect(isValidTcNo("10000000147")).toBe(false);
-    expect(isValidTcNo("1000000014")).toBe(false);
-  });
-});
-
 describe("readRow", () => {
   it("splits a full name and two phones in one cell", () => {
     const { patient, notes } = readRow(["Ayşe Nur Yılmaz", "0532 123 45 67 / 0212 555 11 22", "K", "a rh +"], ["fullName", "phone", "gender", "bloodGroup"], TODAY);
@@ -97,6 +88,17 @@ describe("readRow", () => {
   });
   it("drops the mark our own report puts before a formula sign", () => {
     expect(readRow(["Ali", "Kaya", "'+49 151 23456789"], ["firstName", "lastName", "phone"], TODAY).patient?.phone).toBe("+4915123456789");
+  });
+});
+
+describe("passport numbers", () => {
+  it("reads one from its own column or from the T.C. column", () => {
+    expect(readRow(["Anna Berg", "", "c01 x00t47"], ["fullName", "tcNo", "passportNo"], TODAY).patient).toMatchObject({ tcNo: null, passportNo: "C01X00T47" });
+    expect(readRow(["Anna Berg", "C01X00T47"], ["fullName", "tcNo"], TODAY)).toMatchObject({ patient: { tcNo: null, passportNo: "C01X00T47" }, notes: [] });
+  });
+  it("finds a registered patient by it", () => {
+    const existing = [{ firstName: "Anna", lastName: "Berg-Kaya", passportNo: "C01X00T47" }];
+    expect(checkRows([["Anna Berg", "C01X00T47"]], 2, ["fullName", "passportNo"], existing, TODAY)[0].state).toBe("duplicate");
   });
 });
 

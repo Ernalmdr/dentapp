@@ -16,6 +16,7 @@ export const IMPORT_FIELDS = {
   firstName: { label: "Ad", headings: ["ad", "adı", "isim", "ismi", "hasta adı", "first name"] },
   lastName: { label: "Soyad", headings: ["soyad", "soyadı", "soyisim", "soyismi", "hasta soyadı", "last name", "surname"] },
   tcNo: { label: "T.C. Kimlik No", headings: ["tc", "tc no", "tckn", "tc kimlik", "tc kimlik no", "tc kimlik numarası", "kimlik no", "kimlik numarası", "tc no / pasaport no"] },
+  passportNo: { label: "Pasaport No", headings: ["pasaport", "pasaport no", "pasaport numarası", "yabancı kimlik no", "passport", "passport no"] },
   birthDate: { label: "Doğum Tarihi", headings: ["doğum tarihi", "doğum tar", "d tarihi", "dtarihi", "doğum", "birth date", "date of birth"] },
   gender: { label: "Cinsiyet", headings: ["cinsiyet", "cinsiyeti", "cins", "gender", "sex"] },
   phone: { label: "Cep Telefonu", headings: ["telefon", "telefon no", "telefon numarası", "tel", "tel no", "cep", "cep tel", "cep telefonu", "cep telefon", "cep no", "gsm", "gsm no", "mobil", "mobil telefon", "telefon 1", "tel 1", "phone", "mobile"] },
@@ -46,13 +47,14 @@ export const IMPORT_FIELD_KEYS = Object.keys(IMPORT_FIELDS) as ImportField[];
 /** For every column of the file, the field it fills; null when the column is left out. */
 export type ColumnMapping = (ImportField | null)[];
 
-type TextField = Exclude<ImportField, "fullName" | "firstName" | "lastName" | "tcNo" | "birthDate" | "gender" | "phone" | "email" | "bloodGroup" | "registrationDate">;
+type TextField = Exclude<ImportField, "fullName" | "firstName" | "lastName" | "tcNo" | "passportNo" | "birthDate" | "gender" | "phone" | "email" | "bloodGroup" | "registrationDate">;
 
 /** A patient as read from the file. Missing facts are null; only the name is always there. */
 export type ImportedPatient = {
   firstName: string;
   lastName: string;
   tcNo: string | null;
+  passportNo: string | null;
   birthDate: string | null;
   gender: Patient["gender"] | null;
   phone: string | null;
@@ -150,6 +152,12 @@ function parseBloodGroup(text: string): string {
 const MAX_LENGTH = { firstName: 100, lastName: 100, address: 500, other: 200 };
 const email = z.email().max(200);
 
+/** As the card stores it: capitals without spaces. */
+function parsePassportNo(text: string): string | null {
+  const value = text.replace(/\s/g, "").toUpperCase();
+  return /^[A-Z0-9]{5,20}$/.test(value) ? value : null;
+}
+
 /** Several numbers in one cell: "0532 … / 0212 …". */
 const splitPhones = (text: string) => text.split(/[/;,|\n]/).map((p) => p.trim()).filter(Boolean);
 
@@ -163,7 +171,7 @@ export function readRow(cells: string[], mapping: ColumnMapping, today: string):
     if (field && value) raw[field] = value;
   });
 
-  const { fullName, firstName, lastName, tcNo, birthDate, gender, phone, email: mail, bloodGroup, registrationDate, ...texts } = raw;
+  const { fullName, firstName, lastName, tcNo: tcText, passportNo: passportText, birthDate, gender, phone, email: mail, bloodGroup, registrationDate, ...texts } = raw;
   const words = (fullName ?? "").split(/\s+/).filter(Boolean);
   const first = firstName ?? words.slice(0, -1).join(" ");
   const last = lastName ?? words.at(-1) ?? "";
@@ -186,15 +194,18 @@ export function readRow(cells: string[], mapping: ColumnMapping, today: string):
     if (texts[field]) texts[field] = parsePhone(texts[field]) ?? texts[field];
   }
 
+  // Some programs keep passports in the T.C. column.
+  const passportInTc = !passportText && tcText && /[a-z]/i.test(tcText) && parsePassportNo(tcText);
   return {
     patient: {
       ...Object.fromEntries((Object.keys(texts) as TextField[]).map((f) => [f, cut(f, texts[f]!, f === "address" ? MAX_LENGTH.address : MAX_LENGTH.other)])),
       firstName: cut("firstName", first, MAX_LENGTH.firstName),
       lastName: cut("lastName", last, MAX_LENGTH.lastName),
-      tcNo: parsed("tcNo", tcNo, (t) => {
+      tcNo: passportInTc ? null : parsed("tcNo", tcText, (t) => {
         const digits = t.replace(/\s/g, "");
         return isValidTcNo(digits) ? digits : null;
       }),
+      passportNo: passportInTc || parsed("passportNo", passportText, parsePassportNo),
       birthDate: parsed("birthDate", birthDate, (t) => parseDate(t, today)),
       gender: parsed("gender", gender, (t) => GENDERS[headingKey(t)] ?? null),
       phone: parsed("phone", phone1, parsePhone),
@@ -211,6 +222,7 @@ export interface PersonKey {
   firstName: string;
   lastName: string;
   tcNo?: string | null;
+  passportNo?: string | null;
   birthDate?: string | null;
   phone?: string | null;
 }
@@ -225,14 +237,16 @@ function isSamePerson(a: PersonKey, b: PersonKey): boolean | null {
   if (a.birthDate && b.birthDate) return a.birthDate === b.birthDate;
   const [phoneA, phoneB] = [a.phone, b.phone].map((p) => (p ? parsePhone(p) : null));
   if (phoneA && phoneB) return phoneA === phoneB;
-  return [a, b].some((p) => p.tcNo || p.birthDate || p.phone) ? null : true;
+  return [a, b].some((p) => p.tcNo || p.passportNo || p.birthDate || p.phone) ? null : true;
 }
 
 const nameKey = (p: PersonKey) => foldSearch(`${p.firstName} ${p.lastName}`).trim().replace(/\s+/g, " ");
 
+const numberKeys = (p: PersonKey) => [p.tcNo && `tc:${p.tcNo}`, p.passportNo && `passport:${p.passportNo}`].filter((key): key is string => Boolean(key));
+
 /** The patients seen so far, for finding a new one among thousands. */
 export class PersonIndex<T extends PersonKey> {
-  private byTcNo = new Map<string, T>();
+  private byNumber = new Map<string, T>();
   private byName = new Map<string, T[]>();
 
   constructor(people: Iterable<T> = []) {
@@ -240,14 +254,15 @@ export class PersonIndex<T extends PersonKey> {
   }
 
   add(person: T) {
-    if (person.tcNo) this.byTcNo.set(person.tcNo, person);
+    for (const key of numberKeys(person)) this.byNumber.set(key, person);
     const key = nameKey(person);
     this.byName.set(key, [...(this.byName.get(key) ?? []), person]);
   }
 
-  /** The same patient, found by T.C. number or by name with a matching birth date or phone. */
+  /** The same patient, found by T.C. or passport number or by name with a matching birth date or phone. */
   find(person: PersonKey): T | undefined {
-    return (person.tcNo ? this.byTcNo.get(person.tcNo) : undefined) ?? this.byName.get(nameKey(person))?.find((other) => isSamePerson(person, other));
+    const key = numberKeys(person).find((k) => this.byNumber.has(k));
+    return (key ? this.byNumber.get(key) : undefined) ?? this.byName.get(nameKey(person))?.find((other) => isSamePerson(person, other));
   }
 
   /** Someone with the same name who may or may not be this patient. */

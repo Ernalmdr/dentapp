@@ -44,7 +44,7 @@ export default function RowPreview({ rows }: { rows: CheckedRow[] }) {
                 <tr className="border-b border-neutral-border font-semibold text-text-secondary">
                   <th className="px-4 py-3">Satır</th>
                   <th className="px-4 py-3">Hasta</th>
-                  <th className="px-4 py-3">T.C. Kimlik No</th>
+                  <th className="px-4 py-3">T.C. / Pasaport No</th>
                   <th className="px-4 py-3">Doğum Tarihi</th>
                   <th className="px-4 py-3">Telefon</th>
                   <th className="px-4 py-3">Sonuç</th>
@@ -57,7 +57,7 @@ export default function RowPreview({ rows }: { rows: CheckedRow[] }) {
                     <td className="px-4 py-3 font-semibold text-text-primary">
                       {patient ? `${patient.firstName} ${patient.lastName}` : cells.filter((c) => c.trim()).slice(0, 3).join(", ")}
                     </td>
-                    <td className="px-4 py-3 tabular-nums text-text-body">{patient?.tcNo ?? "—"}</td>
+                    <td className="px-4 py-3 tabular-nums text-text-body">{patient?.tcNo ?? patient?.passportNo ?? "—"}</td>
                     <td className="px-4 py-3 tabular-nums text-text-body">{patient?.birthDate ? formatDate(patient.birthDate) : "—"}</td>
                     <td className="whitespace-nowrap px-4 py-3 tabular-nums text-text-body">{patient?.phone ? formatPhone(patient.phone) : "—"}</td>
                     <td className="px-4 py-3">

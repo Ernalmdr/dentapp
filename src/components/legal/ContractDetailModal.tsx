@@ -3,8 +3,8 @@
 import { Printer } from "lucide-react";
 import { primaryButton } from "@/components/ui/button-styles";
 import { toTrDate } from "@/lib/account-client";
-import { CONTRACT_STATUSES, type ContractRecord } from "@/lib/documents";
-import { maskPhone, maskTcNo } from "@/lib/mask";
+import { documentIdentity, CONTRACT_STATUSES, type ContractRecord } from "@/lib/documents";
+import { maskPhone } from "@/lib/mask";
 import { formatCurrency } from "@/lib/utils";
 import { DetailDialog, Facts } from "@/components/ui/DetailDialog";
 
@@ -16,6 +16,7 @@ interface Props {
 }
 
 export function ContractDetailModal({ contract, onClose, onPrint, onStatusChange }: Props) {
+  const identity = documentIdentity(contract);
   const priced = contract.totalAmount > 0;
   return (
     <DetailDialog
@@ -48,7 +49,7 @@ export function ContractDetailModal({ contract, onClose, onPrint, onStatusChange
       <Facts
         items={{
           Hasta: contract.patientName,
-          "T.C. Kimlik No": maskTcNo(contract.patientTc),
+          [identity.label]: identity.masked,
           Telefon: maskPhone(contract.patientPhone),
           Hekim: contract.doctorName,
           "Düzenleme Tarihi": toTrDate(contract.startDate),
