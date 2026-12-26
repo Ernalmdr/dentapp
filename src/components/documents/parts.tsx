@@ -65,8 +65,8 @@ export function AlertBox({ title, children }: { title: string; children?: ReactN
 
 export interface PatientBoxProps {
   name: string;
-  tcNo: string;
-  tcLabel?: string;
+  /** The number the patient is identified by; an empty value leaves a line to write on. */
+  identity: { label: string; value: string };
   /** "14.03.1992 (34 yaş)" */
   birth: string;
   protocolNo: string;
@@ -75,7 +75,7 @@ export interface PatientBoxProps {
   columns?: 2 | 4;
 }
 
-export function PatientBox({ name, tcNo, tcLabel = "T.C. Kimlik No", birth, protocolNo, allergy, columns = 4 }: PatientBoxProps) {
+export function PatientBox({ name, identity, birth, protocolNo, allergy, columns = 4 }: PatientBoxProps) {
   return (
     <div className="pb-4">
       <div
@@ -88,7 +88,7 @@ export function PatientBox({ name, tcNo, tcLabel = "T.C. Kimlik No", birth, prot
           <p className="text-[10px] leading-[1.3] text-text-secondary">Hasta Adı Soyadı</p>
           <p className="font-serif text-[23px] leading-[1.15] break-words">{name || <WriteLine className="w-full" />}</p>
         </div>
-        <Field label={tcLabel}>{tcNo || <WriteLine className="w-full" />}</Field>
+        <Field label={identity.label}>{identity.value || <WriteLine className="w-full" />}</Field>
         <Field label="Doğum Tarihi">{birth || <WriteLine className="w-full" />}</Field>
         <Field label="Protokol No">{protocolNo || <WriteLine className="w-full" />}</Field>
       </div>

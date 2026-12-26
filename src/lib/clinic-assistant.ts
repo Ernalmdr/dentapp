@@ -3,6 +3,7 @@
 import { readQuestion, useAiStatus } from "./ai-client";
 import type { AnswerBlock } from "./ai-demo";
 import { ApiError, api } from "./api-client";
+import { isHeld } from "./appointment-status";
 import { fetchAppointments } from "./appointments-data";
 import { useAuth } from "./auth-context";
 import { addDaysIso, clinicMidnight, shortDateLabel } from "./calendar";
@@ -63,9 +64,9 @@ export function useClinicAssistant(patients: Patient[]) {
 
   const appointmentList = async ({ span }: Extract<ClinicQuestion, { kind: "appointments" }>): Promise<AnswerBlock[]> => {
     const all = await fetchAppointments({ from: clinicMidnight(span.from), to: clinicMidnight(addDaysIso(span.from, span.days)) });
-    const kept = all.filter((a) => a.status !== "İptal").sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`));
-    const cancelled = all.length - kept.length;
-    const note = cancelled > 0 ? ` İptal edilen ${cancelled} randevu sayılmadı.` : "";
+    const kept = all.filter((a) => isHeld(a.status)).sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`));
+    const notHeld = all.length - kept.length;
+    const note = notHeld > 0 ? ` İptal edilen ya da gelinmeyen ${notHeld} randevu sayılmadı.` : "";
     if (kept.length === 0) return [text(`${sentence(span.label)} için randevu yok.${note}`)];
     return [
       text(`${sentence(span.label)} için ${kept.length} randevu var.${note}`),

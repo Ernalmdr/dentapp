@@ -1,11 +1,11 @@
 import "server-only";
-import { and, eq, gte, inArray, isNotNull, isNull, lt, ne, notLike } from "drizzle-orm";
+import { and, eq, gte, inArray, isNotNull, isNull, lt, ne, notInArray, notLike } from "drizzle-orm";
 import { db, schema } from "@/db";
+import { NOT_HELD_STATUSES } from "@/lib/appointment-status";
 import { toDayAndTime, toTrDate, toTrDateWithWeekday } from "@/lib/calendar-week";
 import { DEMO_CLINIC_SLUG_PREFIX } from "@/lib/demo";
 import { appointmentReminderEmail, fillTemplate } from "@/lib/email-templates";
 import { todayRange } from "@/lib/reports";
-import { DEFAULT_SETTINGS } from "@/lib/settings-types";
 import { toMobileNumber } from "@/lib/sms";
 import { emailEnabled, sendEmail } from "./email";
 import { consentGranted } from "./consents";
@@ -40,7 +40,7 @@ function dueTomorrow(clinicId: string, now: Date) {
     eq(a.clinicId, clinicId),
     gte(a.startsAt, tomorrow.from),
     lt(a.startsAt, tomorrow.to),
-    ne(a.status, "İptal"),
+    notInArray(a.status, NOT_HELD_STATUSES),
     // KVKK: reminders are not treatment, so only patients who consented get them.
     consentGranted(p.id, "reminders"),
   );
@@ -62,9 +62,6 @@ const reminderText = (template: string, row: { startsAt: Date; dentist: string; 
  */
 export async function sendAppointmentReminders(now: Date = new Date()): Promise<ReminderRun> {
   if (!emailEnabled()) return { sent: 0, failed: 0, skipped: "E-posta servisi tanımlı değil." };
-
-  // The sample contact details shown until a clinic saves Klinik Bilgileri must not reach patients.
-  const own = (value: string, sample: string) => (value && value !== sample ? value : undefined);
 
   let sent = 0;
   let failed = 0;
@@ -89,11 +86,11 @@ export async function sendAppointmentReminders(now: Date = new Date()): Promise<
         date: toTrDateWithWeekday(row.startsAt),
         time,
         dentist: row.dentist,
-        clinicPhone: own(settings.clinic.phone, DEFAULT_SETTINGS.clinic.phone),
-        clinicAddress: own(settings.clinic.address, DEFAULT_SETTINGS.clinic.address),
-        clinicPlace: own(settings.clinic.cityDistrict, DEFAULT_SETTINGS.clinic.cityDistrict),
+        clinicPhone: settings.clinic.phone || undefined,
+        clinicAddress: settings.clinic.address || undefined,
+        clinicPlace: settings.clinic.cityDistrict || undefined,
       });
-      const replyEmail = own(settings.clinic.email, DEFAULT_SETTINGS.clinic.email);
+      const replyEmail = settings.clinic.email;
       const replyTo = replyEmail ? { email: replyEmail, name: clinic.name } : undefined;
       if (await sendEmail({ to: { email: row.email!, name: patientName }, ...mail, replyTo, tags: ["randevu-hatirlatma"] })) {
         delivered.push(row.id);

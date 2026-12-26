@@ -22,7 +22,7 @@ interface ReceiptDocumentProps {
 const money = (value: number) => `${formatCurrency(value)} ₺`;
 const balanceText = (value: number) => (value < 0 ? `${money(-value)} (alacak)` : money(value));
 
-/** Tahsilat makbuzu: the clinic's and the patient's copy on one A4, cut in the middle. */
+/** Tahsilat or refund (İade) makbuzu: the clinic's and the patient's copy on one A4, cut in the middle. */
 export function ReceiptDocument(props: ReceiptDocumentProps) {
   return (
     <Sheets
@@ -47,32 +47,34 @@ function ReceiptCopy({ patient, payment, balance, isLatest, copy }: ReceiptDocum
   const recorded = toDayAndTime(new Date(payment.createdAt));
   // The time is only true for a payment entered on the day it was taken.
   const time = recorded.date === payment.paidAt ? recorded.time : undefined;
+  const isRefund = payment.amount < 0;
+  const amount = Math.abs(payment.amount);
   const collector = payment.createdByName ?? "";
   return (
     <>
       <DocumentHeader
-        title="Tahsilat Makbuzu"
+        title={isRefund ? "Para İade Makbuzu" : "Tahsilat Makbuzu"}
         subtitle={<span className="inline-block rounded-md border border-text-primary px-2 py-0.5 font-bold text-text-primary">{copy}</span>}
         number={payment.number}
         date={[toTrDate(payment.paidAt), time].filter(Boolean).join(" | ")}
-        dateLabel="Tahsilat Tarihi"
+        dateLabel={isRefund ? "İade Tarihi" : "Tahsilat Tarihi"}
       />
-      <Hero label="Alınan Tutar" value={money(payment.amount)}>
-        <p className="max-w-[300px] text-right text-[12.5px]">Yalnız: {amountToWords(payment.amount)}</p>
+      <Hero label={isRefund ? "Hastaya İade Edilen Tutar" : "Alınan Tutar"} value={money(amount)}>
+        <p className="max-w-[300px] text-right text-[12.5px]">Yalnız: {amountToWords(amount)}</p>
       </Hero>
       <div className="grid grid-cols-4 gap-x-4 gap-y-2.5 border-t border-neutral-border-strong pt-3">
         <Field label="Hasta Adı Soyadı" strong>{patient.firstName} {patient.lastName}</Field>
         <Field label="Protokol No">{patient.hsNo}</Field>
-        <Field label="Ödeme Yöntemi" strong>{payment.method}</Field>
+        <Field label={isRefund ? "İade Yöntemi" : "Ödeme Yöntemi"} strong>{payment.method}</Field>
         <Field label="Hekim">{payment.dentistName ?? "-"}</Field>
         {isLatest && <Field label="Önceki Bakiye">{balanceText(balance + payment.amount)}</Field>}
-        <Field label="Bu Tahsilat">{money(payment.amount)}</Field>
+        <Field label={isRefund ? "Bu İade" : "Bu Tahsilat"}>{money(amount)}</Field>
         <Field label={isLatest ? "Kalan Bakiye" : "Güncel Bakiye"} strong>{balanceText(balance)}</Field>
-        <Field label="Tahsilatı Yapan" strong>{collector || "-"}</Field>
+        <Field label={isRefund ? "İadeyi Yapan" : "Tahsilatı Yapan"} strong>{collector || "-"}</Field>
       </div>
       <div className="mt-1 grid grid-cols-3 gap-6 text-[10px] text-text-secondary">
-        <div><SignBox className="mb-1 h-[46px]" />Tahsil Eden{collector && <><Dot />{collector}</>}<Dot />İmza</div>
-        <div><SignBox className="mb-1 h-[46px]" />Ödeyen<Dot />İmza</div>
+        <div><SignBox className="mb-1 h-[46px]" />{isRefund ? "İade Eden" : "Tahsil Eden"}{collector && <><Dot />{collector}</>}<Dot />İmza</div>
+        <div><SignBox className="mb-1 h-[46px]" />{isRefund ? "Teslim Alan Hasta" : "Ödeyen"}<Dot />İmza</div>
         <div><SignBox className="mb-1 h-[46px]" />Klinik Kaşesi</div>
       </div>
     </>

@@ -103,7 +103,6 @@ export interface AppointmentSettings {
 }
 
 export interface BillingSettings {
-  invoiceType: string;
   defaultVat: string;
   paymentMethods: {
     cash: boolean;
@@ -177,15 +176,17 @@ export const DEFAULT_SETTINGS: AllClinicSettings = {
   access: { dentistReports: false },
   clinic: {
     logoUrl: null,
-    clinicName: "Açıkkalın Diş Kliniği",
-    phone: "+90 232 369 00 24",
-    authorizedPerson: "Mahir AÇIKALIN",
-    email: "klinik@ornek.com",
-    taxOffice: "Karşıyaka Vergi Dairesi",
-    website: "www.ornek.com",
-    taxNumber: "3491029412",
-    cityDistrict: "İZMİR / KARŞIYAKA",
-    address: "Cemal Gürsel Cad. No: 142/3 Karşıyaka, İzmir",
+    // Always replaced by the clinic record's name (src/lib/server/settings.ts).
+    clinicName: "Klinik",
+    // Empty until the clinic writes its own: these are printed on documents and sent to patients.
+    phone: "",
+    authorizedPerson: "",
+    email: "",
+    taxOffice: "",
+    website: "",
+    taxNumber: "",
+    cityDistrict: "",
+    address: "",
     workingHours: [
       { day: "Pazartesi", enabled: true, start: "09:00", end: "18:00" },
       { day: "Salı", enabled: true, start: "09:00", end: "18:00" },
@@ -238,7 +239,6 @@ export const DEFAULT_SETTINGS: AllClinicSettings = {
     ],
   },
   billing: {
-    invoiceType: "Eski Tip / Basılı",
     defaultVat: "%10",
     paymentMethods: {
       cash: true,

@@ -65,7 +65,6 @@ const appointments = z.object({
 }) satisfies z.ZodType<AppointmentSettings>;
 
 const billing = z.object({
-  invoiceType: str(50),
   defaultVat: str(50),
   paymentMethods: z.object({ cash: z.boolean(), card: z.boolean(), bankTransfer: z.boolean() }),
 }) satisfies z.ZodType<BillingSettings>;

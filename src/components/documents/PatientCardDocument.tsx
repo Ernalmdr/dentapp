@@ -1,8 +1,9 @@
 "use client";
 
 import { toTrDate, type PatientTreatmentDto } from "@/lib/account-client";
+import { identityOf } from "@/lib/identity";
 import { useClinicToday } from "@/lib/use-clinic-today";
-import { maskPhone, maskTcNo } from "@/lib/mask";
+import { maskPhone } from "@/lib/mask";
 import type { Anamnesis } from "@/lib/anamnesis";
 import { allergyText, anamnesisRows, anamnesisWarnings } from "@/lib/print/anamnesis-lines";
 import { TOOTH_MARKS, toothMarks, type ToothMark } from "@/lib/print/tooth-marks";
@@ -33,6 +34,7 @@ export function PatientCardDocument({ patient }: { patient: Patient }) {
   const history = (treatments ?? []).filter((t) => t.status !== "İptal").sort((a, b) => dateOf(b).localeCompare(dateOf(a)));
   const lastNote = notes?.[0];
 
+  const identity = identityOf(patient);
   const blocks: Block[] = [
     {
       key: "personal",
@@ -41,7 +43,7 @@ export function PatientCardDocument({ patient }: { patient: Patient }) {
           <SectionTitle>Kişisel Bilgiler</SectionTitle>
           <div className="grid grid-cols-4 gap-x-4 gap-y-2.5 pt-2">
             <Field label="Ad Soyad" strong>{name}</Field>
-            <Field label="T.C. Kimlik No">{maskTcNo(patient.tcNo) || "-"}</Field>
+            <Field label={identity.label}>{identity.masked || "-"}</Field>
             <Field label="Doğum Tarihi">{birthText(patient)}</Field>
             <Field label="Cinsiyet">{patient.gender}</Field>
             <Field label="Protokol No">{patient.hsNo}</Field>

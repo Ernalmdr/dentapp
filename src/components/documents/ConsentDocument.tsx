@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import { PATIENT_STATEMENTS, consentTextFor } from "@/lib/consent-texts";
 import { formatDateTime, type ConsentForm } from "@/lib/documents";
-import { maskTcNo } from "@/lib/mask";
+import { maskedIdentity } from "@/lib/identity";
 import { DocumentSheet, type Block } from "./DocumentSheet";
 import { PageSkeletonSheet } from "./PageSkeletonSheet";
 import { Dot, Field, PatientBox, SectionTitle, SignersClosing, WriteLine, gap } from "./parts";
@@ -46,7 +46,7 @@ export function ConsentDocument({ form, treatment = form?.treatmentType ?? "" }:
       node: (
         <PatientBox
           name={form?.patientName ?? ""}
-          tcNo={maskTcNo(form?.patientTc)}
+          identity={maskedIdentity({ tcNo: form?.patientTc, passportNo: form?.patientPassportNo })}
           birth={patient ? birthText(patient) : ""}
           protocolNo={patient?.hsNo ?? ""}
           allergy={allergy}

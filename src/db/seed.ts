@@ -8,6 +8,7 @@
  * data someone added to the demo clinic later.
  */
 import { existsSync } from "node:fs";
+import { DEFAULT_SETTINGS } from "../lib/settings-types";
 import { EMPTY_ANSWERS, type AnamnesisAnswers } from "../lib/anamnesis";
 for (const file of [".env.local", ".env"]) if (existsSync(file)) process.loadEnvFile(file);
 
@@ -69,6 +70,17 @@ const ACCOUNTS: AccountSeed[] = [
     payments: [],
   },
 ];
+
+const DEMO_CLINIC_INFO = {
+  phone: "+90 232 000 00 00",
+  authorizedPerson: "Mahir AÇIKALIN",
+  email: "klinik@dentasphere.example",
+  taxOffice: "Karşıyaka Vergi Dairesi",
+  website: "www.dentasphere.example",
+  taxNumber: "1111111111",
+  cityDistrict: "İZMİR / KARŞIYAKA",
+  address: "Örnek Mah. Deneme Cad. No: 1",
+};
 
 /** Clinic expenses from the old Finans mock data (dates relative to today). */
 const EXPENSES = [
@@ -297,6 +309,12 @@ async function main() {
     console.log("Demo clinic created.");
   }
   const clinicId = membership.organizationId;
+
+  // Its contact details, printed on documents. A real clinic starts with empty ones.
+  await db
+    .insert(schema.clinicSettings)
+    .values({ clinicId, key: "clinic", value: { ...DEFAULT_SETTINGS.clinic, ...DEMO_CLINIC_INFO, clinicName: demo.DEMO_CLINIC_NAME }, updatedBy: doctor.id })
+    .onConflictDoNothing();
 
   // 2. Treatment catalog.
   let catalog = await listTreatments(clinicId);

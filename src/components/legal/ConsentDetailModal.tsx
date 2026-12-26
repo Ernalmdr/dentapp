@@ -3,8 +3,7 @@
 import { PenTool, Printer, XCircle } from "lucide-react";
 import { primaryButton, softButton } from "@/components/ui/button-styles";
 import { consentTextFor } from "@/lib/consent-texts";
-import { formatDateTime, type ConsentForm } from "@/lib/documents";
-import { maskTcNo } from "@/lib/mask";
+import { documentIdentity, formatDateTime, type ConsentForm } from "@/lib/documents";
 import { cn } from "@/lib/utils";
 import { DetailDialog, Facts } from "@/components/ui/DetailDialog";
 
@@ -28,6 +27,7 @@ const Bullets = ({ title, items }: { title: string; items: string[] }) => (
 );
 
 export function ConsentDetailModal({ form, onClose, onPrint, onSign, onCancelForm }: Props) {
+  const identity = documentIdentity(form);
   const text = consentTextFor(form.treatmentType);
   const pending = form.status === "Bekliyor";
   return (
@@ -59,7 +59,7 @@ export function ConsentDetailModal({ form, onClose, onPrint, onSign, onCancelFor
       <Facts
         items={{
           Hasta: form.patientName,
-          "T.C. Kimlik No": maskTcNo(form.patientTc),
+          [identity.label]: identity.masked,
           Tedavi: form.treatmentType,
           Branş: form.treatmentCategory,
           Hekim: form.doctorName,

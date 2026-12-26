@@ -2,6 +2,7 @@
 
 import { useAuth } from "@/lib/auth-context";
 import { toTrDate, type AccountSummaryDto, type PaymentDto } from "@/lib/account-client";
+import { identityOf } from "@/lib/identity";
 import type { InvoiceItem, Patient } from "@/lib/types";
 import { cn, formatCurrency } from "@/lib/utils";
 import { invoiceTotals } from "@/lib/print/invoice-totals";
@@ -40,8 +41,7 @@ export function InvoiceDocument({ patient, number, cancelled, date, buyer, items
       node: (
         <PatientBox
           name={patientName}
-          tcNo={otherBuyer ? patient.tcNo : buyer.taxNo}
-          tcLabel="T.C. / Vergi No"
+          identity={otherBuyer ? identityOf(patient) : { label: patient.tcNo ? "T.C. / Vergi No" : "Pasaport / Vergi No", value: buyer.taxNo }}
           birth={birthText(patient)}
           protocolNo={patient.hsNo}
         />
@@ -140,7 +140,7 @@ const paymentBlocks = (payments: PaymentDto[]): Block[] => [
     empty: "Ödeme kaydı yok.",
     columns: [
       { label: "Tarih", width: "110px", cell: (p) => toTrDate(p.paidAt) },
-      { label: "Ödeme Yöntemi", width: "1fr", cell: (p) => p.method },
+      { label: "Ödeme Yöntemi", width: "1fr", cell: (p) => (p.amount < 0 ? `${p.method} (Hastaya İade)` : p.method) },
       { label: "Tutar", width: "130px", align: "right", cell: (p) => money(p.amount) },
     ],
   }),

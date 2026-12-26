@@ -9,6 +9,7 @@ import { PatientBriefCard } from "@/components/patients/PatientBriefCard";
 import { PatientConsentsCard } from "@/components/patients/PatientConsentsCard";
 import StaffSelect from "@/components/ui/StaffSelect";
 import SuggestInput from "@/components/ui/SuggestInput";
+import { identityInputs } from "@/lib/identity-inputs";
 import { CONTROL_PERIOD_MONTHS } from "@/lib/recall";
 import { toTrDateWithWeekday, toDayAndTime, toTrDate } from "@/lib/calendar-week";
 import { PatientGate, useCurrentPatient } from "@/lib/current-patient";
@@ -44,7 +45,8 @@ function formFromPatient(p: Patient) {
     lastName: p.lastName,
     gender: p.gender,
     birthDate: p.birthDate,
-    tcNo: p.tcNo,
+    tcNo: p.tcNo ?? "",
+    passportNo: p.passportNo ?? "",
     phone: p.phone,
     email: p.email ?? "",
     status: p.status,
@@ -102,6 +104,8 @@ function PatientInfoForm() {
       ))}
     </select>
   );
+
+  const identity = identityInputs(form, (patch) => setForm((f) => ({ ...f, ...patch })), saved.tcNo);
 
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -187,7 +191,13 @@ function PatientInfoForm() {
             <input type="text" required {...text("lastName")} />
           </Row>
           <Row label="T.C. Kimlik No">
-            <input type="text" inputMode="numeric" required pattern="\d{11}" maxLength={11} title="11 haneli T.C. kimlik numarası" {...text("tcNo")} />
+            <span className="min-w-0 flex-1">
+              <input {...identity.tcNo} className={field} />
+              {identity.tcError && <span className="mt-1 block text-xs text-status-danger-text">{identity.tcError}</span>}
+            </span>
+          </Row>
+          <Row label="Pasaport No">
+            <input {...identity.passportNo} placeholder="T.C. kimlik no yoksa" className={field} />
           </Row>
           <Row label="Uyruk">
             <SuggestInput {...suggest("nationality", ["T.C."])} />

@@ -1,7 +1,8 @@
 import "server-only";
 import { z } from "zod";
-import { and, count, eq, gte, inArray, lt, lte, ne, sql, sum } from "drizzle-orm";
+import { and, count, eq, gte, inArray, lt, lte, notInArray, sql, sum } from "drizzle-orm";
 import { db, schema } from "@/db";
+import { NOT_HELD_STATUSES } from "@/lib/appointment-status";
 import { fromKurus } from "@/lib/money";
 import { canAccess } from "@/lib/permissions";
 import {
@@ -55,7 +56,7 @@ export async function getDashboard(clinicId: string, role: string, now: Date = n
     db
       .select({ day: bucketOf(appt.startsAt, "day"), value: count() })
       .from(appt)
-      .where(and(eq(appt.clinicId, clinicId), ne(appt.status, "İptal"), gte(appt.startsAt, weekStart), lt(appt.startsAt, today.to)))
+      .where(and(eq(appt.clinicId, clinicId), notInArray(appt.status, NOT_HELD_STATUSES), gte(appt.startsAt, weekStart), lt(appt.startsAt, today.to)))
       .groupBy(sql`1`),
     db.select({ value: count() }).from(pt).where(and(eq(pt.clinicId, clinicId), eq(pt.status, "Planlandı"))),
     db
@@ -102,7 +103,7 @@ export async function getSeries(clinicId: string, range: SeriesRange, now: Date 
     db
       .select({ key: bucketOf(appt.startsAt, unit), value: count() })
       .from(appt)
-      .where(and(eq(appt.clinicId, clinicId), ne(appt.status, "İptal"), gte(appt.startsAt, from), lt(appt.startsAt, to)))
+      .where(and(eq(appt.clinicId, clinicId), notInArray(appt.status, NOT_HELD_STATUSES), gte(appt.startsAt, from), lt(appt.startsAt, to)))
       .groupBy(sql`1`),
     db
       .select({ key: bucketOf(pt.completedAt, unit), value: count() })
@@ -192,7 +193,7 @@ export async function getReport(clinicId: string, filter: ReportFilter): Promise
 
   const appointmentsInRange = and(
     eq(appt.clinicId, clinicId),
-    ne(appt.status, "İptal"),
+    notInArray(appt.status, NOT_HELD_STATUSES),
     gte(appt.startsAt, from),
     lt(appt.startsAt, to),
     dentistId ? eq(appt.dentistId, dentistId) : undefined,
@@ -329,7 +330,7 @@ async function getFirstSteps(clinicId: string): Promise<FirstSteps | null> {
   const settings = schema.clinicSettings;
   const [row] = await db.execute<{ reported: boolean; clinic_info: boolean; patient: boolean; appointment: boolean }>(sql`
     select
-      exists(select 1 from ${appt} where ${and(eq(appt.clinicId, clinicId), ne(appt.status, "İptal"), lt(appt.startsAt, todayRange().to))})
+      exists(select 1 from ${appt} where ${and(eq(appt.clinicId, clinicId), notInArray(appt.status, NOT_HELD_STATUSES), lt(appt.startsAt, todayRange().to))})
         or exists(select 1 from ${pt} where ${and(eq(pt.clinicId, clinicId), eq(pt.status, "Tamamlandı"))})
         or exists(select 1 from ${pay} where ${eq(pay.clinicId, clinicId)}) as reported,
       exists(select 1 from ${settings} where ${and(eq(settings.clinicId, clinicId), eq(settings.key, "clinic"))}) as clinic_info,
