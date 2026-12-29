@@ -15,7 +15,7 @@ const big = "min-h-16 rounded-2xl px-7 text-lg! disabled:cursor-not-allowed disa
 interface Props {
   info: HealthFormInfo;
   onSubmit: (answers: HealthFormAnswers) => Promise<void>;
-  /** Called half a minute after the thank-you screen, so the next person does not see the names. */
+  /** Called on the tablet half a minute after the thank-you screen, so the next person does not see the names. */
   onClose: () => void;
 }
 
@@ -46,10 +46,10 @@ export default function HealthForm({ info, onSubmit, onClose }: Props) {
   }, [index, state]);
 
   useEffect(() => {
-    if (state !== "done") return;
+    if (state !== "done" || info.isRemote) return;
     const timer = window.setTimeout(onClose, CLOSE_AFTER_MS);
     return () => window.clearTimeout(timer);
-  }, [state, onClose]);
+  }, [state, info.isRemote, onClose]);
 
   const send = async () => {
     setState("sending");
@@ -64,10 +64,10 @@ export default function HealthForm({ info, onSubmit, onClose }: Props) {
 
   if (state === "done") {
     return (
-      <FormShell clinicName={info.clinicName} footer={<p className="text-sm text-text-secondary">Bu ekran 30 saniye sonra kendiliğinden kapanır.</p>}>
+      <FormShell clinicName={info.clinicName} footer={!info.isRemote && <p className="text-sm text-text-secondary">Bu ekran 30 saniye sonra kendiliğinden kapanır.</p>}>
         <Centered icon={<Check className="h-16 w-16" strokeWidth={1.6} />} title="Teşekkür ederiz!">
           <p className="text-xl leading-relaxed text-text-body">Bilgileriniz hekiminize iletildi. Muayene sırasında sizinle birlikte gözden geçirilecek.</p>
-          <p className="mt-8 text-xl font-semibold text-text-primary">Lütfen tableti görevliye teslim edin.</p>
+          <p className="mt-8 text-xl font-semibold text-text-primary">{info.isRemote ? "Bu sayfayı kapatabilirsiniz." : "Kliniğin tabletini kullandıysanız görevliye teslim edin."}</p>
         </Centered>
       </FormShell>
     );
@@ -80,7 +80,7 @@ export default function HealthForm({ info, onSubmit, onClose }: Props) {
         footer={
           <>
             <p className="text-sm text-text-secondary">
-              Siz değil misiniz? <strong className="font-semibold text-text-body">Görevliye haber verin.</strong>
+              Siz değil misiniz? <strong className="font-semibold text-text-body">{info.isRemote ? "Kliniğe haber verin." : "Görevliye haber verin."}</strong>
             </p>
             <NextButton onClick={() => setIndex(0)}>Başla</NextButton>
           </>
@@ -140,7 +140,7 @@ export default function HealthForm({ info, onSubmit, onClose }: Props) {
         <div className="mt-6 space-y-4">
           {state === "error" && isReview && (
             <p role="alert" className="rounded-2xl bg-status-danger-bg p-4 text-base text-status-danger-text">
-              Bilgileriniz gönderilemedi. Cevaplarınız ekranda duruyor; tekrar deneyin veya görevliye haber verin.
+              Bilgileriniz gönderilemedi. Cevaplarınız ekranda duruyor; tekrar deneyin veya {info.isRemote ? "kliniği arayın" : "görevliye haber verin"}.
             </p>
           )}
           {isReview ? (

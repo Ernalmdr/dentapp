@@ -11,7 +11,7 @@ import { api } from "@/lib/api-client";
 import { FORM_LINK_MINUTES } from "@/lib/health-form";
 import { cn } from "@/lib/utils";
 
-/** Creates the patient's form link and shows it as a QR code for the waiting-room tablet. */
+/** Creates the patient's form link and shows it as a QR code for the patient's phone or the clinic's tablet. */
 export default function HealthFormLinkModal({ patientId, onClose }: { patientId: string; onClose: () => void }) {
   const { showToast } = useModal();
   const [url, setUrl] = useState<string | null>(null);
@@ -47,10 +47,10 @@ export default function HealthFormLinkModal({ patientId, onClose }: { patientId:
           <X className="h-4 w-4" />
         </button>
         <h2 id="health-form-title" className="pr-8 font-serif text-lg text-text-primary">
-          Hasta Tabletinde Aç
+          Sağlık Formu Karekodu
         </h2>
         <p className="mt-1 text-xs leading-relaxed text-text-secondary">
-          Karekodu bekleme salonundaki tabletin kamerasıyla okutun. Hasta kayıtları görünmesin diye tablette DentaSphere oturumu açık olmasın.
+          Hasta karekodu kendi telefonunun kamerasıyla okutup formu doldurur. Kliniğin tabletiyle de okutabilirsiniz; tablette DentaSphere oturumu açık olmasın.
         </p>
         {error ? (
           <p role="alert" className="mt-4 rounded-xl bg-status-danger-bg p-3 text-xs text-status-danger-text">

@@ -267,6 +267,20 @@
       "when": 1798571416663,
       "tag": "0037_earnings_enabled",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1798582045753,
+      "tag": "0038_health_form_sms",
+      "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1798582879462,
+      "tag": "0039_health_form_code",
+      "breakpoints": true
     }
   ]
 }

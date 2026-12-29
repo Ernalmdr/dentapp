@@ -99,6 +99,8 @@ export interface AppointmentSettings {
   emailReminderEnabled: boolean;
   /** Daily SMS to the same patients (needs the clinic's own SMS account, see sms_accounts). */
   smsReminderEnabled: boolean;
+  /** Sends the health form link the day before the visit to patients without an anamnesis. */
+  healthFormSmsEnabled: boolean;
   reminderTemplate: string;
   appointmentTypes: AppointmentTypeItem[];
 }
@@ -243,6 +245,7 @@ export const DEFAULT_SETTINGS: AllClinicSettings = {
     preventOverlapping: true,
     emailReminderEnabled: false,
     smsReminderEnabled: false,
+    healthFormSmsEnabled: false,
     reminderTemplate:
       "Sayın {hasta_adi}, {tarih} {saat} tarihli {hekim} ile randevunuzu hatırlatırız.",
     appointmentTypes: [

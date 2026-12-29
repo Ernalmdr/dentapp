@@ -77,6 +77,16 @@ export function labMessage(patientNames: string[]): NotificationMessage {
   };
 }
 
+/** Names the patient but no answer: the health data stays in the record. */
+export function healthFormMessage(p: { patientId: string; patientName: string }): NotificationMessage {
+  return {
+    kind: "health-form",
+    title: "Sağlık formu dolduruldu",
+    body: `${p.patientName} · Cevaplar gözden geçirilmeyi bekliyor.`,
+    link: `/hastalar/${p.patientId}/anamnez`,
+  };
+}
+
 /** Sent for the first film that waits for its patient; names no one, because the patient is not confirmed yet. */
 export const INCOMING_MESSAGE: NotificationMessage = {
   kind: "image",

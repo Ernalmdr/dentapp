@@ -115,8 +115,10 @@ export interface Anamnesis {
   updatedByName?: string;
   /** Newest first. */
   history: AnamnesisHistoryEntry[];
-  /** The form the patient sent from the tablet, until the dentist reviews it. */
+  /** The form the patient sent, until the dentist reviews it. */
   patientForm: { answers: HealthFormAnswers; submittedAt: string } | null;
+  /** A form link sent by SMS that the patient has not answered yet. */
+  sentForm: { sentAt: string; isExpired: boolean } | null;
 }
 
 // ---------- Critical information ----------
