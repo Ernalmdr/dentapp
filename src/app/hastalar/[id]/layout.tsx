@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useCallback, useState } from "react";
 import Link from "next/link";
 import Breadcrumbs from "@/components/layout/Breadcrumbs";
 import { usePathname, useParams, useRouter } from "next/navigation";
@@ -12,12 +12,14 @@ import {
   Copy,
   MessageSquare,
   Printer,
+  QrCode,
   Send,
   Trash2,
 } from "lucide-react";
 import { SHOW_SIMULATIONS } from "@/lib/app-mode";
 import { deletePatient, toAppointmentPatient, usePatient } from "@/lib/patients-client";
 import { Divided, PatientRiskBadge } from "@/components/anamnesis/RiskBadge";
+import HealthFormLinkModal from "@/components/anamnesis/HealthFormLinkModal";
 import { AnamnesisProvider, useAnamnesis } from "@/lib/anamnesis-client";
 import { CurrentPatientContext } from "@/lib/current-patient";
 import { useHealthFormSms } from "@/lib/use-health-form-sms";
@@ -88,6 +90,7 @@ function PatientLayoutLoaded({
   const tabsRef = useScrollToActive<HTMLDivElement>(pathname);
   const name = `${patient.firstName} ${patient.lastName}`;
 
+  const [healthFormQr, setHealthFormQr] = useState(false);
   const sendHealthForm = useHealthFormSms(patient);
   const copyNumber = () =>
     navigator.clipboard.writeText(patient.hsNo).then(
@@ -120,10 +123,17 @@ function PatientLayoutLoaded({
     },
     { label: "İstirahat Raporu", icon: ClipboardPlus, onSelect: () => openReportModal(patient.id, name, patient.tcNo) },
     { label: "Sağlık Formunu SMS ile Gönder", icon: MessageSquare, onSelect: sendHealthForm },
+    { label: "Sağlık Formu Karekodu", icon: QrCode, onSelect: () => setHealthFormQr(true) },
     ...(SHOW_SIMULATIONS ? [{ label: "SMS Gönder", icon: Send, onSelect: () => openSmsModal(name, patient.phone) }] : []),
     { label: "Hastayı Sil", icon: Trash2, onSelect: remove, danger: true },
   ];
-  const canSeeAnamnesis = useAnamnesis().status !== "forbidden";
+  const { status: anamnesisStatus, reload: reloadAnamnesis } = useAnamnesis();
+  const canSeeAnamnesis = anamnesisStatus !== "forbidden";
+  const closeHealthFormQr = useCallback(() => {
+    setHealthFormQr(false);
+    // The patient may have sent the form while the code was on screen.
+    if (canSeeAnamnesis) reloadAnamnesis();
+  }, [canSeeAnamnesis, reloadAnamnesis]);
 
   const tabs = [
     {
@@ -167,6 +177,7 @@ function PatientLayoutLoaded({
 
   return (
     <div className="space-y-6">
+      {healthFormQr && <HealthFormLinkModal patientId={patientId} onClose={closeHealthFormQr} />}
       <div>
         <Breadcrumbs
           items={[{ label: "Ana Sayfa", href: "/" }, { label: "Hastalar", href: "/hastalar" }, { label: currentTab?.name || "Hasta Kartı" }]}

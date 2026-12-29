@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import { Check, ChevronLeft, ChevronRight, CircleDashed, History, MessageSquare, Minus, Tablet, TriangleAlert, type LucideIcon } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, CircleDashed, History, MessageSquare, Minus, QrCode, TriangleAlert, type LucideIcon } from "lucide-react";
 import { useModal } from "@/components/modals/ModalContext";
 import HealthFormLinkModal from "@/components/anamnesis/HealthFormLinkModal";
 import PatientFormNotice from "@/components/anamnesis/PatientFormNotice";
@@ -162,8 +162,8 @@ export default function AnamnesisForm({ anamnesis, gender, patientId, onSave, on
                 SMS ile Gönder
               </button>
               <button type="button" onClick={() => setLinkOpen(true)} className={outlineButtonSmall}>
-                <Tablet className="h-3.5 w-3.5" />
-                Hasta Tabletinde Aç
+                <QrCode className="h-3.5 w-3.5" />
+                Karekod Göster
               </button>
             </>
           )}

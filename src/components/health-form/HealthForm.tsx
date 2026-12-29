@@ -67,7 +67,7 @@ export default function HealthForm({ info, onSubmit, onClose }: Props) {
       <FormShell clinicName={info.clinicName} footer={!info.isRemote && <p className="text-sm text-text-secondary">Bu ekran 30 saniye sonra kendiliğinden kapanır.</p>}>
         <Centered icon={<Check className="h-16 w-16" strokeWidth={1.6} />} title="Teşekkür ederiz!">
           <p className="text-xl leading-relaxed text-text-body">Bilgileriniz hekiminize iletildi. Muayene sırasında sizinle birlikte gözden geçirilecek.</p>
-          <p className="mt-8 text-xl font-semibold text-text-primary">{info.isRemote ? "Bu sayfayı kapatabilirsiniz." : "Lütfen tableti görevliye teslim edin."}</p>
+          <p className="mt-8 text-xl font-semibold text-text-primary">{info.isRemote ? "Bu sayfayı kapatabilirsiniz." : "Kliniğin tabletini kullandıysanız görevliye teslim edin."}</p>
         </Centered>
       </FormShell>
     );

@@ -284,6 +284,20 @@ export default function RandevuAyarlariTab({
         </div>
       </SettingsSection>
 
+      <SettingsSection title="Sağlık Formu" description="Anamnezi boş olan hastaya form bağlantısı gönderin.">
+        <SettingsToggleRow
+          title="Sağlık formunu otomatik gönderme"
+          description={
+            sms.status.ready && !smsConnected
+              ? "Önce aşağıdaki SMS Hesabı bölümünden kliniğin Netgsm hesabını bağlayın."
+              : "Her sabah 09:00'da, ertesi gün randevusu olan ve anamnezi hiç doldurulmamış hastalara SMS gider. Hasta formu ikinci bir SMS'le gelen kodla açar. Kapalıyken formu hasta kartından tek tek gönderebilirsiniz."
+          }
+          checked={value.healthFormSmsEnabled}
+          disabled={!smsConnected && !value.healthFormSmsEnabled}
+          onChange={(checked) => onChange({ ...value, healthFormSmsEnabled: checked })}
+        />
+      </SettingsSection>
+
       <SmsAccountSection state={smsState} status={sms.status} onChange={(next) => sms.setData(() => [next])} />
 
       <SettingsSection

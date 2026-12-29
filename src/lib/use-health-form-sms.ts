@@ -15,7 +15,7 @@ export function useHealthFormSms(patient: { id: string; firstName: string; lastN
     const ok = await confirm({
       title: "Sağlık Formu SMS ile Gönderilsin mi?",
       record: { name: `${patient.firstName} ${patient.lastName}`, detail: formatPhone(patient.phone) },
-      description: `Hasta, SMS'teki bağlantıyı doğum tarihini yazarak açar ve formu telefonunda doldurur. Bağlantı ${SMS_LINK_DAYS} gün geçerlidir; önceki bağlantı varsa kapanır.`,
+      description: `Hasta, SMS'teki bağlantıya dokunur, telefonuna gelen ikinci SMS'teki kodla formu açar ve doldurur. İki SMS ücreti kliniğin hesabından düşer. Bağlantı ${SMS_LINK_DAYS} gün geçerlidir; önceki bağlantı varsa kapanır.`,
       confirmLabel: "SMS Gönder",
       tone: "primary",
     });

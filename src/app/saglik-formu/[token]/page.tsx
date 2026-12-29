@@ -10,7 +10,7 @@ import { primaryButton } from "@/components/ui/button-styles";
 import { ApiError, api, json } from "@/lib/api-client";
 import type { HealthFormAccess, HealthFormAnswers, HealthFormSubmission } from "@/lib/health-form";
 
-/** The health form, on the waiting-room tablet or from an SMS on the patient's phone. Works without signing in. */
+/** The health form, on from the QR code in the clinic or from an SMS. Works without signing in. */
 export default function HealthFormPage() {
   return (
     <Suspense fallback={null}>
@@ -24,7 +24,7 @@ function HealthFormLoader() {
   const url = `/api/health-forms/${token}`;
   const [access, setAccess] = useState<HealthFormAccess | null>(null);
   /** Sent again with the answers; only for a link that came by SMS. */
-  const [birthDate, setBirthDate] = useState<string>();
+  const [code, setCode] = useState<string>();
   const [status, setStatus] = useState<"open" | "invalid" | "offline" | "closed">("open");
 
   const load = useCallback(() => {
@@ -38,17 +38,23 @@ function HealthFormLoader() {
 
   useEffect(load, [load]);
 
-  const unlock = async (date: string) => {
+  /** The link may close while the page is open, e.g. after too many wrong codes. */
+  const orInvalid = async (step: () => Promise<void>) => {
     try {
-      const next = await api<HealthFormAccess>(`${url}/unlock`, json("POST", { birthDate: date }));
-      setBirthDate(date);
-      setAccess(next);
+      await step();
     } catch (e) {
       if (!(e instanceof ApiError && e.status === 404)) throw e;
       setStatus("invalid");
     }
   };
-  const submit = (answers: HealthFormAnswers) => api<void>(url, json("POST", { answers, birthDate } satisfies HealthFormSubmission));
+  const sendCode = () => orInvalid(() => api<void>(`${url}/code`, { method: "POST" }));
+  const unlock = (entered: string) =>
+    orInvalid(async () => {
+      const next = await api<HealthFormAccess>(`${url}/unlock`, json("POST", { code: entered }));
+      setCode(entered);
+      setAccess(next);
+    });
+  const submit = (answers: HealthFormAnswers) => api<void>(url, json("POST", { answers, code } satisfies HealthFormSubmission));
   const close = useCallback(() => {
     setAccess(null);
     setStatus("closed");
@@ -91,6 +97,6 @@ function HealthFormLoader() {
       </FormShell>
     );
   }
-  if (access.status === "locked") return <UnlockScreen form={access.form} onUnlock={unlock} />;
+  if (access.status === "locked") return <UnlockScreen form={access.form} onSendCode={sendCode} onUnlock={unlock} />;
   return <HealthForm info={access.form} onSubmit={submit} onClose={close} />;
 }

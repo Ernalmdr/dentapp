@@ -1,5 +1,5 @@
 import "server-only";
-import { and, eq, gte, inArray, isNotNull, isNull, lt, ne, notInArray, notLike } from "drizzle-orm";
+import { and, eq, gte, inArray, isNotNull, isNull, lt, ne, notExists, notInArray, notLike } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { NOT_HELD_STATUSES } from "@/lib/appointment-status";
 import { toDayAndTime, toTrDate, toTrDateWithWeekday } from "@/lib/calendar-week";
@@ -10,6 +10,7 @@ import { toMobileNumber } from "@/lib/sms";
 import { emailEnabled, sendEmail } from "./email";
 import { consentGranted } from "./consents";
 import { getClinicSetting, getClinicSettings } from "./settings";
+import { createHealthFormSmsBatch } from "./health-form";
 import { sendSms } from "./netgsm";
 import { getSmsSender, recordSmsRun } from "./sms-account";
 
@@ -33,18 +34,21 @@ const reminderClinics = () =>
     .from(org)
     .where(notLike(org.slug, `${DEMO_CLINIC_SLUG_PREFIX}%`));
 
-/** The clinic's appointments tomorrow (clinic time) whose patient consented to reminders. */
-function dueTomorrow(clinicId: string, now: Date) {
+/** The clinic's appointments tomorrow (clinic time). */
+function tomorrowsVisits(clinicId: string, now: Date) {
   const tomorrow = todayRange(new Date(now.getTime() + 24 * 60 * 60 * 1000));
   return and(
     eq(a.clinicId, clinicId),
     gte(a.startsAt, tomorrow.from),
     lt(a.startsAt, tomorrow.to),
     notInArray(a.status, NOT_HELD_STATUSES),
-    // KVKK: reminders are not treatment, so only patients who consented get them.
-    consentGranted(p.id, "reminders"),
   );
 }
+
+/** Those whose patient consented to reminders. KVKK: reminders are not treatment, so only they get one. */
+const dueTomorrow = (clinicId: string, now: Date) => and(tomorrowsVisits(clinicId, now), consentGranted(p.id, "reminders"));
+
+const UNREADABLE_PASSWORD = "Kayıtlı API şifresi okunamadı. Bağlantıyı kesip hesabı yeniden bağlayın.";
 
 /** The clinic's reminder text for one appointment. */
 const reminderText = (template: string, row: { startsAt: Date; dentist: string; firstName: string; lastName: string }) =>
@@ -127,7 +131,7 @@ export async function sendSmsReminders(now: Date = new Date()): Promise<Reminder
     if (!messages.length) continue;
 
     if (!sender.credentials) {
-      await recordSmsRun(clinic.id, now, 0, "Kayıtlı API şifresi okunamadı. Bağlantıyı kesip hesabı yeniden bağlayın.");
+      await recordSmsRun(clinic.id, now, 0, UNREADABLE_PASSWORD);
       total.failed += messages.length;
       continue;
     }
@@ -147,6 +151,45 @@ export async function sendSmsReminders(now: Date = new Date()): Promise<Reminder
     if (error && answered) await db.update(a).set({ smsReminderSentAt: null }).where(inArray(a.id, [...ids]));
     await recordSmsRun(clinic.id, now, error ? 0 : batch.length, error);
     total[error ? "failed" : "sent"] += batch.length;
+  }
+  return total;
+}
+
+/**
+ * Sends the health form link to patients who come tomorrow and have no anamnesis yet, for clinics that
+ * turned on "Sağlık formunu otomatik gönderme". Needs a mobile number.
+ */
+export async function sendHealthForms(now: Date = new Date()): Promise<ReminderRun> {
+  const total: ReminderRun = { sent: 0, failed: 0 };
+  const an = schema.patientAnamnesis;
+  for (const clinic of await reminderClinics()) {
+    if (!(await getClinicSetting(clinic.id, "appointments")).healthFormSmsEnabled) continue;
+    const sender = await getSmsSender(clinic.id);
+    if (!sender) continue;
+
+    const due = await db
+      .selectDistinct({ patientId: p.id, phone: p.phone })
+      .from(a)
+      .innerJoin(p, eq(p.id, a.patientId))
+      .where(and(tomorrowsVisits(clinic.id, now), notExists(db.select({ id: an.patientId }).from(an).where(eq(an.patientId, p.id)))));
+    const patients = due.flatMap(({ patientId, phone }) => {
+      const to = toMobileNumber(phone);
+      return to ? [{ patientId, to }] : [];
+    });
+    if (!patients.length) continue;
+    if (!sender.credentials) {
+      await recordSmsRun(clinic.id, now, 0, UNREADABLE_PASSWORD);
+      total.failed += patients.length;
+      continue;
+    }
+
+    const { messages, undo } = await createHealthFormSmsBatch(clinic, patients);
+    if (!messages.length) continue;
+    const { error, answered } = await sendSms(sender.credentials, sender.header, messages);
+    // Without an answer Netgsm may still have sent them, so the links stay open.
+    if (error && answered) await undo();
+    await recordSmsRun(clinic.id, now, error ? 0 : messages.length, error);
+    total[error ? "failed" : "sent"] += messages.length;
   }
   return total;
 }

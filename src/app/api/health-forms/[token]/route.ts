@@ -6,7 +6,7 @@ import { openHealthForm, submitHealthForm } from "@/lib/server/health-form";
 import { notifyAfterResponse, patientName } from "@/lib/server/notifications";
 
 // Public: the patient has no account. The token in the link is the key, so it is random,
-// short-lived and works for one submission; a link sent by SMS also asks for the birth date.
+// short-lived and works for one submission; a link sent by SMS also asks for a code.
 // Reading it never returns health data.
 type Ctx = { params: Promise<{ token: string }> };
 

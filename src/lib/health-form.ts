@@ -48,35 +48,44 @@ export const EMPTY_HEALTH_FORM: HealthFormAnswers = {
   breastfeeding: null,
 };
 
+/** "Ayşe Y.": enough to tell whose form it is, too little to name a patient if the SMS reached someone else. */
+export const shortName = (firstName: string, lastName: string) => `${firstName}\u00a0${lastName.charAt(0)}.`;
+
 /** What the form shows before the first question. */
 export interface HealthFormInfo {
   clinicName: string;
   patientName: string;
   asksWomenQuestions: boolean;
-  /** Opened from an SMS on the patient's own phone, not on the clinic's tablet. */
+  /** Opened from an SMS, not from the QR code in the clinic. */
   isRemote: boolean;
 }
 
-/** A link sent by SMS before the birth date is entered. Never says whose form it is: the SMS may have reached someone else. */
+/** A link sent by SMS before its code is entered. Does not say whose form it is. */
 export interface LockedHealthForm {
   clinicName: string;
   /** Phone and address, for the privacy notice. */
   clinicContact: string;
+  /** Last two digits of the number the code goes to. */
+  phoneEnd: string;
   attemptsLeft: number;
 }
 
 export type HealthFormAccess = { status: "locked"; form: LockedHealthForm } | { status: "open"; form: HealthFormInfo };
 
-const birthDate = z.iso.date();
-export const healthFormUnlock = z.object({ birthDate });
-export const healthFormSubmission = z.object({ answers: healthFormAnswers, birthDate: birthDate.optional() });
+const code = z.string().regex(/^\d{6}$/);
+export const healthFormUnlock = z.object({ code });
+export const healthFormSubmission = z.object({ answers: healthFormAnswers, code: code.optional() });
 export type HealthFormSubmission = z.infer<typeof healthFormSubmission>;
 
-/** On the clinic's tablet. */
+/** Opened with the QR code in the clinic. */
 export const FORM_LINK_MINUTES = 120;
 /** Sent by SMS, to be filled in at home. */
 export const SMS_LINK_DAYS = 3;
-export const MAX_BIRTH_DATE_ATTEMPTS = 5;
+export const CODE_MINUTES = 10;
+export const CODE_WAIT_SECONDS = 60;
+/** Per link: the clinic pays for each code, and anyone with the link can ask for one. */
+export const MAX_CODES = 5;
+export const MAX_CODE_ATTEMPTS = 5;
 
 const sameName = (a: string, b: string) => a.localeCompare(b, "tr", { sensitivity: "base" }) === 0;
 
