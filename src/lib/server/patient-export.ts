@@ -24,6 +24,7 @@ export const PATIENT_TABLES = {
   raporlar: schema.medicalReports,
   onamFormlari: schema.consentForms,
   sozlesmeler: schema.contracts,
+  imzaliBelgeFotograflari: schema.signedFiles,
   goruntuler: schema.patientImages,
   rontgenAnalizleri: schema.xrayAnalyses,
   rontgenBulgulari: schema.xrayFindings,

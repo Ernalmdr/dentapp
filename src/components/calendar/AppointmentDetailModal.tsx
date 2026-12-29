@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { Calendar, Trash2, UserPlus, UserRound, X } from "lucide-react";
 import { LabVisitNotice } from "@/components/lab/LabVisitNotice";
+import { ConsentPendingNotice } from "@/components/legal/ConsentPendingNotice";
 import { useModal } from "@/components/modals/ModalContext";
 import NewPatientModal from "@/components/patients/NewPatientModal";
 import PatientPicker from "@/components/patients/PatientPicker";
@@ -147,6 +148,10 @@ export default function AppointmentDetailModal({ appointment, onClose }: Props) 
         </div>
 
         {status === "Bekliyor" && <LabVisitNotice patientId={form.patientId ?? undefined} date={form.date} />}
+
+        {appointment.consentPending && appointment.patientId && (status === "Bekliyor" || status === "Devam Ediyor") && (
+          <ConsentPendingNotice patientId={appointment.patientId} />
+        )}
 
         <AppointmentStatusPicker value={status} onChange={changeStatus} />
 

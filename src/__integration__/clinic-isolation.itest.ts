@@ -48,6 +48,7 @@ const ID_SOURCES: Record<string, string> = {
   "xray-agents": "xray_agents",
   "consent-forms": "consent_forms",
   contracts: "contracts",
+  files: "signed_files",
   "team/members": "member",
   // Public route opened by a random token; a patient's id must not work in its place.
   "health-forms": "patients",
@@ -62,6 +63,7 @@ const otherUserId = randomUUID();
 const fixtureImageId = randomUUID();
 const fixtureTariffId = randomUUID();
 const fixtureAgentId = randomUUID();
+const fixtureSignedFileId = randomUUID();
 const demoIds = new Map<string, string>();
 let demoPatientNames: string[] = [];
 
@@ -123,6 +125,21 @@ beforeAll(async () => {
     sizeBytes: 1,
   });
 
+  const [form] = await db
+    .select({ id: schema.consentForms.id, patientId: schema.consentForms.patientId })
+    .from(schema.consentForms)
+    .where(eq(schema.consentForms.clinicId, demoClinicId))
+    .limit(1);
+  await db.insert(schema.signedFiles).values({
+    id: fixtureSignedFileId,
+    clinicId: demoClinicId,
+    patientId: form.patientId,
+    consentFormId: form.id,
+    pathname: `isolation-test/${fixtureSignedFileId}.png`,
+    contentType: "image/png",
+    sizeBytes: 1,
+  });
+
   const [tariff] = await db.select({ id: schema.tariffs.id }).from(schema.tariffs).where(eq(schema.tariffs.clinicId, demoClinicId)).limit(1);
   if (!tariff) await db.insert(schema.tariffs).values({ id: fixtureTariffId, clinicId: demoClinicId, name: `İzolasyon testi ${fixtureTariffId.slice(0, 8)}` });
 
@@ -178,6 +195,7 @@ afterAll(async () => {
   await db.delete(schema.organization).where(eq(schema.organization.id, otherClinicId));
   await db.delete(schema.user).where(eq(schema.user.id, otherUserId));
   await db.delete(schema.patientImages).where(eq(schema.patientImages.id, fixtureImageId));
+  await db.delete(schema.signedFiles).where(eq(schema.signedFiles.id, fixtureSignedFileId));
   await db.delete(schema.xrayAgents).where(eq(schema.xrayAgents.id, fixtureAgentId));
   await db.delete(schema.tariffs).where(eq(schema.tariffs.id, fixtureTariffId));
 });

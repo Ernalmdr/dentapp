@@ -153,6 +153,11 @@ function PatientLayoutLoaded({
       exact: false,
     },
     {
+      name: "Belgeler",
+      href: `/hastalar/${patientId}/belgeler`,
+      exact: false,
+    },
+    {
       name: "Hesap",
       href: `/hastalar/${patientId}/hesap`,
       exact: false,

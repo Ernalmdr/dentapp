@@ -11,9 +11,12 @@ import {
   type DocumentLibrary,
   type DocumentRecord,
   type DocumentTypeId,
+  type PatientDocuments,
   type RecordTypeId,
 } from "@/lib/document-library";
+import { signatureState, type SignableType } from "@/lib/documents";
 import { containsText, patientNameContains } from "./search";
+import { fileIdsOf } from "./signed-files";
 
 const { prescriptions, consentForms, medicalReports, invoices, payments, contracts, patients, user, stockItems, expenses } = schema;
 
@@ -29,7 +32,7 @@ export const documentQuery = z.object({
   days: z.coerce.number().int().min(0).max(3650).default(30),
   limit: z.coerce.number().int().min(1).max(MAX_RECORDS).default(6),
 });
-type DocumentQuery = z.infer<typeof documentQuery>;
+type DocumentQuery = z.infer<typeof documentQuery> & { patientId?: string };
 
 const TABLES = {
   prescription: prescriptions,
@@ -39,6 +42,9 @@ const TABLES = {
   receipt: payments,
   contract: contracts,
 } satisfies Record<RecordTypeId, unknown>;
+
+const STATUS_COLUMNS = { consent: consentForms.status, contract: contracts.status } satisfies Record<SignableType, unknown>;
+const isSignableType = (id: RecordTypeId): id is SignableType => id in STATUS_COLUMNS;
 
 async function countType(clinicId: string, id: DocumentTypeId): Promise<number> {
   if (id === "cash") {
@@ -60,6 +66,7 @@ async function listType(clinicId: string, id: RecordTypeId, query: DocumentQuery
   const table = TABLES[id];
   const filters: (SQL | undefined)[] = [
     eq(table.clinicId, clinicId),
+    query.patientId ? eq(table.patientId, query.patientId) : undefined,
     query.days > 0 ? gte(table.createdAt, new Date(Date.now() - query.days * DAY_MS)) : undefined,
     query.createdBy ? eq(table.createdBy, query.createdBy) : undefined,
   ];
@@ -82,6 +89,8 @@ async function listType(clinicId: string, id: RecordTypeId, query: DocumentQuery
       lastName: patients.lastName,
       createdAt: table.createdAt,
       createdByName: user.name,
+      status: isSignableType(id) ? STATUS_COLUMNS[id] : sql<null>`null`,
+      fileIds: isSignableType(id) ? fileIdsOf(id) : sql<null>`null`,
     })
     .from(table)
     .innerJoin(patients, eq(patients.id, table.patientId))
@@ -97,7 +106,21 @@ async function listType(clinicId: string, id: RecordTypeId, query: DocumentQuery
     patientName: `${r.firstName} ${r.lastName}`,
     createdAt: r.createdAt.toISOString(),
     createdByName: r.createdByName ?? undefined,
+    signature: r.status && r.fileIds ? { state: signatureState(r.status), fileIds: r.fileIds } : undefined,
   }));
+}
+
+/** The newest records of the given types, in one list. */
+async function listRecords(clinicId: string, types: { id: DocumentTypeId }[], query: DocumentQuery) {
+  const lists = await Promise.all(RECORD_TYPES.filter((id) => types.some((t) => t.id === id)).map((id) => listType(clinicId, id, query)));
+  const records = lists.flat().sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  return { records: records.slice(0, query.limit), hasMore: records.length > query.limit };
+}
+
+export async function getPatientDocuments(clinicId: string, role: string, patientId: string): Promise<PatientDocuments> {
+  const types = visibleTypes(role);
+  const list = await listRecords(clinicId, types, { ...documentQuery.parse({ days: 0, limit: MAX_RECORDS }), patientId });
+  return { types: types.map((t) => t.id), ...list };
 }
 
 /** Counts and newest records of every document type the member may see. */
@@ -106,10 +129,9 @@ export async function getDocumentLibrary(clinicId: string, role: string, query: 
   const listed = visible.filter(
     (t) => isRecordType(t.id) && (!query.type || t.id === query.type) && (!query.category || t.category === query.category),
   );
-  const [counts, lists] = await Promise.all([
+  const [counts, list] = await Promise.all([
     Promise.all(visible.map(async (t) => [t.id, await countType(clinicId, t.id)] as const)),
-    Promise.all(RECORD_TYPES.filter((id) => listed.some((t) => t.id === id)).map((id) => listType(clinicId, id, query))),
+    listRecords(clinicId, listed, query),
   ]);
-  const records = lists.flat().sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-  return { counts: Object.fromEntries(counts), records: records.slice(0, query.limit), hasMore: records.length > query.limit };
+  return { counts: Object.fromEntries(counts), ...list };
 }

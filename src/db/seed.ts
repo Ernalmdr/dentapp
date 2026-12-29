@@ -183,10 +183,10 @@ const DEMO_ANAMNESIS: AnamnesisAnswers = {
 const DEMO_CONSENTS = [
   {
     form: { treatmentType: "Dental İmplant Cerrahi Operasyonu", treatmentCategory: "İmplantoloji", riskLevel: "Yüksek Risk", notes: "Sinüs yakınlığı nedeniyle riskler ayrıca anlatıldı." },
-    signed: "Dijital Tablet" as const,
+    signed: true,
   },
-  { form: { treatmentType: "Kanal Tedavisi (Endodontik Tedavi)", treatmentCategory: "Endodonti", riskLevel: "Standart Risk" }, signed: "Islak İmza" as const },
-  { form: { treatmentType: "Gömülü 20 Yaş Dişi Cerrahi Çekimi", treatmentCategory: "Çene Cerrahisi", riskLevel: "Yüksek Risk" }, signed: null },
+  { form: { treatmentType: "Kanal Tedavisi (Endodontik Tedavi)", treatmentCategory: "Endodonti", riskLevel: "Standart Risk" }, signed: true },
+  { form: { treatmentType: "Gömülü 20 Yaş Dişi Cerrahi Çekimi", treatmentCategory: "Çene Cerrahisi", riskLevel: "Yüksek Risk" }, signed: false },
 ];
 
 const DEMO_CONTRACTS = [
@@ -489,7 +489,7 @@ async function main() {
     const consent = DEMO_CONSENTS[i];
     if (consentCount === 0 && consent) {
       const form = await docs.createConsentForm(clinicId, docs.consentInput.parse({ ...consent.form, patientId: patient.id }), doctor.id);
-      if (consent.signed) await docs.updateConsentForm(clinicId, form.id, { status: "İmzalandı", signatureType: consent.signed });
+      if (consent.signed) await docs.updateConsentForm(clinicId, form.id, { status: "İmzalandı" });
     }
     const contract = DEMO_CONTRACTS[i];
     if (contractCount === 0 && contract) {

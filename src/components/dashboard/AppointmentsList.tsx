@@ -6,6 +6,7 @@ import {
   User,
   ArrowRight,
   CalendarPlus,
+  PenLine,
   Check,
         ChevronDown,
   } from "lucide-react";
@@ -166,6 +167,15 @@ export default function AppointmentsList() {
 
               {/* Right Side: Status Badge OR Dark Highlight Action */}
               <div className="relative shrink-0 flex items-center gap-2">
+                {item.consentPending && (item.status === "Bekliyor" || item.status === "Devam Ediyor") && (
+                  <span
+                    title="Hastanın onam formu imzalanmamış"
+                    className="inline-flex items-center gap-1 rounded-full bg-status-warning-bg px-2 py-1 text-xs font-semibold text-status-warning-text"
+                  >
+                    <PenLine className="h-3.5 w-3.5" />
+                    <span className="sr-only xl:not-sr-only">Onam İmzasız</span>
+                  </span>
+                )}
                 {isHighlighted ? (
                   // Figma Highlighted Row Action (Arrow in Circle) + Clickable Status Popover
                   <div className="flex items-center gap-2">

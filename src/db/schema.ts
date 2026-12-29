@@ -15,6 +15,7 @@ import {
   jsonb,
   bigint,
   real,
+  check,
 } from "drizzle-orm/pg-core";
 import type { AnamnesisAnswers, SectionKey } from "../lib/anamnesis";
 import type { HealthFormAnswers } from "../lib/health-form";
@@ -938,7 +939,7 @@ export const medicalReports = pgTable(
 
 export const consentStatusEnum = pgEnum("consent_status", CONSENT_STATUSES);
 
-// Aydınlatılmış onam formları. Signing is recorded as a status and type; no signature image yet.
+// Aydınlatılmış onam formları. Signing is recorded as a status, type and time; photos of the signed paper are in signed_files.
 export const consentForms = pgTable(
   "consent_forms",
   {
@@ -994,6 +995,32 @@ export const contracts = pgTable(
   (t) => [
     uniqueIndex("contracts_clinic_number_idx").on(t.clinicId, t.number),
     index("contracts_patient_idx").on(t.clinicId, t.patientId),
+  ],
+);
+
+// Photos of a consent form or contract the patient signed on paper, one row per page. The file is in
+// the private Blob store at `pathname`; it is only served through the document's own files route.
+export const signedFiles = pgTable(
+  "signed_files",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    clinicId: clinicId(),
+    patientId: uuid("patient_id")
+      .notNull()
+      .references(() => patients.id, { onDelete: "cascade" }),
+    consentFormId: uuid("consent_form_id").references(() => consentForms.id, { onDelete: "cascade" }),
+    contractId: uuid("contract_id").references(() => contracts.id, { onDelete: "cascade" }),
+    pathname: text("pathname").notNull().unique(),
+    contentType: text("content_type").notNull(),
+    sizeBytes: integer("size_bytes").notNull(),
+    createdBy: text("created_by").references(() => user.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("signed_files_patient_idx").on(t.clinicId, t.patientId),
+    index("signed_files_consent_idx").on(t.consentFormId),
+    index("signed_files_contract_idx").on(t.contractId),
+    check("signed_files_one_document", sql`num_nonnulls(${t.consentFormId}, ${t.contractId}) = 1`),
   ],
 );
 

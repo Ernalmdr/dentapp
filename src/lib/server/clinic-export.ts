@@ -61,6 +61,7 @@ export const CLINIC_EXPORT: Record<ExportModule, Record<string, Section>> = {
   documents: {
     onamFormlari: { table: s.consentForms },
     sozlesmeler: { table: s.contracts },
+    imzaliBelgeFotograflari: { table: s.signedFiles },
   },
 };
 
