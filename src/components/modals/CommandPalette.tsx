@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { CornerDownLeft, FileText, Search } from "lucide-react";
 import { SHOW_SIMULATIONS } from "@/lib/app-mode";
+import { EARNINGS_HREF, useShowsEarnings } from "@/lib/earnings-client";
 import { isHeld } from "@/lib/appointment-status";
 import { usePatients } from "@/lib/patients-client";
 import { useTreatments } from "@/lib/treatments-client";
@@ -24,7 +25,7 @@ const PAGES = [
   { name: "Randevu Takvimi", href: "/randevular" },
   { name: "Laboratuvar", href: "/laboratuvar" },
   { name: "Finans ve Giderler", href: "/finans" },
-  { name: "Hakediş", href: "/hakedis" },
+  { name: "Hakediş", href: EARNINGS_HREF },
   { name: "Stok", href: "/stok" },
   { name: "Raporlar", href: "/raporlar" },
   { name: "Görüntü Arşivi", href: "/goruntuler" },
@@ -68,6 +69,7 @@ function Palette({ pick }: { pick: PatientPick | null }) {
   const { patients, status } = usePatients();
   const { treatments } = useTreatments();
   const appointments = useUpcomingAppointments();
+  const showsEarnings = useShowsEarnings();
   const [query, setQuery] = useState("");
   const [picked, setPicked] = useState(0);
 
@@ -75,7 +77,7 @@ function Palette({ pick }: { pick: PatientPick | null }) {
   const matches = patients.filter((p) => matchesPatient(p, query));
   // When picking a patient the list is shown from the start; a plain search waits for text.
   const people = (pick || text ? matches : []).slice(0, MAX_PATIENTS);
-  const pages = pick ? [] : PAGES.filter((p) => foldSearch(p.name).includes(text));
+  const pages = pick ? [] : PAGES.filter((p) => (p.href !== EARNINGS_HREF || showsEarnings) && foldSearch(p.name).includes(text));
 
   const searching = !pick && text.length >= 2;
   const upcoming = searching

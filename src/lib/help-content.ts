@@ -17,6 +17,17 @@ export interface UpdateGroup {
 
 export const UPDATES: UpdateGroup[] = [
   {
+    date: "2026-12-29",
+    items: [
+      {
+        type: "İyileştirme",
+        title: "Hakediş Sayfası İsteğe Bağlı",
+        description: "Hakediş sayfası artık başta kapalı. Hekimlerine yüzdeyle ödeme yapan klinikler Ayarlar > Fatura ve Ödeme bölümünden açabilir. Oran girmiş kliniklerde açık kalır.",
+        href: "/ayarlar?tab=fatura",
+      },
+    ],
+  },
+  {
     date: "2026-12-27",
     items: [
       {

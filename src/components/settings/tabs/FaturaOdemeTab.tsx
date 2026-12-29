@@ -93,33 +93,43 @@ export default function FaturaOdemeTab({ value, onChange, earnings, onEarningsCh
 
       <SettingsSection
         title="Hekim Hakedişi"
-        description="Hakediş sayfasındaki hesabın kuralı. Değişiklik geçmiş ayların hesabına da uygulanır. Hekimlerin oranı Hakediş sayfasından girilir."
+        description="Hekimlere ay ay ödenecek tutarın hesabı. Kural değişikliği geçmiş ayların hesabına da uygulanır. Hekimlerin oranı Hakediş sayfasından girilir."
       >
-        <SettingsField label="Hesaplanacak Tutar" className="sm:max-w-xs">
-          <select
-            value={earnings.basis}
-            onChange={(e) => onEarningsChange({ ...earnings, basis: e.target.value as EarningsBasis })}
-            className={settingsSelectClass}
-          >
-            {EARNINGS_BASES.map((basis) => (
-              <option key={basis} value={basis}>
-                {EARNINGS_BASIS_LABELS[basis]}
-              </option>
-            ))}
-          </select>
-        </SettingsField>
         <SettingsToggleRow
-          title="KDV Düşülsün"
-          description="Oran, KDV çıktıktan sonra kalan tutara uygulanır. Tahsilatta varsayılan KDV oranı, tedavide tedavinin kendi oranı kullanılır."
-          checked={earnings.deductVat}
-          onChange={(deductVat) => onEarningsChange({ ...earnings, deductVat })}
+          title="Hakediş Sayfası"
+          description="Hekimlerine yüzdeyle ödeme yapan klinikler için. Kapalıyken sayfa menüde görünmez; girilmiş oranlar silinmez."
+          checked={earnings.enabled}
+          onChange={(enabled) => onEarningsChange({ ...earnings, enabled })}
         />
-        <SettingsToggleRow
-          title="Laboratuvar Ücreti Düşülsün"
-          description="Hekimin o ay tamamlanan laboratuvar işlerinin ücreti, oran uygulanmadan önce düşülür. Ücret Laboratuvar sayfasındaki iş kaydından okunur."
-          checked={earnings.deductLab}
-          onChange={(deductLab) => onEarningsChange({ ...earnings, deductLab })}
-        />
+        {earnings.enabled && (
+          <>
+            <SettingsField label="Hesaplanacak Tutar" className="pt-3.5 sm:max-w-xs">
+              <select
+                value={earnings.basis}
+                onChange={(e) => onEarningsChange({ ...earnings, basis: e.target.value as EarningsBasis })}
+                className={settingsSelectClass}
+              >
+                {EARNINGS_BASES.map((basis) => (
+                  <option key={basis} value={basis}>
+                    {EARNINGS_BASIS_LABELS[basis]}
+                  </option>
+                ))}
+              </select>
+            </SettingsField>
+            <SettingsToggleRow
+              title="KDV Düşülsün"
+              description="Oran, KDV çıktıktan sonra kalan tutara uygulanır. Tahsilatta varsayılan KDV oranı, tedavide tedavinin kendi oranı kullanılır."
+              checked={earnings.deductVat}
+              onChange={(deductVat) => onEarningsChange({ ...earnings, deductVat })}
+            />
+            <SettingsToggleRow
+              title="Laboratuvar Ücreti Düşülsün"
+              description="Hekimin o ay tamamlanan laboratuvar işlerinin ücreti, oran uygulanmadan önce düşülür. Ücret Laboratuvar sayfasındaki iş kaydından okunur."
+              checked={earnings.deductLab}
+              onChange={(deductLab) => onEarningsChange({ ...earnings, deductLab })}
+            />
+          </>
+        )}
       </SettingsSection>
 
       <SettingsSection title="Laboratuvar Ücretleri" description="Dış laboratuvara ödenen ücretin gidere nasıl yazılacağı.">

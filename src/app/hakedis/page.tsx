@@ -2,16 +2,21 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { HandCoins } from "lucide-react";
 import BannerHeader from "@/components/layout/BannerHeader";
 import { useModal } from "@/components/modals/ModalContext";
 import EarningsLinesDialog from "@/components/earnings/EarningsLinesDialog";
 import EarningsTable from "@/components/earnings/EarningsTable";
 import RateDialog from "@/components/earnings/RateDialog";
+import EmptyState from "@/components/ui/EmptyState";
 import FilterSelect from "@/components/ui/FilterSelect";
 import LoadState from "@/components/ui/LoadState";
 import { textLink } from "@/components/ui/button-styles";
 import { monthLabel, recentMonths, type DentistEarnings, type EarningsData, type EarningsPart } from "@/lib/earnings";
+import { useAuth } from "@/lib/auth-context";
 import { useEarnings } from "@/lib/earnings-client";
+import { isManagerLabel } from "@/lib/permissions";
+import { useClinicSetting } from "@/lib/settings-client";
 import { useClinicToday } from "@/lib/use-clinic-today";
 
 const MONTHS_BACK = 24;
@@ -24,11 +29,14 @@ function ruleText({ basis, deductVat, deductLab }: EarningsData): string {
 }
 
 export default function HakedisPage() {
+  const { user } = useAuth();
   const { showToast } = useModal();
+  const { value: rule, status: ruleStatus } = useClinicSetting("earnings");
+  const open = rule?.enabled === true;
   const today = useClinicToday()?.iso;
   const [picked, setPicked] = useState<string | null>(null);
   const month = picked ?? today?.slice(0, 7) ?? null;
-  const { earnings, status, setRate } = useEarnings(month);
+  const { earnings, status, setRate } = useEarnings(open ? month : null);
   const [rateFor, setRateFor] = useState<(DentistEarnings & { id: string }) | null>(null);
   const [linesOf, setLinesOf] = useState<{ dentist: DentistEarnings; part: EarningsPart } | null>(null);
 
@@ -45,7 +53,7 @@ export default function HakedisPage() {
         description="Hekimlere ay ay ödenecek tutar."
         breadcrumbs={[{ label: "Ana Sayfa", href: "/" }, { label: "Hakediş" }]}
       />
-      {today && month && (
+      {open && today && month && (
         <FilterSelect
           label="Ay"
           value={month}
@@ -54,7 +62,17 @@ export default function HakedisPage() {
           className="self-start"
         />
       )}
-      <LoadState {...status} title="Hakedişler Yüklenemedi" size="page">
+      <LoadState {...(open ? status : ruleStatus)} title="Hakedişler Yüklenemedi" size="page">
+        {rule && !open && (
+          <EmptyState
+            variant="filter"
+            icon={HandCoins}
+            size="page"
+            message="Hakediş Kapalı"
+            subMessage="Hekimlerine yüzdeyle ödeme yapan klinikler bu sayfayı Ayarlar > Fatura ve Ödeme bölümünden açabilir."
+            action={isManagerLabel(user.role) ? { label: "Ayarlara Git", href: "/ayarlar?tab=fatura" } : undefined}
+          />
+        )}
         {earnings && (
           <div className="space-y-4">
             <EarningsTable earnings={earnings} onShowLines={(dentist, part) => setLinesOf({ dentist, part })} onEditRate={setRateFor} />
