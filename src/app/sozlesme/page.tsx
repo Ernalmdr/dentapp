@@ -1,11 +1,11 @@
 "use client";
 
-import { SHOW_SIMULATIONS } from "@/lib/app-mode";
 import React, { Suspense, useState, useMemo } from "react";
 import { useSearchParams } from "next/navigation";
 import BannerHeader from "@/components/layout/BannerHeader";
 import { ContractDocument } from "@/components/documents/ContractDocument";
 import { ContractDetailModal } from "@/components/legal/ContractDetailModal";
+import { SignedFilesDialog } from "@/components/legal/SignedFilesDialog";
 import { useAuth } from "@/lib/auth-context";
 import { consentFormParagraphs, privacyNoticeParagraphs } from "@/lib/kvkk-texts";
 import { useModal } from "@/components/modals/ModalContext";
@@ -14,7 +14,7 @@ import PatientSelect from "@/components/ui/PatientSelect";
 import StaffSelect from "@/components/ui/StaffSelect";
 import { toTrDate } from "@/lib/account-client";
 import { amountInputProps, parseAmount } from "@/lib/amount";
-import { documentIdentity, type ContractRecord } from "@/lib/documents";
+import { documentIdentity, signatureState, type ContractRecord } from "@/lib/documents";
 import { useContracts } from "@/lib/documents-client";
 import { createPlanFromContract } from "@/lib/payment-plan-client";
 import {
@@ -26,7 +26,8 @@ import {
   Shield,
   CreditCard,
   Eye,
-  Send,
+  PenTool,
+  Image as ImageIcon,
   CheckCircle2,
   XCircle,
   X,
@@ -49,9 +50,9 @@ export default function SozlesmePage() {
 function SozlesmePageContent() {
   // Belgeler > Oluştur opens the page with the chosen patient (?hasta=<id>).
   const requestedPatientId = useSearchParams().get("hasta") ?? "";
-  const { showToast, openPrintPreview, openPrintDocument, openSmsModal, confirm } = useModal();
+  const { showToast, openPrintPreview, openPrintDocument, confirm } = useModal();
   const { user } = useAuth();
-  const { items: contracts, status, create, update } = useContracts();
+  const { items: contracts, status, create, update, reload } = useContracts();
 
   const handleCreatePlan = async (contract: ContractRecord) => {
     const installments = `${formatCurrency(contract.downPayment)} TL peşinat ve ${contract.installmentCount} aylık taksit`;
@@ -75,6 +76,9 @@ function SozlesmePageContent() {
 
   // Modals state
   const [selectedContractForPreview, setSelectedContractForPreview] = useState<ContractRecord | null>(null);
+  /** The contract whose signature or photos are open; read from the list, so new photos show up. */
+  const [signingId, setSigningId] = useState<string | null>(null);
+  const signingContract = contracts.find((c) => c.id === signingId);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(requestedPatientId !== "");
 
   // New Contract Form State
@@ -155,11 +159,6 @@ function SozlesmePageContent() {
         ...(c.notes ? [{ name: "Özel Maddeler", detail: c.notes }] : []),
       ],
     });
-  };
-
-  const handleSendDigitalSignRequest = (c: ContractRecord) => {
-    openSmsModal(c.patientName, c.patientPhone);
-    showToast(`${c.patientName} için dijital imza SMS bağlantısı gönderim penceresi açıldı.`, "info");
   };
 
   const fail = (err: unknown) => showToast(err instanceof Error ? err.message : "İşlem başarısız.", "error");
@@ -544,16 +543,26 @@ function SozlesmePageContent() {
                             </button>
                           )}
 
-                          {/* Request Digital Signature */}
-                          {SHOW_SIMULATIONS && contract.status === "Onay Bekliyor" && (
+                          {/* Signature and photos of the signed paper */}
+                          {contract.status === "Onay Bekliyor" ? (
                             <button
-                              onClick={() => handleSendDigitalSignRequest(contract)}
+                              onClick={() => setSigningId(contract.id)}
                               className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-green-800 hover:bg-green-700 text-white text-xs font-medium transition-colors"
-                              title="İmza İsteği Gönder (SMS)"
+                              title="Hasta imzaladığında kaydediniz"
                             >
-                              <Send className="h-3.5 w-3.5" />
-                              <span>İmza İste</span>
+                              <PenTool className="h-3.5 w-3.5" />
+                              <span>İmzayı Kaydet</span>
                             </button>
+                          ) : (
+                            (contract.status !== "Feshedildi" || contract.fileIds.length > 0) && (
+                              <button
+                                onClick={() => setSigningId(contract.id)}
+                                className="p-1.5 rounded-lg text-text-secondary hover:text-text-primary hover:bg-neutral-soft transition-colors"
+                                title={contract.fileIds.length > 0 ? "İmzalı Belgeyi Gör" : "İmzalı Belgenin Fotoğrafını Ekle"}
+                              >
+                                <ImageIcon className="h-4 w-4" />
+                              </button>
+                            )
                           )}
                         </div>
                       </td>
@@ -571,6 +580,21 @@ function SozlesmePageContent() {
             onClose={() => setSelectedContractForPreview(null)}
             onPrint={() => handlePrintContract(selectedContractForPreview)}
             onStatusChange={(status) => handleStatusChange(selectedContractForPreview, status)}
+          />
+        )}
+
+        {signingContract && (
+          <SignedFilesDialog
+            doc={{
+              type: "contract",
+              id: signingContract.id,
+              title: `${signingContract.contractType} ${signingContract.contractNo}`,
+              patientName: signingContract.patientName,
+              state: signatureState(signingContract.status),
+              fileIds: signingContract.fileIds,
+            }}
+            onClose={() => setSigningId(null)}
+            onChanged={reload}
           />
         )}
 

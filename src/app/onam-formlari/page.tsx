@@ -1,11 +1,11 @@
 "use client";
 
-import { SHOW_SIMULATIONS } from "@/lib/app-mode";
 import React, { Suspense, useState, useMemo } from "react";
 import { useSearchParams } from "next/navigation";
 import BannerHeader from "@/components/layout/BannerHeader";
 import { ConsentDocument } from "@/components/documents/ConsentDocument";
 import { ConsentDetailModal } from "@/components/legal/ConsentDetailModal";
+import { SignedFilesDialog } from "@/components/legal/SignedFilesDialog";
 import SuggestInput from "@/components/ui/SuggestInput";
 import { csvBlob } from "@/lib/csv";
 import { saveBlob } from "@/lib/download";
@@ -13,7 +13,7 @@ import { useTreatments } from "@/lib/treatments-client";
 import { useModal } from "@/components/modals/ModalContext";
 import PatientSelect from "@/components/ui/PatientSelect";
 import StaffSelect from "@/components/ui/StaffSelect";
-import { documentIdentity, SIGNATURE_TYPES, formatDateTime, type ConsentForm } from "@/lib/documents";
+import { documentIdentity, formatDateTime, signatureState, type ConsentForm } from "@/lib/documents";
 import { useConsentForms } from "@/lib/documents-client";
 import {
   FileCheck2,
@@ -25,7 +25,7 @@ import {
   Clock,
   CheckCircle2,
   XCircle,
-  Send,
+  Image as ImageIcon,
   Download,
   Calendar,
   Stethoscope,
@@ -46,21 +46,22 @@ export default function OnamFormlariPage() {
 function OnamFormlariPageContent() {
   // Belgeler > Oluştur opens the page with the chosen patient (?hasta=<id>).
   const requestedPatientId = useSearchParams().get("hasta") ?? "";
-  const { showToast, openPrintDocument, openSmsModal, confirm } = useModal();
+  const { showToast, openPrintDocument, confirm } = useModal();
   const { treatments } = useTreatments();
-  const { items: forms, status, create, update } = useConsentForms();
+  const { items: forms, status, create, update, reload } = useConsentForms();
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<string>("Tümü");
   const [selectedStatus, setSelectedStatus] = useState<string>("Tümü");
 
   // Modals state
   const [selectedFormForDetail, setSelectedFormForDetail] = useState<ConsentForm | null>(null);
-  const [selectedFormForSign, setSelectedFormForSign] = useState<ConsentForm | null>(null);
+  /** The form whose signature or photos are open; read from the list, so new photos show up. */
+  const [signingId, setSigningId] = useState<string | null>(null);
+  const signingForm = forms.find((f) => f.id === signingId);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(requestedPatientId !== "");
 
   // New Form Fields
   const [newPatientId, setNewPatientId] = useState(requestedPatientId);
-  const [signatureType, setSignatureType] = useState<NonNullable<ConsentForm["signatureType"]>>("Islak İmza");
   const [newTreatmentCategory, setNewTreatmentCategory] = useState<ConsentForm["treatmentCategory"]>("İmplantoloji");
   const [newTreatmentType, setNewTreatmentType] = useState("");
   const [newDentistId, setNewDentistId] = useState("");
@@ -124,11 +125,18 @@ function OnamFormlariPageContent() {
 
   const fail = (err: unknown) => showToast(err instanceof Error ? err.message : "İşlem başarısız.", "error");
 
-  const handleSign = async (form: ConsentForm) => {
+  const handleUndoSign = async (form: ConsentForm) => {
+    const ok = await confirm({
+      title: "İmza Kaydı Geri Alınsın mı?",
+      record: { name: form.patientName, detail: `${form.protocolNo}, ${form.treatmentType}` },
+      description: "Form yeniden imza bekliyor durumuna döner, imza tarihi silinir.",
+      confirmLabel: "Geri Al",
+    });
+    if (!ok) return;
     try {
-      await update(form.id, { status: "İmzalandı", signatureType });
-      setSelectedFormForSign(null);
-      showToast(`${form.patientName} adına onam formu imzalandı (${signatureType}).`, "success");
+      await update(form.id, { status: "Bekliyor" });
+      setSelectedFormForDetail(null);
+      showToast(`${form.protocolNo} yeniden imza bekliyor.`, "info");
     } catch (err) {
       fail(err);
     }
@@ -148,10 +156,6 @@ function OnamFormlariPageContent() {
     } catch (err) {
       fail(err);
     }
-  };
-
-  const handleSendReminderSms = (form: ConsentForm) => {
-    openSmsModal(form.patientName, form.patientPhone);
   };
 
   const handleCreateForm = async (e: React.FormEvent) => {
@@ -458,7 +462,7 @@ function OnamFormlariPageContent() {
                               İmzalandı
                             </span>
                             <div className="text-[11px] text-text-secondary mt-0.5">
-                              {form.signatureType}
+                              {[form.signatureType, form.fileIds.length === 0 && "fotoğraf yok"].filter(Boolean).join(", ")}
                             </div>
                           </div>
                         ) : form.status === "Bekliyor" ? (
@@ -488,15 +492,24 @@ function OnamFormlariPageContent() {
                             <Eye className="h-4 w-4" />
                           </button>
 
-                          {/* Digital Sign button if pending */}
+                          {/* Signature and photos of the signed paper */}
                           {form.status === "Bekliyor" && (
                             <button
-                              onClick={() => setSelectedFormForSign(form)}
+                              onClick={() => setSigningId(form.id)}
                               className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-green-800 hover:bg-green-700 text-white text-xs font-medium transition-colors"
                               title="Hasta imzaladığında kaydedin"
                             >
                               <PenTool className="h-3.5 w-3.5" />
                               <span>İmzayı Kaydet</span>
+                            </button>
+                          )}
+                          {form.status === "İmzalandı" && (
+                            <button
+                              onClick={() => setSigningId(form.id)}
+                              className="p-1.5 rounded-lg text-text-secondary hover:text-text-primary hover:bg-neutral-soft transition-colors"
+                              title={form.fileIds.length > 0 ? "İmzalı Belgeyi Gör" : "İmzalı Belgenin Fotoğrafını Ekle"}
+                            >
+                              <ImageIcon className="h-4 w-4" />
                             </button>
                           )}
 
@@ -509,16 +522,6 @@ function OnamFormlariPageContent() {
                             <Printer className="h-4 w-4" />
                           </button>
 
-                          {/* SMS Reminder if pending */}
-                          {SHOW_SIMULATIONS && form.status === "Bekliyor" && (
-                            <button
-                              onClick={() => handleSendReminderSms(form)}
-                              className="p-1.5 rounded-lg text-status-warning-text hover:bg-status-warning-bg transition-colors"
-                              title="SMS Onay Linki Gönder"
-                            >
-                              <Send className="h-4 w-4" />
-                            </button>
-                          )}
                         </div>
                       </td>
                     </tr>
@@ -536,90 +539,26 @@ function OnamFormlariPageContent() {
             onPrint={() => handleOpenPrint(selectedFormForDetail)}
             onCancelForm={() => handleCancel(selectedFormForDetail)}
             onSign={() => {
-              setSelectedFormForSign(selectedFormForDetail);
+              setSigningId(selectedFormForDetail.id);
               setSelectedFormForDetail(null);
             }}
+            onUndoSign={() => handleUndoSign(selectedFormForDetail)}
           />
         )}
 
-        {/* Modal 2: İmza Kaydı */}
-        {selectedFormForSign && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
-            <div className="relative w-full max-w-lg rounded-2xl bg-neutral-surface border border-neutral-border p-6 shadow-2xl">
-              <div className="flex items-center justify-between border-b border-neutral-border pb-4">
-                <div className="flex items-center gap-2.5">
-                  <div className="rounded-xl bg-green-800 p-2 text-white">
-                    <PenTool className="h-5 w-5" />
-                  </div>
-                  <div>
-                    <h3 className="font-serif text-lg font-bold text-text-primary">
-                      İmzayı Kaydet
-                    </h3>
-                    <p className="text-xs text-text-secondary">
-                      Hasta: {selectedFormForSign.patientName}
-                    </p>
-                  </div>
-                </div>
-                <button
-                  onClick={() => setSelectedFormForSign(null)}
-                  className="rounded-lg p-1 text-text-icon-muted hover:text-status-neutral-text"
-                >
-                  <X className="h-5 w-5" />
-                </button>
-              </div>
-
-              <div className="mt-4 space-y-4">
-                <div className="rounded-xl bg-neutral-track/50 dark:bg-neutral-track p-3 text-xs text-text-body">
-                  <strong>Yasal Beyan:</strong> Tedavimle ilgili teşhis, alternatifler ve olası komplikasyonlar tarafıma anlaşılır şekilde aktarılmış olup, tedaviyi özgür irademle kabul ediyorum.
-                </div>
-
-                <div>
-                  <p className="mb-2 text-xs font-semibold uppercase text-text-secondary">İmza Türü</p>
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                    {SIGNATURE_TYPES.map((type) => (
-                      <label
-                        key={type}
-                        className={`flex cursor-pointer items-center gap-2 rounded-xl border px-3 py-2 text-sm transition-colors ${
-                          signatureType === type
-                            ? "border-green-800 bg-status-success-bg text-text-primary dark:border-status-success-text"
-                            : "border-neutral-border bg-neutral-white text-text-body"
-                        }`}
-                      >
-                        <input
-                          type="radio"
-                          name="signatureType"
-                          value={type}
-                          checked={signatureType === type}
-                          onChange={() => setSignatureType(type)}
-                          className="accent-green-800"
-                        />
-                        {type}
-                      </label>
-                    ))}
-                  </div>
-                  <p className="mt-2 text-xs text-text-secondary">
-                    İmza görüntüsü saklanmaz; formun imzalandığı, zamanı ve imza türü kaydedilir.
-                  </p>
-                </div>
-              </div>
-
-              <div className="mt-6 flex items-center justify-between border-t border-neutral-border pt-4">
-                <button
-                  onClick={() => setSelectedFormForSign(null)}
-                  className="rounded-xl px-4 py-2 text-sm font-medium text-text-secondary hover:bg-neutral-soft"
-                >
-                  Vazgeç
-                </button>
-                <button
-                  onClick={() => handleSign(selectedFormForSign)}
-                  className="flex items-center gap-2 rounded-xl bg-green-800 hover:bg-green-700 px-5 py-2 text-sm font-medium text-white shadow-xs"
-                >
-                  <CheckCircle2 className="h-4 w-4" />
-                  İmzalandı Olarak Kaydet
-                </button>
-              </div>
-            </div>
-          </div>
+        {signingForm && (
+          <SignedFilesDialog
+            doc={{
+              type: "consent",
+              id: signingForm.id,
+              title: `Onam Formu ${signingForm.protocolNo}`,
+              patientName: signingForm.patientName,
+              state: signatureState(signingForm.status),
+              fileIds: signingForm.fileIds,
+            }}
+            onClose={() => setSigningId(null)}
+            onChanged={reload}
+          />
         )}
 
         {/* Modal 3: Yeni Onam Formu Oluştur Modalı */}

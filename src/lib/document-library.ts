@@ -1,3 +1,4 @@
+import type { SignableType, SignatureState } from "./documents";
 import { canAccess, type ClinicArea } from "./permissions";
 
 /** The printable documents on the Belgeler page, in display order. */
@@ -44,12 +45,24 @@ export interface DocumentRecord {
   patientName: string;
   createdAt: string;
   createdByName?: string;
+  /** Only documents the patient signs. */
+  signature?: { state: SignatureState; fileIds: string[] };
 }
+
+export type SignableRecord = DocumentRecord & { type: SignableType; signature: NonNullable<DocumentRecord["signature"]> };
+export const isSignable = (record: DocumentRecord): record is SignableRecord => record.signature !== undefined;
 
 export interface DocumentLibrary {
   /** Records per type, for the types the member may see. */
   counts: Partial<Record<DocumentTypeId, number>>;
   /** Matching records, newest first. */
+  records: DocumentRecord[];
+  hasMore: boolean;
+}
+
+/** One patient's documents, of the types the member may see. */
+export interface PatientDocuments {
+  types: DocumentTypeId[];
   records: DocumentRecord[];
   hasMore: boolean;
 }

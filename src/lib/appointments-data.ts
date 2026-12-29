@@ -17,6 +17,8 @@ export interface CalendarAppointment {
   status: AppointmentStatus;
   phone?: string;
   notes?: string;
+  /** The patient has a consent form that is not signed yet. Only in lists. */
+  consentPending?: boolean;
 }
 
 export const initialAppointmentsList: CalendarAppointment[] = [

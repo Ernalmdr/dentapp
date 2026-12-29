@@ -6,6 +6,7 @@ import type { AppointmentRow } from "@/db/schema";
 import type { CalendarAppointment } from "@/lib/appointments-data";
 import { APPOINTMENT_STATUSES, NOT_HELD_STATUSES, isHeld } from "@/lib/appointment-status";
 import { patientInClinic } from "./scope";
+import { patientsWithPendingConsent } from "./signed-files";
 import { ConflictError, ForbiddenError } from "./errors";
 import { getClinicSetting } from "./settings";
 import { findClinicMember } from "./team";
@@ -107,7 +108,8 @@ export async function listAppointments(clinicId: string, from?: Date, to?: Date)
       ),
     )
     .orderBy(asc(schema.appointments.startsAt));
-  return rows.map(toCalendarAppointment);
+  const pending = await patientsWithPendingConsent(clinicId, rows.flatMap((r) => r.patientId ?? []));
+  return rows.map((r) => ({ ...toCalendarAppointment(r), consentPending: r.patientId !== null && pending.has(r.patientId) }));
 }
 
 function resolveStart(v: { startsAt?: string; day?: string; time?: string }, current?: Date): Date | undefined {

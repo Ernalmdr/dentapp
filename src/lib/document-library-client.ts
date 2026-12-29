@@ -40,5 +40,8 @@ export function useDocumentLibrary(filters: DocumentFilters) {
     };
   }, [query, filters.q, attempt]);
 
-  return { data: state.data, error: state.error, loading: state.query !== query, retry: () => setAttempt((n) => n + 1) };
+  /** Reads the same query again and waits for the answer; the data on screen stays until then. */
+  const reload = () => api<DocumentLibrary>(`/api/documents?${query}`).then((data) => setState({ query, data }));
+
+  return { data: state.data, error: state.error, loading: state.query !== query, reload, retry: () => setAttempt((n) => n + 1) };
 }

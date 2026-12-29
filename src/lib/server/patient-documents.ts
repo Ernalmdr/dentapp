@@ -8,14 +8,15 @@ import {
   CONTRACT_STATUSES,
   CONTRACT_TYPES,
   RISK_LEVELS,
-  SIGNATURE_TYPES,
+  PAPER_SIGNATURE,
   type ConsentForm,
   type ContractRecord,
 } from "@/lib/documents";
 import { fromKurus, toKurus } from "@/lib/money";
 import { nextDocumentNumber } from "./document-numbers";
-import { ForbiddenError } from "./errors";
+import { ConflictError, ForbiddenError } from "./errors";
 import { memberInClinic, patientInClinic, todayInClinic } from "./scope";
+import { fileIdsOf, markSigned } from "./signed-files";
 
 const cf = schema.consentForms;
 const ct = schema.contracts;
@@ -60,11 +61,11 @@ export const consentInput = z.object({
 });
 
 export const consentUpdate = z.discriminatedUnion("status", [
-  z.object({ status: z.literal("İmzalandı"), signatureType: z.enum(SIGNATURE_TYPES) }),
+  z.object({ status: z.literal("İmzalandı") }),
   z.object({ status: z.enum(CONSENT_STATUSES.filter((s) => s !== "İmzalandı") as ["Bekliyor", "İptal Edildi"]) }),
 ]);
 
-const toConsent = (row: typeof cf.$inferSelect, r: PatientColumns): ConsentForm => ({
+const toConsent = (row: typeof cf.$inferSelect, r: PatientColumns, fileIds: string[]): ConsentForm => ({
   ...patientRef(r, row.patientId, row.dentistId),
   id: row.id,
   protocolNo: row.number,
@@ -74,19 +75,20 @@ const toConsent = (row: typeof cf.$inferSelect, r: PatientColumns): ConsentForm 
   status: row.status,
   signatureType: (row.signatureType ?? undefined) as ConsentForm["signatureType"],
   signedAt: row.signedAt?.toISOString(),
+  fileIds,
   createdAt: row.createdAt.toISOString(),
   notes: row.notes ?? undefined,
 });
 
 async function consentRows(clinicId: string, id?: string) {
   const rows = await db
-    .select({ row: cf, ...patientColumns })
+    .select({ row: cf, fileIds: fileIdsOf("consent"), ...patientColumns })
     .from(cf)
     .innerJoin(p, eq(p.id, cf.patientId))
     .leftJoin(u, eq(u.id, cf.dentistId))
     .where(and(eq(cf.clinicId, clinicId), id ? eq(cf.id, id) : undefined))
     .orderBy(desc(cf.createdAt));
-  return rows.map(({ row, ...r }) => toConsent(row, r));
+  return rows.map(({ row, fileIds, ...r }) => toConsent(row, r, fileIds));
 }
 
 export const listConsentForms = (clinicId: string) => consentRows(clinicId);
@@ -105,16 +107,24 @@ export async function createConsentForm(clinicId: string, input: z.infer<typeof 
   return (await consentRows(clinicId, id))[0];
 }
 
-/** Signs, cancels or reopens a form. Signing records the time and how it was signed. */
+/** Signs, cancels or reopens a form. A form that is already signed keeps its first signing time and type. */
 export async function updateConsentForm(clinicId: string, id: string, input: z.infer<typeof consentUpdate>): Promise<ConsentForm | null> {
   if (!z.uuid().safeParse(id).success) return null;
-  const signed = input.status === "İmzalandı";
-  const rows = await db
-    .update(cf)
-    .set({ status: input.status, signatureType: signed ? input.signatureType : null, signedAt: signed ? new Date() : null })
-    .where(and(eq(cf.clinicId, clinicId), eq(cf.id, id)))
-    .returning({ id: cf.id });
-  return rows.length ? (await consentRows(clinicId, id))[0] : null;
+  const [form] = await consentRows(clinicId, id);
+  if (!form) return null;
+  if (input.status === "İmzalandı") {
+    if (form.status === "İptal Edildi") throw new ConflictError("İptal edilen form imzalanamaz.");
+    await markSigned(db, "consent", clinicId, id);
+  } else {
+    // Undoing is for a signature recorded by mistake; older tablet and SMS records are kept as they are.
+    if (form.fileIds.length > 0) throw new ConflictError("Önce formun imzalı fotoğraflarını siliniz.");
+    if (form.signatureType && form.signatureType !== PAPER_SIGNATURE) throw new ConflictError("Bu formun imza kaydı değiştirilemez.");
+    await db
+      .update(cf)
+      .set({ status: input.status, signatureType: null, signedAt: null })
+      .where(and(eq(cf.clinicId, clinicId), eq(cf.id, id)));
+  }
+  return (await consentRows(clinicId, id))[0];
 }
 
 // ── Sözleşmeler ──────────────────────────────────────────────
@@ -137,7 +147,7 @@ export const contractUpdate = z.object({
   isSignedDigitally: z.boolean().optional(),
 });
 
-const toContract = (row: typeof ct.$inferSelect, r: PatientColumns): ContractRecord => ({
+const toContract = (row: typeof ct.$inferSelect, r: PatientColumns, fileIds: string[]): ContractRecord => ({
   ...patientRef(r, row.patientId, row.dentistId),
   id: row.id,
   contractNo: row.number,
@@ -150,18 +160,19 @@ const toContract = (row: typeof ct.$inferSelect, r: PatientColumns): ContractRec
   startDate: row.startDate,
   status: row.status,
   isSignedDigitally: row.signedDigitally,
+  fileIds,
   notes: row.notes ?? undefined,
 });
 
 async function contractRows(clinicId: string, id?: string) {
   const rows = await db
-    .select({ row: ct, ...patientColumns })
+    .select({ row: ct, fileIds: fileIdsOf("contract"), ...patientColumns })
     .from(ct)
     .innerJoin(p, eq(p.id, ct.patientId))
     .leftJoin(u, eq(u.id, ct.dentistId))
     .where(and(eq(ct.clinicId, clinicId), id ? eq(ct.id, id) : undefined))
     .orderBy(desc(ct.createdAt));
-  return rows.map(({ row, ...r }) => toContract(row, r));
+  return rows.map(({ row, fileIds, ...r }) => toContract(row, r, fileIds));
 }
 
 export const listContracts = (clinicId: string) => contractRows(clinicId);

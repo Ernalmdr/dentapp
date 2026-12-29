@@ -9,7 +9,6 @@ import { RecordsTable } from "@/components/belgeler/RecordsTable";
 import { TemplateSections } from "@/components/belgeler/TemplateSections";
 import { CashDayDocument } from "@/components/documents/CashDayDocument";
 import { PatientCardDocument } from "@/components/documents/PatientCardDocument";
-import { RecordDocument } from "@/components/documents/RecordDocument";
 import BannerHeader from "@/components/layout/BannerHeader";
 import { useModal } from "@/components/modals/ModalContext";
 import EmptyState from "@/components/ui/EmptyState";
@@ -54,7 +53,7 @@ export default function BelgelerPage() {
   const recordsRef = useRef<HTMLElement>(null);
 
   const search = filters.search.trim();
-  const { data, error, loading, retry } = useDocumentLibrary({
+  const { data, error, loading, retry, reload } = useDocumentLibrary({
     q: search,
     category: filters.category,
     type: filters.type,
@@ -194,12 +193,7 @@ export default function BelgelerPage() {
               <div className={loading ? "opacity-60" : undefined}>
                 <RecordsTable
                   records={data.records}
-                  onPrint={(record) =>
-                    openPrintDocument({
-                      title: [DOCUMENT_TYPES.find((t) => t.id === record.type)?.label, record.number ?? record.patientName].join(" - "),
-                      content: <RecordDocument record={record} />,
-                    })
-                  }
+                  onChanged={reload}
                 />
                 {data.hasMore && filters.expanded && (
                   <p className="pt-3 text-xs text-text-secondary">En yeni {ALL} belge gösteriliyor. Daha eskisi için arama veya filtre kullanınız.</p>

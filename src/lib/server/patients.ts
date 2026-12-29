@@ -9,6 +9,7 @@ import { INVALID_TC_MESSAGE, isValidTcNo } from "@/lib/identity";
 import { ConflictError } from "./errors";
 import { deleteFiles } from "./image-storage";
 import { patientImagePathnames } from "./images";
+import { patientSignedPathnames } from "./signed-files";
 
 const emptyToNull = (v: string | null | undefined) => (v === undefined ? undefined : v || null);
 const optionalText = z.string().trim().max(200).optional().nullable();
@@ -221,7 +222,7 @@ export async function deletePatient(clinicId: string, id: string): Promise<boole
     .where(and(eq(schema.invoices.clinicId, clinicId), eq(schema.invoices.patientId, id)))
     .limit(1);
   if (invoice) throw new ConflictError("Faturası olan hasta silinemez. Hastayı arşive alabilirsiniz.");
-  const files = await patientImagePathnames(clinicId, id);
+  const files = (await Promise.all([patientImagePathnames(clinicId, id), patientSignedPathnames(clinicId, id)])).flat();
   // Appointments only lose their link on delete (walk-ins have none) but keep the name and phone,
   // so a patient's own appointments go with them (KVKK erasure).
   await db.delete(schema.appointments).where(and(eq(schema.appointments.clinicId, clinicId), eq(schema.appointments.patientId, id)));

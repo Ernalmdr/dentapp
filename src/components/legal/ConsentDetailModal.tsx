@@ -1,9 +1,9 @@
 "use client";
 
-import { PenTool, Printer, XCircle } from "lucide-react";
+import { Image as ImageIcon, PenTool, Printer, Undo2, XCircle } from "lucide-react";
 import { primaryButton, softButton } from "@/components/ui/button-styles";
 import { consentTextFor } from "@/lib/consent-texts";
-import { documentIdentity, formatDateTime, type ConsentForm } from "@/lib/documents";
+import { PAPER_SIGNATURE, documentIdentity, formatDateTime, type ConsentForm } from "@/lib/documents";
 import { cn } from "@/lib/utils";
 import { DetailDialog, Facts } from "@/components/ui/DetailDialog";
 
@@ -11,7 +11,9 @@ interface Props {
   form: ConsentForm;
   onClose: () => void;
   onPrint: () => void;
+  /** Opens the signature and the photos of the signed paper. */
   onSign: () => void;
+  onUndoSign: () => void;
   onCancelForm: () => void;
 }
 
@@ -26,7 +28,7 @@ const Bullets = ({ title, items }: { title: string; items: string[] }) => (
   </div>
 );
 
-export function ConsentDetailModal({ form, onClose, onPrint, onSign, onCancelForm }: Props) {
+export function ConsentDetailModal({ form, onClose, onPrint, onSign, onUndoSign, onCancelForm }: Props) {
   const identity = documentIdentity(form);
   const text = consentTextFor(form.treatmentType);
   const pending = form.status === "Bekliyor";
@@ -43,6 +45,12 @@ export function ConsentDetailModal({ form, onClose, onPrint, onSign, onCancelFor
               Formu İptal Et
             </button>
           )}
+          {form.status === "İmzalandı" && form.fileIds.length === 0 && form.signatureType === PAPER_SIGNATURE && (
+            <button type="button" onClick={onUndoSign} className={softButton}>
+              <Undo2 className="h-4 w-4" />
+              İmzayı Geri Al
+            </button>
+          )}
           <button type="button" onClick={onPrint} className={softButton}>
             <Printer className="h-4 w-4" />
             Yazdır
@@ -51,6 +59,12 @@ export function ConsentDetailModal({ form, onClose, onPrint, onSign, onCancelFor
             <button type="button" onClick={onSign} className={primaryButton}>
               <PenTool className="h-4 w-4" />
               İmzayı Kaydet
+            </button>
+          )}
+          {form.status === "İmzalandı" && (
+            <button type="button" onClick={onSign} className={primaryButton}>
+              <ImageIcon className="h-4 w-4" />
+              {form.fileIds.length > 0 ? "İmzalı Belge" : "Fotoğraf Ekle"}
             </button>
           )}
         </>

@@ -267,6 +267,13 @@
       "when": 1798571416663,
       "tag": "0037_earnings_enabled",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1798581971637,
+      "tag": "0038_signed_files",
+      "breakpoints": true
     }
   ]
 }
