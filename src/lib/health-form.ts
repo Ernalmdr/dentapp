@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { ALLERGY_KINDS, ALLERGY_SEVERITIES, DISEASES, HABIT_FREQUENCIES, keysOf, type AnamnesisAnswers, type SectionKey, type YesNo } from "./anamnesis";
 
-// The health form a patient fills in on the waiting-room tablet: plain questions with an "I don't know" option.
+// The health form a patient fills in on the waiting-room tablet or at home from an SMS link: plain questions with an "I don't know" option.
 // The dentist reviews the answers together with the patient before they become part of the anamnesis.
 
 const text = (max: number) => z.string().trim().max(max);
@@ -48,14 +48,35 @@ export const EMPTY_HEALTH_FORM: HealthFormAnswers = {
   breastfeeding: null,
 };
 
-/** What the tablet shows before the first question. */
+/** What the form shows before the first question. */
 export interface HealthFormInfo {
   clinicName: string;
   patientName: string;
   asksWomenQuestions: boolean;
+  /** Opened from an SMS on the patient's own phone, not on the clinic's tablet. */
+  isRemote: boolean;
 }
 
+/** A link sent by SMS before the birth date is entered. Never says whose form it is: the SMS may have reached someone else. */
+export interface LockedHealthForm {
+  clinicName: string;
+  /** Phone and address, for the privacy notice. */
+  clinicContact: string;
+  attemptsLeft: number;
+}
+
+export type HealthFormAccess = { status: "locked"; form: LockedHealthForm } | { status: "open"; form: HealthFormInfo };
+
+const birthDate = z.iso.date();
+export const healthFormUnlock = z.object({ birthDate });
+export const healthFormSubmission = z.object({ answers: healthFormAnswers, birthDate: birthDate.optional() });
+export type HealthFormSubmission = z.infer<typeof healthFormSubmission>;
+
+/** On the clinic's tablet. */
 export const FORM_LINK_MINUTES = 120;
+/** Sent by SMS, to be filled in at home. */
+export const SMS_LINK_DAYS = 3;
+export const MAX_BIRTH_DATE_ATTEMPTS = 5;
 
 const sameName = (a: string, b: string) => a.localeCompare(b, "tr", { sensitivity: "base" }) === 0;
 

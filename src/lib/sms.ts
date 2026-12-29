@@ -21,6 +21,9 @@ export function toMobileNumber(phone: string): string | null {
   return /^(?:(?:00)?90|0)?(5\d{9})$/.exec(phone.replace(/\D/g, ""))?.[1] ?? null;
 }
 
+/** Names no patient and no health detail: the number may belong to someone else by now. */
+export const healthFormSmsText = (clinicName: string, url: string) => `${clinicName}: Muayene öncesi sağlık formunuzu doldurun: ${url}`;
+
 /** These letters take two places in a Turkish SMS. */
 const DOUBLE_LETTERS = /[çğışĞİŞ]/g;
 const SINGLE_SMS_LENGTH = 150;

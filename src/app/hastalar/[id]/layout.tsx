@@ -10,6 +10,7 @@ import {
   UserX,
   ClipboardPlus,
   Copy,
+  MessageSquare,
   Printer,
   Send,
   Trash2,
@@ -19,6 +20,7 @@ import { deletePatient, toAppointmentPatient, usePatient } from "@/lib/patients-
 import { Divided, PatientRiskBadge } from "@/components/anamnesis/RiskBadge";
 import { AnamnesisProvider, useAnamnesis } from "@/lib/anamnesis-client";
 import { CurrentPatientContext } from "@/lib/current-patient";
+import { useHealthFormSms } from "@/lib/use-health-form-sms";
 import { useScrollToActive } from "@/lib/use-scroll-to-active";
 import { cn, formatPhone } from "@/lib/utils";
 import { useModal } from "@/components/modals/ModalContext";
@@ -86,6 +88,7 @@ function PatientLayoutLoaded({
   const tabsRef = useScrollToActive<HTMLDivElement>(pathname);
   const name = `${patient.firstName} ${patient.lastName}`;
 
+  const sendHealthForm = useHealthFormSms(patient);
   const copyNumber = () =>
     navigator.clipboard.writeText(patient.hsNo).then(
       () => showToast(`Hasta numarası kopyalandı: ${patient.hsNo}`, "success"),
@@ -116,6 +119,7 @@ function PatientLayoutLoaded({
       onSelect: () => openPrintDocument({ title: "Hasta Klinik Kartı", content: <PatientCardDocument patient={patient} /> }),
     },
     { label: "İstirahat Raporu", icon: ClipboardPlus, onSelect: () => openReportModal(patient.id, name, patient.tcNo) },
+    { label: "Sağlık Formunu SMS ile Gönder", icon: MessageSquare, onSelect: sendHealthForm },
     ...(SHOW_SIMULATIONS ? [{ label: "SMS Gönder", icon: Send, onSelect: () => openSmsModal(name, patient.phone) }] : []),
     { label: "Hastayı Sil", icon: Trash2, onSelect: remove, danger: true },
   ];

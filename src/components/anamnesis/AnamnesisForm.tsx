@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import { Check, ChevronLeft, ChevronRight, CircleDashed, History, Minus, Tablet, TriangleAlert, type LucideIcon } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, CircleDashed, History, MessageSquare, Minus, Tablet, TriangleAlert, type LucideIcon } from "lucide-react";
 import { useModal } from "@/components/modals/ModalContext";
 import HealthFormLinkModal from "@/components/anamnesis/HealthFormLinkModal";
 import PatientFormNotice from "@/components/anamnesis/PatientFormNotice";
@@ -38,22 +38,24 @@ interface AnamnesisFormProps {
   patientId: string;
   onSave: (answers: AnamnesisAnswers, reviewedForm: boolean) => Promise<Anamnesis>;
   onDiscardPatientForm: () => Promise<void>;
+  /** Sends the form link to the patient's phone, after asking. */
+  onSendSms: () => Promise<void>;
   onReload: () => void;
 }
 
-export default function AnamnesisForm({ anamnesis, gender, patientId, onSave, onDiscardPatientForm, onReload }: AnamnesisFormProps) {
+export default function AnamnesisForm({ anamnesis, gender, patientId, onSave, onDiscardPatientForm, onReload, onSendSms }: AnamnesisFormProps) {
   const { showToast } = useModal();
   // Unsaved edits; null while the form shows the saved answers.
   const [draft, setDraft] = useState<AnamnesisAnswers | null>(null);
   // On phones one section shows at a time; wider screens show all and the index scrolls to them.
   const [section, setSection] = useState<SectionKey>("allergies");
   const [saveState, setSaveState] = useState<"idle" | "saving" | "error">("idle");
-  /** The patient's tablet form, once its answers are in the draft. */
+  /** The patient's own form, once its answers are in the draft. */
   const [merged, setMerged] = useState<HealthFormMerge | null>(null);
   const [linkOpen, setLinkOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
 
-  const { patientForm } = anamnesis;
+  const { patientForm, sentForm } = anamnesis;
   const answers = draft ?? anamnesis.answers;
   // A reviewed patient form is saved even when it changes nothing: it confirms the record.
   const isDirty = draft !== null && (merged !== null || changedSections(anamnesis.answers, draft).length > 0);
@@ -140,6 +142,11 @@ export default function AnamnesisForm({ anamnesis, gender, patientId, onSave, on
           ) : (
             "Henüz kaydedilmedi"
           )}
+          {sentForm && (
+            <span className="block">
+              Sağlık formu {dateTime(sentForm.sentAt)} tarihinde SMS ile gönderildi, {sentForm.isExpired ? "süresi doldu. Yeniden gönderebilirsiniz." : "hasta henüz doldurmadı."}
+            </span>
+          )}
         </p>
         <div className="flex flex-wrap gap-2">
           {anamnesis.history.length > 0 && (
@@ -149,10 +156,16 @@ export default function AnamnesisForm({ anamnesis, gender, patientId, onSave, on
             </button>
           )}
           {!patientForm && (
-            <button type="button" onClick={() => setLinkOpen(true)} className={outlineButtonSmall}>
-              <Tablet className="h-3.5 w-3.5" />
-              Hasta Tabletinde Aç
-            </button>
+            <>
+              <button type="button" onClick={onSendSms} className={outlineButtonSmall}>
+                <MessageSquare className="h-3.5 w-3.5" />
+                SMS ile Gönder
+              </button>
+              <button type="button" onClick={() => setLinkOpen(true)} className={outlineButtonSmall}>
+                <Tablet className="h-3.5 w-3.5" />
+                Hasta Tabletinde Aç
+              </button>
+            </>
           )}
         </div>
       </div>
@@ -338,7 +351,7 @@ function SectionIndex({ answers, gender, critical, active, onSelect }: SectionIn
 
 const sectionTitle = (key: SectionKey) => SECTIONS.find((s) => s.key === key)!.title;
 
-const describeEntry = (entry: AnamnesisHistoryEntry) => (entry.fromPatientForm ? ["Hasta tableti", describeChange(entry)] : [describeChange(entry)]);
+const describeEntry = (entry: AnamnesisHistoryEntry) => (entry.fromPatientForm ? ["Hasta formu", describeChange(entry)] : [describeChange(entry)]);
 
 function describeChange({ sections, isFirst }: AnamnesisHistoryEntry): string {
   if (isFirst) return "İlk kayıt oluşturuldu";

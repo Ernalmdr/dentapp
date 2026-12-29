@@ -20,6 +20,11 @@ export const UPDATES: UpdateGroup[] = [
     date: "2026-12-29",
     items: [
       {
+        type: "Yeni",
+        title: "Sağlık Formunu SMS ile Gönderme",
+        description: "Hasta kartındaki menüden ya da Anamnez sekmesinden hastaya form bağlantısı gönderin. Hasta doğum tarihini yazıp formu telefonunda doldurur, cevaplar siz gözden geçirince anamneze eklenir. Kliniğin SMS hesabı bağlı olmalıdır.",
+      },
+      {
         type: "İyileştirme",
         title: "Hakediş Sayfası İsteğe Bağlı",
         description: "Hakediş sayfası artık başta kapalı. Hekimlerine yüzdeyle ödeme yapan klinikler Ayarlar > Fatura ve Ödeme bölümünden açabilir. Oran girmiş kliniklerde açık kalır.",

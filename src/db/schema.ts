@@ -897,6 +897,10 @@ export const patientHealthForms = pgTable("patient_health_forms", {
   /** SHA-256 of the link's token; the token itself is never stored. */
   tokenHash: text("token_hash").notNull().unique(),
   expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  /** The number the link was sent to; null for the clinic's tablet. A sent link asks for the patient's birth date. */
+  smsSentTo: text("sms_sent_to"),
+  /** Wrong birth dates entered; the link stops working after a few. */
+  failedAttempts: integer("failed_attempts").notNull().default(0),
   answers: jsonb("answers").$type<HealthFormAnswers>(),
   submittedAt: timestamp("submitted_at", { withTimezone: true }),
   createdBy: text("created_by").references(() => user.id, { onDelete: "set null" }),

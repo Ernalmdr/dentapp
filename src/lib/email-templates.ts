@@ -89,6 +89,7 @@ const KIND_LABELS: Record<NotificationKind, string> = {
   stock: "Stok",
   image: "Görüntü",
   lab: "Laboratuvar",
+  "health-form": "Sağlık Formu",
   summary: "Randevu",
 };
 

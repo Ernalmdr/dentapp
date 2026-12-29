@@ -1,5 +1,5 @@
 import "server-only";
-import { and, desc, eq, isNotNull } from "drizzle-orm";
+import { and, desc, eq, isNotNull, lt, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { EMPTY_ANSWERS, anamnesisAnswers, changedSections, criticalItems, type Anamnesis, type AnamnesisAnswers } from "@/lib/anamnesis";
 
@@ -25,12 +25,13 @@ export async function getAnamnesis(clinicId: string, patientId: string): Promise
       .where(and(eq(history.clinicId, clinicId), eq(history.patientId, patientId)))
       .orderBy(desc(history.createdAt)),
     db
-      .select({ answers: forms.answers, submittedAt: forms.submittedAt })
+      .select({ answers: forms.answers, submittedAt: forms.submittedAt, smsSentTo: forms.smsSentTo, createdAt: forms.createdAt, isExpired: lt(forms.expiresAt, sql`now()`).mapWith(Boolean) })
       .from(forms)
-      .where(and(eq(forms.clinicId, clinicId), eq(forms.patientId, patientId), isNotNull(forms.submittedAt))),
+      .where(and(eq(forms.clinicId, clinicId), eq(forms.patientId, patientId))),
   ]);
   const patientForm = form?.answers && form.submittedAt ? { answers: form.answers, submittedAt: form.submittedAt.toISOString() } : null;
-  if (!record) return { answers: EMPTY_ANSWERS, updatedAt: null, history: [], patientForm };
+  const sentForm = form?.smsSentTo && !form.submittedAt ? { sentAt: form.createdAt.toISOString(), isExpired: form.isExpired } : null;
+  if (!record) return { answers: EMPTY_ANSWERS, updatedAt: null, history: [], patientForm, sentForm };
   return {
     answers: readAnswers(record.answers),
     updatedAt: record.updatedAt.toISOString(),
@@ -44,6 +45,7 @@ export async function getAnamnesis(clinicId: string, patientId: string): Promise
       fromPatientForm: e.fromPatientForm,
     })),
     patientForm,
+    sentForm,
   };
 }
 
