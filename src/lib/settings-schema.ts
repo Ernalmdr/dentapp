@@ -72,7 +72,7 @@ const billing = z.object({
   labFeeAsExpense: z.boolean(),
 }) satisfies z.ZodType<BillingSettings>;
 
-const earnings = z.object({ basis: z.enum(EARNINGS_BASES), deductVat: z.boolean(), deductLab: z.boolean() }) satisfies z.ZodType<EarningsSettings>;
+const earnings = z.object({ enabled: z.boolean(), basis: z.enum(EARNINGS_BASES), deductVat: z.boolean(), deductLab: z.boolean() }) satisfies z.ZodType<EarningsSettings>;
 
 const ai = z.object({
   xrayAnalysis: z.boolean(),

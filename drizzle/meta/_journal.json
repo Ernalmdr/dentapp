@@ -260,6 +260,13 @@
       "when": 1798328438986,
       "tag": "0036_dentist_rates",
       "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1798571416663,
+      "tag": "0037_earnings_enabled",
+      "breakpoints": true
     }
   ]
 }

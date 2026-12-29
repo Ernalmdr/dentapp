@@ -22,13 +22,14 @@ async function cleanUp() {
 
 beforeAll(async () => {
   await cleanUp();
-  const { db, schema } = await load();
+  const { db, schema, saveClinicSettings } = await load();
   await db.insert(schema.user).values([
     { id: OWNER, name: "Ana", email: "ana@earn.test" },
     { id: BORA, name: "Bora", email: "bora@earn.test" },
     { id: SEK, name: "Seda", email: "seda@earn.test" },
   ]);
   await db.insert(schema.organization).values({ id: CLINIC, name: "Hakediş", slug: CLINIC });
+  await saveClinicSettings(CLINIC, "earnings", { enabled: true, basis: "collected", deductVat: true, deductLab: true }, OWNER);
   await db.insert(schema.member).values([
     { id: "earn-test-m1", organizationId: CLINIC, userId: OWNER, role: "owner" },
     { id: "earn-test-m2", organizationId: CLINIC, userId: BORA, role: "hekim" },
@@ -90,7 +91,7 @@ describe("getEarnings", () => {
     await setDentistRate(CLINIC, { dentistId: BORA, percent: 37.5, month: "2026-03" }, OWNER);
 
     const feb = await getEarnings(manager, "2026-02");
-    expect(feb).toMatchObject({ basis: "collected", deductVat: true, deductLab: true, canManage: true });
+    expect(feb).toMatchObject({ enabled: true, basis: "collected", deductVat: true, deductLab: true, canManage: true });
     expect(feb.dentists).toEqual([
       { id: OWNER, name: "Ana", amount: 0, vat: 0, lab: 0, base: 0, percent: null, earned: null },
       { id: BORA, name: "Bora", amount: 990, vat: 90, lab: 200, base: 700, percent: 40, earned: 280 },
@@ -104,14 +105,14 @@ describe("getEarnings", () => {
 
   it("shares completed treatments after both discounts when the clinic chooses so", async () => {
     const { getEarnings, listEarningsLines, saveClinicSettings } = await load();
-    await saveClinicSettings(CLINIC, "earnings", { basis: "completed", deductVat: false, deductLab: false }, OWNER);
+    await saveClinicSettings(CLINIC, "earnings", { enabled: true, basis: "completed", deductVat: false, deductLab: false }, OWNER);
     const { dentists } = await getEarnings(manager, "2026-02");
     expect(dentists).toEqual([
       { id: OWNER, name: "Ana", amount: 900, vat: 0, lab: 0, base: 900, percent: null, earned: null },
       { id: BORA, name: "Bora", amount: 990, vat: 0, lab: 0, base: 990, percent: 40, earned: 396 },
     ]);
     expect(await listEarningsLines(manager, "2026-02", BORA, "income")).toMatchObject([{ day: "2026-02-01", patientName: "Pelin Er", description: "Dolgu", amount: 990 }]);
-    await saveClinicSettings(CLINIC, "earnings", { basis: "collected", deductVat: true, deductLab: true }, OWNER);
+    await saveClinicSettings(CLINIC, "earnings", { enabled: true, basis: "collected", deductVat: true, deductLab: true }, OWNER);
   });
 
   it("shows a dentist only themselves and other staff nothing", async () => {
@@ -139,5 +140,16 @@ describe("getEarnings", () => {
   it("refuses a rate for someone outside the clinic", async () => {
     const { setDentistRate } = await load();
     await expect(setDentistRate(CLINIC, { dentistId: "nobody", percent: 40, month: "2026-02" }, OWNER)).rejects.toThrow("üyesi değil");
+  });
+
+  it("is closed until the clinic turns it on, and keeps the rates meanwhile", async () => {
+    const { db, schema, getEarnings, listEarningsLines, setDentistRate, saveClinicSettings, getClinicSetting } = await load();
+    const rule = await getClinicSetting(CLINIC, "earnings");
+    await db.delete(schema.clinicSettings).where(eq(schema.clinicSettings.clinicId, CLINIC));
+    await expect(getEarnings(manager, "2026-02")).rejects.toThrow("kapalı");
+    await expect(listEarningsLines(bora, "2026-02", BORA, "income")).rejects.toThrow("kapalı");
+    await expect(setDentistRate(CLINIC, { dentistId: BORA, percent: 1, month: "2026-01" }, OWNER)).rejects.toThrow("kapalı");
+    await saveClinicSettings(CLINIC, "earnings", rule, OWNER);
+    expect((await getEarnings(bora, "2026-02")).dentists).toMatchObject([{ percent: 40 }]);
   });
 });

@@ -47,6 +47,13 @@ async function visibleDentist({ clinicId, role, user }: Viewer): Promise<string 
   return user.id;
 }
 
+/** The clinic's rule; refuses while the clinic does not use Hakediş. Rates already entered are kept. */
+async function openRule(clinicId: string) {
+  const rule = await getClinicSetting(clinicId, "earnings");
+  if (!rule.enabled) throw new ForbiddenError("Hakediş bu klinikte kapalı. Yönetici, Ayarlar > Fatura ve Ödeme bölümünden açabilir.");
+  return rule;
+}
+
 const patientName = sql<string>`${schema.patients.firstName} || ' ' || ${schema.patients.lastName}`;
 
 /** Payments (refunds are negative rows). They are not tied to treatments, so KDV is taken at the clinic's default rate. */
@@ -174,7 +181,7 @@ async function ratesIn(clinicId: string, month: string): Promise<Map<string, num
 export async function getEarnings(viewer: Viewer, month: string): Promise<EarningsData> {
   const { clinicId } = viewer;
   const onlyDentist = await visibleDentist(viewer);
-  const rule = await getClinicSetting(clinicId, "earnings");
+  const rule = await openRule(clinicId);
   const m = schema.member;
   const [lines, labs, rates, members] = await Promise.all([
     LINES[rule.basis](clinicId, month, onlyDentist),
@@ -217,7 +224,7 @@ export async function getEarnings(viewer: Viewer, month: string): Promise<Earnin
 export async function listEarningsLines(viewer: Viewer, month: string, dentistId: string, part: EarningsPart): Promise<EarningsLineDto[]> {
   const onlyDentist = await visibleDentist(viewer);
   if (onlyDentist && onlyDentist !== dentistId) throw new ForbiddenError("Yalnızca kendi hakedişinizi görebilirsiniz.");
-  const { basis } = await getClinicSetting(viewer.clinicId, "earnings");
+  const { basis } = await openRule(viewer.clinicId);
   const read = part === "lab" ? labLines : LINES[basis];
   const lines = await read(viewer.clinicId, month, dentistId || null);
   return lines
@@ -227,6 +234,7 @@ export async function listEarningsLines(viewer: Viewer, month: string, dentistId
 
 /** Sets a dentist's rate from a month on; saving the same month again corrects it. */
 export async function setDentistRate(clinicId: string, { dentistId, percent, month }: z.infer<typeof dentistRateInput>, userId: string) {
+  await openRule(clinicId);
   if (!(await memberInClinic(clinicId, dentistId))) throw new ForbiddenError("Seçilen hekim bu kliniğin üyesi değil.");
   const r = schema.dentistRates;
   await db

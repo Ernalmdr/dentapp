@@ -16,8 +16,8 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { SHOW_SIMULATIONS } from "@/lib/app-mode";
-import { useAuth, type AuthUser } from "@/lib/auth-context";
-import { isManagerLabel } from "@/lib/permissions";
+import { useAuth } from "@/lib/auth-context";
+import { EARNINGS_HREF, useShowsEarnings } from "@/lib/earnings-client";
 import { useSidebar } from "@/lib/sidebar-context";
 
 interface NavItem {
@@ -25,8 +25,6 @@ interface NavItem {
   href: string;
   iconSrc?: string;
   lucideIcon?: LucideIcon;
-  /** Shown only to these members; everyone when not given. */
-  onlyFor?: (user: AuthUser) => boolean;
 }
 
 const navItems: NavItem[] = [
@@ -37,7 +35,7 @@ const navItems: NavItem[] = [
   { name: "Randevu", href: "/randevular", iconSrc: "/images/figma/nav-randevu.svg" },
   { name: "Laboratuvar", href: "/laboratuvar", lucideIcon: FlaskConical },
   { name: "Gider", href: "/finans", iconSrc: "/images/figma/nav-gider.svg" },
-  { name: "Hakediş", href: "/hakedis", lucideIcon: HandCoins, onlyFor: (u) => Boolean(u.isDentist) || isManagerLabel(u.role) },
+  { name: "Hakediş", href: EARNINGS_HREF, lucideIcon: HandCoins },
   { name: "Stok", href: "/stok", iconSrc: "/images/figma/nav-stok.svg" },
   { name: "Rapor", href: "/raporlar", iconSrc: "/images/figma/nav-rapor.svg" },
   { name: "Belgeler", href: "/belgeler", iconSrc: "/images/figma/nav-belgeler.svg" },
@@ -49,6 +47,7 @@ export default function Sidebar() {
   const pathname = usePathname();
   const router = useRouter();
   const { user, registeredUsers, openProfileModal, switchUser, logout } = useAuth();
+  const showsEarnings = useShowsEarnings();
   const { isCollapsed: isCollapsedPreference, toggleCollapse, isMobileOpen, setIsMobileOpen } = useSidebar();
   // Telefondaki açılır menü her zaman tam genişlikte, yazılarıyla gösterilir.
   const isCollapsed = isCollapsedPreference && !isMobileOpen;
@@ -146,7 +145,7 @@ export default function Sidebar() {
 
         {/* Navigation Items (#11:7794) */}
         <nav className={cn("space-y-1 py-2", isCollapsed ? "px-2" : "px-4")}>
-          {navItems.filter((item) => !item.onlyFor || item.onlyFor(user)).map((item) => {
+          {navItems.filter((item) => item.href !== EARNINGS_HREF || showsEarnings).map((item) => {
             const isBelgelerChild = [
               "/belgeler",
               "/onam-formlari",

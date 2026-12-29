@@ -161,6 +161,8 @@ export interface AccessSettings {
 
 /** How the dentists' share (hakediş) is worked out. Rates are in dentist_rates, which only managers read. */
 export interface EarningsSettings {
+  /** The Hakediş page is in use. Off by default: many clinics pay their dentists a salary. */
+  enabled: boolean;
   basis: EarningsBasis;
   /** Take KDV off before applying the rate. */
   deductVat: boolean;
@@ -260,7 +262,7 @@ export const DEFAULT_SETTINGS: AllClinicSettings = {
     },
     labFeeAsExpense: false,
   },
-  earnings: { basis: "collected", deductVat: true, deductLab: true },
+  earnings: { enabled: false, basis: "collected", deductVat: true, deductLab: true },
   ai: {
     xrayAnalysis: true,
     noteSummarization: true,
