@@ -1,15 +1,11 @@
 import "server-only";
-import { NextResponse } from "next/server";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db, schema } from "@/db";
-import { DOCUMENT_TYPES } from "@/lib/document-library";
 import { PAPER_SIGNATURE, signatureState, type SignableType } from "@/lib/documents";
-import { notFound, withClinic } from "./api";
 import { ConflictError } from "./errors";
-import { imageResponse } from "./image-response";
 import { deleteFiles, saveFile } from "./image-storage";
-import { EXTENSIONS, readImageUpload, type ImageContentType } from "./images";
+import { EXTENSIONS, type ImageContentType } from "./images";
 
 // Photos of consent forms and contracts signed on paper.
 
@@ -43,7 +39,7 @@ export async function markSigned(tx: Executor, type: SignableType, clinicId: str
   }
 }
 
-async function findDocument(type: SignableType, clinicId: string, id: string) {
+export async function findDocument(type: SignableType, clinicId: string, id: string) {
   if (!z.uuid().safeParse(id).success) return null;
   const { table } = DOCUMENTS[type];
   const [row] = await db
@@ -94,7 +90,7 @@ const isFile = (type: SignableType, clinicId: string, documentId: string, fileId
 
 const areIds = (...ids: string[]) => ids.every((id) => z.uuid().safeParse(id).success);
 
-async function signedFilePathname(type: SignableType, clinicId: string, documentId: string, fileId: string): Promise<string | null> {
+export async function signedFilePathname(type: SignableType, clinicId: string, documentId: string, fileId: string): Promise<string | null> {
   if (!areIds(documentId, fileId)) return null;
   const [row] = await db.select({ pathname: sf.pathname }).from(sf).where(isFile(type, clinicId, documentId, fileId));
   return row?.pathname ?? null;
@@ -122,33 +118,4 @@ export async function patientsWithPendingConsent(clinicId: string, patientIds: s
     .from(cf)
     .where(and(eq(cf.clinicId, clinicId), eq(cf.status, "Bekliyor"), inArray(cf.patientId, [...new Set(patientIds)])));
   return new Set(rows.map((r) => r.patientId));
-}
-
-const areaOf = (type: SignableType) => DOCUMENT_TYPES.find((t) => t.id === type)!.area;
-
-/** POST /api/<documents>/[id]/files: multipart with `file`. */
-export const signedFileUpload = (type: SignableType) =>
-  withClinic<{ params: Promise<{ id: string }> }>(areaOf(type), async (req, { clinicId, user }, { params }) => {
-    const { id } = await params;
-    if (!(await findDocument(type, clinicId, id))) return notFound();
-    const upload = await readImageUpload(req);
-    if ("error" in upload) return NextResponse.json({ error: upload.error }, { status: 400 });
-    const file = await addSignedFile(type, clinicId, id, upload.file, user.id);
-    return file ? NextResponse.json(file, { status: 201 }) : notFound();
-  });
-
-/** GET (streams the photo) and DELETE for /api/<documents>/[id]/files/[fileId]. */
-export function signedFileRoutes(type: SignableType) {
-  type Ctx = { params: Promise<{ id: string; fileId: string }> };
-  return {
-    GET: withClinic<Ctx>(areaOf(type), async (req, { clinicId }, { params }) => {
-      const { id, fileId } = await params;
-      const pathname = await signedFilePathname(type, clinicId, id, fileId);
-      return pathname ? imageResponse(req, pathname) : notFound();
-    }),
-    DELETE: withClinic<Ctx>(areaOf(type), async (_req, { clinicId }, { params }) => {
-      const { id, fileId } = await params;
-      return (await deleteSignedFile(type, clinicId, id, fileId)) ? new NextResponse(null, { status: 204 }) : notFound();
-    }),
-  };
 }

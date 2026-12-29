@@ -1,3 +1,3 @@
-import { signedFileUpload } from "@/lib/server/signed-files";
+import { signedFileUpload } from "@/lib/server/signed-file-routes";
 
 export const POST = signedFileUpload("contract");
