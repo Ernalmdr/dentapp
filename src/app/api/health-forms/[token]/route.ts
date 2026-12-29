@@ -1,18 +1,25 @@
 import { NextResponse } from "next/server";
-import { healthFormAnswers } from "@/lib/health-form";
+import { healthFormSubmission } from "@/lib/health-form";
+import { healthFormMessage } from "@/lib/notification-events";
 import { notFound, withErrors } from "@/lib/server/api";
-import { getHealthForm, submitHealthForm } from "@/lib/server/health-form";
+import { openHealthForm, submitHealthForm } from "@/lib/server/health-form";
+import { notifyAfterResponse, patientName } from "@/lib/server/notifications";
 
-// Public: the patient has no account. The token in the link is the only key, so it is random,
-// short-lived and works for one submission; reading it never returns health data.
+// Public: the patient has no account. The token in the link is the key, so it is random,
+// short-lived and works for one submission; a link sent by SMS also asks for a code.
+// Reading it never returns health data.
 type Ctx = { params: Promise<{ token: string }> };
 
 export const GET = withErrors<Ctx>(async (_req, { params }) => {
-  const info = await getHealthForm((await params).token);
-  return info ? NextResponse.json(info) : notFound();
+  const access = await openHealthForm((await params).token);
+  return access ? NextResponse.json(access) : notFound();
 });
 
 export const POST = withErrors<Ctx>(async (req, { params }) => {
-  const answers = healthFormAnswers.parse(await req.json());
-  return (await submitHealthForm((await params).token, answers)) ? new Response(null, { status: 204 }) : notFound();
+  const submission = healthFormSubmission.parse(await req.json());
+  const saved = await submitHealthForm((await params).token, submission);
+  if (!saved) return notFound();
+  const { clinicId, patientId } = saved;
+  notifyAfterResponse(clinicId, async () => healthFormMessage({ patientId, patientName: await patientName(clinicId, patientId) }));
+  return new Response(null, { status: 204 });
 });

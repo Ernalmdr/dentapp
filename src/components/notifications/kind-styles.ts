@@ -2,6 +2,7 @@ import {
   CalendarClock,
   CalendarPlus,
   CalendarX,
+  ClipboardCheck,
   FlaskConical,
   Image as ImageIcon,
   ListChecks,
@@ -24,5 +25,6 @@ export const KIND_STYLES: Record<NotificationKind, { icon: LucideIcon; tile: str
   stock: { icon: Package, tile: "bg-status-warning-bg text-status-warning-text" },
   image: { icon: ImageIcon, tile: "bg-event-purple-bg text-text-body" },
   lab: { icon: FlaskConical, tile: "bg-status-warning-bg text-status-warning-text" },
+  "health-form": { icon: ClipboardCheck, tile: "bg-status-info-bg text-status-info-text" },
   summary: { icon: ListChecks, tile: "bg-status-info-bg text-status-info-text" },
 };

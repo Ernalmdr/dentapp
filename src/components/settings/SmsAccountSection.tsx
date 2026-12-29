@@ -68,7 +68,7 @@ function ConnectedAccount({ account, onDisconnected }: { account: SmsAccount; on
             Son gönderim başarısız ({lastRun}): {account.lastError}
           </p>
         ) : (
-          <p className="text-xs text-text-secondary">{lastRun ? `Son gönderim: ${lastRun}, ${account.lastSentCount} hatırlatma` : "Henüz hatırlatma gönderilmedi"}</p>
+          <p className="text-xs text-text-secondary">{lastRun ? `Son gönderim: ${lastRun}, ${account.lastSentCount} SMS` : "Henüz otomatik SMS gönderilmedi"}</p>
         )}
       </div>
       <button type="button" onClick={handleDisconnect} className={dangerOutlineButton}>

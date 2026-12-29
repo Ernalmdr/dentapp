@@ -898,6 +898,15 @@ export const patientHealthForms = pgTable("patient_health_forms", {
   /** SHA-256 of the link's token; the token itself is never stored. */
   tokenHash: text("token_hash").notNull().unique(),
   expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  /** The number the link was sent to; null for a QR code shown in the clinic. A sent link asks for a code sent to the same number. */
+  smsSentTo: text("sms_sent_to"),
+  /** Wrong codes entered; the link stops working after a few. */
+  failedAttempts: integer("failed_attempts").notNull().default(0),
+  /** SHA-256 of the link's token and the last code. */
+  codeHash: text("code_hash"),
+  codeSentAt: timestamp("code_sent_at", { withTimezone: true }),
+  codeExpiresAt: timestamp("code_expires_at", { withTimezone: true }),
+  codesSent: integer("codes_sent").notNull().default(0),
   answers: jsonb("answers").$type<HealthFormAnswers>(),
   submittedAt: timestamp("submitted_at", { withTimezone: true }),
   createdBy: text("created_by").references(() => user.id, { onDelete: "set null" }),

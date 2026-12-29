@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { Check, Plus, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-// Large controls for the waiting-room tablet: every target is at least 60px high.
+// Large controls for the patient's health form: every target is at least 60px high.
 
 const selectable = "cursor-pointer rounded-2xl border-2 text-left transition-colors";
 const selectedBorder = "border-green-800 bg-green-100 dark:border-green-400 dark:bg-status-success-bg";
