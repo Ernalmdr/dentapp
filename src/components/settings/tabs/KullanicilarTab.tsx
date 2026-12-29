@@ -419,6 +419,12 @@ export default function KullanicilarTab({ access, onAccessChange }: Kullanicilar
             checked={access.dentistReports}
             onChange={(dentistReports) => onAccessChange({ ...access, dentistReports })}
           />
+          <SettingsToggleRow
+            title="Sekreter Onam Fotoğrafı Eklesin"
+            description="Açıkken sekreter, hastanın imzaladığı onam formunun fotoğrafını hasta kartındaki Belgeler sekmesinden ekler. Formun içeriğini, eklenen fotoğrafları ve tedavi kayıtlarını göremez."
+            checked={access.secretaryConsentPhotos}
+            onChange={(secretaryConsentPhotos) => onAccessChange({ ...access, secretaryConsentPhotos })}
+          />
         </div>
       </SettingsSection>
     </div>

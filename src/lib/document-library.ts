@@ -47,6 +47,8 @@ export interface DocumentRecord {
   createdByName?: string;
   /** Only documents the patient signs. */
   signature?: { state: SignatureState; fileIds: string[] };
+  /** The member may only add photos of the signed paper: not open the document, nor see its photos. */
+  addOnly?: true;
 }
 
 export type SignableRecord = DocumentRecord & { type: SignableType; signature: NonNullable<DocumentRecord["signature"]> };

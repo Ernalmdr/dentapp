@@ -15,7 +15,9 @@ import {
   type RecordTypeId,
 } from "@/lib/document-library";
 import { signatureState, type SignableType } from "@/lib/documents";
+import { onlyAddsConsentPhotos } from "@/lib/permissions";
 import { containsText, patientNameContains } from "./search";
+import { getClinicSetting } from "./settings";
 import { fileIdsOf } from "./signed-files";
 
 const { prescriptions, consentForms, medicalReports, invoices, payments, contracts, patients, user, stockItems, expenses } = schema;
@@ -119,8 +121,14 @@ async function listRecords(clinicId: string, types: { id: DocumentTypeId }[], qu
 
 export async function getPatientDocuments(clinicId: string, role: string, patientId: string): Promise<PatientDocuments> {
   const types = visibleTypes(role);
-  const list = await listRecords(clinicId, types, { ...documentQuery.parse({ days: 0, limit: MAX_RECORDS }), patientId });
-  return { types: types.map((t) => t.id), ...list };
+  const addOnly = onlyAddsConsentPhotos(role, await getClinicSetting(clinicId, "access"));
+  const listed = addOnly ? [...types, { id: "consent" as const }] : types;
+  const { records, hasMore } = await listRecords(clinicId, listed, { ...documentQuery.parse({ days: 0, limit: MAX_RECORDS }), patientId });
+  return {
+    types: types.map((t) => t.id),
+    records: addOnly ? records.map((r) => (r.type === "consent" ? { ...r, addOnly } : r)) : records,
+    hasMore,
+  };
 }
 
 /** Counts and newest records of every document type the member may see. */

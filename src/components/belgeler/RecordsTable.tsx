@@ -9,7 +9,7 @@ import { SignedFilesDialog } from "@/components/legal/SignedFilesDialog";
 import { useModal } from "@/components/modals/ModalContext";
 import StatusBadge from "@/components/ui/StatusBadge";
 import { SIGNATURE_LABELS, formatDateTime } from "@/lib/documents";
-import { DOCUMENT_TYPES, isSignable, type DocumentRecord, type RecordTypeId } from "@/lib/document-library";
+import { DOCUMENT_TYPES, isSignable, type DocumentRecord, type RecordTypeId, type SignableRecord } from "@/lib/document-library";
 
 const TYPE_LABELS = Object.fromEntries(DOCUMENT_TYPES.map((t) => [t.id, t.label]));
 
@@ -26,6 +26,12 @@ const RECORD_PAGES: Record<RecordTypeId, (patientId: string) => string> = {
 const iconButton = "inline-flex size-9 cursor-pointer items-center justify-center rounded-lg text-text-body transition-colors hover:bg-neutral-soft hover:text-text-primary";
 const head = "hidden py-2.5 pr-4 font-semibold sm:table-cell";
 const cell = "py-3 pr-4 align-middle";
+
+const signatureAction = ({ addOnly, signature }: SignableRecord) => {
+  if (addOnly) return "İmzalı Belgenin Fotoğrafını Ekle";
+  if (signature.state === "pending") return "İmzayı Kaydet";
+  return signature.fileIds.length > 0 ? "İmzalı Belgeyi Gör" : "İmzalı Belgenin Fotoğrafını Ekle";
+};
 
 const titleOf = (r: DocumentRecord) => [TYPE_LABELS[r.type], r.number].filter(Boolean).join(" ");
 
@@ -98,22 +104,27 @@ export function RecordsTable({ records, onChanged, singlePatient }: RecordsTable
                 <td className={`${cell} hidden lg:table-cell`}>{r.createdByName ?? "-"}</td>
                 <td className="py-2">
                   <div className="flex justify-end gap-1">
-                    {isSignable(r) && (r.signature.state !== "void" || r.signature.fileIds.length > 0) && (
+                    {isSignable(r) && (r.signature.state !== "void" || (r.signature.fileIds.length > 0 && !r.addOnly)) && (
                       <button
                         type="button"
                         onClick={() => setOpenId(r.id)}
-                        title={r.signature.state === "pending" ? "İmzayı Kaydet" : r.signature.fileIds.length > 0 ? "İmzalı Belgeyi Gör" : "İmzalı Belgenin Fotoğrafını Ekle"}
+                        title={signatureAction(r)}
+                        aria-label={signatureAction(r)}
                         className={iconButton}
                       >
                         {r.signature.state === "pending" ? <PenTool className="h-4 w-4" /> : <ImageIcon className="h-4 w-4" />}
                       </button>
                     )}
-                    <Link href={RECORD_PAGES[r.type](r.patientId)} title="Kaydın Sayfasına Git" aria-label="Kaydın sayfasına git" className={iconButton}>
-                      <Eye className="h-4 w-4" />
-                    </Link>
-                    <button type="button" onClick={() => onPrint(r)} title="Önizle ve Yazdır" aria-label="Önizle ve yazdır" className={iconButton}>
-                      <Printer className="h-4 w-4" />
-                    </button>
+                    {!r.addOnly && (
+                      <>
+                        <Link href={RECORD_PAGES[r.type](r.patientId)} title="Kaydın Sayfasına Git" aria-label="Kaydın sayfasına git" className={iconButton}>
+                          <Eye className="h-4 w-4" />
+                        </Link>
+                        <button type="button" onClick={() => onPrint(r)} title="Önizle ve Yazdır" aria-label="Önizle ve yazdır" className={iconButton}>
+                          <Printer className="h-4 w-4" />
+                        </button>
+                      </>
+                    )}
                   </div>
                 </td>
               </tr>
@@ -123,7 +134,7 @@ export function RecordsTable({ records, onChanged, singlePatient }: RecordsTable
       </table>
       {open && (
         <SignedFilesDialog
-          doc={{ type: open.type, id: open.id, title: titleOf(open), patientName: open.patientName, ...open.signature }}
+          doc={{ type: open.type, id: open.id, title: titleOf(open), patientName: open.patientName, addOnly: open.addOnly, ...open.signature }}
           onClose={() => setOpenId(null)}
           onChanged={onChanged}
         />
