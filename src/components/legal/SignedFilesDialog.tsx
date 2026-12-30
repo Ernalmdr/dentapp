@@ -16,6 +16,8 @@ export interface SignableDocument extends SignableRef {
   patientName: string;
   state: SignatureState;
   fileIds: string[];
+  /** The member may add photos but not see them, nor record the signature without one. */
+  addOnly?: boolean;
 }
 
 interface Props {
@@ -91,7 +93,7 @@ export function SignedFilesDialog({ doc, onClose, onChanged }: Props) {
       onClose={onClose}
       footer={
         <>
-          {pending && (
+          {pending && !doc.addOnly && (
             <button type="button" onClick={signWithoutPhoto} disabled={busy} className={cn(softButton, "disabled:opacity-60")}>
               <CheckCircle2 className="h-4 w-4" />
               Fotoğrafsız Kaydet
@@ -112,7 +114,12 @@ export function SignedFilesDialog({ doc, onClose, onChanged }: Props) {
       ) : (
         doc.fileIds.length === 0 && <p className="leading-relaxed">Bu belgenin imzalı kâğıdının fotoğrafı henüz eklenmedi.</p>
       )}
-      {doc.fileIds.length > 0 && (
+      {doc.addOnly && doc.fileIds.length > 0 && (
+        <p className="leading-relaxed">
+          <b className="font-semibold tabular-nums">{doc.fileIds.length} fotoğraf</b> eklendi. Fotoğrafları tedavi kaydı yetkisi olanlar görür ve siler.
+        </p>
+      )}
+      {!doc.addOnly && doc.fileIds.length > 0 && (
         <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3">
           {doc.fileIds.map((fileId, i) => (
             <li key={fileId}>

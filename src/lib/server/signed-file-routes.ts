@@ -2,9 +2,12 @@ import "server-only";
 import { NextResponse } from "next/server";
 import { DOCUMENT_TYPES } from "@/lib/document-library";
 import type { SignableType } from "@/lib/documents";
+import { canAccess, onlyAddsConsentPhotos } from "@/lib/permissions";
 import { notFound, withClinic } from "./api";
+import { ForbiddenError, type ClinicContext } from "./dal";
 import { imageResponse } from "./image-response";
 import { readImageUpload } from "./images";
+import { getClinicSetting } from "./settings";
 import { addSignedFile, deleteSignedFile, findDocument, signedFilePathname } from "./signed-files";
 
 // Route handlers shared by consent forms and contracts. Apart from signed-files.ts, because the
@@ -12,9 +15,18 @@ import { addSignedFile, deleteSignedFile, findDocument, signedFilePathname } fro
 
 const areaOf = (type: SignableType) => DOCUMENT_TYPES.find((t) => t.id === type)!.area;
 
+/** Adding a consent photo may be opened to the secretary; seeing and deleting it stays with the document's area. */
+async function requireUpload(type: SignableType, { clinicId, role }: ClinicContext) {
+  if (canAccess(role, areaOf(type))) return;
+  if (type === "consent" && onlyAddsConsentPhotos(role, await getClinicSetting(clinicId, "access"))) return;
+  throw new ForbiddenError();
+}
+
 /** POST /api/<documents>/[id]/files: multipart with `file`. */
 export const signedFileUpload = (type: SignableType) =>
-  withClinic<{ params: Promise<{ id: string }> }>(areaOf(type), async (req, { clinicId, user }, { params }) => {
+  withClinic<{ params: Promise<{ id: string }> }>(null, async (req, clinic, { params }) => {
+    await requireUpload(type, clinic);
+    const { clinicId, user } = clinic;
     const { id } = await params;
     if (!(await findDocument(type, clinicId, id))) return notFound();
     const upload = await readImageUpload(req);

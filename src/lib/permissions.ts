@@ -73,17 +73,26 @@ export function isClinicRole(value: string): value is ClinicRole {
 /** Turkish name of a role as stored; unknown ones are shown as they are. */
 export const roleLabel = (role: string): string => (isClinicRole(role) ? ROLE_LABELS[role] : role);
 
-/**
- * True if any of the member's roles (Better Auth stores them comma-separated) grants the area,
- * or the clinic opened it to the role (`access`, set in Ayarlar > Kullanıcılar ve Yetkiler).
- */
-export function canAccess(role: string, area: ClinicArea, access?: AccessSettings): boolean {
-  return role
+/** The member's known roles; Better Auth stores them comma-separated. */
+const rolesOf = (role: string): ClinicRole[] =>
+  role
     .split(",")
     .map((r) => r.trim())
-    .some(
-      (r) =>
-        isClinicRole(r) &&
-        (roles[r].authorize({ [area]: ["access"] }).success || (r === "hekim" && area === "report" && access?.dentistReports === true)),
-    );
+    .filter(isClinicRole);
+
+/**
+ * True if any of the member's roles grants the area, or the clinic opened it to the role
+ * (`access`, set in Ayarlar > Kullanıcılar ve Yetkiler).
+ */
+export function canAccess(role: string, area: ClinicArea, access?: AccessSettings): boolean {
+  return rolesOf(role).some(
+    (r) => roles[r].authorize({ [area]: ["access"] }).success || (r === "hekim" && area === "report" && access?.dentistReports === true),
+  );
 }
+
+/**
+ * True if the clinic lets the member add photos of signed consent forms and nothing else of the
+ * clinical record. Members with clinical access need no such permission.
+ */
+export const onlyAddsConsentPhotos = (role: string, access: AccessSettings): boolean =>
+  access.secretaryConsentPhotos && rolesOf(role).includes("sekreter") && !canAccess(role, "clinical");

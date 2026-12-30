@@ -127,7 +127,7 @@ describe("report access", () => {
     const { getClinicSetting, saveClinicSettings } = await import("@/lib/server/settings");
     const dentistSees = async (clinicId: string) => canAccess("hekim", "report", await getClinicSetting(clinicId, "access"));
     expect(await dentistSees(CLINIC)).toBe(false);
-    await saveClinicSettings(CLINIC, "access", { dentistReports: true }, ANA);
+    await saveClinicSettings(CLINIC, "access", { dentistReports: true, secretaryConsentPhotos: false }, ANA);
     expect(await dentistSees(CLINIC)).toBe(true);
     expect(await dentistSees(OTHER)).toBe(false);
   });

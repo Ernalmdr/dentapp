@@ -159,6 +159,8 @@ export interface IdleLogoutSettings {
 export interface AccessSettings {
   /** Hekim role sees Raporlar. */
   dentistReports: boolean;
+  /** Sekreter role adds photos of signed consent forms, without seeing them or the form itself. */
+  secretaryConsentPhotos: boolean;
 }
 
 /** How the dentists' share (hakediş) is worked out. Rates are in dentist_rates, which only managers read. */
@@ -190,7 +192,7 @@ export interface AllClinicSettings {
 }
 
 export const DEFAULT_SETTINGS: AllClinicSettings = {
-  access: { dentistReports: false },
+  access: { dentistReports: false, secretaryConsentPhotos: false },
   clinic: {
     logoUrl: null,
     // Always replaced by the clinic record's name (src/lib/server/settings.ts).
