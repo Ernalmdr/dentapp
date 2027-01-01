@@ -82,6 +82,7 @@ export function appointmentReminderEmail(p: AppointmentReminder): RenderedEmail 
 
 const KIND_LABELS: Record<NotificationKind, string> = {
   appointment: "Randevu",
+  "online-request": "Randevu",
   "appointment-moved": "Randevu",
   "appointment-cancelled": "Randevu",
   payment: "Ödeme",

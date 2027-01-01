@@ -17,6 +17,17 @@ export interface UpdateGroup {
 
 export const UPDATES: UpdateGroup[] = [
   {
+    date: "2027-01-02",
+    items: [
+      {
+        type: "Yeni",
+        title: "Online Randevu Talebi",
+        description: "Hastalarınız paylaştığınız bağlantıdan boş saatlerinizi görüp randevu talep edebilir. Talep Randevular sayfasında onayınızı bekler, onaylayınca takvime eklenir. SMS hesabınız bağlıysa hastaya kendiliğinden haber gider. Ayarlar > Randevu Ayarları bölümünden açılır, başta kapalıdır.",
+        href: "/ayarlar?tab=randevu",
+      },
+    ],
+  },
+  {
     date: "2026-12-29",
     items: [
       {

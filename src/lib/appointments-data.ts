@@ -116,7 +116,8 @@ export const initialAppointmentsList: CalendarAppointment[] = [
 
 const UPDATED_EVENT = "dentapp_appointments_updated";
 
-function notify() {
+/** Tells every component on this page that the appointments changed. */
+export function notifyAppointmentsChanged() {
   window.dispatchEvent(new Event(UPDATED_EVENT));
 }
 
@@ -142,7 +143,7 @@ export async function createAppointment(draft: AppointmentDraft) {
     method: "POST",
     body: JSON.stringify(draft),
   });
-  notify();
+  notifyAppointmentsChanged();
   return created;
 }
 
@@ -151,11 +152,11 @@ export async function updateAppointment(id: string, patch: Partial<AppointmentDr
     method: "PATCH",
     body: JSON.stringify(patch),
   });
-  notify();
+  notifyAppointmentsChanged();
   return updated;
 }
 
 export async function deleteAppointment(id: string) {
   await api<void>(`/api/appointments/${id}`, { method: "DELETE" });
-  notify();
+  notifyAppointmentsChanged();
 }

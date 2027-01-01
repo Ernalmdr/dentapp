@@ -29,6 +29,15 @@ export function appointmentMessage(apt: Pick<CalendarAppointment, "patientName" 
   };
 }
 
+export function onlineRequestMessage(r: { patientName: string; treatment: string; dentist: string; startsAt: string }): NotificationMessage {
+  return {
+    kind: "online-request",
+    title: "Yeni online randevu talebi",
+    body: `${r.patientName} · ${r.treatment} · ${formatDateTime(r.startsAt)} · ${r.dentist}`,
+    link: "/randevular",
+  };
+}
+
 /**
  * Which change an appointment edit is, or null when it is not worth a notification
  * (notes, treatment or a status such as "Tamamlandı").

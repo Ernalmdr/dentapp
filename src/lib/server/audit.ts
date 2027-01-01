@@ -10,7 +10,7 @@ import type { ClinicContext } from "./dal";
 import { patientNameContains } from "./search";
 
 /** Client IP as Vercel reports it (the first x-forwarded-for entry). */
-const clientIp = (req: Request) => req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || null;
+export const clientIp = (req: Request) => req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || null;
 
 /**
  * Writes the access log row for a successful API request, if the request is

@@ -63,6 +63,7 @@ const appointments = z.object({
   emailReminderEnabled: z.boolean(),
   smsReminderEnabled: z.boolean(),
   healthFormSmsEnabled: z.boolean(),
+  onlineBookingEnabled: z.boolean(),
   reminderTemplate: str(1000),
   appointmentTypes: z.array(z.object({ id: str(50), name: str(), duration: z.number().int().min(5).max(480), color: str(30) })).max(50),
 }) satisfies z.ZodType<AppointmentSettings>;

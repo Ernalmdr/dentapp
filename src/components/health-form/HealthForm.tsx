@@ -163,12 +163,12 @@ export default function HealthForm({ info, onSubmit, onClose }: Props) {
   );
 }
 
-export function FormShell({ clinicName, footer, children }: { clinicName?: string; footer?: ReactNode; children: ReactNode }) {
+export function FormShell({ clinicName, title = "Sağlık Bilgi Formu", footer, children }: { clinicName?: string; title?: string; footer?: ReactNode; children: ReactNode }) {
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-5xl flex-col px-5 md:px-14">
       <header className="flex items-center justify-between gap-4 py-6 md:py-8">
         <p className="truncate text-base font-semibold text-text-primary">{clinicName ?? "DentaSphere"}</p>
-        <p className="shrink-0 text-sm text-text-secondary">Sağlık Bilgi Formu</p>
+        <p className="shrink-0 text-sm text-text-secondary">{title}</p>
       </header>
       <main className="flex flex-1 flex-col">{children}</main>
       {footer && <footer className="sticky bottom-0 flex items-center justify-between gap-4 bg-neutral-bg py-5 md:py-8">{footer}</footer>}

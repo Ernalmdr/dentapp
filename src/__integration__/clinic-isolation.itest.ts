@@ -52,6 +52,9 @@ const ID_SOURCES: Record<string, string> = {
   "team/members": "member",
   // Public route opened by a random token; a patient's id must not work in its place.
   "health-forms": "patients",
+  // Public page of a clinic, by its slug; any other id must not open it.
+  booking: "patients",
+  "appointment-requests": "appointment_requests",
 };
 
 let db: Db["db"];
@@ -64,6 +67,7 @@ const fixtureImageId = randomUUID();
 const fixtureTariffId = randomUUID();
 const fixtureAgentId = randomUUID();
 const fixtureSignedFileId = randomUUID();
+const fixtureRequestId = randomUUID();
 const demoIds = new Map<string, string>();
 let demoPatientNames: string[] = [];
 
@@ -90,7 +94,7 @@ beforeAll(async () => {
   const { auth } = await import("@/lib/server/auth");
 
   const [demoMember] = await db
-    .select({ clinicId: schema.member.organizationId })
+    .select({ clinicId: schema.member.organizationId, userId: schema.member.userId })
     .from(schema.member)
     .innerJoin(schema.user, eq(schema.user.id, schema.member.userId))
     .where(eq(schema.user.email, DEMO_EMAIL));
@@ -142,6 +146,17 @@ beforeAll(async () => {
 
   const [tariff] = await db.select({ id: schema.tariffs.id }).from(schema.tariffs).where(eq(schema.tariffs.clinicId, demoClinicId)).limit(1);
   if (!tariff) await db.insert(schema.tariffs).values({ id: fixtureTariffId, clinicId: demoClinicId, name: `İzolasyon testi ${fixtureTariffId.slice(0, 8)}` });
+
+  await db.insert(schema.appointmentRequests).values({
+    id: fixtureRequestId,
+    clinicId: demoClinicId,
+    dentistId: demoMember.userId,
+    patientName: "İzolasyon Testi",
+    phone: "5551112233",
+    treatment: "Kontrol",
+    startsAt: new Date("2050-01-03T07:00:00Z"),
+    durationMinutes: 30,
+  });
 
   // Members belong to a clinic through organization_id, not clinic_id.
   const [demoMemberRow] = await db.select({ id: schema.member.id }).from(schema.member).where(eq(schema.member.organizationId, demoClinicId)).limit(1);
@@ -196,6 +211,7 @@ afterAll(async () => {
   await db.delete(schema.user).where(eq(schema.user.id, otherUserId));
   await db.delete(schema.patientImages).where(eq(schema.patientImages.id, fixtureImageId));
   await db.delete(schema.signedFiles).where(eq(schema.signedFiles.id, fixtureSignedFileId));
+  await db.delete(schema.appointmentRequests).where(eq(schema.appointmentRequests.id, fixtureRequestId));
   await db.delete(schema.xrayAgents).where(eq(schema.xrayAgents.id, fixtureAgentId));
   await db.delete(schema.tariffs).where(eq(schema.tariffs.id, fixtureTariffId));
 });

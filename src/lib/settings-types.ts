@@ -101,6 +101,8 @@ export interface AppointmentSettings {
   smsReminderEnabled: boolean;
   /** Sends the health form link the day before the visit to patients without an anamnesis. */
   healthFormSmsEnabled: boolean;
+  /** Patients can ask for an appointment on the clinic's public page (/randevu-al/<slug>). */
+  onlineBookingEnabled: boolean;
   reminderTemplate: string;
   appointmentTypes: AppointmentTypeItem[];
 }
@@ -248,6 +250,7 @@ export const DEFAULT_SETTINGS: AllClinicSettings = {
     emailReminderEnabled: false,
     smsReminderEnabled: false,
     healthFormSmsEnabled: false,
+    onlineBookingEnabled: false,
     reminderTemplate:
       "Sayın {hasta_adi}, {tarih} {saat} tarihli {hekim} ile randevunuzu hatırlatırız.",
     appointmentTypes: [

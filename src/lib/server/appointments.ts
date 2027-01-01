@@ -2,7 +2,7 @@ import "server-only";
 import { and, asc, eq, gte, lt, ne, notInArray, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db, schema } from "@/db";
-import type { AppointmentRow } from "@/db/schema";
+import type { AppointmentRow, NewAppointmentRow } from "@/db/schema";
 import type { CalendarAppointment } from "@/lib/appointments-data";
 import { APPOINTMENT_STATUSES, NOT_HELD_STATUSES, isHeld } from "@/lib/appointment-status";
 import { patientInClinic } from "./scope";
@@ -155,7 +155,8 @@ async function assertNoOverlap(
   }
 }
 
-export async function createAppointment(clinicId: string, input: z.infer<typeof appointmentInput>, userId: string) {
+/** Checks a new appointment and returns its row, for callers that insert it in a transaction of their own. */
+export async function newAppointmentRow(clinicId: string, input: z.infer<typeof appointmentInput>, userId: string): Promise<NewAppointmentRow> {
   const { day: _d, time: _t, startsAt: _s, dentistId: _i, dentist: _n, ...rest } = input;
   const dentist = await resolveDentist(clinicId, input);
   // A patient from another clinic must not be linkable by id.
@@ -163,10 +164,11 @@ export async function createAppointment(clinicId: string, input: z.infer<typeof 
   const startsAt = resolveStart(input)!;
   const durationMinutes = input.durationMinutes ?? DEFAULT_DURATION;
   if (isHeld(input.status ?? "Bekliyor")) await assertNoOverlap(clinicId, { dentistId: dentist.dentistId, startsAt, durationMinutes });
-  const [row] = await db
-    .insert(schema.appointments)
-    .values({ ...rest, durationMinutes, dentistId: dentist.dentistId, dentist: dentist.dentist!, clinicId, startsAt, createdBy: userId })
-    .returning();
+  return { ...rest, durationMinutes, dentistId: dentist.dentistId, dentist: dentist.dentist!, clinicId, startsAt, createdBy: userId };
+}
+
+export async function createAppointment(clinicId: string, input: z.infer<typeof appointmentInput>, userId: string) {
+  const [row] = await db.insert(schema.appointments).values(await newAppointmentRow(clinicId, input, userId)).returning();
   return toCalendarAppointment(row);
 }
 
