@@ -26,6 +26,12 @@ export const healthFormSmsText = (clinicName: string, url: string) => `${clinicN
 
 export const healthFormCodeText = (clinicName: string, code: string) => `${clinicName}: Sağlık formu kodunuz ${code}. Kodu kimseyle paylaşmayın.`;
 
+/** Answer to an online booking request. Names no patient and no treatment: the number was not verified. */
+export const bookingApprovedText = (clinicName: string, when: string, dentist: string) => `${clinicName}: Randevunuz onaylandı. ${when}, ${dentist}.`;
+
+export const bookingDeclinedText = (clinicName: string, when: string, clinicPhone: string) =>
+  `${clinicName}: ${when} için randevu talebiniz onaylanamadı. Başka bir saat için ${clinicPhone ? `bizi arayın: ${clinicPhone}` : "bizi arayabilirsiniz"}.`;
+
 /** These letters take two places in a Turkish SMS. */
 const DOUBLE_LETTERS = /[çğışĞİŞ]/g;
 const SINGLE_SMS_LENGTH = 150;

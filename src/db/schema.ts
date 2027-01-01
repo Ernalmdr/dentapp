@@ -283,6 +283,27 @@ export const appointments = pgTable(
   ],
 );
 
+// Appointments patients ask for on the clinic's public booking page. A row only waits for the clinic:
+// approving it creates the appointment and deletes it, declining it deletes it, and the daily cron drops past ones.
+export const appointmentRequests = pgTable(
+  "appointment_requests",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    clinicId: clinicId(),
+    patientName: text("patient_name").notNull(),
+    /** "5XXXXXXXXX"; typed by the visitor, not verified. */
+    phone: text("phone").notNull(),
+    dentistId: text("dentist_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    treatment: text("treatment").notNull(),
+    startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
+    durationMinutes: integer("duration_minutes").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("appointment_requests_clinic_starts_at_idx").on(t.clinicId, t.startsAt)],
+);
+
 export type PatientRow = typeof patients.$inferSelect;
 export type NewPatientRow = typeof patients.$inferInsert;
 export type AppointmentRow = typeof appointments.$inferSelect;

@@ -16,6 +16,7 @@ const CHANNELS: { id: Channel; label: string; title: string; description: string
 ];
 
 const EVENTS: { kind: NotificationKind; description: string }[] = [
+  { kind: "online-request", description: "Hasta online randevu sayfasından talep gönderdiğinde." },
   { kind: "appointment", description: "Takvime yeni randevu eklendiğinde." },
   { kind: "appointment-cancelled", description: "Bir randevu iptal edildiğinde." },
   { kind: "appointment-moved", description: "Randevunun tarihi veya saati değiştiğinde." },
@@ -88,9 +89,6 @@ export default function BildirimlerTab({ value, saved, onChange }: BildirimlerTa
           {EVENTS.map((event) => (
             <EventRow key={event.kind} {...event} value={value} saved={saved} onChange={onChange} />
           ))}
-          <li className={cn("py-3.5", ROW_GRID)}>
-            <EventLabel title="Yeni Online Randevu Talebi" description="Web sitesinden randevu talebi geldiğinde." badge={<SoonBadge />} muted />
-          </li>
         </ul>
         <p className="mt-3 flex items-start gap-2.5 text-[13px] text-text-secondary">
           <Info className="mt-0.5 h-4 w-4 shrink-0" />

@@ -3,7 +3,7 @@ import { toDayAndTime } from "./calendar-week";
 import { canAccess, type ClinicArea } from "./permissions";
 import type { NotificationPreferenceRow, NotificationSettings } from "./settings-types";
 
-export type NotificationKind = "appointment" | "appointment-moved" | "appointment-cancelled" | "payment" | "overdue" | "stock" | "image" | "lab" | "health-form" | "summary";
+export type NotificationKind = "appointment" | "online-request" | "appointment-moved" | "appointment-cancelled" | "payment" | "overdue" | "stock" | "image" | "lab" | "health-form" | "summary";
 
 interface EventDefinition {
   /** Name of the event in Ayarlar > Bildirimler and in the footer of its e-mails. */
@@ -18,6 +18,7 @@ interface EventDefinition {
 
 export const NOTIFICATION_EVENTS: Record<NotificationKind, EventDefinition> = {
   appointment: { title: "Yeni Randevu", preferenceId: "n2", area: "appointment", skipActor: true },
+  "online-request": { title: "Yeni Online Randevu Talebi", preferenceId: "n1", area: "appointment", skipActor: false },
   "appointment-moved": { title: "Randevu Saati Değişikliği", preferenceId: "n8", area: "appointment", skipActor: true },
   "appointment-cancelled": { title: "Randevu İptali", preferenceId: "n9", area: "appointment", skipActor: true },
   payment: { title: "Ödeme Alındı", preferenceId: "n3", area: "billing", skipActor: true },

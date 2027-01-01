@@ -3,6 +3,7 @@
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { CalendarDays, ChevronLeft, ChevronRight, Filter, List, Plus } from "lucide-react";
+import BookingRequests from "@/components/booking/BookingRequests";
 import AppointmentDetailModal from "@/components/calendar/AppointmentDetailModal";
 import DayView from "@/components/calendar/DayView";
 import MonthGrid from "@/components/calendar/MonthGrid";
@@ -161,6 +162,8 @@ function RandevularCalendar({ today, settings, initialDate }: CalendarProps) {
           </button>
         }
       />
+
+      <BookingRequests />
 
       <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-neutral-border bg-neutral-surface p-4 shadow-xs">
         <div className="flex flex-wrap items-center gap-3">

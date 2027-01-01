@@ -13,6 +13,7 @@ import {
   settingsInputClass,
   settingsSelectClass,
 } from "@/components/settings/SettingsUI";
+import OnlineBookingSection from "@/components/settings/OnlineBookingSection";
 import SmsAccountSection from "@/components/settings/SmsAccountSection";
 import { fillTemplate } from "@/lib/email-templates";
 import { smsCount, type SmsAccountState } from "@/lib/sms";
@@ -217,6 +218,8 @@ export default function RandevuAyarlariTab({
           />
         </div>
       </SettingsSection>
+
+      <OnlineBookingSection enabled={value.onlineBookingEnabled} onChange={(onlineBookingEnabled) => onChange({ ...value, onlineBookingEnabled })} />
 
       <SettingsSection
         title="Hatırlatmalar"

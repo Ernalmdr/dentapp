@@ -7,6 +7,8 @@ describe("public routes", () => {
     expect(isOpenPage("/sifremi-unuttum")).toBe(true);
     expect(isOpenPage("/davet/abc")).toBe(true);
     expect(isOpenPage("/saglik-formu/abc")).toBe(true);
+    expect(isOpenPage("/randevu-al/klinik-1a2b3c")).toBe(true);
+    expect(isOpenPage("/randevular")).toBe(false);
     expect(isOpenPage("/hastalar")).toBe(false);
   });
 

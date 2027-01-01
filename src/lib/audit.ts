@@ -121,6 +121,8 @@ const RESOURCE_LABELS: Record<string, string> = {
   "/api/payment-plans/overdue": "Vadesi geçen taksitler",
   "/api/appointments": "Randevu",
   "/api/appointments/:id": "Randevu",
+  "/api/appointment-requests/:id": "Online randevu talebi",
+  "/api/appointment-requests/:id/approve": "Online randevu talebi",
   "/api/earnings/rates": "Hakediş oranı",
   "/api/lab-jobs": "Laboratuvar işi",
   "/api/lab-jobs/:id": "Laboratuvar işi",
